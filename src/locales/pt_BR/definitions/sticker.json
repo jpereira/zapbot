@@ -83,6 +83,33 @@
     },
     {
       "opts": [
+        "tts"
+      ],
+      "values": [
+        "<texto>"
+      ],
+      "desc": "Figurinha com som: o texto falado pela voz local (tts.voice.*) toca quando tocam na figurinha. Vai até o fim da linha, como o -txt (com os dois, um termina onde o outro começa). Sem imagem (sem -txt, link nem mídia respondida), o texto falado também vira o texto da figurinha; vazio, respondendo um texto, usa esse texto (/sticker -txt -tts). Onde o WhatsApp ainda não aceita figurinha com som, o áudio vai logo depois dela, como áudio de voz.",
+      "ex": [
+        "/sticker -txt Fodase! -tts pega e mama",
+        "/sticker -tts pega e mama",
+        "/sticker -txt -tts  (respondendo um texto)",
+        "/sticker <url> -ss 5 -es 8 -tts olha isso"
+      ]
+    },
+    {
+      "opts": [
+        "audio",
+        "a"
+      ],
+      "values": [],
+      "desc": "Figurinha com o som do próprio vídeo, do mesmo trecho -ss a -es. Um áudio respondido ou de um pipe (/tts ... | /sticker -txt ...) também vira o som da figurinha.",
+      "ex": [
+        "/sticker <url> -ss 10 -es 13 -audio",
+        "/tts -v cadu pega e mama | /sticker -txt Fodase!"
+      ]
+    },
+    {
+      "opts": [
         "startSec",
         "ss"
       ],

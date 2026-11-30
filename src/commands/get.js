@@ -26,6 +26,28 @@ const { extractFirstUrl, isUrlPublic, isValidHttpUrl } = require('../util/url');
 let getInProgress = 0;
 
 const MSG_STICKER = { sendMediaAsSticker: true };
+
+// /sticker with a sound (-tts, -audio, a replied or piped audio): where the audio comes from, per command message.
+// The provider gets the source file and the cut, after the download: ({ file, opts }) => Promise<Buffer>
+const stickerSounds = new WeakMap();
+const withStickerSound = (msg, provider) => stickerSounds.set(msg, provider);
+
+/**
+ * Every sticker of /get and /sticker goes out here: with the sound /sticker asked for (-tts, -audio, a replied
+ * audio), a sound sticker. audio: already made (the video's track, before sending); otherwise the provider, with
+ * no file (an image: -audio has no sound to take)
+ */
+async function replySticker(msg, sticker, { audio = null, to = '?' } = {}) {
+    let sound = audio;
+    try {
+        sound ??= stickerSounds.has(msg) ? await stickerSounds.get(msg)({ file: null }) : null;
+    } catch (err) {
+        return msg.reply(`❌ ${err.message}`);
+    }
+    const options = { linkPreview: false, ...MSG_STICKER, ...stickerMeta() };
+    printInfo(`> Sending the media as a sticker${sound ? ' with audio' : ''} to '${to}'`);
+    return sound ? require('../soundSticker').replySoundSticker(msg, sticker, options, sound) : msg.reply(sticker, null, options);
+}
 const msgDocument = (caption = t('get.documentCaption')) => ({ caption, sendMediaAsDocument: true });
 const documentForMedia = (size) => !getSetting('get.showAsMedia')
     || size > getSetting('get.maxInlineSizeMB') * 1024 * 1024;
@@ -320,7 +342,7 @@ async function sendWithoutConverter(msg, media, opts) {
     }
 
     if (type === 'imagem' && sticker) {
-        await msg.reply(await fitSticker(media, opts.opt.pos), null, { ...MSG_STICKER, ...stickerMeta() });
+        await replySticker(msg, await fitSticker(media, opts.opt.pos));
         return true;
     }
 
@@ -512,6 +534,10 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
             throw new Error(t('get.fileTooBig', { max: maxSizeMB }));
         }
 
+        // The sound of the sticker, before sending: a video with no sound is told as such
+        const soundOf = isSticker ? stickerSounds.get(msg) : null;
+        const stickerAudio = soundOf ? await soundOf({ file: originalFile, opts: optsFfmpeg }) : null;
+
         try {
             const outputAlt = MessageMedia.fromFilePath(outputFile);
             const outputSize = fs.statSync(outputFile).size;
@@ -534,8 +560,7 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
             }
 
             if (isSticker) {
-                printInfo(`> Sending the media as a sticker to '${senderName}'`);
-                await msg.reply(outputAlt, null, { linkPreview: false, ...MSG_STICKER, ...stickerMeta() });
+                await replySticker(msg, outputAlt, { audio: stickerAudio, to: senderName });
             } else {
                 printInfo(`> Sending the media ${outputFile} to '${senderName}'`);
                 const captionText = caption.slice(0, CAPTION_MAX);
@@ -932,7 +957,7 @@ async function postPhotoSticker(msg, notice, url, opts) {
 
         const photo = await downloadPhoto(post.photos[i], i + 1);
         printInfo(`> Photo post: sticker from photo ${i + 1} of ${post.photos.length}`);
-        await msg.reply(await fitSticker(photo, opts.opt.pos), null, { ...MSG_STICKER, ...stickerMeta() });
+        await replySticker(msg, await fitSticker(photo, opts.opt.pos));
         await completeNotice(msg, notice, t('get.stickerDone'), { linkPreview: false });
         return true;
     } catch (err) {
@@ -990,7 +1015,7 @@ async function previewSticker(msg, quoted, notice, reasonAlt, pos) {
         if (!thumb) return false;
 
         printInfo(`/sticker: no video from the link (${reasonAlt.message}); using the preview`);
-        await msg.reply(await fitSticker(thumb, pos), null, { ...MSG_STICKER, ...stickerMeta() });
+        await replySticker(msg, await fitSticker(thumb, pos));
         if (notice) await completeNotice(msg, notice, t('get.stickerDone'), { linkPreview: false });
         return true;
     } catch (err) {
@@ -1000,6 +1025,7 @@ async function previewSticker(msg, quoted, notice, reasonAlt, pos) {
 }
 
 module.exports = {
+    withStickerSound,
     downloadMedia,
     cmdGet
 };

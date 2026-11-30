@@ -357,8 +357,8 @@ describe('/get', () => {
 
     test('opção desconhecida é recusada (sem isto, viraria a URL)', async () => {
         assert.deepEqual(await bot.replyAlt(`/get -x ${URL}`), ['❌ Opção desconhecida: -x\n💡 _Veja as opções com /get -h_']);
-        assert.deepEqual(await bot.replyAlt('/sticker -a', { quoted: bot.createMessage({ text: URL, de: OTHERAlt.jid }) }),
-            ['❌ Opção desconhecida: -a\n💡 _Veja as opções com /sticker -h_']);
+        assert.deepEqual(await bot.replyAlt('/sticker -x', { quoted: bot.createMessage({ text: URL, de: OTHERAlt.jid }) }),
+            ['❌ Opção desconhecida: -x\n💡 _Veja as opções com /sticker -h_']);
         assert.deepEqual(processes.calls, []);
     });
 
