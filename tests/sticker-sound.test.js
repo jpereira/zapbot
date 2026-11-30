@@ -188,3 +188,34 @@ describe('replying to a photo', () => {
         assert.ok(!r.some(m => /webp/.test(m ?? '')));
     });
 });
+
+describe('-tts takes the /tts options: everything after it is a /tts line', () => {
+    const ttsArgs = () => processes.calls.filter(c => (c.args ?? []).some(a => /tts\.py$/.test(a))).at(-1)?.args ?? [];
+
+    test('-v cadu -sp 120: the voice and the speed of /tts (not the -v of /sticker), the text without them', async () => {
+        client.pupPage = { evaluate: async () => ({ stickerAudio: STICKER_AUDIO }) };
+        const r = await bot.execute('/sticker -txt Fodase! -tts -v cadu -sp 120 pega e mama');
+        assert.equal(processes.spoken, 'pega e mama');
+        const a = ttsArgs();
+        assert.equal(a[a.indexOf('--voice') + 1], 'pt_BR-cadu-medium');
+        assert.equal(a[a.indexOf('--speed') + 1], '1.2');
+        assert.ok(r.find(isSticker).options.extra.stickerAudio);
+        assert.ok(!r.some(m => /Verbose/.test(m.text ?? '')), 'the -v was the voice');
+    });
+
+    test('a photo that came in a pipe (/profile | ...) with the /tts options', async () => {
+        client.pupPage = { evaluate: async () => ({ stickerAudio: STICKER_AUDIO }) };
+        const photo = { mimetype: 'image/jpeg', data: Buffer.from('jpg').toString('base64') };
+        const r = await bot.execute('/sticker -tts -v cadu -sp 120 pega e mama', { quoted: bot.createMessage({ de: OTHERAlt.jid, type: 'image', media: photo }) });
+        assert.equal(processes.spoken, 'pega e mama');
+        const sticker = r.find(isSticker);
+        assert.equal(Buffer.from(sticker.content.data, 'base64').toString(), 'webp-enquadrado');
+        assert.ok(sticker.options.extra.stickerAudio);
+    });
+
+    test('a voice that does not exist is told before anything is made', async () => {
+        const [reply] = await bot.replyAlt('/sticker -txt KKK -tts -v naoexiste oi');
+        assert.match(reply, /naoexiste/);
+        assert.equal(processes.spoken ?? null, null);
+    });
+});

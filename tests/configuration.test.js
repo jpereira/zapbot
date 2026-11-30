@@ -313,7 +313,19 @@ describe('documentação', () => {
                     if (!c || withTarget.has(c.cmd)) continue;
                     linesAlt++;
                     const validAlt = new Set(['help', 'h', ...(c.cmd_opts ?? []).flatMap(o => o.opts ?? [])]);
-                    const rest = m[2].replace(/\s{2,}(→|\().*$/, '').replace(/"[^"]*"/g, '').replace(/\{[^}]*\}/g, '');
+                    let rest = m[2].replace(/\s{2,}(→|\().*$/, '').replace(/"[^"]*"/g, '').replace(/\{[^}]*\}/g, '');
+                    // An option with its own options (/sticker -tts -v cadu ...): its part is checked against its command
+                    if (c.segmentOption) {
+                        const own = bot.src('util/optionSegment').splitSegment(rest, ...c.segmentOption);
+                        if (own.segment != null) {
+                            const inner = byName.get(`/${c.segmentOption[0]}`);
+                            const innerValid = new Set(['help', 'h', ...(inner?.cmd_opts ?? []).flatMap(o => o.opts ?? [])]);
+                            for (const [, , n] of own.segment.matchAll(/(?:^|\s)([-+])([A-Za-z][\w-]*)/g)) {
+                                assert.ok(innerValid.has(n), `${fileAlt}: "${line.trim()}" usa -${n} no -${c.segmentOption[0]}, que /${c.segmentOption[0]} não tem`);
+                            }
+                            rest = `${own.rest} -${c.segmentOption[0]}`;
+                        }
+                    }
                     for (const [, , nameAlt] of rest.matchAll(/(?:^|\s)([-+])([A-Za-z][\w-]*)/g)) {
                         assert.ok(validAlt.has(nameAlt), `${fileAlt}: "${line.trim()}" usa -${nameAlt}, que ${c.cmd} não tem`);
                     }

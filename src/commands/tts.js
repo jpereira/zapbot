@@ -141,4 +141,23 @@ async function cmdTts({ msg, args, opts, quotedMsg, chatId, chatName, isGroup, l
     await measureConsumption(opts?.given.has('status'), () => talkText(msg, text, quotedMsg, '/tts', { quiet: opts.opt.quiet, voice, beat }));
 }
 
-module.exports = { cmdTts };
+/**
+ * The -tts of /sticker, a /tts line: its options (voice, speed, pitch, volume, beat), checked before anything is
+ * spoken, and its text. "-v cadu -sp 120 pega e mama" → { text: 'pega e mama', voice, beat }. Throws the error to show.
+ */
+function readTtsLine(line) {
+    const opts = require('../execute').readOptions(findCommand('/tts'), line);
+    return {
+        voice: readVoiceOptions(opts, 'local'),
+        beat: readBeat(opts),
+        text: withoutOption(String(line).replace(VALUE_OPTIONS, ' '), FLAG_OPTIONS).trim()
+    };
+}
+
+// Speaks a read line with the local voice (and its beat): Ogg/Opus
+async function speakTtsLine({ text, voice, beat }) {
+    const audio = await speakLocal(text, voice);
+    return beat ? mixBeat(audio, beat) : audio;
+}
+
+module.exports = { cmdTts, readTtsLine, speakTtsLine };
