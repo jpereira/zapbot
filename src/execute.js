@@ -27,6 +27,9 @@ const READERS_OWN = {
  * the saved command's options: only -h/-help is read here.
  */
 function readOptions(command, args) {
+    // An option with its own options to the end of the line (/sticker -tts -v cadu ...): out before reading the others
+    const own = command.segmentOption ? require('./util/optionSegment').splitSegment(args, ...command.segmentOption) : null;
+    if (own?.segment != null) args = own.rest;
     const free = command.freeArguments && !ASKED_HELP.test(args);
     // A command that runs the {/command}s of its text (/tts): what is inside the braces is not its options
     const marks = command.expandCommands ? maskMarks(args) : null;
@@ -38,6 +41,11 @@ function readOptions(command, args) {
         for (const [k, v] of Object.entries(opts.opt)) if (typeof v === 'string') opts.opt[k] = marks.restore(v);
     }
     READERS_OWN[command.cmd]?.(opts, args);
+    if (own?.segment != null) {
+        const [name] = command.segmentOption;
+        opts.given.add(name);
+        opts.opt[name] = own.segment;
+    }
     return opts;
 }
 

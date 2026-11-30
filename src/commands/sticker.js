@@ -11,36 +11,7 @@ const { applyPosShortcuts } = require('../media');
 const { getSetting, stickerMeta } = require('../settings');
 const { MAX_CHARACTERS, readColor, textSticker } = require('../stickerText');
 const { replySoundSticker, toStickerAudio } = require('../soundSticker');
-
-/*
- * -tts <text> goes to the end of the line, like -txt: with both, each one ends where the other starts
- * ("-txt Fodase -tts pega e mama"). Inside quotes, a -tts or -txt is text ("-txt 'use -tts'").
- * @returns {{ rest: string, tts: string|null }}  rest: the arguments without the -tts part
- */
-function splitTts(args) {
-    const text = String(args ?? '');
-    const flags = []; // [index, name] of -txt and -tts outside quotes
-    let quote = null;
-    for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (quote) {
-            if (c === quote) quote = null;
-            continue;
-        }
-        if ((c === '"' || c === "'") && (i === 0 || /\s/.test(text[i - 1]))) {
-            quote = c;
-            continue;
-        }
-        const m = /^-(txt|tts)(?=\s|$)/i.exec(text.slice(i));
-        if (m && (i === 0 || /\s/.test(text[i - 1]))) flags.push([i, m[1].toLowerCase()]);
-    }
-    const at = flags.find(([, name]) => name === 'tts');
-    if (!at) return { rest: text, tts: null };
-    const next = flags.find(([i]) => i > at[0]);
-    const end = next ? next[0] : text.length;
-    const spoken = text.slice(at[0] + 4, end).trim().replace(/^(["'])(.*)\1$/s, '$2').trim();
-    return { rest: `${text.slice(0, at[0])} ${text.slice(end)}`.trim(), tts: spoken };
-}
+const { splitSegment } = require('../util/optionSegment');
 
 // A replied (or piped) audio or voice note: the sound of the sticker
 const isAudioMsg = (quoted) => Boolean(quoted?.hasMedia) && (['audio', 'ptt'].includes(quoted.type) || /^audio\//i.test(String(quoted?._data?.mimetype ?? '')));
@@ -109,12 +80,22 @@ async function cmdSticker(ctx) {
         await msg.reply(t('get.posConflict'));
         return;
     }
-    const split = splitTts(args);
-    const txt = readText(split.rest);
+    // -tts takes the rest of the line with the /tts options (the parser left it in opts.opt.tts); -txt reads the rest
+    const txt = readText(splitSegment(args, 'tts', ['txt']).rest);
+    let speech = null;
+    if (opts.given.has('tts')) {
+        try {
+            speech = require('./tts').readTtsLine(opts.opt.tts);
+        } catch (err) {
+            await msg.reply(err.message);
+            return;
+        }
+    }
     // Replying to a text (or a piped one): an empty -txt and/or -tts take it ("/sticker -txt -tts")
     const quotedText = quotedMsg && !quotedMsg.hasMedia ? String(quotedMsg.body ?? '').trim() : '';
     if (txt.withText && !txt.text && quotedText) txt.text = quotedText;
-    const tts = split.tts === '' && quotedText ? quotedText : split.tts;
+    if (speech && !speech.text && quotedText) speech.text = quotedText;
+    const tts = speech ? speech.text : null;
     // -tts with no image (no -txt, no link, no replied media): what is spoken is also the text of the sticker
     if (tts && !txt.withText && !opts.argv.some(a => /^https?:\/\//i.test(a)) && !quotedMsg?.hasMedia) Object.assign(txt, { withText: true, text: tts });
     if (txt.noTxt) {
@@ -161,7 +142,7 @@ async function cmdSticker(ctx) {
     // -tts and the replied audio are ready before the sticker; -audio, after the download (the video's own track)
     let audio = null;
     try {
-        if (tts) audio = await toStickerAudio(await require('../ttsLocal').speakLocal(tts));
+        if (tts) audio = await toStickerAudio(await require('./tts').speakTtsLine(speech));
         else if (fromQuoted) {
             const media = await quotedMsg.downloadMedia();
             if (!media?.data) throw new Error(t('get.quotedDownloadFailed'));

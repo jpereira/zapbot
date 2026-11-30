@@ -88,9 +88,11 @@
       "values": [
         "<texto>"
       ],
-      "desc": "Figurinha com som: o texto falado pela voz local (tts.voice.*) toca quando tocam na figurinha. Vai até o fim da linha, como o -txt (com os dois, um termina onde o outro começa). Sem imagem (sem -txt, link nem mídia respondida), o texto falado também vira o texto da figurinha; vazio, respondendo um texto, usa esse texto (/sticker -txt -tts). Onde o WhatsApp ainda não aceita figurinha com som, o áudio vai logo depois dela, como áudio de voz.",
+      "desc": "Figurinha com som: o texto falado pela voz local toca quando tocam na figurinha. Tudo depois do -tts é uma linha do /tts, com as opções dele (-v voz, -sp velocidade, -pi tom, -vol volume, -b beat). Vai até o fim da linha, como o -txt (com os dois, um termina onde o outro começa). Sem imagem (sem -txt, link nem mídia respondida), o texto falado também vira o texto da figurinha; vazio, respondendo um texto, usa esse texto (/sticker -txt -tts). Onde o WhatsApp ainda não aceita figurinha com som, o áudio vai logo depois dela, como áudio de voz.",
       "ex": [
         "/sticker -txt Fodase! -tts pega e mama",
+        "/sticker -tts -v cadu -sp 120 pega e mama",
+        "/profile | /sticker -tts -v cadu -sp 120 pega e mama",
         "/sticker -tts pega e mama",
         "/sticker -txt -tts  (respondendo um texto)",
         "/sticker <url> -ss 5 -es 8 -tts olha isso"

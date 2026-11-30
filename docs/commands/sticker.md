@@ -67,6 +67,8 @@ itself or from any audio:
 ```text
 /sticker -txt Fodase! -tts pega e mama                   → a text sticker that speaks
 /sticker -tts pega e mama                                → the same text written and spoken
+/sticker -txt Fodase! -tts -v cadu -sp 120 pega e mama   → with the /tts options: voice cadu, 120% faster
+/profile | /sticker -tts -v cadu -sp 120 pega e mama     → the profile photo, speaking
 /sticker -txt -tts                    (replying to a text) → the replied text, written and spoken
 /sticker <url> -ss 5 -es 8 -tts look at this             → a video sticker with a spoken text
 /sticker -tts look at this            (replying to a photo) → the photo's sticker with the spoken text
@@ -76,8 +78,10 @@ itself or from any audio:
 ```
 
 - `-tts` goes to the end of the line, like `-txt`: with both, each one ends where the other starts
-  (`-txt Fodaseeere -tts pega e mama`). Inside quotes it is text: `-txt "use -tts here"`. The voice is
-  the one of `tts.voice.*`; for another voice, the speed or a beat, use a pipe with `/tts`.
+  (`-txt Fodaseeere -tts pega e mama`). Inside quotes it is text: `-txt "use -tts here"`.
+- **Everything after `-tts` is a [`/tts`](tts.md) line**, with its options: `-v` (voice), `-sp` (speed),
+  `-pi` (pitch), `-vol` (volume), `-b` (beat). There `-v` is the voice, not the verbose of `/sticker`. Without
+  `-v`, the voice of `tts.voice.*`. A voice that does not exist is told before anything is made.
 - `-tts` with no image (no `-txt`, link or replied media) writes the same text on the sticker. Replying to a
   text (or after a pipe), an empty `-txt` and/or `-tts` take that text: `/sticker -txt -tts`, `/sticker -txt`.
 - A replied audio (or voice note) also becomes the sound, with `-txt` or a link for the image.

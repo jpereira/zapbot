@@ -66,6 +66,8 @@ de qualquer áudio:
 ```text
 /sticker -txt Fodase! -tts pega e mama                   → uma figurinha de texto que fala
 /sticker -tts pega e mama                                → o mesmo texto escrito e falado
+/sticker -txt Fodase! -tts -v cadu -sp 120 pega e mama   → com as opções do /tts: voz cadu, 120% mais rápida
+/profile | /sticker -tts -v cadu -sp 120 pega e mama     → a foto de perfil, falando
 /sticker -txt -tts                  (respondendo um texto) → o texto respondido, escrito e falado
 /sticker <url> -ss 5 -es 8 -tts olha isso                → uma figurinha de vídeo com um texto falado
 /sticker -tts olha essa foto         (respondendo uma foto) → a figurinha da foto com o texto falado
@@ -75,8 +77,10 @@ de qualquer áudio:
 ```
 
 - O `-tts` vai até o fim da linha, como o `-txt`: com os dois, um termina onde o outro começa
-  (`-txt Fodaseeere -tts pega e mama`). Entre aspas é texto: `-txt "use -tts aqui"`. A voz é a do
-  `tts.voice.*`; para outra voz, a velocidade ou um beat, use um pipe com o `/tts`.
+  (`-txt Fodaseeere -tts pega e mama`). Entre aspas é texto: `-txt "use -tts aqui"`.
+- **Tudo depois do `-tts` é uma linha do [`/tts`](tts.md)**, com as opções dele: `-v` (voz), `-sp`
+  (velocidade), `-pi` (tom), `-vol` (volume), `-b` (beat). Ali o `-v` é a voz, não o modo detalhado do
+  `/sticker`. Sem `-v`, a voz do `tts.voice.*`. Uma voz que não existe é avisada antes de gerar qualquer coisa.
 - O `-tts` sem imagem (sem `-txt`, link nem mídia respondida) escreve o mesmo texto na figurinha. Respondendo
   um texto (ou depois de um pipe), um `-txt` e/ou `-tts` vazio usam esse texto: `/sticker -txt -tts`, `/sticker -txt`.
 - Um áudio respondido (ou áudio de voz) também vira o som, com o `-txt` ou um link para a imagem.
