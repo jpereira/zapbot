@@ -47,6 +47,8 @@ lower quality and, if it still doesn't fit, suggests a shorter clip with `-ss` a
 | `-txt` | `<text>` | Animated sticker with the text, without having to reply to anything. See [Text sticker](#text-sticker) |
 | `-bg` | `<color>` | With `-txt`: the background color, in `#RRGGBB` (default `#FFFFFF`, white) |
 | `-fg` | `<color>` | With `-txt`: the letter color, in `#RRGGBB` (default `#000000`, black) |
+| `-tts` | `<text>` | A sticker with sound: the text spoken by the local voice. See [Sticker with sound](#sticker-with-sound) |
+| `-audio`, `-a` | | A sticker with the sound of the video itself, from the same `-ss`/`-es` cut |
 | `-startSec`, `-ss` | `<time>` | Video: starts at this point (default 0) and takes the next 6 s. In seconds (`12`, `1.5`) or in `min:sec` (`01:12`). With a leading `-`, counts from the end (`-10`) |
 | `-endSec`, `-es` | `<time>` | Video: ends at this point, in the same format as `-ss` (also with a leading `-`) and after the start; at most 6 s after `-ss` |
 | `-verbose`, `-v` | | A summary of what ran: each step (yt-dlp, ffmpeg...) with how long it took, and the total |
@@ -55,6 +57,37 @@ lower quality and, if it still doesn't fit, suggests a shorter clip with `-ss` a
 
 The limits and the protection against internal network URLs are the ones from [`/get`](get.md). The
 preview thumbnail, when it comes from another address, goes through the same protection.
+
+## Sticker with sound
+
+WhatsApp now plays **stickers with sound** (since late November 2026): the sticker shows a speaker, and a tap
+plays its audio (three times, then it stops). The bot makes them from a spoken text, from the sound of the video
+itself or from any audio:
+
+```text
+/sticker -txt Fodase! -tts pega e mama                   → a text sticker that speaks
+/sticker -tts pega e mama                                → the same text written and spoken
+/sticker -txt -tts                    (replying to a text) → the replied text, written and spoken
+/sticker <url> -ss 5 -es 8 -tts look at this             → a video sticker with a spoken text
+/sticker -tts look at this            (replying to a photo) → the photo's sticker with the spoken text
+/sticker <url> -ss 10 -es 13 -audio                      → the sticker with the sound of the same cut
+/tts -v cadu -sp 120 pega e mama | /sticker -txt Fodase! → the audio of a pipe (any /tts option)
+/get -a <url> -ss 10 -es 14 | /sticker -txt LOL          → any audio of a pipe, not only /tts
+```
+
+- `-tts` goes to the end of the line, like `-txt`: with both, each one ends where the other starts
+  (`-txt Fodaseeere -tts pega e mama`). Inside quotes it is text: `-txt "use -tts here"`. The voice is
+  the one of `tts.voice.*`; for another voice, the speed or a beat, use a pipe with `/tts`.
+- `-tts` with no image (no `-txt`, link or replied media) writes the same text on the sticker. Replying to a
+  text (or after a pipe), an empty `-txt` and/or `-tts` take that text: `/sticker -txt -tts`, `/sticker -txt`.
+- A replied audio (or voice note) also becomes the sound, with `-txt` or a link for the image.
+- One sound per sticker; the audio is cut at 30 s. `-audio` does not go with `-txt` (there is no
+  video there).
+- **Where WhatsApp does not take it yet** (it is being rolled out per account), or in a channel or the
+  Status, the sticker goes and the audio right after it, as a voice note, and the bot says why once.
+- How it is sent: the sticker stays a WebP and the audio (Ogg/Opus) is uploaded on its own, encrypted
+  like a voice note, and goes in the sticker message (`stickerAudio`, the `StickerMessage.audioMessage`
+  of the protocol), as WhatsApp itself does.
 
 ## Text sticker
 
@@ -70,8 +103,8 @@ letters are the biggest size that fits.
 
 - The text goes with or without quotes (up to 200 characters); colors, in `#RRGGBB` or `#RGB`, with
   or without the `#`. The same color in `-bg` and `-fg` is an error: the text wouldn't show.
-- Everything after `-txt` is text. Before it, `-ss`, `-es`, `-v` or a URL are an error: they belong
-  to the video, and `-txt` makes the sticker from the text only (and ignores the replied message).
+- Everything after `-txt` is text (up to a `-tts`, the [sound](#sticker-with-sound)). Before it, `-ss`, `-es`, `-v` or a URL are an error: they belong
+  to the video, and `-txt` makes the sticker from the text only. Empty, replying to a text, it takes that text.
 - How it's made: the bot draws the two frames as PNG (512x512) and `ffmpeg` joins them into an
   animated WebP, which WhatsApp accepts as a sticker without conversion. Name and author come from
   the same `sticker.name` and `sticker.author` settings.

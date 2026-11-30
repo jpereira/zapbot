@@ -81,6 +81,8 @@ class ClientFake extends EventEmitter {
         // Like whatsapp-web.js' Message: the id of the sent message (outside the tests' deepEqual)
         const id = `BOT${this.sent.length + 1}`;
         Object.defineProperty(sent, 'id', { value: { id, remote: chatId, fromMe: true, _serialized: `true_${chatId}_${id}` } });
+        // ack 1: the server took it; ackOf(sent) lets a test refuse a send (a sound sticker WhatsApp does not deliver)
+        Object.defineProperty(sent, 'ack', { value: this.ackOf?.(sent) ?? 1, writable: true });
         // Editing swaps the text in place (as it appears in the chat) and, like WhatsApp Web,
         // fires 'message_edit' with your message
         Object.defineProperty(sent, 'edit', {

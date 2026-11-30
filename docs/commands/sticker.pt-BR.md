@@ -46,6 +46,8 @@ qualidade e, se ainda não couber, sugere um trecho menor com `-ss` e `-es`.
 | `-txt` | `<texto>` | Figurinha animada com o texto, sem precisar responder nada. Veja [Figurinha de texto](#figurinha-de-texto) |
 | `-bg` | `<cor>` | Com `-txt`: a cor de fundo, em `#RRGGBB` (padrão `#FFFFFF`, branco) |
 | `-fg` | `<cor>` | Com `-txt`: a cor da letra, em `#RRGGBB` (padrão `#000000`, preto) |
+| `-tts` | `<texto>` | Figurinha com som: o texto falado pela voz local. Veja [Figurinha com som](#figurinha-com-som) |
+| `-audio`, `-a` | | Figurinha com o som do próprio vídeo, do mesmo trecho `-ss`/`-es` |
 | `-startSec`, `-ss` | `<tempo>` | Vídeo: começa neste ponto (padrão 0) e pega os 6 s seguintes. Em segundos (`12`, `1.5`) ou em `min:seg` (`01:12`). Com `-` na frente, conta do final (`-10`) |
 | `-endSec`, `-es` | `<tempo>` | Vídeo: termina neste ponto, no mesmo formato do `-ss` (também com `-` na frente) e maior que o início; no máximo 6 s depois do `-ss` |
 | `-verbose`, `-v` | | Um resumo do que rodou: cada etapa (yt-dlp, ffmpeg...) com quanto tempo levou, e o total |
@@ -54,6 +56,37 @@ qualidade e, se ainda não couber, sugere um trecho menor com `-ss` e `-es`.
 
 Os limites e a proteção contra URLs da rede interna são os do [`/get`](get.md). A miniatura da
 prévia, quando vem de outro endereço, passa pela mesma proteção.
+
+## Figurinha com som
+
+O WhatsApp agora toca **figurinhas com som** (desde o fim de novembro de 2026): a figurinha mostra um alto-falante,
+e um toque toca o áudio dela (três vezes, e para). O bot faz a partir de um texto falado, do som do próprio vídeo ou
+de qualquer áudio:
+
+```text
+/sticker -txt Fodase! -tts pega e mama                   → uma figurinha de texto que fala
+/sticker -tts pega e mama                                → o mesmo texto escrito e falado
+/sticker -txt -tts                  (respondendo um texto) → o texto respondido, escrito e falado
+/sticker <url> -ss 5 -es 8 -tts olha isso                → uma figurinha de vídeo com um texto falado
+/sticker -tts olha essa foto         (respondendo uma foto) → a figurinha da foto com o texto falado
+/sticker <url> -ss 10 -es 13 -audio                      → a figurinha com o som do mesmo trecho
+/tts -v cadu -sp 120 pega e mama | /sticker -txt Fodase! → o áudio de um pipe (qualquer opção do /tts)
+/get -a <url> -ss 10 -es 14 | /sticker -txt KKK          → qualquer áudio de um pipe, não só do /tts
+```
+
+- O `-tts` vai até o fim da linha, como o `-txt`: com os dois, um termina onde o outro começa
+  (`-txt Fodaseeere -tts pega e mama`). Entre aspas é texto: `-txt "use -tts aqui"`. A voz é a do
+  `tts.voice.*`; para outra voz, a velocidade ou um beat, use um pipe com o `/tts`.
+- O `-tts` sem imagem (sem `-txt`, link nem mídia respondida) escreve o mesmo texto na figurinha. Respondendo
+  um texto (ou depois de um pipe), um `-txt` e/ou `-tts` vazio usam esse texto: `/sticker -txt -tts`, `/sticker -txt`.
+- Um áudio respondido (ou áudio de voz) também vira o som, com o `-txt` ou um link para a imagem.
+- Um som por figurinha; o áudio é cortado em 30 s. O `-audio` não combina com o `-txt` (não há vídeo
+  ali).
+- **Onde o WhatsApp ainda não aceita** (a liberação é por conta), ou num canal ou no Status, a figurinha
+  vai e o áudio logo depois dela, como áudio de voz, e o bot avisa o motivo uma vez.
+- Como é enviada: a figurinha continua um WebP e o áudio (Ogg/Opus) sobe à parte, criptografado como um
+  áudio de voz, e vai na mensagem da figurinha (`stickerAudio`, o `StickerMessage.audioMessage` do
+  protocolo), como o próprio WhatsApp faz.
 
 ## Figurinha de texto
 
@@ -69,8 +102,8 @@ fica do maior tamanho que cabe.
 
 - O texto vai com ou sem aspas (até 200 caracteres); as cores, em `#RRGGBB` ou `#RGB`, com ou sem o
   `#`. A mesma cor no `-bg` e no `-fg` dá erro: o texto não apareceria.
-- Tudo depois do `-txt` é texto. Antes dele, `-ss`, `-es`, `-v` ou uma URL dão erro: são do vídeo, e
-  o `-txt` faz a figurinha só do texto (e ignora a mensagem respondida).
+- Tudo depois do `-txt` é texto (até um `-tts`, o [som](#figurinha-com-som)). Antes dele, `-ss`, `-es`, `-v` ou uma URL dão erro: são do vídeo, e
+  o `-txt` faz a figurinha só do texto. Vazio, respondendo um texto, usa esse texto.
 - Como é feita: o bot desenha os dois quadros em PNG (512x512) e o `ffmpeg` junta num WebP animado,
   que o WhatsApp aceita como figurinha sem conversão. Nome e autor vêm dos mesmos settings
   `sticker.name` e `sticker.author`.

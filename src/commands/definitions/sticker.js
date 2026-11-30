@@ -8,9 +8,9 @@ const { OPTION_VERBOSE_FULL, OPTION_VERBOSE_FFMPEG } = require('./_options');
 module.exports = {
     cmd: '/sticker',
     pipeIn: true, // reads the text or the media of a pipe (/a | /b) as its replied message
-    usage: '/sticker [OPTION]... [url]  (or replying to an image, video or link)  or  /sticker -txt <text> [-bg <color>] [-fg <color>]',
+    usage: '/sticker [OPTION]... [url]  (or replying to an image, video or link)  or  /sticker -txt <text> [-bg <color>] [-fg <color>]  [-tts <text>|-audio]',
     summary: 'Creates a sticker',
-    help: 'Creates a sticker: same as /get -sticker. Downloads the video from the URL or from the replied link; with no video, uses the link preview. On a photo post (Instagram, X/Twitter) uses the photo; on a carousel, -photo picks which one. From a video, up to 6 s with a square crop from the middle, from the -ss to -es range. From an image, the square crop from the middle. -pos moves the crop to the top or the bottom. With -txt, an animated sticker with the text, blinking between the -fg and -bg colors.',
+    help: 'Creates a sticker: same as /get -sticker. Downloads the video from the URL or from the replied link; with no video, uses the link preview. On a photo post (Instagram, X/Twitter) uses the photo; on a carousel, -photo picks which one. From a video, up to 6 s with a square crop from the middle, from the -ss to -es range. From an image, the square crop from the middle. -pos moves the crop to the top or the bottom. With -txt, an animated sticker with the text, blinking between the -fg and -bg colors. With -tts, -audio or a replied/piped audio, a sticker with sound (it plays when tapped).',
     cmd_opts: [
         {
             opts: ['bg'],
@@ -42,6 +42,18 @@ module.exports = {
             values: ['<text>'],
             desc: 'Animated sticker with the text (up to 200 characters), blinking between the -fg and -bg colors every half second. Cannot be combined with -ss, -es, -v or a URL.',
             ex: ['/sticker -txt "Good morning!"', '/sticker -txt Let\'s go? -bg "#C0392B" -fg "#FFFFFF"']
+        },
+        {
+            opts: ['tts'],
+            values: ['<text>'],
+            desc: 'A sticker with sound: the text spoken by the local voice (tts.voice.*) plays when the sticker is tapped. Goes to the end of the line, like -txt (with both, each one ends where the other starts). With no image (no -txt, link or replied media), the spoken text is also the text of the sticker; empty, replying to a text, it takes that text (/sticker -txt -tts). Where WhatsApp does not take sound stickers yet, the audio goes right after the sticker, as a voice note.',
+            ex: ['/sticker -txt Fodase! -tts pega e mama', '/sticker -tts pega e mama', '/sticker -txt -tts  (replying to a text)', '/sticker <url> -ss 5 -es 8 -tts olha isso']
+        },
+        {
+            opts: ['audio', 'a'],
+            values: [],
+            desc: 'A sticker with the sound of the video itself, from the same -ss to -es range. A replied or piped audio (/tts ... | /sticker -txt ...) also becomes the sound of the sticker.',
+            ex: ['/sticker <url> -ss 10 -es 13 -audio', '/tts -v cadu pega e mama | /sticker -txt Fodase!']
         },
         {
             opts: ['startSec', 'ss'],
