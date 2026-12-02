@@ -528,6 +528,8 @@ const HANDLERS = {
     },
     gallery: { delete: async (body) => noteResult(await require('./gallery').deleteMedia(body)), join: async (body) => noteResult(await require('./gallery').joinCopies(body)) },
     // Media → Sounds: the /sound library (name and description, the edit of the audio, restore, copy, remove, a test)
+    // Health → Commands: clear the log (everything, the filter on the screen, or older than some days; preview counts)
+    commandLog: { clear: async (body) => noteResult(await require('../commandLog').clearCommandLog({ all: body.all === true, olderThanDays: body.olderThanDays, filter: body.filter ?? null, preview: body.preview === true })) },
     sound: Object.fromEntries(['save', 'edit', 'restore', 'duplicate', 'delete', 'send'].map(op => [op, async (body) => noteResult(await require('./sounds').manageSound(op, body))])),
     push: {
         subscribe: async (body, token, req) => pushResult(() => webPush.subscribe({ ...body, agent: req?.agent })),

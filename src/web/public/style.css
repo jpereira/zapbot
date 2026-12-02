@@ -813,3 +813,8 @@ dialog.modal { color: var(--text); }
 .sticker-sound.playing .sticker-sound-badge { background: var(--accent); }
 .gal-sticker { position: relative; width: 100%; height: 100%; }
 .gal-sticker img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+
+/* Health → Commands: how long it is kept, and clearing it */
+.cmd-admin { align-items: center; }
+.cmd-keep { display: inline-flex; align-items: center; gap: 6px; }
+.cmd-keep-input { width: 80px; }

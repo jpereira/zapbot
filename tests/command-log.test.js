@@ -71,3 +71,27 @@ test('the report of the web: the rows, the filters and the statistics', async ()
     assert.equal((await get('&q=nada')).total, 1);
     assert.equal((await fetch(`${base}/api/commands`)).status, 401);
 });
+
+test('clearing from the web (a preview counts; the filter, older than N days, everything) and the rotation (0: forever)', async () => {
+    const { cleanCommandLog, clearCommandLog, logCommand } = bot.src('commandLog');
+    const DAY = 86_400_000;
+    for (const [days, cmd, status] of [[100, '/ping', 'ok'], [40, '/ping', 'error'], [10, '/gpt', 'ok'], [0, '/gpt', 'denied']]) {
+        await logCommand({ at: Date.now() - days * DAY, cmd, text: cmd, status });
+    }
+    const count = async () => (await bot.dbGet('SELECT COUNT(*) AS n FROM command_log')).n;
+
+    await bot.setSetting('commandLog.days', 0);
+    await cleanCommandLog();
+    assert.equal(await count(), 4, '0 keeps it forever');
+    await bot.setSetting('commandLog.days', 90);
+    await cleanCommandLog();
+    assert.equal(await count(), 3, 'the daily cleanup takes what is older than commandLog.days');
+
+    assert.deepEqual(await clearCommandLog({ filter: { from: 0, cmd: '/gpt', status: 'denied' }, preview: true }), { ok: true, removed: 1 });
+    assert.equal(await count(), 3, 'a preview only counts');
+    assert.equal((await clearCommandLog({ filter: { from: 0, cmd: '/gpt', status: 'denied' } })).removed, 1);
+    assert.equal((await clearCommandLog({ olderThanDays: 30 })).removed, 1);
+    assert.equal((await clearCommandLog({ all: true })).removed, 1);
+    assert.equal(await count(), 0);
+    assert.equal((await clearCommandLog({})).ok, false, 'nothing said: nothing deleted');
+});
