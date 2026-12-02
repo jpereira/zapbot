@@ -37,8 +37,10 @@ const url = (pathAlt) => `${getSetting('defi.aptos.rpc').replace(/\/+$/, '')}${p
  * A resource by exact type, or null if the account does not have it.
  */
 async function resource(address, type) {
+    // the address goes in the path: only an Aptos address (0x and up to 64 hex digits)
+    if (!/^0x[0-9a-fA-F]{1,64}$/.test(String(address))) throw new Error(`not an Aptos address: ${String(address).slice(0, 70)}`);
     try {
-        const { data } = await axios.get(url(`/accounts/${address}/resource/${encodeURIComponent(type)}`),
+        const { data } = await axios.get(url(`/accounts/${encodeURIComponent(address)}/resource/${encodeURIComponent(type)}`),
             { headers: headers(), timeout: TIMEOUT_MS });
         return data;
     } catch (err) {

@@ -28,7 +28,9 @@ const { attemptFor } = require('../util/attempts');
 const { envOuSetting, getSetting, setSetting } = require('../settings');
 const { t } = require('../i18n');
 const { checkPassword } = require('../util/password');
-const sha = (text) => crypto.createHash('sha256').update(String(text)).digest();
+// The login is compared in constant time: both sides as an HMAC of the same length (a key of this process, never stored)
+const COMPARE_KEY = crypto.randomBytes(32);
+const sha = (text) => crypto.createHmac('sha256', COMPARE_KEY).update(String(text)).digest();
 const totp = require('../util/totp');
 const { versionWithCommit } = require('../version');
 const { searchPeople } = require('../destinations');

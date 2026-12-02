@@ -22,7 +22,14 @@ function formatDataShort(valueAlt) {
     return new Date(toMillis(valueAlt)).toLocaleString(localeCurrent(), { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(', ', ' ');
 }
 
-const wait = (ms) => new Promise(r => setTimeout(r, ms));
+// A pause, at most MAX_WAIT_MS (a setting or a typed number never holds the bot for longer)
+const MAX_WAIT_MS = 10 * 60_000;
+const wait = (ms) => {
+    let delay = Number(ms) || 0;
+    if (delay < 0) delay = 0;
+    if (delay > MAX_WAIT_MS) delay = MAX_WAIT_MS;
+    return new Promise(r => setTimeout(r, delay));
+};
 
 const plural = (n, um, several) => `${n} ${n === 1 ? um : several}`;
 

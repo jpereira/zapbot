@@ -83,7 +83,7 @@ const byRole = (textAlt) => () => {
 
 // The options (or the arguments) marked in cmd_opts
 const nameAltAlt = (o) => (o.opts ? `-${o.opts[0]}` : o.argv.join(' '));
-const cell = (items) => (items.length ? items.map(n => `\`${n}\``).join(', ').replace(/\|/g, '\\|') : '');
+const cell = (items) => (items.length ? items.map(n => `\`${n}\``).join(', ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|') : '');
 
 const limits = (textAlt) => () => {
     const linesAlt = commands.map(c => locate(c, textAlt.lang)).map(c => ({

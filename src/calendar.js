@@ -78,7 +78,7 @@ const isTimeZone = (name) => {
 /* ---------------------------------------------------------------- what is asked in the sentence */
 
 const VERBS = '(?:criar|crie|cria|gerar|gere|gera|marcar|marque|marca|agendar|agende|agenda|adicionar|adicione|adiciona|colocar|coloque|coloca|fazer|faca|anotar|anote|lembrar|lembre|create|add|schedule|make|remind me of)';
-const NOUNS = '(?:(?:um|uma|o|a|novo|nova|an?|new)\\s+)*(?:evento|compromisso|lembrete|reuniao|consulta|event|appointment|meeting|reminder)';
+const NOUNS = '(?:(?:um|uma|o|novo|nova|an?|new)\\s+)*(?:evento|compromisso|lembrete|reuniao|consulta|event|appointment|meeting|reminder)';
 const A_WEEK_AND_LESS = [10080, 1440, 120, 30];
 
 // "30" + "min" → 30; "2" + "horas" → 120; "1" + "dia" → 1440

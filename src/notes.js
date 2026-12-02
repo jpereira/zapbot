@@ -117,7 +117,7 @@ function textParts(textAlt) {
             links.push(url);
             return '';
         });
-        return without.replace(/\s*(?:[-–—.…]+\s*)*(?:veja mais|leia mais|leia a mat[eé]ria completa)[^\n]*$/i, '')
+        return without.replace(/[-–—.…\s]*(?:veja mais|leia mais|leia a mat[eé]ria completa)[^\n]*$/i, '')
             .replace(/[\s:]+$/, '').replace(/ {2,}/g, ' ');
     });
     const body = linesAlt.join('\n').replace(/\n{3,}/g, '\n\n').trim();

@@ -556,8 +556,10 @@ async function pushResult(run) {
  * @throws {ManageError} with the message for the user
  */
 async function manage(body, address = '?', token = null, agent = '') {
-    const handler = HANDLERS[body?.section]?.[body?.op];
-    if (!handler) throw new ManageError('not allowed');
+    // Only the handlers' own keys (never "constructor", "__proto__"...)
+    const section = typeof body?.section === 'string' && Object.hasOwn(HANDLERS, body.section) ? HANDLERS[body.section] : null;
+    const handler = section && typeof body.op === 'string' && Object.hasOwn(section, body.op) ? section[body.op] : null;
+    if (typeof handler !== 'function') throw new ManageError('not allowed');
     const result = await handler(body, token, { agent, address });
     printInfo(`Web: ${body.section}.${body.op}${body.id != null ? ` ${String(body.id).slice(0, 40)}` : ''} from ${address}`);
     return result;

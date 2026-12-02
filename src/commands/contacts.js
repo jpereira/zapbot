@@ -29,7 +29,7 @@ let exporting = false;
 
 const today = () => new Date().toISOString().slice(0, 10).replace(/-/g, '');
 
-const pause = (ms) => new Promise(r => setTimeout(r, ms));
+const { wait: pause } = require('../util/format'); // with its ceiling
 
 /*
  * The filter: several /Compound Name/ (with slashes) and/or loose words, which count together (one OR another).
