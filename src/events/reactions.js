@@ -120,8 +120,10 @@ client.on('message_reaction', async (reaction) => {
         const sender = reaction.senderId;
         if (!keyAlt || !sender) return;
 
-        // Your reactions (and the bot's own) do not matter; in channels, they are anonymous
-        if (reaction.id?.fromMe || sender === client.info.wid._serialized || isChannelAlt(keyAlt.chatId)) return;
+        // In channels, the reactions are anonymous
+        if (isChannelAlt(keyAlt.chatId)) return;
+        // Yours (the bot's account) are kept too, for the web History, but never become a notice nor a /show -r entry
+        const own = Boolean(reaction.id?.fromMe) || sender === client.info.wid._serialized;
 
         await dbReady;
 
@@ -139,8 +141,8 @@ client.on('message_reaction', async (reaction) => {
             await dbRun('DELETE FROM reactions WHERE message_id = ? AND sender_jid = ?', [keyAlt.id, sender]);
         }
 
-        // New reaction (or the same one notified again): only stores
-        if (!beforeAlt || beforeAlt.reaction === fresh) return;
+        // New reaction (or the same one notified again, or yours): only stores
+        if (own || !beforeAlt || beforeAlt.reaction === fresh) return;
 
         await registerReactionUndone({ key: keyAlt, sender, before: beforeAlt, fresh, when });
     } catch (err) {

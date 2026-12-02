@@ -158,3 +158,19 @@ describe('/show -r e /mute -r', () => {
         assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM reactions')).n, 0);
     });
 });
+
+describe('your reactions', () => {
+    test('kept for the web History (never a notice nor a /show -r entry); removing it takes it out', async () => {
+        const msg = bot.createMessage({ text: 'Hahahah', de: OTHERAlt.jid });
+        await bot.deliver(msg);
+        assert.deepEqual(await bot.react(msg, OWNER.jid, '😄'), []);
+        const { chatReactions } = bot.src('web/data');
+        const shown = async () => (await chatReactions(msg.id.remote, [msg.id.id]))[0]?.reactions;
+        assert.deepEqual(await shown(), ['😄']);
+        assert.deepEqual(await bot.react(msg, OWNER.jid, '👍'), [], 'changed: no notice');
+        assert.deepEqual(await shown(), ['👍']);
+        await bot.react(msg, OWNER.jid, '');
+        assert.deepEqual(await shown(), []);
+        assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM reaction_changes')).n, 0);
+    });
+});
