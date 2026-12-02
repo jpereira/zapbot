@@ -11,14 +11,14 @@
 const { MessageMedia } = require('whatsapp-web.js');
 
 const { findCommand } = require('./base');
-const { talkText } = require('./gpt');
+const { speakParts, talkText } = require('./gpt');
 const { completeNotice } = require('../client');
 const { t } = require('../i18n');
 const { printError } = require('../log');
 const { engineProcessing, gptAllowed, pickEngine, withEngineTip } = require('../engines');
-const { WITHOUT_KEY, keyOpenAi, measureConsumption } = require('../openaiChat');
+const { WITHOUT_KEY, keyOpenAi, measureConsumption, synthesizeVoice } = require('../openaiChat');
 const { withoutOption } = require('./openaiCommon');
-const { listVoices, readVoiceOptions } = require('../ttsVoice');
+const { adjustVoice, joinVoices, listVoices, readVoiceOptions } = require('../ttsVoice');
 const { getSetting } = require('../settings');
 const { maskMarks } = require('../commandMarks');
 const { assembleText, commandsError } = require('../textCommands');
@@ -142,21 +142,27 @@ async function cmdTts({ msg, args, opts, quotedMsg, chatId, chatName, isGroup, l
 }
 
 /**
- * The -tts of /sticker, a /tts line: its options (voice, speed, pitch, volume, beat), checked before anything is
- * spoken, and its text. "-v cadu -sp 120 pega e mama" → { text: 'pega e mama', voice, beat }. Throws the error to show.
+ * The -tts of /sticker, a /tts line: its options (engine, voice, speed, pitch, volume, beat), checked before anything
+ * is spoken, and its text. "-v cadu -sp 120 pega e mama" → { text: 'pega e mama', engine, voice, beat }. Throws the
+ * error to show. -gpt (-g) is ChatGPT's voice, -local (-l) Piper's; without them, the tts.engine setting.
  */
 function readTtsLine(line) {
     const opts = require('../execute').readOptions(findCommand('/tts'), line);
+    const engine = pickEngine(opts, 'tts.engine');
     return {
-        voice: readVoiceOptions(opts, 'local'),
+        engine,
+        voice: readVoiceOptions(opts, engine),
         beat: readBeat(opts),
         text: withoutOption(String(line).replace(VALUE_OPTIONS, ' '), FLAG_OPTIONS).trim()
     };
 }
 
-// Speaks a read line with the local voice (and its beat): Ogg/Opus
-async function speakTtsLine({ text, voice, beat }) {
-    const audio = await speakLocal(text, voice);
+// Speaks a read line with its voice, local or ChatGPT's (and its beat): Ogg/Opus
+async function speakTtsLine({ text, engine = 'local', voice, beat }) {
+    const audio = engine === 'gpt'
+        ? await adjustVoice(await joinVoices(await speakParts(text, (part) =>
+            synthesizeVoice({ cmd: '/sticker', text: part, voice: voice.voice, speed: voice.speed }))), voice)
+        : await speakLocal(text, voice);
     return beat ? mixBeat(audio, beat) : audio;
 }
 

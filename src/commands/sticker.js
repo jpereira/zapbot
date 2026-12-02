@@ -4,6 +4,8 @@
 
 const { MessageMedia } = require('whatsapp-web.js');
 const { downloadMedia, withStickerSound } = require('./get');
+const { gptAllowed } = require('../engines');
+const { WITHOUT_KEY, keyOpenAi } = require('../openaiChat');
 
 const { t } = require('../i18n');
 const { printError, printInfo } = require('../log');
@@ -101,6 +103,15 @@ async function cmdSticker(ctx) {
             speech = require('./tts').readTtsLine(opts.opt.tts);
         } catch (err) {
             await msg.reply(err.message);
+            return;
+        }
+        // ChatGPT's voice spends the key: like /tts, only the admins or a user with a limit
+        if (speech.engine === 'gpt' && !keyOpenAi()) {
+            await msg.reply(WITHOUT_KEY('/sticker'));
+            return;
+        }
+        if (!gptAllowed({ ...ctx, engine: speech.engine, cmd: '/sticker' })) {
+            await msg.reply(t('tts.gptNeedsLimit'));
             return;
         }
     }

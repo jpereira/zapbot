@@ -586,5 +586,6 @@ const cmdGpt = (ctx) => measureConsumption(ctx.opts?.given.has('status'), () => 
 
 module.exports = {
     cmdGpt,
+    speakParts,
     talkText
 };
