@@ -65,7 +65,7 @@ DOCS_PATH := $(shell sed -nE 's|^site_url: *https?://[^/]+||p' mkdocs.yml)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help all context build deploy smoke logs ps shell images volume cookies clean recreate destroy prune \
+.PHONY: help all context build deploy smoke stop logs ps shell images volume cookies clean recreate destroy prune \
     deps hooks test test.coverage lint check docs docs.deps docs.build
 
 help: ## Shows this help
@@ -140,6 +140,11 @@ deploy: context ## Build + (re)creates the service on the selected target and ch
 
 smoke: context ## Checks that the selected target's bot came up (commands loaded, WhatsApp connected)
 	$(Q)./scripts/smoke.sh "$(DOCKER)" $(SERVICE) $(SMOKE_PRAZO)
+
+# Stops the bot's container (keeps it, its image and its volumes): it stays stopped until "make deploy" (the compose's
+# "restart: unless-stopped" does not bring a container stopped by hand back, not even after a reboot)
+stop: context ## Stops the selected target's running bot container (keeps the container, the image and the volumes)
+	$(Q)$(COMPOSE) stop $(SERVICE)
 
 # A deploy's new container has another id: a plain `logs -f` dies on it. Here the loop reopens the log
 # (without repeating what already came out) until you quit with Ctrl+C.

@@ -10,6 +10,7 @@ make help    # lists all targets
 make build   # builds the zapbot image
 make deploy  # build + (re)creates the container
 make shell   # shell inside the container
+make stop    # stops the running container (it stays stopped until make deploy)
 make clean   # removes the zapbot container and image
 make recreate # clean + build without cache + brings up a fresh instance (volumes intact)
 make destroy # clean + deletes the volumes (WhatsApp session and cache!)
