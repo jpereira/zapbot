@@ -528,7 +528,8 @@ dashed frame and a 🗑️. A document shows as a **sheet with its extension** (
 ZIP brown...), and a file the cleanup takes in less than a day has a ⏳. A **video shows a frame of it**, with ▶ and
 its duration, and a picture a small copy (360 px) instead of the whole file: both are made the first time they are
 seen (ffmpeg and sharp, two at a time) and kept in `cache/tmp/thumbs`. The search box finds by the **name**, the
-**caption** or the **chat**; in the viewer, **Delete** frees the file.
+**caption** or the **chat**; in the viewer, **Delete** frees the file. A **sticker with sound** has a 🔊: a click
+plays it (in the history and in Show too), and its audio is kept beside it when it arrives (and goes with it).
 
 ![The media: by kind, period and chat, with the space each one takes](assets/web/gallery.png)
 
@@ -549,6 +550,24 @@ real.
 ![The same files, with the space joining them frees](assets/web/gallery-same.png)
 
 ![The viewer: ← → for the next ones, open in the chat, download or free](assets/web/gallery-viewer.png)
+
+### Sounds
+
+**🔊 Sounds** is the library of [`/sound`](commands/sound.md): the sounds of the stickers with sound
+(`/sticker -a <name>`), not media of the chats. What changes here, `/sound` and `/sticker -a` see at once, and the
+other way around. Each sound has its **wave** (a click plays from there), its length, size and description, the command
+that uses it (📋 copies it) and:
+
+- **✏️ Edit**: the name, the description and the audio. **Drag on the wave** to pick the piece (or type the start and
+  the end), and set the **volume**, the **fade in/out**, the **speed** and **backwards**. **▶ Hear the preview** plays
+  it here, before saving. An edit is never piled on another: the first one keeps the original, every edit starts from
+  it, and a sound edited here has ✂️ and **↩️ Restore the original**.
+- **📤 Send to me** (a voice note) and **🌟 Test as a sticker** (a sticker with its name and this sound), both in your
+  private chat.
+- **⧉ Duplicate** (a copy with another name, to edit apart), **⬇️ Download** and **🗑️ Remove**.
+
+A new one: **➕ Add a file** (any audio or video; it keeps at most 30 s, cut as you pick on the wave) or **🎙️ Record**,
+from the microphone of the browser (it needs the page on HTTPS, or `localhost`).
 
 ## Health
 

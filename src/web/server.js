@@ -350,7 +350,7 @@ function parseRange(header, size) {
 }
 
 async function sendMedia(req, res, url) {
-    const media = await messageMedia(url.searchParams.get('id') ?? '');
+    const media = await messageMedia(url.searchParams.get('id') ?? '', { sound: url.searchParams.get('sound') === '1' });
     if (!media) return sendJson(res, 404, { error: 'no media' });
     const asDownload = url.searchParams.has('download') || !media.inline;
     const headers = {
@@ -458,6 +458,22 @@ async function api(req, res, url) {
             'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(result.name)}`, 'X-Messages': String(result.count), 'X-Truncated': String(result.truncated)
         });
         return res.end(result.pdf);
+    }
+    // Media → Sounds: a new sound from a file or a recording (the bytes as the body; the name and the cut in the URL).
+    // The custom header makes a cross-site form unable to send it (a preflight), like the JSON of /api/manage
+    if (route === '/api/sounds/upload' && req.method === 'POST') {
+        if (req.headers['x-zapbot-upload'] !== '1') return sendJson(res, 400, { error: 'invalid upload' });
+        const webSounds = require('./sounds');
+        let data;
+        try {
+            data = await webSounds.readUpload(req);
+        } catch (err) {
+            return sendJson(res, err.status ?? 400, { error: err.status === 413 ? `file: at most ${webSounds.MAX_UPLOAD / 1024 / 1024} MB` : 'upload failed' });
+        }
+        const p = url.searchParams;
+        const added = await webSounds.addFromUpload(data, { name: p.get('name'), desc: p.get('desc'), start: p.get('start'), end: p.get('end'), replace: p.get('replace') === '1' });
+        printInfo(`Web: sound.upload ${added.name ?? '?'} from ${clientAddress(req)}`);
+        return sendJson(res, added.ok ? 200 : 400, added);
     }
     if (route === '/api/reactions' && req.method === 'POST') {
         const { chat, ids } = (await readJson(req)) ?? {};

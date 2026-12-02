@@ -103,6 +103,8 @@ function item(r, info) {
         expiresAt: expiresAt(r), linked: (info?.links ?? 1) > 1, url: `/api/media?id=${encodeURIComponent(r.id)}`,
         // a picture or a video: its thumbnail (made on the first look), and the duration of a video already seen
         thumb: ['image', 'video'].includes(r.type) ? `/api/media/thumb?id=${encodeURIComponent(r.id)}` : null,
+        // a sound sticker: its audio (kept beside it when it arrived)
+        sound: r.type === 'sticker' && file && fs.existsSync(`${file}.sound.ogg`) ? `/api/media?id=${encodeURIComponent(r.id)}&sound=1` : null,
         duration: r.type === 'video' ? durationOf(file, info) : null
     };
 }
@@ -260,6 +262,7 @@ async function deleteMedia({ ids }) {
             // a joined copy frees nothing on its own: the other links keep the data
             if (stat && stat.nlink <= 1) freed += stat.size;
             await fs.remove(real).catch(() => {});
+            await fs.remove(`${real}.sound.ogg`).catch(() => {}); // the audio of a sound sticker
         }
         await dbRun('UPDATE messages SET media_path = NULL WHERE id = ?', [id]);
         removed++;

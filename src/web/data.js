@@ -281,7 +281,9 @@ async function listMessages({ chat, from = null, to = null, order = 'asc', curso
             edits: (editsOf.get(row.id) ?? []).map(e => ({ old: visibleBody(e.old_body), new: visibleBody(e.new_body), at: e.edited_at })),
             location: row.location_lat != null ? { lat: row.location_lat, lng: row.location_lng } : null,
             media: (row.has_media || (row.location_lat == null && isJpegPreview(row.body)))
-                ? (media ? { url: `/api/media?id=${encodeURIComponent(row.id)}`, mime: mimeOf(media.file), name: path.basename(media.file), size: media.size } : { missing: true })
+                ? (media ? { url: `/api/media?id=${encodeURIComponent(row.id)}`, mime: mimeOf(media.file), name: path.basename(media.file), size: media.size,
+                    // a sound sticker: its audio, kept beside it
+                    ...(row.type === 'sticker' && fs.existsSync(`${media.file}.sound.ogg`) ? { sound: `/api/media?id=${encodeURIComponent(row.id)}&sound=1` } : {}) } : { missing: true })
                 : null
         });
     }
@@ -338,9 +340,15 @@ async function searchMessages(q, limit = 60) {
 }
 
 /** The media of a message: { file, mime, name, size }, or null if it has none (or it is not in the folder) */
-async function messageMedia(id) {
+async function messageMedia(id, { sound = false } = {}) {
     const row = await dbGet('SELECT media_path, has_media FROM messages WHERE id = ?', [id]);
     if (!row?.has_media) return null;
+    // the audio of a sound sticker, beside it
+    if (sound) {
+        const sticker = await mediaFile(row);
+        const stat = sticker && await fs.stat(`${sticker.file}.sound.ogg`).catch(() => null);
+        return stat?.isFile() ? { file: `${sticker.file}.sound.ogg`, size: stat.size, mime: 'audio/ogg', name: `${path.basename(sticker.file)}.ogg`, inline: true } : null;
+    }
     const media = await mediaFile(row);
     return media ? { ...media, mime: mimeOf(media.file), name: path.basename(media.file), inline: Boolean(INLINE_TYPES[path.extname(media.file).toLowerCase()]) } : null;
 }

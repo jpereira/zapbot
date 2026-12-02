@@ -757,3 +757,36 @@ dialog.modal { color: var(--text); }
 .setup-skip { width: 100%; background: transparent; }
 .setup-card input:disabled { opacity: .7; }
 .models-list { display: grid; gap: 4px; margin: 6px 0; font-size: 14px; }
+
+/* Media → Sounds (/sound) */
+.snd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.snd-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.snd-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.snd-n { background: var(--chip); color: var(--muted); border-radius: 10px; padding: 0 7px; font-size: 12px; }
+.snd-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.snd-edited { padding: 1px 8px; font-size: 12px; }
+.snd-desc { color: var(--muted); font-style: italic; }
+.snd-player { display: flex; align-items: center; gap: 8px; }
+.snd-wave { width: 100%; height: 56px; display: block; cursor: pointer; background: var(--bg); border-radius: 8px; touch-action: none; }
+.snd-wave.big { height: 110px; cursor: crosshair; }
+.snd-wave.snd-nowave { visibility: hidden; height: 8px; }
+.snd-cmd { font-size: 12px; color: var(--muted); user-select: all; }
+.snd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.snd-actions .btn { font-size: 13px; padding: 4px 10px; }
+.snd-dialog { border: none; padding: 0; background: transparent; max-width: 96vw; }
+.snd-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.snd-cut { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.snd-cut label { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.snd-cut input { width: 90px; }
+.snd-effects { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; align-items: center; }
+.snd-slider { display: grid; grid-template-columns: 1fr; gap: 2px; }
+.snd-slider input { width: 100%; }
+.snd-val { font-size: 12px; }
+@media (max-width: 480px) { .snd-grid { grid-template-columns: 1fr; } }
+
+/* A sound sticker: 🔊 on it, a click plays its audio */
+.sticker-sound { position: relative; display: inline-block; cursor: pointer; }
+.sticker-sound-badge { position: absolute; right: 2px; bottom: 2px; background: rgb(0 0 0 / 55%); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-size: 13px; }
+.sticker-sound.playing .sticker-sound-badge { background: var(--accent); }
+.gal-sticker { position: relative; width: 100%; height: 100%; }
+.gal-sticker img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
