@@ -35,7 +35,7 @@ messages stay on your server. You type commands in any chat and it answers (`/he
 - 🤖 **ChatGPT**: questions, photos and PDFs, summaries, drawings, voice and text in pictures. [`/gpt`](docs/commands/gpt.md) · [`/draw`](docs/commands/draw.md)
 - 🎙️ **Speech to text** from any link, video or voice note, on your own server. [`/stt`](docs/commands/stt.md)
 - 🔊 **Stickers with sound**, from a spoken text, the video's own sound or a saved sound. [`/sticker`](docs/commands/sticker.md) · [`/sound`](docs/commands/sound.md)
-- 🔁 **One command for each person** of a group or a list. [`/for`](docs/commands/for.md)
+- 🔁 **Loops and conditions like bash**: `for`, `if`/`else`, regex and `-skip`, one command for each person of a group or a list. [`/for`](docs/commands/for.md)
 - 🔔 **Alerts** for words, prices, DeFi positions and contacts online. [`/watch`](docs/commands/watch.md) · [`/stocks`](docs/commands/stocks.md) · [`/monitor`](docs/commands/monitor.md)
 - 📅 **A message to your calendar**, as an `.ics` and a Google Calendar link. [`/calendar`](docs/commands/calendar.md)
 - 🔐 **Encrypted notes** with a password, opened only in your private chat. [`/notes`](docs/commands/notes.md#protected-tags--lock)
@@ -46,7 +46,7 @@ messages stay on your server. You type commands in any chat and it answers (`/he
 ```text
 /stt -sum https://youtu.be/XXXXXXXXXXX
 /sticker -txt Fodase! -a laugh
-/for /profile $u
+/for $u in $USERS; do if $u =~ carlos|maria; then /me not you; else /me hi $u; fi; done
 /stocks MSTR -alert < 90
 /draw @me @this draw the two of us as pirates
 ```

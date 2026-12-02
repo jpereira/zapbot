@@ -35,7 +35,7 @@ mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em
 - 🤖 **ChatGPT**: perguntas, fotos e PDFs, resumos, desenhos, voz e texto em imagens. [`/gpt`](docs/commands/gpt.md) · [`/draw`](docs/commands/draw.md)
 - 🎙️ **Fala em texto** de qualquer link, vídeo ou áudio de voz, no seu próprio servidor. [`/stt`](docs/commands/stt.md)
 - 🔊 **Figurinhas com som**, de um texto falado, do som do próprio vídeo ou de um som salvo. [`/sticker`](docs/commands/sticker.md) · [`/sound`](docs/commands/sound.md)
-- 🔁 **Um comando para cada pessoa** de um grupo ou de uma lista. [`/for`](docs/commands/for.md)
+- 🔁 **Loops e condições como no bash**: `for`, `if`/`else`, regex e `-skip`, um comando para cada pessoa de um grupo ou de uma lista. [`/for`](docs/commands/for.md)
 - 🔔 **Alertas** de palavras, preços, posições DeFi e contatos online. [`/watch`](docs/commands/watch.md) · [`/stocks`](docs/commands/stocks.md) · [`/monitor`](docs/commands/monitor.md)
 - 📅 **De uma mensagem para a agenda**, como `.ics` e um link do Google Agenda. [`/calendar`](docs/commands/calendar.md)
 - 🔐 **Notas criptografadas** com senha, abertas só no seu privado. [`/notes`](docs/commands/notes.md#tags-protegidas--lock)
@@ -46,7 +46,7 @@ mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em
 ```text
 /stt -sum https://youtu.be/XXXXXXXXXXX
 /sticker -txt Fodase! -a risada
-/for /profile $u
+/for $u in $USERS; do if $u =~ carlos|maria; then /me menos vocês; else /me oi $u; fi; done
 /stocks MSTR -alert < 90
 /draw @me @this desenhe nós dois como piratas
 ```

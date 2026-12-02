@@ -96,6 +96,8 @@ async function checkLine(line, context) {
     // A pipe (/a | /b): the ones before feed the last, as when typed (src/pipeline.js)
     const pipe = resolved.text ? null : await readPipeline(resolved, line, { resolve: resolveAlias, owner: true });
     if (pipe?.error) return { error: pipe.error };
+    // nor hidden in a stage of the pipe (an alias too): a /for inside a /for would multiply the rounds
+    if (pipe && [...pipe.sources, pipe.resolved].some(stage => ['/batch', '/for'].includes(stage.command?.cmd))) return { error: t('adm.batch.nested') };
     const denied = (pipe ? [...pipe.sources, pipe.resolved] : []).find(stage => !mayRun(context, stage.command));
     if (denied) return { error: t('adm.batch.noPermission', { cmd: denied.command.cmd }) };
     return { resolved, pipe };

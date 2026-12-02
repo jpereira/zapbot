@@ -1,7 +1,7 @@
 {
   "summary": "Roda um comando para cada pessoa de uma lista",
-  "usage": "/for [-status|-s] [-dry|-d] [-stop] $u in <pessoas>; do <comando com $u>; done  ou  /for <pessoas> do <comando com $u>  ou  /for <comando com $u>",
-  "help": "Roda um comando para cada pessoa de uma lista, uma depois da outra: cada comando responde como se fosse digitado. Com -status (-s), antes o que vai rodar e, no fim, um resumo (✅/❌ por pessoa). As pessoas: $USERS, $U ou $MEMBERS (as do grupo, sem o bot e você), $ADMINS ou $A (os admins do grupo), $MENTIONED ou $MEN (os @ da mensagem), $REPLY ou $R (as pessoas da mensagem respondida), @menção, /nome/ e +número. Sem lista, a variável diz quem: /for /profile $u é todo mundo do grupo, /for /profile $a só os admins. No comando, $u vira a @menção da pessoa (o link azul numa mensagem; um comando que recebe uma pessoa acha ela por ele), $u.name o nome e $u.num o +número; cada rodada pode ser um pipe (/a $u | /b). No máximo for.maxPeople pessoas, com for.pauseSeconds entre as rodadas. Pode ser liberado para um usuário (/bot +cmd /for): cada rodada só roda um comando que ele pode usar.",
+  "usage": "/for [-status|-s] [-dry|-d] [-stop] $u in <pessoas> [-skip <pessoas>]; do <comando com $u>; done  ou  /for <pessoas> do <comando com $u>  ou  /for <comando com $u>",
+  "help": "Roda um comando para cada pessoa de uma lista, uma depois da outra: cada comando responde como se fosse digitado. Com -status (-s), antes o que vai rodar e, no fim, um resumo (✅/❌ por pessoa). As pessoas: $USERS, $U ou $MEMBERS (as do grupo, sem o bot e você), $ADMINS ou $A (os admins do grupo), $MENTIONED ou $MEN (os @ da mensagem), $REPLY ou $R (as pessoas da mensagem respondida), @menção, /nome/ e +número. Sem lista, a variável diz quem: /for /profile $u é todo mundo do grupo, /for /profile $a só os admins. No comando, $u vira a @menção da pessoa (o link azul numa mensagem; um comando que recebe uma pessoa acha ela por ele), $u.name o nome e $u.num o +número; cada rodada pode ser um pipe (/a $u | /b). No máximo for.maxPeople pessoas, com for.pauseSeconds entre as rodadas. Pode ser liberado para um usuário (/bot +cmd /for): cada rodada só roda um comando que ele pode usar. Como no bash: if $u =~ regex; then ...; else ...; fi (=~ e !~ no nome, == e != numa lista de pessoas), e -skip <pessoas> no fim da lista tira gente.",
   "ex": [
     "/for /profile $u",
     "/for /profile $a",
@@ -9,7 +9,9 @@
     "/for @ana /beto/ +5521922222222 do /whois $u",
     "/for -dry $ADMINS do /demote $u",
     "/for /me Olá $u",
-    "/for /me Olá $u.name ($u.num)"
+    "/for /me Olá $u.name ($u.num)",
+    "/for $p in $USERS; do if $p =~ carlos|maria; then /me Menos vocês; else /me Oi $p; fi; done",
+    "/for $p in $USERS -skip $ADMINS; do /me Oi $p; done"
   ],
   "cmd_opts": [
     {
@@ -34,6 +36,15 @@
       ],
       "values": [],
       "desc": "Para na primeira pessoa cujo comando falhar (o padrão é continuar)."
+    },
+    {
+      "opts": [
+        "skip"
+      ],
+      "values": [
+        "<pessoas>"
+      ],
+      "desc": "No fim da lista: quem fica de fora ($ADMINS, @menção, +número, \"Nome\", /regex/ no nome)."
     }
   ]
 }
