@@ -27,102 +27,29 @@ em cima de uma sessão real do WhatsApp Web, como um *aparelho conectado* da sua
 mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em qualquer chat e ele responde
 (`/help`, `/show`, `/gpt`, `/qr`...).
 
-## 🆕 Novidades (as boas)
+## 🆕 Funcionalidades
 
-Pois é, a gente andou ocupado. O melhor da última leva:
-
-- 🖥️ **Todo o seu histórico numa página web.** Uma interface no estilo do WhatsApp Web atrás de um login e uma senha
-  (e de um código de 6 dígitos, se você quiser): as conversas com as fotos, as mensagens **apagadas** e **editadas**
-  num quadro com o *antes e depois*, figurinhas, vídeos que você toca, notas (até as criptografadas), gráficos das
-  suas conversas, e atalhos, alertas e settings que você edita. [Interface web](docs/web.md)
-- 🚀 **Funcionando em poucos cliques.** A web sobe junto com o bot e o log mostra um link de uso único: abra, escolha
-  seu login e senha, e os **Primeiros passos** levam você por parear o WhatsApp (o QR Code está na página), o e-mail
-  (SMTP e IMAP, com Gmail, Yahoo, iCloud e Zoho num clique) e o 2FA. Sem arquivo para editar.
-  [Primeira configuração](docs/web.md#primeira-configuração-em-poucos-cliques)
-- 👀 **O monitor ganhou olhos.** O **tempo online** de cada contato monitorado numa linha do tempo de 7 dias, **quem
-  ficou online junto** (a sobreposição em laranja), os hábitos num mapa de calor, e o alerta como **notificação no
-  celular**, mesmo com a página fechada (a web instala como app). [Monitor](docs/web.md#monitor)
-- 🧪 **Teste antes de salvar.** Um atalho roda no próprio formulário e mostra o que responderia (nada é enviado), e uma
-  regra do `/watch` é testada nas últimas 3000 mensagens, com a parte que casou. E ainda uma **galeria de mídias** e uma
-  página de **saúde** do bot. [Interface web](docs/web.md)
-- 📅 **De uma mensagem para a sua agenda.** Responda uma mensagem de "agendamento realizado" com `/calendar`: você
-  recebe um `.ics` para o Google Agenda, a Apple ou o Outlook, um link que o adiciona ao Google Agenda e, com
-  `-gpt`, o evento no JSON do Google Calendar. [`/calendar`](docs/commands/calendar.md)
-- 🔐 **Notas privadas de verdade.** O `/notes -lock #stash` protege uma tag com senha: o texto e os arquivos ficam
-  **cifrados** (AES-256-GCM), ela só libera e abre no **seu próprio privado**, trava sozinha de novo e nunca sai com
-  `-to`. A senha nunca é guardada, registrada em log nem mantida no histórico, e um alias como `/stash.view` deixa tudo em
-  uma palavra. [`/notes`](docs/commands/notes.md#tags-protegidas--lock)
-- 🎙️ **Transcreva qualquer vídeo ou áudio.** Mande um link (Instagram, YouTube, X, TikTok...) ou responda um vídeo ou
-  uma nota de voz e receba o **texto da fala**, ou `-sum` para um **resumo** em cima. Roda no seu próprio servidor
-  (faster-whisper), então sem conta da OpenAI e o áudio nunca sai de casa. [`/stt`](docs/commands/stt.md) · [`/get -t`](docs/commands/get.md)
-- 📈 **Cotações num comando só.** O `/stocks` traz o dólar, o euro e o USDT e qualquer ação,
-  ETF ou índice (`MSTR`, `NVDA`, `PETR4.SA`, `^GSPC`...), com alertas como `/stocks MSTR -alert < 90`. O `/crypto`
-  agora mostra também o preço **em reais** (🇧🇷, direto da Binance) e o ouro como `XAUT`. [`/stocks`](docs/commands/stocks.md) · [`/crypto`](docs/commands/crypto.md)
-- 🧮 **Uma calculadora para listas.** Responda `437 maromba / 351 corrida` (ou uma lista de dívida em `R$`, `EUR`,
-  `USD`, com sinais e o total) com `/calc`: ele imprime uma fita com cada número e confere o total do texto. Também
-  faz `100/2*6` e `((1+7)*8)/2`. [`/calc`](docs/commands/calc.md)
-- 📨 **Encaminhe para a sua turma com um reply.** O `/forward` manda a mensagem respondida (com um texto seu em cima, se
-  quiser) para contatos, grupos, e-mails ou listas salvas. Crie uma lista e um alias e vira uma palavra:
-  `/alias -q nopt /forward -q #nopt`, depois responda `/nopt Olha isso!`. O `-q` é totalmente mudo e o `-s` traz o
-  cabeçalho e o resumo. [`/forward`](docs/commands/forward.md)
-- 🚫 **Um "não" educado no lugar do silêncio.** Quem digita um comando que não pode usar recebe
-  `🚫 Sem permissão para executar /backup, fale com Jorge`, de vez em quando, nunca como flood. Ligue, desligue ou
-  mude o texto com `/bot -d`. [`/bot`](docs/commands/bot.md#aviso-de-comando-negado)
-- 📸 **Um carrossel do Instagram vira álbum.** O `/get <link>` num post só de fotos manda **todas** (`Imagem 1/10`...),
-  a última com o texto do post. [`/get`](docs/commands/get.md)
-- 👥 **Controle o grupo pelo chat.** O `/group` mostra e muda nome, descrição, foto e quem pode enviar;
-  `/group -send admins -for 30m` fecha e reabre sozinho. [`/group`](docs/commands/group.md)
-- 🛡️ **Moderação do grupo.** `/warn` com um limite que remove, `/antilink` para links, `/antitag` contra o abuso de
-  "marcar todo mundo" e `/antibadword` para palavrões. [`/warn`](docs/commands/warn.md) · [`/antilink`](docs/commands/antilink.md) · [`/antitag`](docs/commands/antitag.md) · [`/antibadword`](docs/commands/antibadword.md)
-- 📵 **Recuse ligações com uma mensagem.** O `/call -on` desliga chamadas de voz e de vídeo e responde com um texto seu
-  (`/call -msg ...`), uma vez a cada 10 minutos por pessoa, o `/call -allow` diz quem sempre toca e o `/call -deny /Fulano/ -msg "Agora não!"` recusa sempre alguém, com uma mensagem só dele. [`/call`](docs/commands/call.md)
-- 🎨 **Desenhe você e os amigos.** `/draw @me @this desenhe nós dois como piratas` pega as fotos de perfil (`@me`,
-  `@this`, `@reply` e nomes comuns). [`/draw`](docs/commands/draw.md) · [`/gpt`](docs/commands/gpt.md)
-- 🎲 **Jogos para o grupo.** Bola 8 mágica, verdade, desafio e quiz; dá para jogar só respondendo o bot. [`/games`](docs/commands/games.md)
-- 📣 **Poste no seu Status** (e agende), espie o Recado de qualquer um e mude o seu. [`/status`](docs/commands/status.md) · [`/profile`](docs/commands/profile.md)
-- 📇 **Sua agenda, exportada.** O `/contacts` gera um vCard com nomes, números e fotos de perfil. [`/contacts`](docs/commands/contacts.md)
-- 🔇 **Silencie por um tempo.** `/mute -for 2h` e os avisos voltam sozinhos. [`/mute`](docs/commands/mute.md)
-- 📊 **Uso e limites.** O `/usage -all` mostra quem usa o quê, o `/bot +limit` limita cada pessoa, o `/bot -flood` ajusta o
-  anti-flood e o `/whois -id` traz os ids escondidos. [`/usage`](docs/commands/usage.md) · [`/whois`](docs/commands/whois.md)
-- 🏷️ **Nomes no lugar de números.** Os avisos de mensagens apagadas, editadas e reações mostram `@Luis`, não
-  `@265472113143884`. [`/show`](docs/commands/show.md)
-- 🔌 **API e MCP (experimental).** Envie mensagens e leia suas notas de scripts ou de um cliente de IA.
-  [API e MCP](docs/api.md)
+- 🖥️ **Interface web**: o seu histórico numa página no estilo do WhatsApp Web, com as mensagens apagadas e editadas,
+  notas, alertas, monitor, mídias, sons, saúde e o registro dos comandos. [Interface web](docs/web.md)
+- 🕵️ **Mensagens apagadas e editadas**, status e reações removidas, reexibidos com a mídia. [`/show`](docs/commands/show.md)
+- 🤖 **ChatGPT**: perguntas, fotos e PDFs, resumos, desenhos, voz e texto em imagens. [`/gpt`](docs/commands/gpt.md) · [`/draw`](docs/commands/draw.md)
+- 🎙️ **Fala em texto** de qualquer link, vídeo ou áudio de voz, no seu próprio servidor. [`/stt`](docs/commands/stt.md)
+- 🔊 **Figurinhas com som**, de um texto falado, do som do próprio vídeo ou de um som salvo. [`/sticker`](docs/commands/sticker.md) · [`/sound`](docs/commands/sound.md)
+- 🔁 **Um comando para cada pessoa** de um grupo ou de uma lista. [`/for`](docs/commands/for.md)
+- 🔔 **Alertas** de palavras, preços, posições DeFi e contatos online. [`/watch`](docs/commands/watch.md) · [`/stocks`](docs/commands/stocks.md) · [`/monitor`](docs/commands/monitor.md)
+- 📅 **De uma mensagem para a agenda**, como `.ics` e um link do Google Agenda. [`/calendar`](docs/commands/calendar.md)
+- 🔐 **Notas criptografadas** com senha, abertas só no seu privado. [`/notes`](docs/commands/notes.md#tags-protegidas--lock)
+- 🛡️ **Moderação de grupo**: avisos, links, marcação em massa e palavras proibidas. [`/warn`](docs/commands/warn.md) · [`/antilink`](docs/commands/antilink.md)
+- ⭐ **Limites por pessoa** para dividir o `/gpt` e outros comandos. [`/usage`](docs/commands/usage.md)
+- 🔌 **API e MCP** (experimental). [API e MCP](docs/api.md)
 
 ```text
-/draw @me @this desenhe nós dois como piratas
-/stt https://www.instagram.com/reel/XXXXXXXX/
 /stt -sum https://youtu.be/XXXXXXXXXXX
-/stt -ss 30 -es 90 https://youtu.be/XXXXXXXXXXX
-/stocks MSTR NVDA
-/crypto XAUT
-/calc 100/2*6
-/get https://www.instagram.com/p/XXXXXXXX/            (um carrossel: todas as fotos)
-/forward /Família/ #amigos Olha isso!                 (respondendo a mensagem)
-/bot -denied Você não pode usar o $cmd aqui. Fale com $admin!
-/call -on -msg Não atendo ligações aqui, mande mensagem!
-/bot -flood 5/10                                      (no máximo 5 repetições em 10 segundos)
-/games -trivia
-/warn @Fulano postou um link
-/antilink -delete -allow youtube.com
-/mute -for 2h /Grupo do Trabalho/
-/usage -a
+/sticker -txt Fodase! -a risada
+/for /profile $u
+/stocks MSTR -alert < 90
+/draw @me @this desenhe nós dois como piratas
 ```
-
-## 🖥️ A interface web
-
-Ela sobe junto com o bot: o primeiro início mostra no log um link de uso único para escolher seu login e senha, e os
-**Primeiros passos** levam você pelo resto ([primeira configuração](docs/web.md#primeira-configuração-em-poucos-cliques)).
-Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.md)
-
-| | |
-|---|---|
-| ![Início: armazenamento, contadores e estatísticas](docs/assets/web/pt-BR/home.png) | ![Histórico: uma conversa com uma mensagem editada e uma apagada](docs/assets/web/pt-BR/history.png) |
-| **Início**: o armazenamento como o do celular, os contadores e os gráficos | **Histórico**: mensagens editadas (com o antes e depois) e apagadas num quadro |
-| ![Estatísticas](docs/assets/web/pt-BR/stats.png) | ![Notas](docs/assets/web/pt-BR/notes.png) |
-| **Estatísticas**: gráficos, mapa de calor, rankings e a variação contra o período anterior | **Notas**: as tags, imagens, vídeo, PDF, e as criptografadas travadas |
-| ![Monitor: online juntos e a linha do tempo de um contato](docs/assets/web/pt-BR/monitor.png) | ![Mídias: todo arquivo guardado, por tipo, período e conversa](docs/assets/web/pt-BR/gallery.png) |
-| **Monitor**: tempo online, quem ficou online junto e os hábitos | **Mídias**: toda foto, vídeo e áudio guardado, com o espaço de cada um |
 
 ## ✨ O que ele faz
 
@@ -347,6 +274,21 @@ comandos começam com `/`.
 - **Dados locais:** o banco, as mídias e os backups ficam em `cache/`. Dependendo da função usada,
   o bot pode enviar conteúdo ao WhatsApp, a destinatários de e-mail ou a serviços como a OpenAI.
 - O bot responde em **inglês por padrão**; `/set zapbot.lang pt_BR` troca as respostas para português do Brasil.
+
+## 🖥️ A interface web
+
+Ela sobe junto com o bot: o primeiro início mostra no log um link de uso único para escolher seu login e senha, e os
+**Primeiros passos** levam você pelo resto ([primeira configuração](docs/web.md#primeira-configuração-em-poucos-cliques)).
+Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.md)
+
+| | |
+|---|---|
+| ![Início: armazenamento, contadores e estatísticas](docs/assets/web/pt-BR/home.png) | ![Histórico: uma conversa com uma mensagem editada e uma apagada](docs/assets/web/pt-BR/history.png) |
+| **Início**: o armazenamento como o do celular, os contadores e os gráficos | **Histórico**: mensagens editadas (com o antes e depois) e apagadas num quadro |
+| ![Estatísticas](docs/assets/web/pt-BR/stats.png) | ![Notas](docs/assets/web/pt-BR/notes.png) |
+| **Estatísticas**: gráficos, mapa de calor, rankings e a variação contra o período anterior | **Notas**: as tags, imagens, vídeo, PDF, e as criptografadas travadas |
+| ![Monitor: online juntos e a linha do tempo de um contato](docs/assets/web/pt-BR/monitor.png) | ![Mídias: todo arquivo guardado, por tipo, período e conversa](docs/assets/web/pt-BR/gallery.png) |
+| **Monitor**: tempo online, quem ficou online junto e os hábitos | **Mídias**: toda foto, vídeo e áudio guardado, com o espaço de cada um |
 
 ## Demonstração
 
