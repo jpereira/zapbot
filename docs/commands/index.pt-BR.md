@@ -66,6 +66,14 @@ A saída de um comando pode ser a entrada do próximo: `/a | /b` é o mesmo que 
   como texto, então um atalho pode salvar um pipe: `/alias /dolarvoz /stocks -q USD | /tts -l`
   (veja [`examples/pipes.zb`](https://github.com/jpereira/zapbot/blob/main/examples/pipes.zb)).
 
+## @menções num texto
+
+`/gpt`, `/tldr`, `/translate` e `/tts` leem uma `@menção` do texto (digitado ou da mensagem respondida) como
+o **nome**: o da sua agenda ou, sem ele, o do perfil; sem nenhum dos dois, a menção some. Nunca o id do WhatsApp
+(`@123456789012345`): `/gpt explique para @Carlos sobre juros` pergunta ao ChatGPT "explique para Carlos sobre
+juros". O mesmo num pipe, num [`/batch`](batch.md) e num [`/for`](for.md). O [`/me`](me.md) mantém a menção, o link
+azul.
+
 ## Destinos: contato, grupo, número ou e-mail
 
 Os comandos com envio a destinos usam **`-to`**: o [`/cron`](cron.md), os alertas do

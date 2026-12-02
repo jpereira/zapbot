@@ -357,7 +357,8 @@ describe('/gpt', () => {
         });
 
         const request = network.calls.find(call => call.url.includes('/v1/chat/completions'));
-        assert.match(request.cfg.body.messages.at(-1).content, /@Fabricio Vieira/);
+        assert.match(request.cfg.body.messages.at(-1).content, /Explique para Fabricio Vieira a diferença/, 'the name, never the id');
+        assert.doesNotMatch(request.cfg.body.messages.at(-1).content, /5521999990001/);
         bot.client.contacts.delete(jid);
     });
 

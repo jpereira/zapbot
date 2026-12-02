@@ -7,6 +7,7 @@ const { optionStatus, OPTION_QUIET_TIP } = require('./_options');
 
 module.exports = {
     cmd: '/tldr',
+    mentionsAsNames: true, // the @mentions of its text as names, never the WhatsApp id (src/contacts.js)
     usage: '/tldr [-status|-s] [OPTION] [period]',
     aliases: [],
     summary: 'Summarizes the chat conversation with ChatGPT',

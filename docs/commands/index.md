@@ -67,6 +67,14 @@ of `/a` with `/b`, in a single line.
   as their text, so a shortcut can save a pipe: `/alias /dollarvoice /stocks -q USD | /tts -l`
   (see [`examples/pipes.zb`](https://github.com/jpereira/zapbot/blob/main/examples/pipes.zb)).
 
+## @mentions in a text
+
+`/gpt`, `/tldr`, `/translate` and `/tts` read an `@mention` of the text (typed or of the replied message) as
+the **name**: the one in your address book or, without it, the profile one; with neither, the mention goes away.
+Never the WhatsApp id (`@123456789012345`): `/gpt explain to @Carlos about interest` asks ChatGPT "explain to
+Carlos about interest". The same in a pipe, a [`/batch`](batch.md) and a [`/for`](for.md). [`/me`](me.md) keeps
+the mention, the blue link.
+
 ## Destinations: contact, group, number, or email
 
 Commands that send to destinations use **`-to`**: [`/cron`](cron.md), the alerts of

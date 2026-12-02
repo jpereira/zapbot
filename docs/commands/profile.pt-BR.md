@@ -92,8 +92,15 @@ A foto sai com a legenda:
 Contato: Jorge Pereira <+5521999999999>
 ```
 
-- No grupo, a legenda é `Grupo: <nome>`. A mesma pessoa informada duas vezes sai uma vez só.
-- O nome é o da sua agenda; quem não está nela aparece com o nome do próprio perfil, ou só com o
-  número.
+- **No privado**, o nome e o telefone, como acima. **No grupo**, como as legendas do [`/draw`](draw.md):
+
+    | A pessoa | Legenda |
+    |---|---|
+    | Está no grupo | `Contato: @Jorge Pereira`, uma **menção do WhatsApp** (o link azul, como o `$u` do [`/for`](for.md)): o WhatsApp mostra o nome da sua agenda, e um toque abre o contato |
+    | Não está, mas tem nome no perfil | `Contato: @Jorge`, o nome do perfil como texto |
+    | Nenhum dos dois | `Contato: Jorge Pereira <+5521999999999>`, como no privado |
+
+    O mesmo vale para o `-about`. Com `-mask`, sempre o nome e o telefone (uma menção mostraria os dígitos escondidos).
+- No grupo, sem ninguém informado, a legenda é `Grupo: <nome>`. A mesma pessoa informada duas vezes sai uma vez só.
 - Sem foto, ou com a foto escondida pela privacidade do contato, sai só a legenda, com um aviso.
 - O telefone de um contato `@lid` só aparece se o WhatsApp informar; senão, a legenda fica sem ele.

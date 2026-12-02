@@ -14,6 +14,7 @@ const { summarizeText } = require('../util/format');
 const { t } = require('../i18n');
 const { commandUsage } = require('./base');
 const { answer } = require('../roles');
+const { namesForCommand } = require('../contacts');
 
 /*
  * Whoever typed the /batch or the /for can run this command? The same rule as typing it: an admin (or you) by the
@@ -115,9 +116,12 @@ async function runBlock(line, context, { passThrough = false, mentions = null } 
     const msg = blockMsg(context.msg, line, replies, { passThrough, mentions });
     let quotedMsg = null;
     if (pipe?.sources) {
-        const runStage = (stage, capture, quoted) => handlerFor(stage.command)?.({
-            ...context, msg: capture, args: stage.args ?? '', opts: commandReadOptions(stage.command, stage.args ?? ''), quotedMsg: quoted
-        });
+        const runStage = async (stage, capture, quoted) => {
+            const named = await namesForCommand(stage.command, { msg, args: stage.args ?? '', quotedMsg: quoted });
+            return handlerFor(stage.command)?.({
+                ...context, msg: capture, args: named.args, opts: commandReadOptions(stage.command, stage.args ?? ''), quotedMsg: named.quotedMsg
+            });
+        };
         const fed = await runSources(pipe.sources, { msg, quotedMsg: null, run: runStage, last: pipe.resolved.command });
         if (fed.error) return fail(fed.error);
         quotedMsg = fed.quoted;
@@ -136,7 +140,8 @@ async function runBlock(line, context, { passThrough = false, mentions = null } 
     } else {
         const handler = handlerFor(last.command);
         if (!handler) return fail(t('adm.batch.notImplemented', { cmd: last.command.cmd }));
-        await handler({ ...context, msg, args, opts: commandReadOptions(last.command, args), quotedMsg });
+        const named = await namesForCommand(last.command, { msg, args, quotedMsg });
+        await handler({ ...context, msg, args: named.args, opts: commandReadOptions(last.command, args), quotedMsg: named.quotedMsg });
     }
 
     const answers = replies.filter(r => r !== null);
