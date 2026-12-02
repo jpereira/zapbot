@@ -137,6 +137,10 @@ module.exports = {
     'grp.leave.failed': '❌ Não consegui sair de 👥 {name}: {reason}.',
     'grp.leave.left': '👋 Saí de 👥 {name}',
     'grp.leave.leftMany': { one: '👋 Saí de {count} grupo:\n{list}', other: '👋 Saí de {count} grupos:\n{list}' },
+    'grp.leave.noLeft': '👥 Nenhum grupo de que você já saiu na lista de conversas.',
+    'grp.leave.leftList': '👥 *GRUPOS DE QUE VOCÊ SAIU* ({n})\n\n{list}\n\n💡 *Dicas*\n/leave -d -yes apaga todas essas conversas (sem volta)',
+    'grp.leave.deleted': { one: '🗑️ Apaguei {count} conversa de grupo:\n{list}', other: '🗑️ Apaguei {count} conversas de grupo:\n{list}' },
+    'grp.leave.deleteFailed': '❌ Não consegui apagar 👥 {name}: {reason}.',
 
     // permissions (bot.users)
     'grp.perm.only': 'Apenas',

@@ -328,7 +328,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/join`](join.md) | | `admin` | Joins a group through the invite link (`-info` shows the group without joining); `-l` lists your groups |
 | [`/joke`](joke.md) | | `user` | Random joke in Portuguese |
 | [`/kernel`](kernel.md) | | `user` | Current Linux kernel versions (kernel.org) |
-| [`/leave`](leave.md) | | `admin` | Leaves one or more groups, by name or by list number; `-l` lists your groups |
+| [`/leave`](leave.md) | | `admin` | Leaves one or more groups, by name or by list number; `-l` lists your groups; `-d` the ones you left, `-d -yes` deletes them |
 | [`/me`](me.md) | | `user` | Sends the typed message; `{/command}` runs and the reply goes in its place, `\n` breaks the line |
 | [`/members`](members.md) | | `admin` · delegable | Lists the group's members |
 | [`/meme`](meme.md) | | `user` | Random meme template (imgflip) |

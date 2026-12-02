@@ -16,6 +16,8 @@ const { textItems } = require('./set');
  * /leave <group|no.>...  → leaves the groups: the name as in -to (several that match: you choose
  * on the list) or the -l list no.; can be more than one (/leave 3 1 /Família/)
  * /leave -l              → the numbered groups
+ * /leave -d              → the groups you already left (still in the chat list, read-only)
+ * /leave -d -yes         → deletes those chats
  */
 
 /*
@@ -37,8 +39,43 @@ function inviteCode(textAlt) {
         ?? t.match(/^([\w-]{20,24})$/)?.[1] ?? null;
 }
 
+/*
+ * Whether you are still in each group, read in WhatsApp Web itself: the isReadOnly of whatsapp-web.js is only
+ * the "only admins send" of a group (announce), not "you left". A group you left, were removed from or that was
+ * ended stays in the chat list: WhatsApp marks it read-only, you are no longer among its participants, or it has
+ * none at all (WhatsApp no longer sends the participants of a group you are not in). A community (the parent
+ * group) is never taken as left.
+ * @returns {Promise<Map<string, { left: boolean, readOnly: boolean, member: boolean|null, participants: number, ended: boolean }>>}
+ */
+async function groupStates() {
+    if (!client.pupPage) return new Map();
+    const states = await client.pupPage.evaluate(() => {
+        const { Chat } = window.require('WAWebCollections');
+        const meUser = window.require('WAWebUserPrefsMeUser');
+        const mine = [meUser.getMaybeMePnUser?.(), meUser.getMaybeMeLidUser?.()].filter(Boolean).map(w => w.user);
+        return Chat.getModelsArray().filter(c => c.groupMetadata).map(c => {
+            const metadata = c.groupMetadata;
+            const people = metadata.participants?.getModelsArray?.() ?? [];
+            const ended = Boolean(metadata.terminated || metadata.isTerminated || metadata.suspended);
+            return {
+                id: c.id._serialized,
+                readOnly: Boolean(c.isReadOnly),
+                // null: participants not loaded (it says nothing)
+                member: people.length ? people.some(p => mine.includes(p.id?.user)) : null,
+                participants: people.length,
+                ended,
+                parent: Boolean(metadata.isParentGroup)
+            };
+        });
+    }).catch(() => []);
+    return new Map(states.map(s => [s.id, { ...s, left: !s.parent && (s.readOnly || s.ended || s.member !== true) }]));
+}
+
+const isLeft = (states, chat) => states.get(chat.id._serialized)?.left ?? false;
+
 async function listAlt(msg) {
-    const chats = (await client.getChats()).filter(c => c.isGroup && c.name);
+    const states = await groupStates();
+    const chats = (await client.getChats()).filter(c => c.isGroup && c.name && !isLeft(states, c));
     chats.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
     lastList = chats.map(c => ({ id: c.id._serialized, name: c.name }));
 
@@ -115,8 +152,53 @@ function leaveItems(textAlt) {
     return textItems(textAlt);
 }
 
+/*
+ * /leave -d: the groups you already left, still in the chat list; with -yes, deletes those chats (the
+ * history goes away from the phone too, with no way back)
+ */
+async function deleteLeft(msg, yes, verbose) {
+    const states = await groupStates();
+    if (verbose) {
+        // Every group with what WhatsApp says of it: to check why a group is (or is not) taken as left
+        const all = (await client.getChats()).filter(c => c.isGroup);
+        const flag = (s) => s ? `ro=${+s.readOnly} member=${s.member ?? '?'} n=${s.participants} ended=${+s.ended}${s.parent ? ' community' : ''}` : '?';
+        const lines = all.map(c => `${isLeft(states, c) ? '🚪' : '👥'} ${c.name || c.id.user} · ${flag(states.get(c.id._serialized))}`);
+        await msg.reply(lines.join('\n') || '-');
+        return;
+    }
+    const chats = (await client.getChats()).filter(c => c.isGroup && isLeft(states, c));
+    chats.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'pt-BR', { sensitivity: 'base' }));
+    const name = (c) => c.name || c.id.user;
+    if (!chats.length) {
+        await msg.reply(t('grp.leave.noLeft'));
+        return;
+    }
+    if (!yes) {
+        await msg.reply(t('grp.leave.leftList', { n: chats.length, list: chats.map((c, i) => `${i + 1}. ${name(c)}`).join('\n') }));
+        return;
+    }
+    const deleted = [];
+    const errors = [];
+    for (const chat of chats) {
+        try {
+            await chat.delete();
+            deleted.push(name(chat));
+            printInfo(`[LEAVE] deleted the chat of "${name(chat)}"`);
+        } catch (e) {
+            printError(`[LEAVE] did not delete "${name(chat)}":`, e.message);
+            errors.push(t('grp.leave.deleteFailed', { name: name(chat), reason: e.message || t('grp.refused') }));
+        }
+    }
+    const linesAlt = [
+        deleted.length && t('grp.leave.deleted', { n: deleted.length === 1 ? 1 : 2, count: deleted.length, list: deleted.map(g => `👥 ${g}`).join('\n') }),
+        ...errors
+    ].filter(Boolean);
+    await msg.reply(linesAlt.join('\n\n'));
+}
+
 async function cmdLeave({ msg, opts }) {
     const textAlt = opts.argv.join(' ').trim();
+    if (opts.opt.delete) return deleteLeft(msg, Boolean(opts.opt.yes), Boolean(opts.opt.verbose));
     if (opts.opt.list || !textAlt) return listAlt(msg);
 
     // The nos. apply to the list you saw, even if it changes in the middle of the command

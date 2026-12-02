@@ -137,6 +137,10 @@ module.exports = {
     'grp.leave.failed': '❌ I could not leave 👥 {name}: {reason}.',
     'grp.leave.left': '👋 Left 👥 {name}',
     'grp.leave.leftMany': { one: '👋 Left {count} group:\n{list}', other: '👋 Left {count} groups:\n{list}' },
+    'grp.leave.noLeft': '👥 No group you already left in the chat list.',
+    'grp.leave.leftList': '👥 *GROUPS YOU LEFT* ({n})\n\n{list}\n\n💡 *Tips*\n/leave -d -yes deletes all these chats (no way back)',
+    'grp.leave.deleted': { one: '🗑️ Deleted {count} group chat:\n{list}', other: '🗑️ Deleted {count} group chats:\n{list}' },
+    'grp.leave.deleteFailed': '❌ Could not delete 👥 {name}: {reason}.',
 
     // permissions (bot.users)
     'grp.perm.only': 'Only',
