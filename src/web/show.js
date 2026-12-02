@@ -123,6 +123,12 @@ async function showItems({ kind, q = '', person: number = '', before = null }) {
             media: Boolean(row.has_media), type: row.type ?? null
         };
     });
+    // A sound sticker: its audio, kept beside it (the web plays it on a click)
+    for (const item of items.filter(i => i.type === 'sticker' && i.media && i.messageId)) {
+        const row = await dbGet('SELECT media_path FROM messages WHERE id = ?', [item.messageId]);
+        const file = row?.media_path ? path.resolve(MEDIA_DIR, row.media_path) : null;
+        if (file && await fs.pathExists(`${file}.sound.ogg`)) item.sound = `/api/media?id=${encodeURIComponent(item.messageId)}&sound=1`;
+    }
     return { items, next: rows.length > PAGE ? rows[PAGE - 1].at : null };
 }
 
@@ -146,7 +152,10 @@ async function deleteShowItem({ kind, id, ids }) {
         removed++;
         if (k.from === 'messages' && row.media_path && base) {
             const real = await fs.realpath(path.resolve(MEDIA_DIR, row.media_path)).catch(() => null);
-            if (real?.startsWith(base + path.sep)) await fs.remove(real).catch(() => {});
+            if (real?.startsWith(base + path.sep)) {
+                await fs.remove(real).catch(() => {});
+                await fs.remove(`${real}.sound.ogg`).catch(() => {}); // the audio of a sound sticker
+            }
         }
     }
     return removed ? { ok: true, removed } : { ok: false, error: 'item: not found' };

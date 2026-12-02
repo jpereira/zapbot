@@ -41,7 +41,9 @@ const TEXTS = {
         mailEnv: { title: 'config/.env', intro: (names) => `Set in config/.env: ${names}. They win over this page (🔧).`, ignored: 'config/.env is ignored: this page wins.', toggle: 'Use the ones of this page (ignore config/.env)' },
         updated: (v) => `🔄 ZapBot was updated (${v}): reload`,
         sched: { run: 'Test now: build it as it will go out (nothing is sent)', title: (text) => `🧪 Test · ${text}`, running: 'Running its {/commands}, as at the scheduled time…', goesTo: 'Goes to', when: 'Next', message: 'What goes out', onlyMedia: 'Only the media of its {/commands}', nothingSent: (ms) => `Nothing was sent: the {/commands} ran for real (${ms} ms), as at the scheduled time, and their replies were kept.`, failures: 'Commands that failed', slashText: (braces) => `It starts with /: it goes out as text and does not run (the bot never runs what it sends itself). To run a command, put it in braces: ${braces}`, again: '↻ Run again', formTest: '🧪 Test' },
+        soundSticker: 'A sticker with sound: click to play it',
         gal: { nav: 'Media', subtitle: 'Every picture, video, audio, sticker and document the bot kept', kinds: { image: 'Photos', video: 'Videos', audio: 'Audios', sticker: 'Stickers', document: 'Documents' }, all: 'All', allChats: 'Every chat', period: { 7: '7 days', 30: '30 days', 90: '90 days', 0: 'Always' }, total: (n, size) => `${n} files · ${size}`, chats: 'The chats that take the most space', empty: 'No media here.', open: 'Open in the chat', download: 'Download', remove: 'Free this file', removeText: 'The file leaves the disk; the message stays in the history, with its media missing.', removeSelected: (n) => `Free ${n} file${n === 1 ? '' : 's'}`, freed: (size) => `${size} freed`, select: 'Select', selected: (n) => `${n} selected`, deleted: 'deleted', prev: 'Previous (←)', next: 'Next (→)', fromMe: 'you', grid: 'Grid', list: 'List', search: 'Search the name, the caption or the chat', same: '🧬 The same', sameTitle: 'Group the files that are the same (same content)', cols: { name: 'Name', size: 'Size', mime: 'Type', date: 'Date', chat: 'Chat', expires: 'Leaves' }, sortHint: 'Click to sort', expiresIn: (ago) => `leaves ${ago}`, expiresNext: 'in the next cleanup', expiresTitle: (when) => `The cleanup takes it on ${when} (cache.messageMediaRetentionDays; a deleted one: cache.revokedRetentionDays)`, linked: 'A joined copy: the same file as others (hard link)', dupes: (n, copies, size) => `${n} file${n === 1 ? '' : 's'} with copies · ${copies} messages · ${size} to free`, noDupes: 'No two files are the same here. 🎉', join: (size) => `🔗 Join the copies (frees ${size})`, joinAll: (size) => `🔗 Join them all (frees ${size})`, joinText: 'Each copy becomes a hard link of the oldest one: the space is freed and every message keeps its media (the cleanup still takes each one on its own date).', joined: (n, size) => `${n} copies joined, ${size} freed.`, alreadyJoined: '✅ already one file', copies: (n) => `× ${n}`, disk: (size) => `${size} on disk (the joined copies count once)`, shown: (n, total) => `${n} of ${total}`, mime: 'Type' },
+        snd: { tab: 'Sounds', title: 'Sounds of /sound', subtitle: 'The sound library of the /sound command: the sound of the stickers (/sticker -a <name>). What changes here, WhatsApp sees at once.', count: (n) => `${n} sound${n === 1 ? '' : 's'}`, empty: 'No sound yet. Add a file, record one here, or reply to an audio in WhatsApp with /sound -a <name>.', upload: 'Add a file', uploadTitle: 'Any audio or video: the sound keeps at most 30 s of it, cut as you choose', record: 'Record', recording: (s) => `Stop (${s} s)`, recordNeedsHttps: 'Recording needs the page on HTTPS (or localhost) and the microphone allowed', search: 'Search the name or the description', play: 'Play', pause: 'Pause', edit: 'Edit', editTitle: (name) => `Edit · ${name}`, addTitle: 'New sound', name: 'Name', nameHint: 'letters, digits, _ and - (a space becomes -)', desc: 'Description', cut: 'Cut', cutHint: 'Drag on the wave to pick the piece; click to hear from there', start: 'Start (s)', end: 'End (s)', whole: 'Whole', volume: 'Volume', fadeIn: 'Fade in', fadeOut: 'Fade out', speed: 'Speed', reverse: 'Backwards', preview: 'Hear the preview', stop: 'Stop', over30: 'Only the first 30 s go in the sticker', noWave: 'The browser could not draw the wave of this file: type the cut in seconds.', copy: 'Copy the command', copied: (cmd) => `Copied: ${cmd}`, duplicate: 'Duplicate', duplicateTitle: (name) => `Duplicate · ${name}`, newName: 'New name', remove: 'Remove', removeText: (name) => `The sound "${name}" (and its original) is deleted. A sticker already sent keeps its sound.`, restore: 'Restore the original', restoreText: (name) => `Undoes every edit of "${name}": the audio goes back to how it was saved.`, edited: 'edited', editedTitle: 'Edited here: the original is kept, and "Restore" brings it back', sendMe: 'Send to me', sendMeTitle: 'As a voice note, in your private chat', sticker: 'Test as a sticker', stickerTitle: 'A sticker with its name and this sound, in your private chat', sent: 'Sent to your private chat.', stickerFallback: 'Sent: your WhatsApp does not take sound stickers yet, so the audio went right after it.', download: 'Download', saving: 'Saving…', backToMedia: 'All media', usage: 'In WhatsApp' },
         health: { nav: 'Health', subtitle: 'How the bot is doing right now', verdict: { ok: '✅ All good', warn: '⚠️ Worth a look', bad: '🚨 Something is wrong' }, problems: { whatsapp: 'WhatsApp is not connected', loops: 'a periodic check is stuck', eventLoop: 'the bot is slow to answer (event loop)', errors: 'errors in the last 15 minutes' }, whatsapp: 'WhatsApp', wa: { ready: '🟢 Connected', connecting: '⏳ Connecting', down: '🔴 Down', restarting: '🔄 Restarting', pairing: '📲 Waiting to be paired' }, pair: { title: '📲 Pair WhatsApp', steps: ['On the phone with the bot number, open WhatsApp', 'Settings (⋮ on Android) › Linked devices', 'Link a device, and point the camera at this code'], code: (n, time) => `Code #${n} · ${time}`, renews: 'WhatsApp renews the code about every 20 s: this page follows it. Once read, this card turns into 🟢 Connected.', warning: '🔒 This code links a device to the account: whoever reads it gets the account. Each one shown here goes to the log, with the address that opened it.', bar: '📲 WhatsApp needs to be paired: read the QR Code in Health', open: 'Open', logout: '🔌 Disconnect (logout)', logoutTitle: '🔌 Disconnect WhatsApp', logoutText: 'The bot leaves the linked devices of the account and a new QR Code shows up here, to pair again (the same number or another one). Until it is read, the bot does not answer, nor sends the schedule, the alerts or the monitor.', logoutAsk: 'Disconnect now?', logoutDone: 'Disconnecting… the new QR Code shows up here in a few seconds.' }, since: (ago) => `since ${ago}`, outage: 'Last drop', attempts: 'Failed attempts', paused: '⏸️ the bot is paused (/bot -pause)', process: 'Process', uptime: 'Up since', memory: 'Memory (RSS)', heap: 'JS heap', load: 'Load (1, 5, 15 min)', host: 'Free memory of the host', eventLoop: 'Event loop delay', mean: 'mean', p99: 'p99', max: 'max', loops: 'Periodic checks', loopIdle: 'idle', loopRunning: (ago) => `running ${ago}`, loopStuck: (ago) => `🚨 stuck, running ${ago}`, runs: (n) => `${n} round${n === 1 ? '' : 's'}`, lastRound: (ms, ago) => `last: ${ms} ms, ${ago}`, never: 'not run yet', regex: 'Regex worker (/watch, searches)', queueLabel: 'Waiting', missedLabel: 'Answered "no match"', queue: (n, max) => `${n} waiting (limit ${max})`, urgent: (n) => `${n} urgent`, regexRun: (n) => `${n} batches run`, regexMissed: (full, slow) => `${full} refused (queue full) · ${slow} past the deadline`, models: { title: 'Local models (/stt, /tts)', downloading: 'downloading in the background', failed: 'the download failed (see the log)', unknown: 'does not exist (see the log)', image: 'in the image', summary: (c) => `The others: ✅ ${c.ready} ready · ⬇️ ${c.downloading} downloading · ⏳ ${c.waiting} waiting${c.failed ? ` · ⚠️ ${c.failed} failed` : ''}`, available: (n) => `${n} available: the log lists them at startup` }, errors: 'Last errors of the log', noErrors: 'No error since the start. 🎉', auto: 'Updates every 10 s', version: 'Version' },
         push: { title: '📲 This device', install: '⬇️ Install the app', installed: 'Installed as an app', installHint: 'In Safari: Share → Add to Home Screen', on: '🔔 Notify me here', off: '🔕 Stop notifying here', test: 'Send a test', enabled: '✅ Done: the notices of the bot come to this device too (Settings → 📲 picks which).', testSent: 'Sent: it shows up in a few seconds.', kinds: { monitor: '👀 a monitored contact came online', watch: '🔎 a /watch match', price: '📈 a price alert', web: '🌐 an access to this page', connection: '📲 WhatsApp needs to be paired (the QR Code)' }, devices: (n) => `${n} device${n === 1 ? '' : 's'} get the notices`, needsHttps: 'The notices need the page on https (Tailscale serve, a proxy with a certificate) or on localhost.', unsupported: 'This browser has no push notices.', denied: 'The notices are blocked for this site in the browser: allow them in its settings.', offline: '📴 Offline: the notes you opened are here; the rest comes back with the network.', offlineReady: 'The notes you open stay available offline (never a protected tag).' },
         tryCmd: { check: 'Check', run: '▶️ Test', running: 'Running…', ok: 'ok', unknown: 'does not exist', options: 'options', noInput: 'does not read a pipe', option: (o) => `${o} is not tested here (it changes something)`, command: 'is not tested here (it may change something)', text: 'A text shortcut: its {/commands} run when it is used.', result: (ms) => `What it would answer (${ms} ms), nothing was sent`, nothing: 'It answered nothing.', notRunnable: 'Checked: it is not run here.', voice: 'voice', sticker: 'sticker' },
@@ -100,7 +102,9 @@ const TEXTS = {
         mailEnv: { title: 'config/.env', intro: (names) => `Definidas no config/.env: ${names}. Elas têm prioridade sobre esta página (🔧).`, ignored: 'O config/.env é ignorado: vale esta página.', toggle: 'Usar os desta página (ignorar o config/.env)' },
         updated: (v) => `🔄 O ZapBot foi atualizado (${v}): recarregar`,
         sched: { run: 'Testar agora: montar como vai sair (nada é enviado)', title: (text) => `🧪 Teste · ${text}`, running: 'Rodando os {/comandos} dela, como na hora agendada…', goesTo: 'Vai para', when: 'Próxima', message: 'O que sai', onlyMedia: 'Só a mídia dos {/comandos}', nothingSent: (ms) => `Nada foi enviado: os {/comandos} rodaram de verdade (${ms} ms), como na hora agendada, e as respostas ficaram guardadas.`, failures: 'Comandos que falharam', slashText: (braces) => `Começa com /: sai como texto e não roda (o bot nunca executa o que ele mesmo envia). Para rodar um comando, ponha entre chaves: ${braces}`, again: '↻ Rodar de novo', formTest: '🧪 Testar' },
+        soundSticker: 'Figurinha com som: clique para tocar',
         gal: { nav: 'Mídias', subtitle: 'Toda foto, vídeo, áudio, figurinha e documento que o bot guardou', kinds: { image: 'Fotos', video: 'Vídeos', audio: 'Áudios', sticker: 'Figurinhas', document: 'Documentos' }, all: 'Tudo', allChats: 'Todas as conversas', period: { 7: '7 dias', 30: '30 dias', 90: '90 dias', 0: 'Sempre' }, total: (n, size) => `${n} arquivos · ${size}`, chats: 'As conversas que mais ocupam espaço', empty: 'Nenhuma mídia aqui.', open: 'Abrir na conversa', download: 'Baixar', remove: 'Liberar este arquivo', removeText: 'O arquivo sai do disco; a mensagem fica no histórico, com a mídia faltando.', removeSelected: (n) => `Liberar ${n} arquivo${n === 1 ? '' : 's'}`, freed: (size) => `${size} liberados`, select: 'Selecionar', selected: (n) => `${n} selecionado${n === 1 ? '' : 's'}`, deleted: 'apagada', prev: 'Anterior (←)', next: 'Próxima (→)', fromMe: 'você', grid: 'Grade', list: 'Lista', search: 'Busque no nome, na legenda ou na conversa', same: '🧬 Iguais', sameTitle: 'Agrupar os arquivos iguais (mesmo conteúdo)', cols: { name: 'Nome', size: 'Tamanho', mime: 'Tipo', date: 'Data', chat: 'Conversa', expires: 'Sai' }, sortHint: 'Clique para ordenar', expiresIn: (ago) => `sai ${ago}`, expiresNext: 'na próxima limpeza', expiresTitle: (when) => `A limpeza tira em ${when} (cache.messageMediaRetentionDays; uma apagada: cache.revokedRetentionDays)`, linked: 'Uma cópia unida: o mesmo arquivo que outras (hard link)', dupes: (n, copies, size) => `${n} arquivo${n === 1 ? '' : 's'} com cópias · ${copies} mensagens · ${size} para liberar`, noDupes: 'Nenhum arquivo igual a outro aqui. 🎉', join: (size) => `🔗 Unir as cópias (libera ${size})`, joinAll: (size) => `🔗 Unir todas (libera ${size})`, joinText: 'Cada cópia vira um hard link da mais antiga: o espaço é liberado e toda mensagem continua com a mídia (a limpeza ainda tira cada uma na sua data).', joined: (n, size) => `${n} cópias unidas, ${size} liberados.`, alreadyJoined: '✅ já são um arquivo só', copies: (n) => `× ${n}`, disk: (size) => `${size} no disco (as cópias unidas contam uma vez)`, shown: (n, total) => `${n} de ${total}`, mime: 'Tipo' },
+        snd: { tab: 'Sons', title: 'Sons do /sound', subtitle: 'A biblioteca de sons do comando /sound: o som das figurinhas (/sticker -a <nome>). O que muda aqui, o WhatsApp vê na hora.', count: (n) => `${n} som${n === 1 ? '' : 's'}`, empty: 'Nenhum som ainda. Adicione um arquivo, grave aqui, ou responda a um áudio no WhatsApp com /sound -a <nome>.', upload: 'Adicionar arquivo', uploadTitle: 'Qualquer áudio ou vídeo: o som guarda até 30 s dele, cortado como você escolher', record: 'Gravar', recording: (s) => `Parar (${s} s)`, recordNeedsHttps: 'Gravar precisa da página em HTTPS (ou localhost) e do microfone liberado', search: 'Busque no nome ou na descrição', play: 'Tocar', pause: 'Pausar', edit: 'Editar', editTitle: (name) => `Editar · ${name}`, addTitle: 'Novo som', name: 'Nome', nameHint: 'letras, números, _ e - (um espaço vira -)', desc: 'Descrição', cut: 'Corte', cutHint: 'Arraste na onda para escolher o trecho; clique para ouvir dali', start: 'Início (s)', end: 'Fim (s)', whole: 'Inteiro', volume: 'Volume', fadeIn: 'Entrada suave', fadeOut: 'Saída suave', speed: 'Velocidade', reverse: 'De trás para frente', preview: 'Ouvir a prévia', stop: 'Parar', over30: 'Só os primeiros 30 s vão na figurinha', noWave: 'O navegador não conseguiu desenhar a onda deste arquivo: digite o corte em segundos.', copy: 'Copiar o comando', copied: (cmd) => `Copiado: ${cmd}`, duplicate: 'Duplicar', duplicateTitle: (name) => `Duplicar · ${name}`, newName: 'Novo nome', remove: 'Remover', removeText: (name) => `O som "${name}" (e o original dele) é apagado. Uma figurinha já enviada continua com o som.`, restore: 'Restaurar o original', restoreText: (name) => `Desfaz todas as edições de "${name}": o áudio volta a ser o que foi salvo.`, edited: 'editado', editedTitle: 'Editado aqui: o original fica guardado, e "Restaurar" o traz de volta', sendMe: 'Mandar para mim', sendMeTitle: 'Como áudio de voz, no seu privado', sticker: 'Testar como figurinha', stickerTitle: 'Uma figurinha com o nome e este som, no seu privado', sent: 'Enviado para o seu privado.', stickerFallback: 'Enviado: o seu WhatsApp ainda não aceita figurinha com som, então o áudio foi logo depois dela.', download: 'Baixar', saving: 'Salvando…', backToMedia: 'Todas as mídias', usage: 'No WhatsApp' },
         health: { nav: 'Saúde', subtitle: 'Como o bot está agora', verdict: { ok: '✅ Tudo certo', warn: '⚠️ Vale uma olhada', bad: '🚨 Algo está errado' }, problems: { whatsapp: 'o WhatsApp não está conectado', loops: 'uma checagem periódica travou', eventLoop: 'o bot está lento para responder (event loop)', errors: 'erros nos últimos 15 minutos' }, whatsapp: 'WhatsApp', wa: { ready: '🟢 Conectado', connecting: '⏳ Conectando', down: '🔴 Fora do ar', restarting: '🔄 Reiniciando', pairing: '📲 Esperando o pareamento' }, pair: { title: '📲 Parear o WhatsApp', steps: ['No celular com o número do bot, abra o WhatsApp', 'Configurações (⋮ no Android) › Aparelhos conectados', 'Conectar um aparelho, e aponte a câmera para este código'], code: (n, time) => `Código #${n} · ${time}`, renews: 'O WhatsApp troca o código a cada ~20 s: esta página acompanha. Depois de lido, este card vira 🟢 Conectado.', warning: '🔒 Este código conecta um aparelho à conta: quem ler fica com a conta. Cada um exibido aqui vai para o log, com o endereço que abriu.', bar: '📲 O WhatsApp precisa ser pareado: leia o QR Code na Saúde', open: 'Abrir', logout: '🔌 Desconectar (logout)', logoutTitle: '🔌 Desconectar o WhatsApp', logoutText: 'O bot sai dos aparelhos conectados da conta e um QR Code novo aparece aqui, para parear de novo (o mesmo número ou outro). Até ser lido, o bot não responde, nem manda a agenda, os alertas ou o monitor.', logoutAsk: 'Desconectar agora?', logoutDone: 'Desconectando… o QR Code novo aparece aqui em alguns segundos.' }, since: (ago) => `desde ${ago}`, outage: 'Última queda', attempts: 'Tentativas falhas', paused: '⏸️ o bot está pausado (/bot -pause)', process: 'Processo', uptime: 'No ar desde', memory: 'Memória (RSS)', heap: 'Heap do JS', load: 'Carga (1, 5, 15 min)', host: 'Memória livre do servidor', eventLoop: 'Atraso do event loop', mean: 'média', p99: 'p99', max: 'máx', loops: 'Checagens periódicas', loopIdle: 'parada', loopRunning: (ago) => `rodando ${ago}`, loopStuck: (ago) => `🚨 travada, rodando ${ago}`, runs: (n) => `${n} rodada${n === 1 ? '' : 's'}`, lastRound: (ms, ago) => `última: ${ms} ms, ${ago}`, never: 'ainda não rodou', regex: 'Worker de regex (/watch, buscas)', queueLabel: 'Na fila', missedLabel: 'Respondidos "sem match"', queue: (n, max) => `${n} na fila (limite ${max})`, urgent: (n) => `${n} urgentes`, regexRun: (n) => `${n} lotes rodados`, regexMissed: (full, slow) => `${full} recusados (fila cheia) · ${slow} passaram do prazo`, models: { title: 'Modelos locais (/stt, /tts)', downloading: 'baixando em segundo plano', failed: 'o download falhou (veja o log)', unknown: 'não existe (veja o log)', image: 'na imagem', summary: (c) => `Os outros: ✅ ${c.ready} prontos · ⬇️ ${c.downloading} baixando · ⏳ ${c.waiting} na fila${c.failed ? ` · ⚠️ ${c.failed} com falha` : ''}`, available: (n) => `${n} disponíveis: o log lista no início` }, errors: 'Últimos erros do log', noErrors: 'Nenhum erro desde o início. 🎉', auto: 'Atualiza a cada 10 s', version: 'Versão' },
         push: { title: '📲 Este aparelho', install: '⬇️ Instalar o app', installed: 'Instalado como app', installHint: 'No Safari: Compartilhar → Adicionar à Tela de Início', on: '🔔 Me avisar aqui', off: '🔕 Parar de avisar aqui', test: 'Mandar um teste', enabled: '✅ Pronto: os avisos do bot chegam também neste aparelho (Settings → 📲 escolhe quais).', testSent: 'Enviado: aparece em alguns segundos.', kinds: { monitor: '👀 um contato monitorado ficou online', watch: '🔎 uma ocorrência do /watch', price: '📈 um alerta de preço', web: '🌐 um acesso a esta página', connection: '📲 o WhatsApp precisa ser pareado (o QR Code)' }, devices: (n) => `${n} aparelho${n === 1 ? '' : 's'} recebe${n === 1 ? '' : 'm'} os avisos`, needsHttps: 'Os avisos precisam da página em https (Tailscale serve, um proxy com certificado) ou em localhost.', unsupported: 'Este navegador não tem avisos push.', denied: 'Os avisos estão bloqueados para este site no navegador: libere nas configurações dele.', offline: '📴 Sem rede: as notas que você abriu estão aqui; o resto volta com a rede.', offlineReady: 'As notas que você abre ficam disponíveis sem rede (nunca as de tag protegida).' },
         tryCmd: { check: 'Checagem', run: '▶️ Testar', running: 'Rodando…', ok: 'ok', unknown: 'não existe', options: 'opções', noInput: 'não lê um pipe', option: (o) => `o ${o} não é testado aqui (muda alguma coisa)`, command: 'não é testado aqui (pode mudar alguma coisa)', text: 'Um atalho de texto: os {/comandos} dele rodam quando ele é usado.', result: (ms) => `O que ele responderia (${ms} ms), nada foi enviado`, nothing: 'Não respondeu nada.', notRunnable: 'Checado: não roda aqui.', voice: 'voz', sticker: 'figurinha' },
@@ -359,13 +363,40 @@ function linkify(text) {
 
 const onlyEmoji = (text) => text.length <= 24 && /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s)+$/u.test(text) && /\p{Extended_Pictographic}/u.test(text);
 
+// A sound sticker: the sticker with 🔊, and a click plays its audio (again: stops), like a tap on the phone
+let stickerAudio = null;
+function soundSticker(image, soundUrl) {
+    const badge = el('span', { class: 'sticker-sound-badge', title: T.soundSticker }, '🔊');
+    const box = el('span', { class: 'sticker-sound', title: T.soundSticker }, image, badge);
+    box.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const same = stickerAudio?.dataset.src === soundUrl && !stickerAudio.paused;
+        stickerAudio?.pause();
+        document.querySelectorAll('.sticker-sound.playing').forEach(b => { b.classList.remove('playing'); b.querySelector('.sticker-sound-badge').textContent = '🔊'; });
+        if (same) return;
+        stickerAudio = new Audio(soundUrl);
+        stickerAudio.dataset.src = soundUrl;
+        box.classList.add('playing');
+        badge.textContent = '⏸';
+        const done = () => { box.classList.remove('playing'); badge.textContent = '🔊'; };
+        stickerAudio.addEventListener('ended', done);
+        stickerAudio.addEventListener('pause', done);
+        stickerAudio.play().catch(done);
+    });
+    return box;
+}
+
 function mediaNode(message) {
     const media = message.media;
     if (!media) return null;
     if (media.missing) return el('div', { class: 'media' }, el('div', { class: 'missing' }, `📎 ${T.missing}`));
     const download = el('a', { class: 'dl', href: `${media.url}&download=1` }, `⬇ ${T.download}`);
     let view;
-    if (message.type === 'sticker' || media.mime === 'image/webp') view = el('img', { class: message.type === 'sticker' ? 'sticker' : '', src: media.url, alt: '', loading: 'lazy' });
+    if (message.type === 'sticker' || media.mime === 'image/webp') {
+        view = el('img', { class: message.type === 'sticker' ? 'sticker' : '', src: media.url, alt: '', loading: 'lazy' });
+        if (media.sound) view = soundSticker(view, media.sound);
+    }
     else if (media.mime.startsWith('image/')) view = el('a', { href: media.url, target: '_blank', rel: 'noopener' }, el('img', { src: media.url, alt: '', loading: 'lazy' }));
     else if (media.mime.startsWith('video/')) view = el('video', { src: media.url, controls: true, preload: 'none', playsinline: true });
     else if (media.mime.startsWith('audio/')) view = el('audio', { src: media.url, controls: true, preload: 'none' });
@@ -1048,6 +1079,7 @@ async function showSpy(content) {
 
     function media(item) {
         const src = `/api/media?id=${encodeURIComponent(item.messageId)}`;
+        if (item.type === 'sticker' && item.sound) return soundSticker(el('img', { class: 'spy-media', src, alt: S.media, loading: 'lazy' }), item.sound);
         return ['image', 'sticker'].includes(item.type)
             ? el('img', { class: 'spy-media', src, alt: S.media, loading: 'lazy', onclick: () => showImage(src, S.media) })
             : el('a', { class: 'btn', href: src, target: '_blank', rel: 'noopener' }, `📎 ${S.media}`);
@@ -1750,10 +1782,332 @@ function expiryNode(item, short = false) {
         left <= 0 ? G.expiresNext : short ? relTime(item.expiresAt) : G.expiresIn(relTime(item.expiresAt)));
 }
 
+/*
+ * Media → Sounds: the /sound library. Each sound with its wave (drawn here, from its audio), play, and the actions;
+ * the editor cuts on the wave and previews the volume, fades, speed and reverse here (Web Audio) before the bot
+ * makes them (ffmpeg, always from the original: "Restore" undoes them). A new sound: a file or a recording.
+ */
+const soundWaves = new Map(); // url → AudioBuffer (decoded once per version of the file)
+let soundPlayer = null;       // the one playing: { audio, stop }
+
+async function decodeSound(source) {
+    const key = typeof source === 'string' ? source : null;
+    if (key && soundWaves.has(key)) return soundWaves.get(key);
+    const bytes = typeof source === 'string' ? await (await api(source)).arrayBuffer() : await source.arrayBuffer();
+    const context = new (window.AudioContext || window.webkitAudioContext)();
+    try {
+        const buffer = await context.decodeAudioData(bytes);
+        if (key) soundWaves.set(key, buffer);
+        return buffer;
+    } finally {
+        context.close().catch(() => {});
+    }
+}
+
+// The wave on a canvas: the peaks of each column, the picked piece lit, and where it is playing
+function drawWave(canvas, buffer, { start = 0, end = null, at = null } = {}) {
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth || 300;
+    const height = canvas.clientHeight || 56;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const g = canvas.getContext('2d');
+    g.scale(ratio, ratio);
+    const css = getComputedStyle(document.documentElement);
+    const accent = css.getPropertyValue('--accent').trim() || '#00a884';
+    const muted = css.getPropertyValue('--muted').trim() || '#8696a0';
+    if (!buffer) return;
+    const data = buffer.getChannelData(0);
+    const step = Math.max(1, Math.floor(data.length / width));
+    const [from, to] = [start / buffer.duration * width, (end ?? buffer.duration) / buffer.duration * width];
+    for (let x = 0; x < width; x++) {
+        let peak = 0;
+        for (let i = x * step, n = Math.min(data.length, i + step); i < n; i += 4) peak = Math.max(peak, Math.abs(data[i]));
+        const h = Math.max(1, peak * (height - 4));
+        g.fillStyle = x >= from && x <= to ? accent : muted;
+        g.globalAlpha = x >= from && x <= to ? 1 : 0.35;
+        g.fillRect(x, (height - h) / 2, 1, h);
+    }
+    if (at != null) {
+        g.globalAlpha = 1;
+        g.fillStyle = css.getPropertyValue('--text').trim() || '#fff';
+        g.fillRect(at / buffer.duration * width, 0, 2, height);
+    }
+}
+
+function stopSound() {
+    soundPlayer?.stop();
+    soundPlayer = null;
+}
+
+// Plays a buffer with the edit applied (the preview of the editor): piece, volume, fades, speed, backwards
+function playEdited(buffer, edit, onTick, onEnd) {
+    stopSound();
+    const context = new (window.AudioContext || window.webkitAudioContext)();
+    let source = buffer;
+    if (edit.reverse) {
+        source = context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+        for (let c = 0; c < buffer.numberOfChannels; c++) source.getChannelData(c).set(Array.from(buffer.getChannelData(c)).reverse());
+    }
+    const start = Math.max(0, Number(edit.start) || 0);
+    const end = Math.min(buffer.duration, Number(edit.end) || buffer.duration, start + 30);
+    const offset = edit.reverse ? buffer.duration - end : start;
+    const speed = Number(edit.speed) || 1;
+    const length = (end - start) / speed;
+    const node = context.createBufferSource();
+    node.buffer = source;
+    node.playbackRate.value = speed;
+    const gain = context.createGain();
+    const volume = (Number(edit.volume) || 100) / 100;
+    const now = context.currentTime;
+    gain.gain.setValueAtTime(Number(edit.fadeIn) > 0 ? 0 : volume, now);
+    if (Number(edit.fadeIn) > 0) gain.gain.linearRampToValueAtTime(volume, now + Number(edit.fadeIn));
+    if (Number(edit.fadeOut) > 0) {
+        gain.gain.setValueAtTime(volume, now + Math.max(0, length - Number(edit.fadeOut)));
+        gain.gain.linearRampToValueAtTime(0, now + length);
+    }
+    node.connect(gain).connect(context.destination);
+    node.start(0, offset, end - start);
+    let frame = 0;
+    const tick = () => {
+        const played = (context.currentTime - now) * speed;
+        onTick?.(edit.reverse ? end - played : start + played);
+        frame = requestAnimationFrame(tick);
+    };
+    tick();
+    const stop = () => { cancelAnimationFrame(frame); try { node.stop(); } catch { /* already stopped */ } context.close().catch(() => {}); onEnd?.(); };
+    node.onended = () => { if (soundPlayer?.stop === stop) soundPlayer = null; stop(); };
+    soundPlayer = { stop };
+}
+
+async function showSounds(content) {
+    const S = T.snd;
+    const g = state.gal;
+    const redraw = () => show('gallery');
+    const { sounds } = await (await api('/api/sounds')).json();
+    const run = async (body, done = redraw) => {
+        const result = await manage({ section: 'sound', ...body });
+        if (result.error) { messageBox(result.error); return result; }
+        done?.(result);
+        return result;
+    };
+    const copyCommand = async (name) => {
+        const command = `/sticker -a ${name}`;
+        try { await navigator.clipboard.writeText(command); messageBox(S.copied(command)); } catch { messageBox(command, S.copy); }
+    };
+
+    function card(sound) {
+        const canvas = el('canvas', { class: 'snd-wave', title: S.play });
+        let buffer = null;
+        const playButton = el('button', { class: 'btn', title: S.play }, '▶');
+        const toggle = async (from = 0) => {
+            if (soundPlayer && playButton.textContent === '⏸') { stopSound(); return; }
+            buffer ??= await decodeSound(sound.url).catch(() => null);
+            if (!buffer) { const audio = new Audio(sound.url); audio.play(); return; }
+            playButton.textContent = '⏸';
+            playEdited(buffer, { start: from }, (at) => drawWave(canvas, buffer, { at }), () => { playButton.textContent = '▶'; drawWave(canvas, buffer); });
+        };
+        playButton.addEventListener('click', () => toggle());
+        canvas.addEventListener('click', (event) => {
+            if (!buffer) return toggle();
+            stopSound();
+            toggle(event.offsetX / canvas.clientWidth * buffer.duration);
+        });
+        decodeSound(sound.url).then((b) => { buffer = b; drawWave(canvas, b); }).catch(() => canvas.classList.add('snd-nowave'));
+        const meta = [sound.seconds != null ? `${sound.seconds} s` : null, humanSize(sound.size), sound.at ? shortDate(sound.at) : null].filter(Boolean).join(' · ');
+        return el('div', { class: 'snd-card' },
+            el('div', { class: 'snd-head' },
+                el('span', { class: 'snd-n' }, String(sound.n)),
+                el('strong', { class: 'snd-name' }, sound.name),
+                sound.edited ? el('span', { class: 'chip snd-edited', title: S.editedTitle }, `✂️ ${S.edited}`) : null,
+                el('span', { class: 'muted grow' }, meta)),
+            sound.desc ? el('div', { class: 'snd-desc' }, sound.desc) : null,
+            el('div', { class: 'snd-player' }, playButton, canvas),
+            el('code', { class: 'snd-cmd', title: S.usage }, `/sticker -a ${sound.name}`),
+            el('div', { class: 'snd-actions' },
+                el('button', { class: 'btn', onclick: () => openSoundEditor({ sound }) }, `✏️ ${S.edit}`),
+                el('button', { class: 'btn', onclick: () => copyCommand(sound.name) }, `📋 ${S.copy}`),
+                el('button', { class: 'btn', title: S.sendMeTitle, onclick: () => run({ op: 'send', name: sound.name, as: 'voice' }, () => messageBox(S.sent)) }, `📤 ${S.sendMe}`),
+                el('button', { class: 'btn', title: S.stickerTitle, onclick: () => run({ op: 'send', name: sound.name, as: 'sticker' }, (r) => messageBox(r.sound === false ? S.stickerFallback : S.sent)) }, `🌟 ${S.sticker}`),
+                el('button', { class: 'btn', onclick: () => openForm({
+                    title: S.duplicateTitle(sound.name), fields: [{ name: 'newName', label: S.newName, placeholder: `${sound.name}-2` }], values: { newName: `${sound.name}-2` }, submitLabel: `⧉ ${S.duplicate}`,
+                    onSubmit: (body) => run({ op: 'duplicate', name: sound.name, newName: body.newName })
+                }) }, `⧉ ${S.duplicate}`),
+                el('a', { class: 'btn', href: `${sound.url}&download=1`, download: `${sound.name}.ogg` }, `⬇️ ${S.download}`),
+                sound.edited ? el('button', { class: 'btn', onclick: () => confirmBox({ title: S.restore, text: S.restoreText(sound.name), submitLabel: `↩️ ${S.restore}`, action: () => run({ op: 'restore', name: sound.name }) }) }, `↩️ ${S.restore}`) : null,
+                el('button', { class: 'btn', onclick: () => confirmBox({ title: `${S.remove} · ${sound.name}`, text: S.removeText(sound.name), action: () => run({ op: 'delete', name: sound.name }) }) }, `🗑️ ${S.remove}`)));
+    }
+
+    // A new one: a file (any audio or video) or a recording, then the editor to name and cut it
+    const fileInput = el('input', { type: 'file', accept: 'audio/*,video/*', hidden: true, onchange: () => { const file = fileInput.files[0]; fileInput.value = ''; if (file) openSoundEditor({ blob: file, suggested: file.name.replace(/\.[^.]+$/, '') }); } });
+    const canRecord = Boolean(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+    const recordButton = el('button', { class: 'btn', disabled: !canRecord, title: canRecord ? '' : S.recordNeedsHttps }, `🎙️ ${S.record}`);
+    let recorder = null;
+    recordButton.addEventListener('click', async () => {
+        if (recorder) { recorder.stop(); return; }
+        let stream;
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) { messageBox(`${S.recordNeedsHttps} (${err.message})`); return; }
+        const chunks = [];
+        recorder = new MediaRecorder(stream);
+        const began = Date.now();
+        const timer = setInterval(() => { recordButton.textContent = `⏹️ ${S.recording(Math.round((Date.now() - began) / 1000))}`; }, 250);
+        recordButton.classList.add('on');
+        recorder.ondataavailable = (event) => chunks.push(event.data);
+        recorder.onstop = () => {
+            clearInterval(timer);
+            stream.getTracks().forEach(track => track.stop());
+            recordButton.classList.remove('on');
+            recordButton.textContent = `🎙️ ${S.record}`;
+            const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+            recorder = null;
+            openSoundEditor({ blob, suggested: '' });
+        };
+        recorder.start();
+    });
+
+    const search = el('input', { type: 'search', placeholder: S.search, value: g.soundQ ?? '' });
+    const grid = el('div', { class: 'snd-grid' });
+    const drawList = () => {
+        const q = (g.soundQ ?? '').toLowerCase();
+        const shown = sounds.filter(s => !q || s.name.includes(q) || (s.desc ?? '').toLowerCase().includes(q));
+        fill(grid, shown.length ? shown.map(card) : el('div', { class: 'empty' }, sounds.length ? T.gal.empty : S.empty));
+    };
+    search.addEventListener('input', debounce(() => { g.soundQ = search.value.trim(); drawList(); }, 250));
+    drawList();
+
+    const tabs = el('div', { class: 'spy-tabs' },
+        el('button', { class: 'btn', onclick: () => { stopSound(); g.kind = ''; redraw(); } }, `🖼️ ${S.backToMedia}`),
+        el('button', { class: 'btn on snd-tab' }, `🔊 ${S.tab} · ${sounds.length}`));
+    content.replaceChildren(el('div', { class: 'page' },
+        el('div', { class: 'page-head' }, el('h2', {}, `🔊 ${S.title}`), el('span', { class: 'muted grow' }, `${S.subtitle} · ${S.count(sounds.length)}`),
+            el('button', { class: 'btn', onclick: redraw }, `↻ ${T.refresh}`)),
+        tabs,
+        el('div', { class: 'spy-tabs gal-tools' }, el('button', { class: 'btn on', title: S.uploadTitle, onclick: () => fileInput.click() }, `➕ ${S.upload}`), recordButton, fileInput),
+        el('div', { class: 'search spy-search gal-search' }, search),
+        grid));
+
+    /*
+     * The editor: name, description and the audio (cut on the wave, volume, fades, speed, backwards), heard here
+     * before saving. Editing an existing one cuts its original (the edits never pile up); a new one (blob) is sent
+     * with the cut and then gets the effects.
+     */
+    async function openSoundEditor({ sound = null, blob = null, suggested = '' }) {
+        stopSound();
+        const isNew = !sound;
+        const previous = sound?.edit ?? {};
+        const values = { start: previous.start ?? 0, end: previous.end ?? null, volume: previous.volume ?? 100, fadeIn: previous.fadeIn ?? 0, fadeOut: previous.fadeOut ?? 0, speed: previous.speed ?? 1, reverse: Boolean(previous.reverse) };
+        const nameInput = el('input', { type: 'text', value: sound?.name ?? suggested.toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 32), placeholder: S.nameHint });
+        const descInput = el('input', { type: 'text', value: sound?.desc ?? '', maxlength: '300' });
+        const canvas = el('canvas', { class: 'snd-wave big' });
+        const startInput = el('input', { type: 'number', min: '0', step: '0.1', value: String(values.start) });
+        const endInput = el('input', { type: 'number', min: '0', step: '0.1', value: values.end == null ? '' : String(values.end) });
+        const slider = (key, min, max, step, show) => {
+            const out = el('span', { class: 'muted snd-val' }, show(values[key]));
+            const input = el('input', { type: 'range', min: String(min), max: String(max), step: String(step), value: String(values[key]) });
+            input.addEventListener('input', () => { values[key] = Number(input.value); out.textContent = show(values[key]); });
+            return el('label', { class: 'field snd-slider' }, el('span', {}, S[key]), input, out);
+        };
+        const reverseBox = el('input', { type: 'checkbox', checked: values.reverse, onchange: () => { values.reverse = reverseBox.checked; } });
+        const hint = el('div', { class: 'muted' }, S.cutHint);
+        const error = el('div', { class: 'error' });
+        const previewButton = el('button', { type: 'button', class: 'btn' }, `▶ ${S.preview}`);
+        let buffer = null;
+        const redrawWave = (at = null) => drawWave(canvas, buffer, { start: values.start, end: values.end, at });
+        const syncInputs = () => {
+            startInput.value = values.start.toFixed(1);
+            endInput.value = values.end == null ? '' : values.end.toFixed(1);
+            hint.textContent = (values.end ?? buffer?.duration ?? 0) - values.start > 30 ? `⚠️ ${S.over30}` : S.cutHint;
+            redrawWave();
+        };
+        startInput.addEventListener('input', () => { values.start = Math.max(0, Number(startInput.value) || 0); syncInputs(); });
+        endInput.addEventListener('input', () => { values.end = endInput.value === '' ? null : Number(endInput.value); syncInputs(); });
+
+        // Drag on the wave: the piece; a click: hear from there
+        let dragFrom = null;
+        const secondsAt = (event) => Math.max(0, Math.min(buffer.duration, (event.offsetX / canvas.clientWidth) * buffer.duration));
+        canvas.addEventListener('pointerdown', (event) => { if (!buffer) return; dragFrom = secondsAt(event); canvas.setPointerCapture(event.pointerId); });
+        canvas.addEventListener('pointermove', (event) => {
+            if (dragFrom == null || !buffer) return;
+            const now = secondsAt(event);
+            if (Math.abs(now - dragFrom) < 0.05) return;
+            [values.start, values.end] = [Math.min(dragFrom, now), Math.max(dragFrom, now)];
+            syncInputs();
+        });
+        canvas.addEventListener('pointerup', (event) => {
+            if (dragFrom == null || !buffer) return;
+            const now = secondsAt(event);
+            const click = Math.abs(now - dragFrom) < 0.05;
+            dragFrom = null;
+            if (click) playEdited(buffer, { ...values, start: now, end: values.end && values.end > now ? values.end : null }, redrawWave, () => redrawWave());
+        });
+        previewButton.addEventListener('click', () => {
+            if (!buffer) return;
+            if (soundPlayer) { stopSound(); return; }
+            previewButton.textContent = `⏹️ ${S.stop}`;
+            playEdited(buffer, values, redrawWave, () => { previewButton.textContent = `▶ ${S.preview}`; redrawWave(); });
+        });
+
+        const save = el('button', { type: 'submit', class: 'btn on' }, T.save);
+        const form = el('form', { class: 'modal wide snd-editor', onsubmit: async (event) => {
+            event.preventDefault();
+            stopSound();
+            error.textContent = '';
+            save.disabled = true;
+            save.textContent = S.saving;
+            const effects = values.volume !== 100 || values.fadeIn || values.fadeOut || values.speed !== 1 || values.reverse;
+            let result;
+            if (isNew) {
+                const p = new URLSearchParams({ name: nameInput.value, desc: descInput.value, start: String(values.start), ...(values.end != null ? { end: String(values.end) } : {}) });
+                const response = await api(`/api/sounds/upload?${p}`, { method: 'POST', headers: { 'X-Zapbot-Upload': '1', 'Content-Type': 'application/octet-stream' }, body: blob });
+                result = await response.json().catch(() => ({ error: 'error' }));
+                if (response.ok && effects) result = await manage({ section: 'sound', op: 'edit', name: result.name, edit: { ...values, start: 0, end: null } });
+            } else {
+                result = await manage({ section: 'sound', op: 'save', name: sound.name, newName: nameInput.value, desc: descInput.value });
+                const cutChanged = ['start', 'end'].some(k => (values[k] ?? null) !== (previous[k] ?? (k === 'start' ? 0 : null)));
+                if (!result.error && (effects || cutChanged || sound.edited)) result = await manage({ section: 'sound', op: 'edit', name: result.name, edit: values });
+            }
+            save.disabled = false;
+            save.textContent = T.save;
+            if (result.error || result.ok === false) { error.textContent = result.error; return; }
+            dialog.close();
+            redraw();
+        } },
+        el('h3', {}, isNew ? `🎙️ ${S.addTitle}` : `✏️ ${S.editTitle(sound.name)}`),
+        el('label', { class: 'field' }, el('span', {}, S.name), nameInput),
+        el('label', { class: 'field' }, el('span', {}, S.desc), descInput),
+        el('div', { class: 'field' }, el('span', {}, `✂️ ${S.cut}`), canvas, hint,
+            el('div', { class: 'snd-cut' }, el('label', {}, S.start, startInput), el('label', {}, S.end, endInput),
+                el('button', { type: 'button', class: 'btn', onclick: () => { values.start = 0; values.end = null; syncInputs(); } }, S.whole), previewButton)),
+        el('div', { class: 'snd-effects' },
+            slider('volume', 0, 300, 5, (v) => `${v}%`),
+            slider('fadeIn', 0, 3, 0.1, (v) => `${Number(v).toFixed(1)} s`),
+            slider('fadeOut', 0, 3, 0.1, (v) => `${Number(v).toFixed(1)} s`),
+            slider('speed', 0.5, 2, 0.05, (v) => `${Number(v).toFixed(2)}×`),
+            el('label', { class: 'check' }, reverseBox, el('span', {}, `🔁 ${S.reverse}`))),
+        error,
+        el('div', { class: 'modal-actions' }, el('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, T.cancel), save));
+        const dialog = el('dialog', { class: 'snd-dialog' }, form);
+        dialog.addEventListener('close', () => { stopSound(); dialog.remove(); }, { once: true });
+        document.body.append(dialog);
+        dialog.showModal();
+        // The wave: of the original (an edit always starts from it), or of the new file
+        const source = isNew ? blob : (sound.edited ? `/api/sounds/file?name=${encodeURIComponent(sound.name)}&original=1&v=${sound.at}` : sound.url);
+        try {
+            buffer = await decodeSound(source);
+            syncInputs();
+        } catch {
+            canvas.hidden = true;
+            hint.textContent = S.noWave;
+            previewButton.disabled = true;
+        }
+    }
+}
+
 async function showGallery(content) {
     const G = T.gal;
     state.gal ??= { kind: '', chat: '', days: 30, q: '', sort: 'date', desc: true, same: false, view: (() => { try { return localStorage.getItem('zb_gal_view') || 'grid'; } catch { return 'grid'; } })() };
     const g = state.gal;
+    if (g.kind === 'sounds') return showSounds(content);
     const params = (extra = {}) => {
         const p = new URLSearchParams({ kind: g.kind, chat: g.chat, q: g.q, sort: g.sort, desc: g.desc ? '1' : '0', ...extra });
         if (g.days) p.set('from', String(Date.now() - g.days * 86_400_000));
@@ -1798,7 +2152,7 @@ async function showGallery(content) {
     // A picture: its thumbnail (the file itself if it fails); a video: its frame with ▶ and the duration (the icon if
     // no frame could be read); the rest: the sheet of its extension
     const thumbOf = (item) => {
-        if (item.kind === 'sticker') return el('img', { src: item.url, alt: item.name, loading: 'lazy' });
+        if (item.kind === 'sticker') return item.sound ? el('div', { class: 'gal-sticker' }, el('img', { src: item.url, alt: item.name, loading: 'lazy' }), el('span', { class: 'gal-play', title: T.soundSticker }, '🔊')) : el('img', { src: item.url, alt: item.name, loading: 'lazy' });
         if (item.kind === 'image') {
             const img = el('img', { src: item.thumb ?? item.url, alt: item.name, loading: 'lazy' });
             img.addEventListener('error', () => { if (img.src !== new URL(item.url, location.href).href) img.src = item.url; }, { once: true });
@@ -1828,7 +2182,7 @@ async function showGallery(content) {
         const tr = el('tr', { class: `gal-row${item.deleted ? ' deleted' : ''}`, onclick: (event) => { if (!event.target.closest('input')) clickItem(item, tr, event, items); } },
             el('td', {}, el('input', { type: 'checkbox', class: 'gal-pick', onchange: () => togglePick(item, tr) })),
             el('td', { class: 'gal-name' }, item.kind === 'sticker' || item.thumb ? el('span', { class: `gal-mini-box${item.kind === 'video' ? ' video' : ''}` }, el('img', { class: 'gal-mini', src: item.thumb ?? item.url, alt: '', loading: 'lazy' })) : fileBadge(item.name),
-                el('span', {}, item.name), item.linked ? el('span', { title: G.linked }, ' 🔗') : null, item.deleted ? el('span', { title: G.deleted }, ' 🗑️') : null),
+                el('span', {}, item.name), item.sound ? el('span', { title: T.soundSticker }, ' 🔊') : null, item.linked ? el('span', { title: G.linked }, ' 🔗') : null, item.deleted ? el('span', { title: G.deleted }, ' 🗑️') : null),
             el('td', { class: 'nowrap num' }, humanSize(item.size)),
             el('td', { class: 'muted gal-mime' }, item.mime),
             el('td', { class: 'nowrap', title: fmtFull(item.at) }, shortDate(item.at)),
@@ -1869,7 +2223,8 @@ async function showGallery(content) {
         const info = el('div', { class: 'gal-info' });
         const draw = () => {
             const item = list[i];
-            fill(stage, item.kind === 'image' || item.kind === 'sticker' ? el('img', { src: item.url, alt: item.name })
+            fill(stage, item.kind === 'sticker' && item.sound ? el('div', { class: 'gal-icon big' }, el('img', { src: item.url, alt: item.name }), el('audio', { src: item.sound, controls: true, autoplay: true }))
+                : item.kind === 'image' || item.kind === 'sticker' ? el('img', { src: item.url, alt: item.name })
                 : item.kind === 'video' ? el('video', { src: item.url, controls: true, autoplay: true, ...(item.thumb ? { poster: item.thumb } : {}) })
                     : item.kind === 'audio' ? el('div', { class: 'gal-icon big' }, fileBadge(item.name, true), el('audio', { src: item.url, controls: true, autoplay: true }))
                         : el('div', { class: 'gal-icon big' }, fileBadge(item.name, true), el('span', {}, item.name)));
@@ -1915,7 +2270,8 @@ async function showGallery(content) {
     const kinds = el('div', { class: 'spy-tabs' },
         el('button', { class: `btn${g.kind ? '' : ' on'}`, onclick: () => { g.kind = ''; redraw(); } }, `${G.all} · ${humanSize(data.totals.size)}`),
         Object.entries(data.totals.byKind).map(([kind, t]) => el('button', { class: `btn${g.kind === kind ? ' on' : ''}`, disabled: !t.count, title: G.total(t.count, humanSize(t.size)), onclick: () => { g.kind = kind; redraw(); } },
-            `${{ image: '🖼️', video: '🎬', audio: '🎧', sticker: '🌟', document: '📄' }[kind]} ${G.kinds[kind]} · ${t.count}`)));
+            `${{ image: '🖼️', video: '🎬', audio: '🎧', sticker: '🌟', document: '📄' }[kind]} ${G.kinds[kind]} · ${t.count}`)),
+        el('button', { class: 'btn snd-tab', title: T.snd.subtitle, onclick: () => { g.kind = 'sounds'; redraw(); } }, `🔊 ${T.snd.tab}`));
     const selectButton = el('button', { class: 'btn', title: G.select, onclick: () => { picking = !picking; selectButton.classList.toggle('on', picking); renderBar(); } }, `☑️ ${G.select}`);
     const setView = (view) => { g.view = view; g.same = false; try { localStorage.setItem('zb_gal_view', view); } catch { /* only a convenience */ } redraw(); };
     const search = el('input', { type: 'search', placeholder: G.search, value: g.q, oninput: debounce((event) => { g.q = event.target.value.trim(); redraw(); }, 500) });

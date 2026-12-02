@@ -532,7 +532,8 @@ moldura vermelha tracejada e um 🗑️. Um documento aparece como uma **folha c
 verde, PPT laranja, ZIP marrom...), e um arquivo que a limpeza tira em menos de um dia tem um ⏳. Um **vídeo mostra um
 quadro dele**, com ▶ e a duração, e uma foto uma cópia pequena (360 px) em vez do arquivo inteiro: os dois são feitos
 na primeira vez que aparecem (ffmpeg e sharp, dois de cada vez) e ficam em `cache/tmp/thumbs`. A busca encontra pelo
-**nome**, pela **legenda** ou pela **conversa**; no visualizador, **Delete** libera o arquivo.
+**nome**, pela **legenda** ou pela **conversa**; no visualizador, **Delete** libera o arquivo. Uma **figurinha com som** tem um 🔊: um clique toca (no histórico
+e no Show também), e o áudio dela fica guardado ao lado quando ela chega (e sai junto).
 
 ![As mídias: por tipo, período e conversa, com o espaço de cada uma](assets/web/pt-BR/gallery.png)
 
@@ -552,6 +553,23 @@ Uma cópia unida tem um 🔗, e o painel das conversas diz o que os arquivos ocu
 ![Os arquivos iguais, com o espaço que unir libera](assets/web/pt-BR/gallery-same.png)
 
 ![O visualizador: ← → para as próximas, abrir na conversa, baixar ou liberar](assets/web/pt-BR/gallery-viewer.png)
+
+### Sons
+
+**🔊 Sons** é a biblioteca do [`/sound`](commands/sound.md): os sons das figurinhas com som (`/sticker -a <nome>`),
+não mídias das conversas. O que muda aqui, o `/sound` e o `/sticker -a` veem na hora, e vice-versa. Cada som tem a
+sua **onda** (um clique toca dali), a duração, o tamanho e a descrição, o comando que o usa (📋 copia) e:
+
+- **✏️ Editar**: o nome, a descrição e o áudio. **Arraste na onda** para escolher o trecho (ou digite o início e o
+  fim), e ajuste o **volume**, a **entrada/saída suave**, a **velocidade** e **de trás para frente**. **▶ Ouvir a
+  prévia** toca aqui, antes de salvar. Uma edição nunca se acumula com outra: a primeira guarda o original, toda
+  edição parte dele, e um som editado aqui tem ✂️ e **↩️ Restaurar o original**.
+- **📤 Mandar para mim** (áudio de voz) e **🌟 Testar como figurinha** (uma figurinha com o nome e este som), os dois
+  no seu privado.
+- **⧉ Duplicar** (uma cópia com outro nome, para editar à parte), **⬇️ Baixar** e **🗑️ Remover**.
+
+Um novo: **➕ Adicionar arquivo** (qualquer áudio ou vídeo; guarda até 30 s, cortado como você escolher na onda) ou
+**🎙️ Gravar**, pelo microfone do navegador (precisa da página em HTTPS, ou `localhost`).
 
 ## Saúde
 

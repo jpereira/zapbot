@@ -320,7 +320,10 @@ async function deleteMessages(chat, all) {
     const base = await fs.realpath(MEDIA_DIR).catch(() => null);
     for (const { media_path: file } of files) {
         const real = base ? await fs.realpath(path.resolve(MEDIA_DIR, file)).catch(() => null) : null;
-        if (real?.startsWith(base + path.sep)) await fs.remove(real).catch(() => {});
+        if (real?.startsWith(base + path.sep)) {
+            await fs.remove(real).catch(() => {});
+            await fs.remove(`${real}.sound.ogg`).catch(() => {}); // the audio of a sound sticker
+        }
     }
     return removed.changes;
 }
@@ -524,6 +527,8 @@ const HANDLERS = {
         }
     },
     gallery: { delete: async (body) => noteResult(await require('./gallery').deleteMedia(body)), join: async (body) => noteResult(await require('./gallery').joinCopies(body)) },
+    // Media → Sounds: the /sound library (name and description, the edit of the audio, restore, copy, remove, a test)
+    sound: Object.fromEntries(['save', 'edit', 'restore', 'duplicate', 'delete', 'send'].map(op => [op, async (body) => noteResult(await require('./sounds').manageSound(op, body))])),
     push: {
         subscribe: async (body, token, req) => pushResult(() => webPush.subscribe({ ...body, agent: req?.agent })),
         unsubscribe: async (body) => pushResult(() => webPush.unsubscribe(body.endpoint)),

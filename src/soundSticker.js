@@ -120,4 +120,35 @@ async function replySoundSticker(msg, sticker, options, audio) {
     return { sound: false, reason };
 }
 
-module.exports = { replySoundSticker, toStickerAudio };
+/*
+ * A sound sticker that arrives (or that you send): its audio is not in the sticker file, it is another media the
+ * message points to (stickerAudio: directPath, mediaKey...). WhatsApp Web downloads and decrypts it like a voice
+ * note; it is kept beside the sticker as "<sticker file>.sound.ogg", for the web (Media and the history play it).
+ */
+const stickerSoundFile = (file) => `${file}.sound.ogg`;
+
+async function saveStickerSound(msg, file) {
+    const { client } = require('./client');
+    if (msg?.type !== 'sticker' || !file || !client.pupPage) return false;
+    const data = await client.pupPage.evaluate(async (id) => {
+        const { Msg } = window.require('WAWebCollections');
+        const m = Msg.get(id) || (await Msg.getMessagesById([id]))?.messages?.[0];
+        const audio = m?.stickerAudio ?? m?.audioMessage ?? m?.stickerAudioMessage;
+        if (!audio?.directPath || !audio?.mediaKey) return null;
+        const { downloadManager } = window.require('WAWebDownloadManager');
+        const bytes = await downloadManager.downloadAndMaybeDecrypt({
+            directPath: audio.directPath, encFilehash: audio.encFilehash, filehash: audio.filehash, mediaKey: audio.mediaKey,
+            mediaKeyTimestamp: audio.mediaKeyTimestamp, type: 'ptt', signal: new AbortController().signal
+        });
+        return window.WWebJS.arrayBufferToBase64Async(bytes);
+    }, msg.id._serialized).catch((err) => {
+        printError('sound sticker: the audio could not be downloaded:', err.message);
+        return null;
+    });
+    if (!data) return false;
+    fs.writeFileSync(stickerSoundFile(file), Buffer.from(data, 'base64'));
+    printInfo(`> Sound sticker: its audio kept (${path.basename(stickerSoundFile(file))})`);
+    return true;
+}
+
+module.exports = { replySoundSticker, saveStickerSound, stickerSoundFile, toStickerAudio };

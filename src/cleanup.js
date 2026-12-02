@@ -46,6 +46,8 @@ async function cleanCacheOld(
                 printInfo(`Removing ${row.media_path}`);
                 fs.unlinkSync(row.media_path);
             }
+            // the audio of a sound sticker goes with it
+            fs.rmSync(`${row.media_path}.sound.ogg`, { force: true });
         }
         if (old.length) await dbRun(`UPDATE messages SET media_path = NULL WHERE ${deadlineOutside}`, [limitMedia]);
 
@@ -56,6 +58,8 @@ async function cleanCacheOld(
                 printInfo(`Removing ${row.media_path}`);
                 fs.unlinkSync(row.media_path);
             }
+            // the audio of a sound sticker goes with it
+            fs.rmSync(`${row.media_path}.sound.ogg`, { force: true });
         }
 
         const res = await dbRun(`DELETE FROM messages WHERE ${filter}`, params);

@@ -218,6 +218,8 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
                     fs.writeFileSync(fileAlt, Buffer.from(media.data, 'base64'));
                     localMediaPath = fileAlt;
+                    // a sound sticker: its audio too, beside it (it is another media of the message)
+                    if (msgType === 'sticker') await require('../soundSticker').saveStickerSound(msg, fileAlt).catch(() => false);
                 }
             } catch (error) {
                 printError('Failed to download media:', error.message);
