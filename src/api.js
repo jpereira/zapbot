@@ -41,7 +41,9 @@ class ErrorApi extends Error {
     }
 }
 
-const hash = (s) => crypto.createHash('sha256').update(String(s)).digest();
+// The API key is compared in constant time: both sides as an HMAC of the same length (a key of this process, never stored)
+const COMPARE_KEY = crypto.randomBytes(32);
+const hash = (s) => crypto.createHmac('sha256', COMPARE_KEY).update(String(s)).digest();
 
 // address → { errors, until } (wrong API keys, like the web login's own attempts)
 const keyAttempts = new Map();

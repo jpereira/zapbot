@@ -20,7 +20,14 @@ const fmtPriceCrypto = (value) =>
 
 const QUOTE_TIMEOUT_MS = 10000;
 
-async function quoteYahoo(currency) {
+// The currency goes in the path of the URL: only one of the supported ones (USD, EUR...), never what was typed as is
+function currencyCode(currency) {
+    if (!/^[A-Z]{3,5}$/.test(String(currency)) || !Object.hasOwn(QUOTE_SUPPORTED, currency)) throw new Error(`unsupported currency: ${String(currency).slice(0, 10)}`);
+    return encodeURIComponent(currency);
+}
+
+async function quoteYahoo(currencyAlt) {
+    const currency = currencyCode(currencyAlt);
     const { data } = await axios.get(`https://query1.finance.yahoo.com/v8/finance/chart/${currency}BRL=X`, {
         params: { interval: '1d', range: '5d' },
         timeout: QUOTE_TIMEOUT_MS
@@ -48,7 +55,8 @@ async function quoteYahoo(currency) {
 }
 
 // Yahoo fallback: no open; the previous close comes from bid - varBid
-async function quoteAwesome(currency) {
+async function quoteAwesome(currencyAlt) {
+    const currency = currencyCode(currencyAlt);
     const { data } = await axios.get(`https://economia.awesomeapi.com.br/json/last/${currency}-BRL`, { timeout: QUOTE_TIMEOUT_MS });
     const d = data?.[`${currency}BRL`];
     if (!d?.bid) throw new Error('resposta sem cotação');

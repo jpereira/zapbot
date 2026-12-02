@@ -56,7 +56,7 @@ function dataDebug(valueAlt, seen = new WeakSet(), depth = 0) {
         if (valueAlt instanceof Date) {
             return Number.isNaN(valueAlt.getTime()) ? 'Invalid Date' : valueAlt.toISOString();
         }
-        if (valueAlt instanceof RegExp) return new RegExp(valueAlt.source, valueAlt.flags);
+        if (valueAlt instanceof RegExp) return valueAlt;
         if (valueAlt instanceof Set) {
             return new Set([...valueAlt].slice(0, 40)
                 .map(v => dataDebug(v, seen, depth + 1)));

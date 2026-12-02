@@ -1187,7 +1187,7 @@ describe('/get de um post só de fotos (carrossel)', () => {
         assert.ok(media.every(x => x.options.sendMediaAsDocument !== true));
         assert.equal(media.at(-1).options.caption, `🖼️ Imagem 4/4\n\n${text}`);
         assert.equal(r[0].text, '✅ 4 fotos enviadas!');
-        assert.equal(network.calls.filter(c => c.url.includes('pbs.twimg.com')).length, 4);
+        assert.equal(network.calls.filter(c => new globalThis.URL(c.url).hostname === 'pbs.twimg.com').length, 4);
     });
 
     test('foto do carrossel acima do limite inline vai como documento', async () => {

@@ -294,7 +294,7 @@ describe('/calendar', () => {
 
         await bot.setSetting('calendar.googleLink', false);
         const noLink = media(await bot.execute('/calendar Aula 25/11/2026 14:00'));
-        assert.ok(!noLink.options.caption.includes('calendar.google.com'), 'off: no link');
+        assert.ok(![...noLink.options.caption.matchAll(/https?:\/\/\S+/g)].some(([u]) => new URL(u).hostname === 'calendar.google.com'), 'off: no link');
         assert.equal(noLink.content.mimetype, 'text/calendar', 'the .ics still goes');
     });
 

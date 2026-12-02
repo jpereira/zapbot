@@ -76,7 +76,7 @@ function decrypt(body, { ecdh, auth }) {
     assert.equal(plain.at(-1), 2, 'the last record');
     return JSON.parse(plain.subarray(0, -1).toString());
 }
-const pushCalls = () => network.calls.filter(c => c.url.startsWith('https://push.example.net'));
+const pushCalls = () => network.calls.filter(c => new URL(c.url).host === 'push.example.net');
 
 describe('push notices', () => {
     test('the encryption is the one of RFC 8291 (its example, byte by byte)', () => {
