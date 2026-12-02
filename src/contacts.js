@@ -256,7 +256,33 @@ async function chatCurrentIds(chatId) {
     return ids;
 }
 
+/**
+ * The id a group knows a person by (a @lid too) when they are in it, to mention them (the blue @ link), or null.
+ * @param chatOrId  the group (or its id); ids: the person's ids; phone: their number (digits), matched through the @lid
+ */
+async function memberIdIn(chatOrId, ids = [], phone = null) {
+    const chat = typeof chatOrId === 'string' ? await client.getChatById(chatOrId).catch(() => null) : chatOrId;
+    if (!chat?.isGroup) return null;
+    for (const p of chat.participants ?? []) {
+        const id = p.id._serialized;
+        if (ids.includes(id) || (phone && (await resolveLidToPhone(id).catch(() => id)) === `${phone}@c.us`)) return id;
+    }
+    return null;
+}
+
+/**
+ * The author of a message shown again (/show, the alerts) in a group they are in: their id, to show "@Name" with no
+ * number. Null (name and number, as always) outside a group, for you (from_me), when not a member, or with -mask.
+ */
+async function authorMention(destination, { jid, phone, fromMe }) {
+    if (!String(destination).endsWith('@g.us') || fromMe || (phone && phone === client.info?.wid?.user)) return null;
+    if (require('./debugContext').contextDebug().maskPhones) return null;
+    return memberIdIn(destination, [jid].filter(Boolean), phone);
+}
+
 module.exports = {
+    authorMention,
+    memberIdIn,
     mentionsAsNames,
     namesForCommand,
     chatCurrentIds,

@@ -256,6 +256,9 @@ O **Nome** é o do contato na sua agenda; só quem não está nela aparece com o
 perfil (o que a pessoa escolheu). O bot grava o nome na hora em que a mensagem chega, então as já
 guardadas ficam como estavam.
 
+**Num grupo em que o autor está**, ele aparece como **@menção** (o link azul, como no `/profile`), sem o
+número: `👤 Nome: @Fulano`. Fora do grupo, no privado, com `-mask` ou numa mensagem sua, nome e número como acima.
+
 Uma editada reexibida com `-e`:
 
 ```text

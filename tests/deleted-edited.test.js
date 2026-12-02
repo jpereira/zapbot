@@ -253,6 +253,45 @@ describe('/show', () => {
     });
 });
 
+describe('/show in a group: the author who is in it is the @mention (like /profile), with no number', () => {
+    const textOf = (m) => String(m.text ?? m.options?.caption ?? '');
+
+    test('a member of the group where /show runs: "@<id>", the mention, no number', async () => {
+        await messageDeleted('sumiu', { chat: WORK });
+        const sent = (await bot.execute('/show', { chat: WORK })).filter(m => /MENSAGEM APAGADA/.test(textOf(m)));
+        assert.equal(sent.length, 1);
+        assert.match(textOf(sent[0]), /👤 \*Nome:\* @5521911111111\n/);
+        assert.doesNotMatch(textOf(sent[0]), /Número/);
+        assert.deepEqual(sent[0].options.mentions, [OTHERAlt.jid]);
+    });
+
+    test('the edited ones too', async () => {
+        await messageEdited('antes', 'depois', { chat: WORK });
+        const sent = (await bot.execute('/show -e', { chat: WORK })).filter(m => /Nome:/.test(textOf(m)));
+        assert.match(textOf(sent[0]), /👤 \*Nome:\* @5521911111111\n/);
+        assert.doesNotMatch(textOf(sent[0]), /Número/);
+    });
+
+    test('not a member, your own message, or a private chat: name and number, as always', async () => {
+        const ALONE = '120363000000000003@g.us';
+        bot.createGroup(ALONE, 'Só eu', [OWNER.jid]);
+        await messageDeleted('de fora', { chat: WORK });
+        const outside = (await bot.execute('/show trab', { chat: ALONE })).filter(m => /MENSAGEM APAGADA/.test(textOf(m)));
+        assert.match(textOf(outside[0]), /👤 \*Nome:\* Fulano[\s\S]*📱 \*Número:\* \+5521911111111/);
+        assert.equal(outside[0].options?.mentions, undefined);
+
+        await bot.dbRun('DELETE FROM messages');
+        await messageDeleted('minha', { de: OWNER.jid, chat: WORK });
+        const mine = (await bot.execute('/show', { chat: WORK })).filter(m => /MENSAGEM APAGADA/.test(textOf(m)));
+        assert.match(textOf(mine[0]), /📱 \*Número:\*/);
+
+        await bot.dbRun('DELETE FROM messages');
+        await messageDeleted('no privado', { chat: WORK });
+        const priv = (await bot.execute('/show trab', { chat: OWNER.jid })).filter(m => /MENSAGEM APAGADA/.test(textOf(m)));
+        assert.match(textOf(priv[0]), /📱 \*Número:\* \+5521911111111/);
+    });
+});
+
 describe('/show <chat>', () => {
     test('chat pelo nº da lista, pelo nome ou por /regex/ (em qualquer chat)', async () => {
         await messageDeleted('do trabalho', { chat: WORK });
