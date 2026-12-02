@@ -605,7 +605,7 @@ async function api(req, res, url) {
             };
             if (route.endsWith('/duplicates')) return sendJson(res, 200, await duplicates(filter));
             return sendJson(res, 200, await gallery({
-                ...filter, sort: url.searchParams.get('sort') ?? 'date', desc: url.searchParams.get('desc') !== '0',
+                ...filter, sound: url.searchParams.get('sound') ?? '', sort: url.searchParams.get('sort') ?? 'date', desc: url.searchParams.get('desc') !== '0',
                 offset: toSeconds(url.searchParams.get('offset')) ?? 0
             }));
         }

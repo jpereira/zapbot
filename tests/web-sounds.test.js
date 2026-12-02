@@ -107,7 +107,7 @@ test('edits: name and description; the audio always from the original (kept), re
 
 test('a sound sticker that arrives: its audio kept beside it, played in Media and in the history, removed with it', async () => {
     const STICKER = { mimetype: 'image/webp', data: Buffer.from('webp').toString('base64') };
-    bot.client.pupPage = { evaluate: async () => Buffer.from('opus audio').toString('base64') };
+    bot.client.pupPage = { evaluate: async () => ({ data: Buffer.from('opus audio').toString('base64') }) };
     await bot.deliver(bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER }));
     delete bot.client.pupPage;
     await bot.deliver(bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER }));
@@ -128,9 +128,38 @@ test('a sound sticker that arrives: its audio kept beside it, played in Media an
     assert.ok(!fs.existsSync(`${file}.sound.ogg`), 'freeing the sticker frees its sound');
 });
 
+test('Media → Stickers: all, only the ones with sound, only the silent ones (with the counts)', async () => {
+    const STICKER = { mimetype: 'image/webp', data: Buffer.from('webp').toString('base64') };
+    bot.client.pupPage = { evaluate: async () => ({ data: Buffer.from('opus audio').toString('base64') }) };
+    await bot.deliver(bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER }));
+    delete bot.client.pupPage;
+    await bot.deliver(bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER }));
+    await bot.deliver(bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER }));
+    const get = async (sound) => (await fetch(`${base}/api/gallery?kind=sticker&sound=${sound}`, { headers: { cookie } })).json();
+    const all = await get('');
+    assert.deepEqual(all.stickers, { all: 3, withSound: 1, withoutSound: 2 });
+    assert.equal(all.items.length, 3);
+    assert.deepEqual((await get('with')).items.map(i => Boolean(i.sound)), [true]);
+    assert.deepEqual((await get('without')).items.map(i => Boolean(i.sound)), [false, false]);
+});
+
+test('the sound stickers that came before the download worked get their audio once (recoverStickerSounds)', async () => {
+    const STICKER = { mimetype: 'image/webp', data: Buffer.from('webp').toString('base64') };
+    await bot.deliver(bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER }));
+    await bot.deliver(bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER }));
+    let asked = 0;
+    // the first one has audio, the second is a plain sticker
+    bot.client.pupPage = { evaluate: async () => (asked++ === 0 ? { data: Buffer.from('late audio').toString('base64') } : { none: '-' }) };
+    const { recoverStickerSounds } = bot.src('soundSticker');
+    assert.equal(await recoverStickerSounds(), 1);
+    assert.equal(await recoverStickerSounds(), 0, 'the plain one is asked again, the recovered one is not');
+    assert.equal(asked, 3);
+    delete bot.client.pupPage;
+});
+
 test('a deleted sound sticker in Show plays its sound too', async () => {
     const STICKER = { mimetype: 'image/webp', data: Buffer.from('webp').toString('base64') };
-    bot.client.pupPage = { evaluate: async () => Buffer.from('opus audio').toString('base64') };
+    bot.client.pupPage = { evaluate: async () => ({ data: Buffer.from('opus audio').toString('base64') }) };
     const msg = bot.createMessage({ de: OTHERAlt.jid, type: 'sticker', media: STICKER });
     await bot.deliver(msg);
     delete bot.client.pupPage;
