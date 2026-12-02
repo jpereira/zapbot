@@ -140,3 +140,21 @@ test('a deleted sound sticker in Show plays its sound too', async () => {
     assert.ok(item?.sound, 'the deleted sticker has its sound');
     assert.equal(await (await fetch(base + item.sound, { headers: { cookie } })).text(), 'opus audio');
 });
+
+test('a sound sticker the bot sends keeps the audio it sent (WhatsApp Web is not asked for it)', async () => {
+    const { replySoundSticker, saveStickerSound } = bot.src('soundSticker');
+    const CHAT = '120363000000000999@g.us';
+    bot.client.pupPage = { evaluate: async () => ({ stickerAudio: { directPath: '/v/x', mediaKey: 'k', duration: 2 } }) };
+    const msg = { id: { remote: CHAT }, from: CHAT, reply: async () => ({ ack: 1 }) };
+    assert.equal((await replySoundSticker(msg, 'webp', {}, Buffer.from('the sent audio'))).sound, true);
+    delete bot.client.pupPage;
+
+    const file = path.join(bot.src('constants').MEDIA_DIR, `sent-${Date.now()}.webp`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'webp');
+    assert.equal(await saveStickerSound({ type: 'sticker', fromMe: true, id: { remote: CHAT, _serialized: 'true_x' } }, file), true);
+    assert.equal(fs.readFileSync(`${file}.sound.ogg`, 'utf8'), 'the sent audio');
+    assert.equal(await saveStickerSound({ type: 'sticker', fromMe: true, id: { remote: CHAT, _serialized: 'true_y' } }, `${file}2`), false, 'taken once');
+    fs.rmSync(file, { force: true });
+    fs.rmSync(`${file}.sound.ogg`, { force: true });
+});

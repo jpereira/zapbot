@@ -81,6 +81,24 @@ async function uploadStickerAudio(chatId, audio) {
 const SEND_WAIT_MS = 15_000;
 let toldFallback = false;
 
+/*
+ * The sound stickers this bot sends: it has their audio in hand, so it is kept for the web without asking WhatsApp
+ * Web for it. Registered before the send (the sticker may come back in message_create before the send answers):
+ * the next sticker of the bot in that chat, within a minute, takes it.
+ */
+const PENDING_MS = 60_000;
+const pendingSounds = [];
+function expectSentSound(chatId, audio) {
+    const now = Date.now();
+    while (pendingSounds.length && pendingSounds[0].until < now) pendingSounds.shift();
+    pendingSounds.push({ chatId, audio, until: now + PENDING_MS });
+}
+function takeSentSound(chatId) {
+    const now = Date.now();
+    const i = pendingSounds.findIndex(p => p.chatId === chatId && p.until >= now);
+    return i < 0 ? null : pendingSounds.splice(i, 1)[0].audio;
+}
+
 // The sticker, then the audio as a voice note quoting it, and (once) why
 async function fallback(msg, sticker, options, audio, reason) {
     const sent = await msg.reply(sticker, null, options);
@@ -106,6 +124,7 @@ async function replySoundSticker(msg, sticker, options, audio) {
     }
     // waitUntilMsgSent: the answer comes once WhatsApp's server took it (ack 1+). A send WhatsApp Web refuses (a
     // field it cannot encode, for instance) stays at ack 0 or throws: then the fallback goes, with the reason in the log
+    expectSentSound(msg.id?.remote ?? msg.from, audio);
     const sent = await Promise.race([
         msg.reply(sticker, null, { ...options, waitUntilMsgSent: true, extra: { stickerAudio: uploaded.stickerAudio } }),
         new Promise(r => setTimeout(() => r({ error: `no answer in ${SEND_WAIT_MS / 1000} s` }), SEND_WAIT_MS))
@@ -128,27 +147,45 @@ async function replySoundSticker(msg, sticker, options, audio) {
 const stickerSoundFile = (file) => `${file}.sound.ogg`;
 
 async function saveStickerSound(msg, file) {
+    if (msg?.type !== 'sticker' || !file) return false;
+    const keep = (audio, how) => {
+        fs.writeFileSync(stickerSoundFile(file), audio);
+        printInfo(`> Sound sticker: its audio kept (${how}, ${path.basename(stickerSoundFile(file))})`);
+        return true;
+    };
+    // one this bot sent: the audio it sent
+    const chatId = msg.id?.remote ?? (msg.fromMe ? msg.to : msg.from);
+    const sent = msg.fromMe ? takeSentSound(chatId) : null;
+    if (sent) return keep(sent, 'sent by the bot');
+
     const { client } = require('./client');
-    if (msg?.type !== 'sticker' || !file || !client.pupPage) return false;
-    const data = await client.pupPage.evaluate(async (id) => {
+    if (!client.pupPage) return false;
+    // any other: the audio the message points to, downloaded and decrypted by WhatsApp Web like a voice note
+    const found = await client.pupPage.evaluate(async (id) => {
         const { Msg } = window.require('WAWebCollections');
         const m = Msg.get(id) || (await Msg.getMessagesById([id]))?.messages?.[0];
-        const audio = m?.stickerAudio ?? m?.audioMessage ?? m?.stickerAudioMessage;
-        if (!audio?.directPath || !audio?.mediaKey) return null;
+        if (!m) return { error: 'message not found in WhatsApp Web' };
+        const isMedia = (v) => v && typeof v === 'object' && v.directPath && v.mediaKey;
+        const named = ['stickerAudio', 'audioMessage', 'stickerAudioMessage', 'soundStickerAudio'].map(k => m[k] ?? m.attributes?.[k]).find(isMedia);
+        // or any field of the message with media of its own (not the sticker's)
+        const audio = named ?? Object.values(m.attributes ?? {}).find(v => isMedia(v) && v.directPath !== m.directPath);
+        if (!audio) {
+            const keys = Object.keys(m.attributes ?? m).filter(k => /audio|sound/i.test(k));
+            return { none: keys.join(',') || '-' };
+        }
         const { downloadManager } = window.require('WAWebDownloadManager');
         const bytes = await downloadManager.downloadAndMaybeDecrypt({
             directPath: audio.directPath, encFilehash: audio.encFilehash, filehash: audio.filehash, mediaKey: audio.mediaKey,
             mediaKeyTimestamp: audio.mediaKeyTimestamp, type: 'ptt', signal: new AbortController().signal
         });
-        return window.WWebJS.arrayBufferToBase64Async(bytes);
-    }, msg.id._serialized).catch((err) => {
-        printError('sound sticker: the audio could not be downloaded:', err.message);
-        return null;
-    });
-    if (!data) return false;
-    fs.writeFileSync(stickerSoundFile(file), Buffer.from(data, 'base64'));
-    printInfo(`> Sound sticker: its audio kept (${path.basename(stickerSoundFile(file))})`);
-    return true;
+        return { data: await window.WWebJS.arrayBufferToBase64Async(bytes) };
+    }, msg.id._serialized).catch(err => ({ error: err.message }));
+    if (typeof found === 'string') return keep(Buffer.from(found, 'base64'), 'downloaded');
+    if (found?.data) return keep(Buffer.from(found.data, 'base64'), 'downloaded');
+    // a plain sticker has no audio: only said when the message has some audio field (the name to look for)
+    if (found?.error) printError('sound sticker: the audio could not be downloaded:', found.error);
+    else if (found?.none && found.none !== '-') printInfo(`> Sticker without a known audio field (fields: ${found.none})`);
+    return false;
 }
 
 module.exports = { replySoundSticker, saveStickerSound, stickerSoundFile, toStickerAudio };
