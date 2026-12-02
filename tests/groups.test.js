@@ -3,7 +3,7 @@
  */
 const bot = require('./helpers/bot');
 
-const { test, describe, beforeEach } = require('node:test');
+const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { OTHERAlt } = bot;
@@ -71,5 +71,54 @@ describe('/leave', () => {
 
     test('nome que não existe', async () => {
         assert.match((await bot.replyAlt('/leave Inexistente'))[0], /Nenhum grupo com "Inexistente"/);
+    });
+});
+
+describe('/leave -d: the groups you already left', () => {
+    const LEFT = '120363000000000777@g.us';
+    const LEFT2 = '120363000000000778@g.us';
+    // What WhatsApp Web says of each group (read in the page): you left LEFT and LEFT2; WORK is an announce group
+    // (whatsapp-web.js calls it isReadOnly), where you still are
+    const states = (more = {}) => async () => [
+        { id: LEFT, readOnly: true, member: false, participants: 3, ended: false, parent: false },
+        // no participants at all: WhatsApp does not send them for a group you are not in
+        { id: LEFT2, readOnly: false, member: null, participants: 0, ended: false, parent: false },
+        { id: WORK, readOnly: false, member: true, participants: 2, ended: false, parent: false },
+        ...(more.extra ?? [])
+    ];
+    beforeEach(() => {
+        bot.createGroup(WORK, 'Trabalho', [bot.OWNER.jid, OTHERAlt.jid]).isReadOnly = true;
+        bot.client.pupPage = { evaluate: states() };
+    });
+    afterEach(() => { delete bot.client.pupPage; });
+
+    test('lists only the groups you left (not an announce group); -l does not show them', async () => {
+        bot.client.pupPage = { evaluate: async () => [] };
+        assert.match((await bot.replyAlt('/leave -d'))[0], /Nenhum grupo de que você já saiu/);
+        bot.client.pupPage = { evaluate: states() };
+        bot.createGroup(LEFT, 'Antigo', []);
+        bot.createGroup(LEFT2, 'Bairro', []);
+        const [list] = await bot.replyAlt('/leave -d');
+        assert.match(list, /^👥 \*GRUPOS DE QUE VOCÊ SAIU\* \(2\)\n\n1\. Antigo\n2\. Bairro\n\n💡 \*Dicas\*\n\/leave -d -yes/);
+        const [groups] = await bot.replyAlt('/leave -l');
+        assert.doesNotMatch(groups, /Antigo|Bairro/);
+        assert.match(groups, /Trabalho/, 'an announce group is still yours');
+        assert.ok(bot.client.chats.has(LEFT), 'without -yes, nothing is deleted');
+    });
+
+    test('-d -v: each group with what WhatsApp says of it', async () => {
+        bot.createGroup(LEFT, 'Antigo', []);
+        const [r] = await bot.replyAlt('/leave -d -v');
+        assert.match(r, /🚪 Antigo · ro=1 member=false n=3 ended=0/);
+        assert.match(r, /👥 Trabalho · ro=0 member=true n=2 ended=0/);
+    });
+
+    test('-d -yes deletes them all; a failure has its own line', async () => {
+        const gone = [];
+        Object.assign(bot.createGroup(LEFT, 'Antigo', []), { async delete() { gone.push(LEFT); } });
+        Object.assign(bot.createGroup(LEFT2, 'Bairro', []), { async delete() { throw new Error('falhou'); } });
+        const [r] = await bot.replyAlt('/leave -d -yes', { expectedError: true });
+        assert.deepEqual(gone, [LEFT]);
+        assert.equal(r, '🗑️ Apaguei 1 conversa de grupo:\n👥 Antigo\n\n❌ Não consegui apagar 👥 Bairro: falhou.');
     });
 });

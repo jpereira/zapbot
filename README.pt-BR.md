@@ -519,7 +519,7 @@ e deixe o bot do seu jeito:
 | [`/join`](https://jpereira.github.io/zapbot/pt-BR/commands/join/) | | `admin` | Entra em um grupo pelo link de convite (`-info` mostra o grupo sem entrar); `-l` lista os seus grupos |
 | [`/joke`](https://jpereira.github.io/zapbot/pt-BR/commands/joke/) | | `user` | Piada aleatória em português |
 | [`/kernel`](https://jpereira.github.io/zapbot/pt-BR/commands/kernel/) | | `user` | Versões atuais do kernel Linux (kernel.org) |
-| [`/leave`](https://jpereira.github.io/zapbot/pt-BR/commands/leave/) | | `admin` | Sai de um ou mais grupos, pelo nome ou pelo nº da lista; `-l` lista os seus grupos |
+| [`/leave`](https://jpereira.github.io/zapbot/pt-BR/commands/leave/) | | `admin` | Sai de um ou mais grupos, pelo nome ou pelo nº da lista; `-l` lista os seus grupos; `-d` os de que você saiu, `-d -yes` os apaga |
 | [`/me`](https://jpereira.github.io/zapbot/pt-BR/commands/me/) | | `user` | Envia a mensagem digitada; `{/comando}` roda e a resposta entra no lugar, `\n` quebra a linha |
 | [`/members`](https://jpereira.github.io/zapbot/pt-BR/commands/members/) | | `admin` · delegável | Lista os membros do grupo |
 | [`/meme`](https://jpereira.github.io/zapbot/pt-BR/commands/meme/) | | `user` | Template de meme aleatório (imgflip) |

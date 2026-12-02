@@ -327,7 +327,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/join`](join.md) | | `admin` | Entra em um grupo pelo link de convite (`-info` mostra o grupo sem entrar); `-l` lista os seus grupos |
 | [`/joke`](joke.md) | | `user` | Piada aleatória em português |
 | [`/kernel`](kernel.md) | | `user` | Versões atuais do kernel Linux (kernel.org) |
-| [`/leave`](leave.md) | | `admin` | Sai de um ou mais grupos, pelo nome ou pelo nº da lista; `-l` lista os seus grupos |
+| [`/leave`](leave.md) | | `admin` | Sai de um ou mais grupos, pelo nome ou pelo nº da lista; `-l` lista os seus grupos; `-d` os de que você saiu, `-d -yes` os apaga |
 | [`/me`](me.md) | | `user` | Envia a mensagem digitada; `{/comando}` roda e a resposta entra no lugar, `\n` quebra a linha |
 | [`/members`](members.md) | | `admin` · delegável | Lista os membros do grupo |
 | [`/meme`](meme.md) | | `user` | Template de meme aleatório (imgflip) |

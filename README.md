@@ -520,7 +520,7 @@ and make the bot your own:
 | [`/join`](https://jpereira.github.io/zapbot/commands/join/) | | `admin` | Joins a group through the invite link (`-info` shows the group without joining); `-l` lists your groups |
 | [`/joke`](https://jpereira.github.io/zapbot/commands/joke/) | | `user` | A random joke in Portuguese |
 | [`/kernel`](https://jpereira.github.io/zapbot/commands/kernel/) | | `user` | Current Linux kernel versions (kernel.org) |
-| [`/leave`](https://jpereira.github.io/zapbot/commands/leave/) | | `admin` | Leaves one or more groups, by name or by the number in the list; `-l` lists your groups |
+| [`/leave`](https://jpereira.github.io/zapbot/commands/leave/) | | `admin` | Leaves one or more groups, by name or by the number in the list; `-l` lists your groups; `-d` the ones you left, `-d -yes` deletes them |
 | [`/me`](https://jpereira.github.io/zapbot/commands/me/) | | `user` | Sends the typed message; `{/command}` runs and the reply takes its place, `\n` breaks the line |
 | [`/members`](https://jpereira.github.io/zapbot/commands/members/) | | `admin` · delegable | Lists the group members |
 | [`/meme`](https://jpereira.github.io/zapbot/commands/meme/) | | `user` | A random meme template (imgflip) |

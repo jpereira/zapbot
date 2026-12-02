@@ -1,12 +1,14 @@
 {
   "summary": "Sai de um grupo",
-  "usage": "/leave <grupo|nº>...  ou  /leave -l",
-  "help": "Sai de um ou mais grupos do WhatsApp, separados por espaço ou vírgula. Cada grupo é buscado como no -to (pelo nome ou parte dele; vários que servem: você escolhe na lista) ou pelo nº da lista do /leave -l. Sem nada, lista os grupos em que você está. Para voltar, precisa de um novo convite (/join).",
+  "usage": "/leave <grupo|nº>...  ou  /leave -l  ou  /leave -d [-yes]",
+  "help": "Sai de um ou mais grupos do WhatsApp, separados por espaço ou vírgula. Cada grupo é buscado como no -to (pelo nome ou parte dele; vários que servem: você escolhe na lista) ou pelo nº da lista do /leave -l. Sem nada, lista os grupos em que você está. Para voltar, precisa de um novo convite (/join). Com -d, lista os grupos de que você já saiu (eles ficam na lista de conversas, só leitura); -d -yes apaga essas conversas.",
   "ex": [
     "/leave /Grupo L200/",
     "/leave 3",
     "/leave 3 1 /Família/ 5",
-    "/leave -l"
+    "/leave -l",
+    "/leave -d",
+    "/leave -d -yes"
   ],
   "cmd_opts": [
     {
@@ -26,6 +28,30 @@
       ],
       "values": [],
       "desc": "Lista os grupos em que você está, numerados (o mesmo que /leave sem nada)."
+    },
+    {
+      "opts": [
+        "delete",
+        "d"
+      ],
+      "values": [],
+      "desc": "Lista os grupos de que você já saiu, que ficam na lista de conversas, só leitura. Com -yes, apaga essas conversas."
+    },
+    {
+      "opts": [
+        "yes",
+        "y"
+      ],
+      "values": [],
+      "desc": "Com -d, apaga as conversas de todos os grupos de que você já saiu (o histórico some, sem volta)."
+    },
+    {
+      "opts": [
+        "verbose",
+        "v"
+      ],
+      "values": [],
+      "desc": "Com -d, todos os grupos com o que o WhatsApp diz de cada um (só leitura, ainda membro, participantes, encerrado), para conferir por que um conta como saído ou não."
     }
   ]
 }
