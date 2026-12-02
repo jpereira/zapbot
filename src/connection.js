@@ -457,6 +457,9 @@ client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
     if (!jaStayedReady) {
         // In the background: the mention ids of messages stored before they existed
         fillMentionsOld().catch(err => printError('[Mentions] Error filling in the old ones:', err.message));
+        // and the audio of the sound stickers of the last days still without it (WhatsApp Web loads the chats first)
+        setTimeout(() => require('./soundSticker').recoverStickerSounds()
+            .catch(err => printError('[Sound stickers] Error recovering the audio:', err.message)), 60_000).unref?.();
     }
     jaStayedReady = true;
     // SMTP may finish later: the context keeps this notice visible without delaying the filter.

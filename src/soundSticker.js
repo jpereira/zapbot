@@ -158,12 +158,25 @@ async function saveStickerSound(msg, file) {
     const sent = msg.fromMe ? takeSentSound(chatId) : null;
     if (sent) return keep(sent, 'sent by the bot');
 
+    const found = await downloadStickerAudio(msg.id._serialized);
+    if (found?.data) return keep(Buffer.from(found.data, 'base64'), 'downloaded');
+    // a plain sticker has no audio (its stickerAudio is null): only a real failure is told
+    if (found?.error) printError('sound sticker: the audio could not be downloaded:', found.error);
+    return false;
+}
+
+/**
+ * The audio a sticker points to (stickerAudio), downloaded and decrypted by WhatsApp Web: { data } (base64), { none }
+ * (a plain sticker) or { error }. id: the serialized id, or the short one of a message WhatsApp Web has loaded.
+ * WhatsApp Web asks for a download "QPL" (its perf logger) and serves the audio as octet-stream: only the "document"
+ * type takes that mimetype ("ptt" and "audio" refuse it).
+ */
+async function downloadStickerAudio(id) {
     const { client } = require('./client');
-    if (!client.pupPage) return false;
-    // any other: the audio the message points to, downloaded and decrypted by WhatsApp Web like a voice note
-    const found = await client.pupPage.evaluate(async (id) => {
+    if (!client.pupPage) return {}; // not connected yet: nothing to fetch
+    return client.pupPage.evaluate(async (id) => {
         const { Msg } = window.require('WAWebCollections');
-        const m = Msg.get(id) || (await Msg.getMessagesById([id]))?.messages?.[0];
+        const m = id.includes('_') ? Msg.get(id) || (await Msg.getMessagesById([id]))?.messages?.[0] : Msg.getModelsArray().find(x => x.id?.id === id);
         if (!m) return { error: 'message not found in WhatsApp Web' };
         const isMedia = (v) => v && typeof v === 'object' && v.directPath && v.mediaKey;
         const named = ['stickerAudio', 'audioMessage', 'stickerAudioMessage', 'soundStickerAudio'].map(k => m[k] ?? m.attributes?.[k]).find(isMedia);
@@ -174,18 +187,43 @@ async function saveStickerSound(msg, file) {
             return { none: keys.join(',') || '-' };
         }
         const { downloadManager } = window.require('WAWebDownloadManager');
-        const bytes = await downloadManager.downloadAndMaybeDecrypt({
-            directPath: audio.directPath, encFilehash: audio.encFilehash, filehash: audio.filehash, mediaKey: audio.mediaKey,
-            mediaKeyTimestamp: audio.mediaKeyTimestamp, type: 'ptt', signal: new AbortController().signal
-        });
-        return { data: await window.WWebJS.arrayBufferToBase64Async(bytes) };
-    }, msg.id._serialized).catch(err => ({ error: err.message }));
-    if (typeof found === 'string') return keep(Buffer.from(found, 'base64'), 'downloaded');
-    if (found?.data) return keep(Buffer.from(found.data, 'base64'), 'downloaded');
-    // a plain sticker has no audio: only said when the message has some audio field (the name to look for)
-    if (found?.error) printError('sound sticker: the audio could not be downloaded:', found.error);
-    else if (found?.none && found.none !== '-') printInfo(`> Sticker without a known audio field (fields: ${found.none})`);
-    return false;
+        const qpl = window.require('WAWebStartMediaDownloadQpl')?.startMediaDownloadQpl?.({ entryPoint: 'SoundSticker' });
+        let last;
+        for (const type of ['document', 'ptt']) {
+            try {
+                const bytes = await downloadManager.downloadAndMaybeDecrypt({
+                    directPath: audio.directPath, encFilehash: audio.encFilehash, filehash: audio.filehash, mediaKey: audio.mediaKey,
+                    mediaKeyTimestamp: audio.mediaKeyTimestamp, type, signal: new AbortController().signal, ...(qpl && { downloadQpl: qpl })
+                });
+                qpl?.endSuccess?.();
+                return { data: await window.WWebJS.arrayBufferToBase64Async(bytes) };
+            } catch (err) {
+                last = err;
+            }
+        }
+        qpl?.endFail?.('download_failed');
+        return { error: last?.message ?? String(last) };
+    }, id).catch(err => ({ error: err.message }));
 }
 
-module.exports = { replySoundSticker, saveStickerSound, stickerSoundFile, toStickerAudio };
+/**
+ * The sound stickers of the last days that came before the download worked: their audio is fetched once (the
+ * ones WhatsApp Web still has loaded), so the web plays them. @returns {Promise<number>} how many were kept
+ */
+async function recoverStickerSounds(days = 7) {
+    const { dbAll } = require('./db');
+    const rows = await dbAll("SELECT id, media_path FROM messages WHERE type = 'sticker' AND has_media = 1 AND media_path IS NOT NULL AND timestamp >= ?",
+        [Date.now() - days * 86_400_000]);
+    let kept = 0;
+    for (const { id, media_path: file } of rows) {
+        if (!fs.existsSync(file) || fs.existsSync(stickerSoundFile(file))) continue;
+        const found = await downloadStickerAudio(id);
+        if (!found?.data) continue;
+        fs.writeFileSync(stickerSoundFile(file), Buffer.from(found.data, 'base64'));
+        kept++;
+    }
+    if (kept) printInfo(`> Sound stickers: ${kept} audio(s) recovered`);
+    return kept;
+}
+
+module.exports = { downloadStickerAudio, recoverStickerSounds, replySoundSticker, saveStickerSound, stickerSoundFile, toStickerAudio };
