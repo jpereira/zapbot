@@ -52,7 +52,7 @@ A saída de um comando pode ser a entrada do próximo: `/a | /b` é o mesmo que 
   "💡 Dicas", ou a mídia (foto, áudio, vídeo, figurinha) com a legenda: o próximo comando lê isso como a
   mensagem que você respondeu.
 - Depois de um `|` vêm os comandos que leem uma mensagem respondida. Texto: `/tts`, `/translate`,
-  `/ascii`, `/calc`, `/carbon` e `/screenshot` (um link); mídia: `/ocr`; os dois: `/gpt`, `/draw`,
+  `/ascii`, `/calc`, `/carbon` e `/screenshot` (um link); mídia: `/ocr` e `/sound`; os dois: `/gpt`, `/draw`,
   `/sticker`, `/stt`, `/get` e `/qr`. Qualquer outro responde com essa lista, e uma foto entregue a quem
   lê texto (ou o contrário) é avisada antes de rodar.
 - Um comando que falha (❌, ⚠️) para o pipe com a mensagem dele: o erro não é traduzido nem falado. No
@@ -250,13 +250,14 @@ destino: quem pode o `/gpt` usa os atalhos para ele, e o nome de um atalho não 
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins e o dono; nunca delegáveis) (20):
+**admin** (admins e o dono; nunca delegáveis) (21):
 
 [`/alias`](alias.md), [`/batch`](batch.md), [`/block`](block.md), [`/bot`](bot.md),
 [`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/forward`](forward.md),
 [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md), [`/monitor`](monitor.md),
 [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md), [`/set`](set.md),
-[`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md), [`/watch`](watch.md)
+[`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md),
+[`/watch`](watch.md)
 
 **owner** (só o dono) (5):
 
@@ -347,6 +348,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/search`](search.md) | | `admin` | Busca no histórico do WhatsApp Web, não só no cache: neste chat ou, no seu privado, em todos (`-N` para mais); `-mask` ofusca telefones |
 | [`/set`](set.md) | | `admin` | Lista e altera as configurações (settings); `-a`/`-rm` acrescentam e tiram itens das listas (ex.: o `bot.admins` e o `bot.users`) |
 | [`/show`](show.md) | | `admin` · delegável | No privado, lista o cache; reexibe apagadas, edições (`-e`), status (`-s`) e reações removidas ou trocadas (`-r`); `-q` busca (texto ou regex) e `-mask` ofusca telefones |
+| [`/sound`](sound.md) | | `admin` | Biblioteca de sons para figurinhas com som: `/sound -a nome` salva o áudio respondido (um áudio de voz, um vídeo, um link), `/sticker -a nome` usa; `-l` lista, `-s` mostra, `-d` descreve, `-rm`, `-mv` |
 | [`/stats`](stats.md) | | `admin` · delegável | Ranking deste chat ou de outro (`/Grupo/`): quem mais fala, apaga e edita, horários de pico; `-me` para as suas, `-l` lista os chats, `-flush` apaga |
 | [`/status`](status.md) | | `admin` | Posta no seu Status do WhatsApp (texto, foto ou vídeo); o `/cron -status` agenda |
 | [`/sticker`](sticker.md) | | `user` | Figurinha de imagem, vídeo ou link (o `/get -st`), respondendo ou na legenda da mídia; com `-txt`, uma figurinha animada de texto |

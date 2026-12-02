@@ -12,6 +12,10 @@ const { getSetting, stickerMeta } = require('../settings');
 const { MAX_CHARACTERS, readColor, textSticker } = require('../stickerText');
 const { replySoundSticker, toStickerAudio } = require('../soundSticker');
 const { splitSegment } = require('../util/optionSegment');
+const { soundAudio } = require('../sounds');
+
+// -a <name> (or -audio <name>): a sound of the library (/sound); "?" is any one of them. Not a link nor an option
+const SOUND_NAME = /(^|\s)-(?:audio|a)\s+(\?|[\p{L}\p{N}_][\p{L}\p{N}_-]{0,31})(?=\s|$)/iu;
 
 // A replied (or piped) audio or voice note: the sound of the sticker
 const isAudioMsg = (quoted) => Boolean(quoted?.hasMedia) && (['audio', 'ptt'].includes(quoted.type) || /^audio\//i.test(String(quoted?._data?.mimetype ?? '')));
@@ -75,7 +79,16 @@ async function stickerWithText(msg, { text: textAlt, bg: bgTyped, fg: fgTyped },
  * (with -ss, -es and -v). Only -txt is its own.
  */
 async function cmdSticker(ctx) {
-    const { msg, args, opts, quotedMsg } = ctx;
+    const { msg, quotedMsg } = ctx;
+    let { args, opts } = ctx;
+    // -a <name>: the sound comes from the library, and the name is neither the text of -txt nor a link
+    const named = String(args ?? '').match(SOUND_NAME);
+    const library = named?.[2] ?? null;
+    if (named) {
+        args = args.replace(named[0], named[1]);
+        const at = opts.argv.indexOf(library);
+        opts = { ...opts, argv: opts.argv.filter((_, i) => i !== at) };
+    }
     if (!applyPosShortcuts(opts)) {
         await msg.reply(t('get.posConflict'));
         return;
@@ -112,13 +125,13 @@ async function cmdSticker(ctx) {
     }
 
     // The sound: -tts (the local voice), -audio (the sound of the video itself) or a replied/piped audio; one of them
-    const fromVideo = Boolean(opts.opt.audio);
+    const fromVideo = Boolean(opts.opt.audio) && !library;
     const fromQuoted = isAudioMsg(quotedMsg);
     if (tts === '') {
         await msg.reply(t('sticker.ttsNeedsText'));
         return;
     }
-    if ([tts !== null, fromVideo, fromQuoted].filter(Boolean).length > 1) {
+    if ([tts !== null, fromVideo, fromQuoted, Boolean(library)].filter(Boolean).length > 1) {
         await msg.reply(t('sticker.oneSound'));
         return;
     }
@@ -142,7 +155,13 @@ async function cmdSticker(ctx) {
     // -tts and the replied audio are ready before the sticker; -audio, after the download (the video's own track)
     let audio = null;
     try {
-        if (tts) audio = await toStickerAudio(await require('./tts').speakTtsLine(speech));
+        if (library) {
+            audio = (await soundAudio(library))?.audio ?? null;
+            if (!audio) {
+                await msg.reply(t('sound.notFound', { name: library }));
+                return;
+            }
+        } else if (tts) audio = await toStickerAudio(await require('./tts').speakTtsLine(speech));
         else if (fromQuoted) {
             const media = await quotedMsg.downloadMedia();
             if (!media?.data) throw new Error(t('get.quotedDownloadFailed'));

@@ -48,7 +48,7 @@ lower quality and, if it still doesn't fit, suggests a shorter clip with `-ss` a
 | `-bg` | `<color>` | With `-txt`: the background color, in `#RRGGBB` (default `#FFFFFF`, white) |
 | `-fg` | `<color>` | With `-txt`: the letter color, in `#RRGGBB` (default `#000000`, black) |
 | `-tts` | `<text>` | A sticker with sound: the text spoken by the local voice. See [Sticker with sound](#sticker-with-sound) |
-| `-audio`, `-a` | | A sticker with the sound of the video itself, from the same `-ss`/`-es` cut |
+| `-audio`, `-a` | `[name]` | A sticker with the sound of the video itself, from the same `-ss`/`-es` cut. With a name, a sound saved with [`/sound`](sound.md); `-a ?` picks any one |
 | `-startSec`, `-ss` | `<time>` | Video: starts at this point (default 0) and takes the next 6 s. In seconds (`12`, `1.5`) or in `min:sec` (`01:12`). With a leading `-`, counts from the end (`-10`) |
 | `-endSec`, `-es` | `<time>` | Video: ends at this point, in the same format as `-ss` (also with a leading `-`) and after the start; at most 6 s after `-ss` |
 | `-verbose`, `-v` | | A summary of what ran: each step (yt-dlp, ffmpeg...) with how long it took, and the total |

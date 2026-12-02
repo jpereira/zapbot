@@ -172,6 +172,7 @@ nav:
       - /search: commands/search.md
       - /set: commands/set.md
       - /show: commands/show.md
+      - /sound: commands/sound.md
       - /stats: commands/stats.md
       - /status: commands/status.md
       - /sticker: commands/sticker.md

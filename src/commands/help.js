@@ -13,7 +13,7 @@ const { t } = require('../i18n');
 const ROLES_IN_HELP = [ROLES.OWNER, ROLES.ADMIN, ROLES.USER];
 
 const CATEGORIES = {
-    media: 'ascii carbon get giphy meme pixelart screenshot sticker stt tts',
+    media: 'ascii carbon get giphy meme pixelart screenshot sound sticker stt tts',
     ai: 'draw gpt ocr tldr translate',
     finance: 'bills crypto defi stocks',
     admin: 'alias backup batch block bot cache call contacts cron debug for forward monitor mute search set show status unblock unmute watch web'

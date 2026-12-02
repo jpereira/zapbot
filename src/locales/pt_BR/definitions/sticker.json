@@ -104,9 +104,12 @@
         "a"
       ],
       "values": [],
-      "desc": "Figurinha com o som do próprio vídeo, do mesmo trecho -ss a -es. Um áudio respondido ou de um pipe (/tts ... | /sticker -txt ...) também vira o som da figurinha.",
+      "desc": "Figurinha com o som do próprio vídeo, do mesmo trecho -ss a -es. Com um nome (-a <nome>), um som salvo com o /sound; -a ? escolhe qualquer um deles. Um áudio respondido ou de um pipe (/tts ... | /sticker -txt ...) também vira o som da figurinha.",
       "ex": [
         "/sticker <url> -ss 10 -es 13 -audio",
+        "/sticker -a risada  (respondendo a uma foto)",
+        "/sticker -txt Fodase! -a risada",
+        "/sticker -a ?  (respondendo a um vídeo)",
         "/tts -v cadu pega e mama | /sticker -txt Fodase!"
       ]
     },

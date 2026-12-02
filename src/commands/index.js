@@ -60,6 +60,7 @@ const { cmdSearch } = require('./search');
 const { cmdSet } = require('./set');
 const { cmdShow } = require('./show');
 const { cmdStats } = require('./stats');
+const { cmdSound } = require('./sound');
 const { cmdSticker } = require('./sticker');
 const { cmdStocks } = require('./stocks');
 const { cmdWeather } = require('./weather');
@@ -135,6 +136,7 @@ const HANDLERS = {
     '/search': cmdSearch,
     '/set': cmdSet,
     '/show': cmdShow,
+    '/sound': cmdSound,
     '/stats': cmdStats,
     '/status': cmdStatus,
     '/sticker': cmdSticker,
