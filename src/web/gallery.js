@@ -111,9 +111,10 @@ function item(r, info) {
 
 /**
  * A page of the gallery and the totals of the filter.
- * @param {{chat?: string, kind?: string, from?: number, to?: number, q?: string, sort?: string, desc?: boolean, offset?: number}} filter
+ * @param {{chat?: string, kind?: string, sound?: string, from?: number, to?: number, q?: string, sort?: string, desc?: boolean, offset?: number}} filter
+ *   sound: 'with' / 'without' (the stickers with or without their audio), or '' (all)
  */
-async function gallery({ chat = '', kind = '', from = null, to = null, q = '', sort = 'date', desc = true, offset = 0 } = {}) {
+async function gallery({ chat = '', kind = '', sound = '', from = null, to = null, q = '', sort = 'date', desc = true, offset = 0 } = {}) {
     const files = await mediaIndex();
     // The newest first: the name of a chat is its most recent one (a group renamed, a contact saved again)
     const rows = await dbAll(`SELECT ${COLUMNS} FROM messages WHERE ${where({ chat, from, to, q }).sql} ORDER BY timestamp DESC`, where({ chat, from, to, q }).params);
@@ -136,7 +137,11 @@ async function gallery({ chat = '', kind = '', from = null, to = null, q = '', s
 
     // The kind filters the page, not the totals (the chips show every kind)
     const types = KIND_TYPES[kind];
-    const picked = (types ? rows.filter(r => types.includes(r.type)) : rows).map(r => item(r, files.get(fileOf(r))));
+    const all = (types ? rows.filter(r => types.includes(r.type)) : rows).map(r => item(r, files.get(fileOf(r))));
+    // the stickers: how many have their audio, and only those (or only the others) when asked
+    const stickers = all.filter(i => i.kind === 'sticker');
+    const withSound = stickers.filter(i => i.sound).length;
+    const picked = sound === 'with' ? all.filter(i => i.sound) : sound === 'without' ? all.filter(i => i.kind === 'sticker' && !i.sound) : all;
     const key = SORTS.includes(sort) ? sort : 'date';
     const value = { date: i => i.at, size: i => i.size, name: i => i.name.toLowerCase(), chat: i => i.chatName.toLowerCase(), expires: i => i.expiresAt }[key];
     picked.sort((a, b) => {
@@ -152,6 +157,7 @@ async function gallery({ chat = '', kind = '', from = null, to = null, q = '', s
         matched: picked.length,
         // disk: what the files take for real (hard links of a joined copy count once)
         totals: { count: rows.length, size: total, disk: [...inodes.values()].reduce((n, s) => n + s, 0), byKind },
+        stickers: { all: stickers.length, withSound, withoutSound: stickers.length - withSound },
         chats: [...byChat.values()].sort((a, b) => b.size - a.size).slice(0, 12)
     };
 }
