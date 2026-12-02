@@ -1,0 +1,39 @@
+{
+  "summary": "Roda um comando para cada pessoa de uma lista",
+  "usage": "/for [-status|-s] [-dry|-d] [-stop] $u in <pessoas>; do <comando com $u>; done  ou  /for <pessoas> do <comando com $u>  ou  /for <comando com $u>",
+  "help": "Roda um comando para cada pessoa de uma lista, uma depois da outra: cada comando responde como se fosse digitado. Com -status (-s), antes o que vai rodar e, no fim, um resumo (✅/❌ por pessoa). As pessoas: $USERS, $U ou $MEMBERS (as do grupo, sem o bot e você), $ADMINS ou $A (os admins do grupo), $MENTIONED ou $MEN (os @ da mensagem), $REPLY ou $R (as pessoas da mensagem respondida), @menção, /nome/ e +número. Sem lista, a variável diz quem: /for /profile $u é todo mundo do grupo, /for /profile $a só os admins. No comando, $u vira a @menção da pessoa (o link azul numa mensagem; um comando que recebe uma pessoa acha ela por ele), $u.name o nome e $u.num o +número; cada rodada pode ser um pipe (/a $u | /b). No máximo for.maxPeople pessoas, com for.pauseSeconds entre as rodadas. Pode ser liberado para um usuário (/bot +cmd /for): cada rodada só roda um comando que ele pode usar.",
+  "ex": [
+    "/for /profile $u",
+    "/for /profile $a",
+    "/for $u in $MEMBERS; do /profile $u; done",
+    "/for @ana /beto/ +5521922222222 do /whois $u",
+    "/for -dry $ADMINS do /demote $u",
+    "/for /me Olá $u",
+    "/for /me Olá $u.name ($u.num)"
+  ],
+  "cmd_opts": [
+    {
+      "opts": [
+        "status",
+        "s"
+      ],
+      "values": [],
+      "desc": "Mostra o que vai rodar (um comando por pessoa) e, no fim, um resumo com o ✅/❌ de cada pessoa. Sem ele, só as respostas dos próprios comandos."
+    },
+    {
+      "opts": [
+        "dry",
+        "d"
+      ],
+      "values": [],
+      "desc": "Só mostra os comandos, um por pessoa, sem rodar."
+    },
+    {
+      "opts": [
+        "stop"
+      ],
+      "values": [],
+      "desc": "Para na primeira pessoa cujo comando falhar (o padrão é continuar)."
+    }
+  ]
+}

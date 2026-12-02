@@ -234,14 +234,14 @@ and a shortcut's name doesn't go in `+cmd`.
 [`/translate`](translate.md), [`/tts`](tts.md), [`/uptime`](uptime.md), [`/usage`](usage.md),
 [`/version`](version.md), [`/walissu`](walissu.md), [`/weather`](weather.md), [`/whois`](whois.md)
 
-**admin, delegable** (admins and the owner; the owner releases them to a user with `+cmd`) (19):
+**admin, delegable** (admins and the owner; the owner releases them to a user with `+cmd`) (20):
 
 [`/antibadword`](antibadword.md), [`/antilink`](antilink.md), [`/antitag`](antitag.md),
-[`/demote`](demote.md), [`/draw`](draw.md), [`/everybody`](everybody.md), [`/goodbye`](goodbye.md),
-[`/gpt`](gpt.md), [`/group`](group.md), [`/members`](members.md), [`/poll`](poll.md),
-[`/profile`](profile.md), [`/promote`](promote.md), [`/screenshot`](screenshot.md),
-[`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md), [`/warn`](warn.md),
-[`/welcome`](welcome.md)
+[`/demote`](demote.md), [`/draw`](draw.md), [`/everybody`](everybody.md), [`/for`](for.md),
+[`/goodbye`](goodbye.md), [`/gpt`](gpt.md), [`/group`](group.md), [`/members`](members.md),
+[`/poll`](poll.md), [`/profile`](profile.md), [`/promote`](promote.md),
+[`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
+[`/warn`](warn.md), [`/welcome`](welcome.md)
 
 **admin** (admins and the owner; never delegable) (20):
 
@@ -307,6 +307,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/demote`](demote.md) | | `admin` · delegable | Removes someone's group admin |
 | [`/draw`](draw.md) | | `admin` · delegable | Draws an image or an animated GIF (`-gif`) with ChatGPT (GPT Image); on a photo, edits or animates it |
 | [`/everybody`](everybody.md) | | `admin` · delegable | Mentions everyone in the group |
+| [`/for`](for.md) | | `admin` · delegable | Runs one command for each person of a list (`$MEMBERS`, `$ADMINS`, @mentions, `/name/`, +numbers); each command answers as if typed, and `-status` shows the plan and a ✅/❌ per person |
 | [`/forward`](forward.md) | | `admin` | Forwards the replied message to people, groups and emails (`-to`), only if every recipient is found |
 | [`/games`](games.md) | | `user` | Group games: magic 8 ball, truth, dare and trivia |
 | [`/get`](get.md) | | `user` | Downloads video/audio from social networks or from the replied media |

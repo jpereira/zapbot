@@ -70,6 +70,8 @@ em português).
 | `defi.morpho.wallet` | texto (pode ser vazio) | *(vazio)* | Carteira do [`/defi morpho`](commands/defi.md#morpho) quando não há carteira cadastrada, usada quando `MORPHO_WALLET_ADDRESS` não está no `config/.env` |
 | `defi.solana.rpc` | URL | `https://api.mainnet-beta.solana.com` | RPC da Solana usado pelo [`/defi`](commands/defi.md#rpc-da-solana). Exibido mascarado (a URL costuma levar a chave) |
 | `draw.footer` | on/off | `on` | Acrescenta a dica "💡 Desenhado por ChatGPT" no aviso "imagem gerada abaixo" do /draw e do /gpt -img e -gif. O -quiet (-q) esconde na chamada. |
+| `for.maxPeople` | 1–500 | `50` | Máximo de pessoas num [`/for`](commands/for.md) (o comando roda uma vez para cada uma) |
+| `for.pauseSeconds` | 0–60 | `2` | Pausa (segundos) entre as rodadas do [`/for`](commands/for.md), para não inundar o WhatsApp |
 | `forward.delayMs` | 0–10000 | `1000` | Pausa (ms) entre as mensagens quando o [`/forward`](commands/forward.md) encaminha várias, para não encher o WhatsApp de uma vez |
 | `forward.header` | on/off | `on` | Cabeçalho "Mensagem encaminhada pelo ZapBot!" no começo do que o [`/forward`](commands/forward.md) envia; desligado, vai só a mensagem. O `-status` força, o `-quiet` e o `-nohdr` tiram. Veja [Cabeçalho](commands/forward.md#cabeçalho) |
 | `forward.max` | 1–50 | `10` | Máximo de mensagens que o [`/forward -N`](commands/forward.md#várias-mensagens--n) encaminha de uma vez |

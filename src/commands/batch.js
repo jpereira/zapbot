@@ -8,10 +8,19 @@
  */
 const { isCommandOrAlias, textRunAlias, resolveAlias } = require('../aliases');
 const { readOptions: commandReadOptions } = require('../execute');
+const { readPipeline, runSources } = require('../pipeline');
 const { printError, printInfo } = require('../log');
 const { summarizeText } = require('../util/format');
 const { t } = require('../i18n');
 const { commandUsage } = require('./base');
+const { answer } = require('../roles');
+
+/*
+ * Whoever typed the /batch or the /for can run this command? The same rule as typing it: an admin (or you) by the
+ * level (an owner-only command stays yours), a user only what they can use (the common ones, and the ones given
+ * with /bot +cmd). Without it, a user given /for would run any command through it
+ */
+const mayRun = (context, command) => (context.admin ? answer(context.level, command.role) : Boolean(context.canUse?.(command.cmd)));
 
 const MAX_BLOCKS = 50;
 const MAX_REPLY = 300;
@@ -50,11 +59,18 @@ function readOptions(args) {
 
 // The block's msg: the same, but the texts the command replies are stored for the summary. A text kept is a
 // notice the command may edit or delete afterwards (the "⏳" of /tts becomes its result), as a sent one would be
-function blockMsg(msg, line, replies) {
+// passThrough: the texts go to the chat too, as typed (/for without -status), and are still kept to tell ✅ from ❌
+function blockMsg(msg, line, replies, { passThrough = false, mentions = null } = {}) {
     const child = Object.create(msg);
     Object.assign(child, { body: line, hasMedia: false, hasQuotedMsg: false });
+    // /for: the @ of the round's person, so a command that takes a person (and /me) knows who it is
+    if (mentions) child.mentionedIds = mentions;
     child.reply = async (content, ...rest) => {
         if (typeof content !== 'string') return msg.reply(content, ...rest);
+        if (passThrough) {
+            replies.push(content);
+            return msg.reply(content, ...rest);
+        }
         const at = replies.push(content) - 1;
         return {
             id: msg.id, body: content,
@@ -66,17 +82,48 @@ function blockMsg(msg, line, replies) {
     return child;
 }
 
-async function runBlock(line, context) {
-    const { handlerFor } = require('./index'); // in here: index imports this file
-    const replies = [];
+/**
+ * What stops a line before it runs, or null: an unknown command, a /batch or /for inside another one, a wrong pipe,
+ * a command (or a stage of the pipe) whoever typed it cannot use. @returns {Promise<{error}|{resolved, pipe}>}
+ */
+async function checkLine(line, context) {
     const resolved = await resolveAlias(line);
     const command = resolved?.command;
+    if (!command) return { error: t('adm.batch.unknown') };
+    if (command.cmd === '/batch' || command.cmd === '/for') return { error: t('adm.batch.nested') };
+    if (!mayRun(context, command)) return { error: t('adm.batch.noPermission', { cmd: command.cmd }) };
+    // A pipe (/a | /b): the ones before feed the last, as when typed (src/pipeline.js)
+    const pipe = resolved.text ? null : await readPipeline(resolved, line, { resolve: resolveAlias, owner: true });
+    if (pipe?.error) return { error: pipe.error };
+    const denied = (pipe ? [...pipe.sources, pipe.resolved] : []).find(stage => !mayRun(context, stage.command));
+    if (denied) return { error: t('adm.batch.noPermission', { cmd: denied.command.cmd }) };
+    return { resolved, pipe };
+}
 
-    if (!command) return { ok: false, answers: [t('adm.batch.unknown')] };
-    if (command.cmd === '/batch') return { ok: false, answers: [t('adm.batch.nested')] };
+async function runBlock(line, context, { passThrough = false, mentions = null } = {}) {
+    // An error found before the command runs: in the chat too when the replies pass through (/for without -status)
+    const fail = async (text) => {
+        if (passThrough) await context.msg.reply(text);
+        return { ok: false, answers: [text] };
+    };
+    const { handlerFor } = require('./index'); // in here: index imports this file
+    const replies = [];
+    const checked = await checkLine(line, context);
+    if (checked.error) return fail(checked.error);
+    const { resolved, pipe } = checked;
 
-    const msg = blockMsg(context.msg, line, replies);
-    const args = resolved.args ?? line.slice(line.split(/\s+/, 1)[0].length).trim();
+    const msg = blockMsg(context.msg, line, replies, { passThrough, mentions });
+    let quotedMsg = null;
+    if (pipe?.sources) {
+        const runStage = (stage, capture, quoted) => handlerFor(stage.command)?.({
+            ...context, msg: capture, args: stage.args ?? '', opts: commandReadOptions(stage.command, stage.args ?? ''), quotedMsg: quoted
+        });
+        const fed = await runSources(pipe.sources, { msg, quotedMsg: null, run: runStage, last: pipe.resolved.command });
+        if (fed.error) return fail(fed.error);
+        quotedMsg = fed.quoted;
+    }
+    const last = pipe?.resolved ?? resolved;
+    const args = last.args ?? line.slice(line.split(/\s+/, 1)[0].length).trim();
 
     if (resolved.text) {
         await textRunAlias(msg, { ...resolved, quiet: true }, {
@@ -87,9 +134,9 @@ async function runBlock(line, context) {
             }
         });
     } else {
-        const handler = handlerFor(command);
-        if (!handler) return { ok: false, answers: [t('adm.batch.notImplemented', { cmd: command.cmd })] };
-        await handler({ ...context, msg, args, opts: commandReadOptions(command, args), quotedMsg: null });
+        const handler = handlerFor(last.command);
+        if (!handler) return fail(t('adm.batch.notImplemented', { cmd: last.command.cmd }));
+        await handler({ ...context, msg, args, opts: commandReadOptions(last.command, args), quotedMsg });
     }
 
     const answers = replies.filter(r => r !== null);
@@ -160,4 +207,4 @@ async function cmdBatch(context) {
     for (const c of contents) await msg.reply(c);
 }
 
-module.exports = { cmdBatch, separateBlocks };
+module.exports = { checkLine, cmdBatch, runBlock, separateBlocks };

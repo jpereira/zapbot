@@ -24,3 +24,7 @@ Envia a mensagem digitada. Cada `{/comando args}` roda na hora e a resposta entr
 - Uma resposta de várias linhas vira um parágrafo; uma de uma linha só fica na frase. Mídias
   (`/meme`, `/giphy`) saem depois do texto.
 - Combina com o [`/alias`](alias.md): `/alias -q /haha /me Hahaha vc e burro!`.
+
+
+Uma `@menção` feita no WhatsApp (ou o `$u` de um [`/for`](for.md)) continua menção: a mensagem vai com o link azul
+para a pessoa, não o `@` como texto.
