@@ -11,7 +11,8 @@
  *         flood    the same command repeated too fast (bot.flood)
  *         limit    the usage limit is over (/bot +limit)
  *         help     -h
- * The text is the one the log shows (secrets masked). Kept for commandLog.days days (the daily cleanup).
+ * The text is the one the log shows (secrets masked). Kept for commandLog.days days (the daily cleanup; 0: forever);
+ * the web clears it (everything, a filter, or older than some days) and changes the days.
  */
 
 const { dbAll, dbGet, dbRun } = require('./db');
@@ -103,12 +104,29 @@ async function commandReport(filter = {}, { limit = 100, offset = 0 } = {}) {
     const all = where(where_);
     const commands = (await dbAll(`SELECT DISTINCT cmd FROM command_log WHERE ${all.sql} ORDER BY cmd`, all.args)).map(r => r.cmd);
     return {
-        rows, total, commands,
+        rows, total, commands, keepDays: getSetting('commandLog.days'), stored: (await dbGet('SELECT COUNT(*) AS n FROM command_log')).n,
         stats: { byCmd, byStatus, byPerson, byChat, byHour, byDay: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, n]) => ({ day, n })), slowest }
     };
 }
 
-// Deletes what is older than commandLog.days (the daily cleanup)
-const cleanCommandLog = (now = Date.now()) => dbRun('DELETE FROM command_log WHERE at < ?', [now - getSetting('commandLog.days') * DAY]);
+// Deletes what is older than commandLog.days (the daily cleanup); 0 keeps it forever
+const cleanCommandLog = (now = Date.now()) => (getSetting('commandLog.days') > 0
+    ? dbRun('DELETE FROM command_log WHERE at < ?', [now - getSetting('commandLog.days') * DAY])
+    : Promise.resolve({ changes: 0 }));
 
-module.exports = { STATUSES, cleanCommandLog, commandReport, createTable, logCommand };
+/**
+ * Clears the log, from the web: everything, what the filter shows (the same filters of the report), or what is older
+ * than some days. With preview, only counts.
+ * @returns {Promise<{ ok: true, removed: number }>}
+ */
+async function clearCommandLog({ all = false, olderThanDays = null, filter = null, preview = false } = {}) {
+    let clause;
+    if (all) clause = { sql: '1 = 1', args: [] };
+    else if (Number(olderThanDays) > 0) clause = { sql: 'at < ?', args: [Date.now() - Number(olderThanDays) * DAY] };
+    else if (filter) clause = where(filter);
+    else return { ok: false, error: 'what: all, olderThanDays or the filter' };
+    if (preview) return { ok: true, removed: (await dbGet(`SELECT COUNT(*) AS n FROM command_log WHERE ${clause.sql}`, clause.args)).n };
+    return { ok: true, removed: (await dbRun(`DELETE FROM command_log WHERE ${clause.sql}`, clause.args)).changes };
+}
+
+module.exports = { STATUSES, cleanCommandLog, clearCommandLog, commandReport, createTable, logCommand };

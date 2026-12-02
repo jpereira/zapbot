@@ -320,8 +320,8 @@ const SETTINGS_SCHEMA = {
     },
     'commandLog.days': {
         default: 90,
-        type: 'number', min: 1, max: 365,
-        desc: 'Dias que o registro dos comandos (web: Saúde → Comandos: quem, onde, se rodou ou foi negado, e o tempo) fica guardado.'
+        type: 'number', min: 0, max: 3650,
+        desc: 'Dias que o registro dos comandos (web: Saúde → Comandos: quem, onde, se rodou ou foi negado, e o tempo) fica guardado; a limpeza diária tira o mais antigo. 0: guarda para sempre.'
     },
     'commands.disabled': {
         // /set -rm commands.disabled kernel cve news walissu (or /set commands.disabled "") turns them on

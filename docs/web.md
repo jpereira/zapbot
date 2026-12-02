@@ -596,7 +596,9 @@ invalid** (an unknown option, a broken pipe), **🌊 flood**, **⛔ limit** (`/b
 Over it, the **statistics of the same filter**: totals, the **most used** commands (how many ran, were refused and
 failed, the average and the slowest time), **who uses the most**, **where**, **by hour of the day**, **by day** and
 **the slowest runs**. The filters: the period (today, 7, 30, 90 days), the status, the command and a search in the
-text, the chat or the person; a click on a command, a person or a chat filters by it. Kept for `commandLog.days` (90).
+text, the chat or the person; a click on a command, a person or a chat filters by it. **🗄️ Keep for** sets how many days it is kept
+(`commandLog.days`, 90; `0` keeps it forever: the daily cleanup takes what is older), and **🧹 Clear** deletes, after
+the count and a Yes/No, what the screen shows, what is older than some days, or everything.
 
 ### Pairing from the web
 

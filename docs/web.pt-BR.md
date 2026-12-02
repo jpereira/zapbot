@@ -599,8 +599,10 @@ de quem digitou, fora dos comandos dele ou uma opção que ele não pode usar), 
 Em cima, as **estatísticas do mesmo filtro**: os totais, os comandos **mais usados** (quantos rodaram, foram recusados
 e falharam, o tempo médio e o mais lento), **quem mais usa**, **onde**, **por hora do dia**, **por dia** e **as
 execuções mais lentas**. Os filtros: o período (hoje, 7, 30, 90 dias), a situação, o comando e uma busca no texto, na
-conversa ou na pessoa; um clique num comando, numa pessoa ou numa conversa filtra por ele. Guardado por
-`commandLog.days` (90).
+conversa ou na pessoa; um clique num comando, numa pessoa ou numa conversa filtra por ele. **🗄️ Guardar por** define
+quantos dias fica guardado (`commandLog.days`, 90; `0` guarda para sempre: a limpeza diária tira o mais antigo), e
+**🧹 Limpar** apaga, depois da contagem e de um Sim/Não, o que a tela mostra, o que for mais antigo que alguns dias,
+ou tudo.
 
 ### Parear pela web
 
