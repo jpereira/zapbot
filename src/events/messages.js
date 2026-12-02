@@ -27,6 +27,7 @@ const { ALWAYS_RELEASED, limitNotice, levelAlt, permissionHere } = require('../p
 const { ROLES, answer } = require('../roles');
 const { botConfig } = require('../botConfig');
 const { printCall, printCommandUnknown, printDebug, printError, printInfo } = require('../log');
+const { logCommand } = require('../commandLog');
 const { t } = require('../i18n');
 const { getSetting, isDebugMode, SETTINGS_SCHEMA } = require('../settings');
 const { countStats, myIdStats } = require('../stats');
@@ -422,7 +423,14 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         // The typist's level: owner (you, the bot account), admin (bot.admins, by phone), user or none
         const level = levelAlt({ fromMe: msg.fromMe, number: senderNumber, permission });
         const admin = answer(level, ROLES.ADMIN); // the owner or an admin
+        // The log of the commands (the web: Health → Commands): each outcome below records itself
+        const startedAt = Date.now();
+        const record = (status, { reason = null, ms = null } = {}) => logCommand({
+            at: startedAt, cmd: command.cmd, text: logBody, chatId, chatName, isGroup, sender: senderNumber || senderJid,
+            senderName: msg.fromMe ? (client.info?.pushname || t('core.voce')) : senderName, fromMe: msg.fromMe, level, status, reason, ms
+        });
         if (!level) {
+            record('ignored', { reason: 'outside bot.users' });
             printDebug(`Command '${command.cmd}' from ${senderName} ignored: outside bot.users`);
             if (!isGroup && permission.onlyInGroups.length) {
                 const groups = await Promise.all(permission.onlyInGroups.map(async (id) =>
@@ -443,11 +451,13 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             if (isDebugMode()) {
                 messageToSelf(t('mensagens.tentouExecutar', { name: senderName, cmd: command.cmd, chat: chatName }));
             }
+            record('denied', { reason: `role ${command.role}` });
             await notifyWithoutPermission(msg, command.cmd, senderNumber || senderJid);
             return;
         }
 
         if (pipe?.error) {
+            record('invalid', { reason: pipe.error });
             await msg.reply(pipe.error);
             return;
         }
@@ -456,6 +466,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         if (!admin) {
             const flood = checkFlood(senderNumber || senderJid, command.cmd);
             if (!flood.allowed) {
+                record('flood');
                 if (flood.notify) {
                     printInfo(`Flood: ${senderName} repeated ${command.cmd}; ignored for ${flood.seconds}s`);
                     const max = getSetting('bot.flood.maxCommandRepeated');
@@ -473,6 +484,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             .find(cmd => !ALWAYS_RELEASED.includes(cmd) && !permission.can(cmd));
         if (denied) {
             printDebug(`Command '${denied}' from ${senderName} ignored: outside their commands`);
+            record('denied', { reason: `${denied}: outside their commands` });
             await msg.reply(limitNotice(permission.rules, denied));
             return;
         }
@@ -490,8 +502,13 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
                 who: { level, admin, canUse: admin ? () => true : permission.can, senderContact, senderName, senderNumber }
             }));
             // The usage limit (/bot +limit) applies to each {/command} of the alias; the owner and the admins have none
-            if (admin) await runAlias();
-            else await withLimit({ msg, who: { number: senderNumber, chatId, isGroup }, cmds: command.targets ?? [command.cmd], params: body }, runAlias);
+            try {
+                const ran = admin ? (await runAlias(), true) : await withLimit({ msg, who: { number: senderNumber, chatId, isGroup }, cmds: command.targets ?? [command.cmd], params: body }, runAlias);
+                record(ran === false ? 'limit' : 'ok', { ms: Date.now() - startedAt });
+            } catch (err) {
+                record('error', { reason: err?.message ?? String(err), ms: Date.now() - startedAt });
+                throw err;
+            }
             return;
         }
 
@@ -510,6 +527,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
         // foo -help
         if (opts.opt.help) {
+            record('help');
             await msg.reply(getCommandSyntax(command.cmd, helpProtocol(command, opts.argv)));
             return;
         }
@@ -517,6 +535,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         // Unknown option (in strict commands) and an option the person cannot use (role, otherChats)
         const reject = optionsError(command, opts) ?? denial(command, opts, level);
         if (reject) {
+            record(optionsError(command, opts) ? 'invalid' : 'denied', { reason: webCredential ? null : reject });
             await msg.reply(webCredential ? '/web -h' : reject);
             return;
         }
@@ -527,6 +546,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         const handler = handlerFor(command);
 
         if (!handler) {
+            record('invalid', { reason: 'not implemented' });
             await msg.reply(t('mensagens.naoImplementado', { cmd: command.cmd }));
             return;
         }
@@ -567,12 +587,27 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
          * The usage limit (/bot +limit): only counts what succeeded (src/usageLimit.js). The usageFree options of the
          * command (queries, like /gpt's -prices) never count. The owner and the admins have no limit.
          */
-        if (admin) {
-            await run();
-        } else {
-            // The usageCounts of the definition tells whether this call spends (/tts: only the ChatGPT one)
-            const free = (command.usageFree ?? []).some(o => opts.given.has(o)) || command.usageCounts?.(opts) === false;
-            await withLimit({ msg, who: { number: senderNumber, chatId, isGroup }, cmds: command.targets ?? [command.cmd], free, params: args }, run);
+        // The last text the command replied: a ❌/⚠️ (the same test of the usage limit) is an error in the log
+        let lastReply = null;
+        const replyAlt = msg.reply.bind(msg);
+        msg.reply = (content, ...rest) => {
+            if (typeof content === 'string') lastReply = content;
+            return replyAlt(content, ...rest);
+        };
+        try {
+            let ran = true;
+            if (admin) {
+                await run();
+            } else {
+                // The usageCounts of the definition tells whether this call spends (/tts: only the ChatGPT one)
+                const free = (command.usageFree ?? []).some(o => opts.given.has(o)) || command.usageCounts?.(opts) === false;
+                ran = await withLimit({ msg, who: { number: senderNumber, chatId, isGroup }, cmds: command.targets ?? [command.cmd], free, params: args }, run);
+            }
+            const failed = ran !== false && lastReply && require('../usageLimit').isFailure(lastReply);
+            record(ran === false ? 'limit' : failed ? 'error' : 'ok', { reason: failed ? lastReply.split('\n')[0] : null, ms: Date.now() - startedAt });
+        } catch (err) {
+            record('error', { reason: err?.message ?? String(err), ms: Date.now() - startedAt });
+            throw err;
         }
     } catch (error) {
         printError('[message_create] Handled general error:', {

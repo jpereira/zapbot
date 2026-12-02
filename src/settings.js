@@ -318,6 +318,11 @@ const SETTINGS_SCHEMA = {
         type: 'boolean',
         desc: 'Recusa as ligações de voz e de vídeo que chegam (exceto de call.allow e do bot.admins) e responde com a call.message.'
     },
+    'commandLog.days': {
+        default: 90,
+        type: 'number', min: 1, max: 365,
+        desc: 'Dias que o registro dos comandos (web: Saúde → Comandos: quem, onde, se rodou ou foi negado, e o tempo) fica guardado.'
+    },
     'commands.disabled': {
         // /set -rm commands.disabled kernel cve news walissu (or /set commands.disabled "") turns them on
         default: ['/cve', '/kernel', '/news', '/walissu'],

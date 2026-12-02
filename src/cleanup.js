@@ -298,6 +298,7 @@ const CLEANUP_INTERVAL_MS = 10 * 60 * 1000;
 
 function runCleanup() {
     require('./usageLimit').cleanUsesOld().catch(() => {});
+    require('./commandLog').cleanCommandLog().catch(() => {});
     cleanCacheOld();
     cleanFilesOld();
     cleanWatchOld();

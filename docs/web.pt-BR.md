@@ -587,6 +587,21 @@ Como o bot está **agora**, atualizada a cada 10 segundos, com um veredito no to
 
 ![Saúde: WhatsApp, o processo, as checagens, a fila de regex e os últimos erros](assets/web/pt-BR/health.png)
 
+### Comandos
+
+A aba **🧾 Comandos** é o registro de **todo comando que chegou ao bot**: quando, quem, onde (👥 um grupo ou 💬 um
+privado), o comando com os parâmetros (segredos mascarados, como no log), **quanto tempo levou** e o que aconteceu:
+**✅ rodou**, **❌ falhou** (respondeu um erro, ou deu exceção: o motivo aparece embaixo), **🚫 negado** (acima do nível
+de quem digitou, fora dos comandos dele ou uma opção que ele não pode usar), **🙈 ignorado** (alguém fora do
+`bot.users`), **❓ inválido** (uma opção desconhecida, um pipe quebrado), **🌊 flood**, **⛔ limite** (`/bot +limit`) e
+**❔ ajuda** (`-h`).
+
+Em cima, as **estatísticas do mesmo filtro**: os totais, os comandos **mais usados** (quantos rodaram, foram recusados
+e falharam, o tempo médio e o mais lento), **quem mais usa**, **onde**, **por hora do dia**, **por dia** e **as
+execuções mais lentas**. Os filtros: o período (hoje, 7, 30, 90 dias), a situação, o comando e uma busca no texto, na
+conversa ou na pessoa; um clique num comando, numa pessoa ou numa conversa filtra por ele. Guardado por
+`commandLog.days` (90).
+
 ### Parear pela web
 
 Quando o WhatsApp perde a sessão e pede um QR Code, a web mostra ele, **qualquer que seja o outro lugar** (o terminal,

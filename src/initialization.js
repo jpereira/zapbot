@@ -534,6 +534,9 @@ async function initializeDb() {
     `);
     await dbRun('CREATE INDEX IF NOT EXISTS idx_usage_log ON usage_log (item, cmd, used_at)');
 
+    // Every command that reached the bot and what happened to it (the web: Health → Commands; src/commandLog.js)
+    await require('./commandLog').createTable();
+
     /*
      * /mute: people and groups with muted notices (what: deleted, edited,
      * status, reaction) and each cut notice (mute_hits, for /bot -status; 30 days).
