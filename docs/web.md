@@ -585,6 +585,19 @@ How the bot is doing **right now**, updated every 10 seconds, with a verdict on 
 
 ![Health: WhatsApp, the process, the checks, the regex queue and the last errors](assets/web/health.png)
 
+### Commands
+
+The **🧾 Commands** tab is the log of **every command that reached the bot**: when, who, where (👥 a group or 💬 a
+private chat), the command with its parameters (secrets masked, like in the log), **how long it took** and what happened:
+**✅ ran**, **❌ failed** (it answered an error, or threw: the reason shows under it), **🚫 denied** (above the level of
+who typed, out of their commands or an option they cannot use), **🙈 ignored** (someone outside `bot.users`), **❓
+invalid** (an unknown option, a broken pipe), **🌊 flood**, **⛔ limit** (`/bot +limit`) and **❔ help** (`-h`).
+
+Over it, the **statistics of the same filter**: totals, the **most used** commands (how many ran, were refused and
+failed, the average and the slowest time), **who uses the most**, **where**, **by hour of the day**, **by day** and
+**the slowest runs**. The filters: the period (today, 7, 30, 90 days), the status, the command and a search in the
+text, the chat or the person; a click on a command, a person or a chat filters by it. Kept for `commandLog.days` (90).
+
 ### Pairing from the web
 
 When WhatsApp loses the session and asks for a QR Code, the web shows it, **wherever else it goes** (the terminal,

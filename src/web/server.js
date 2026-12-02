@@ -569,6 +569,32 @@ async function api(req, res, url) {
             res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'no-store' });
             return res.end(png);
         }
+        case '/api/commands': {
+            // Health → Commands: what ran, was refused or failed, with the statistics of the same filter
+            const p = url.searchParams;
+            return sendJson(res, 200, await require('../commandLog').commandReport(
+                { from: p.get('from'), status: p.get('status') ?? '', chat: p.get('chat') ?? '', cmd: p.get('cmd') ?? '', q: (p.get('q') ?? '').slice(0, 100) },
+                { offset: toSeconds(p.get('offset')) ?? 0 }));
+        }
+        case '/api/sounds':
+            return sendJson(res, 200, { sounds: await require('./sounds').listForWeb() });
+        case '/api/sounds/file': {
+            const found = await require('./sounds').soundFile(url.searchParams.get('name') ?? '', url.searchParams.get('original') === '1');
+            if (!found) return sendJson(res, 404, { error: 'no sound' });
+            const audio = await fs.promises.readFile(found.file);
+            const download = url.searchParams.has('download');
+            const range = parseRange(req.headers.range, audio.length);
+            const headers = {
+                'Content-Type': download ? 'application/octet-stream' : 'audio/ogg', 'Accept-Ranges': 'bytes', 'Content-Security-Policy': 'sandbox',
+                'Cache-Control': 'private, max-age=3600', 'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(found.name)}`
+            };
+            if (range) {
+                res.writeHead(206, { ...headers, 'Content-Range': `bytes ${range.start}-${range.end}/${audio.length}`, 'Content-Length': range.end - range.start + 1 });
+                return res.end(audio.subarray(range.start, range.end + 1));
+            }
+            res.writeHead(200, { ...headers, 'Content-Length': audio.length });
+            return res.end(audio);
+        }
         case '/api/gallery':
         case '/api/gallery/duplicates': {
             const filter = {
