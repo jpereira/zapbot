@@ -25,69 +25,28 @@ messages stay on your server. You type commands in any chat and it answers (`/he
 [Installation](installation.md) · [Web interface](web.md) · [Operations and troubleshooting](operation.md)
 · [API and MCP](api.md) · [Commands](commands/index.md)
 
-## 🆕 What's new (the fun stuff)
+## 🆕 Features
 
-Yep, we've been busy. The best of the latest batch:
-
-- 🔐 **Private notes, for real.** `/notes -lock #stash` protects a tag with a password: the text and the files are
-  **encrypted** (AES-256-GCM), it only unlocks and opens in **your own private chat**, locks again by itself and never goes
-  out with `-to`. The password is never stored, logged or kept in the history, and an alias like `/stash.view` makes it one
-  word. [`/notes`](commands/notes.md#protected-tags--lock)
-- 🎙️ **Transcribe any video or audio.** Send a link (Instagram, YouTube, X, TikTok...) or reply to a video or a voice
-  note and get the **text of the speech**, or `-sum` for a **summary** on top. It runs on your own server
-  (faster-whisper), so no OpenAI bill and the audio never leaves home. [`/stt`](commands/stt.md) · [`/get -t`](commands/get.md)
-- 📈 **Quotes in one command.** `/stocks` has the dollar, euro and USDT and any stock, ETF or
-  index (`MSTR`, `NVDA`, `PETR4.SA`, `^GSPC`...), with alerts like `/stocks MSTR -alert < 90`. `/crypto` now also
-  shows the price **in reais** (🇧🇷, straight from Binance) and gold as `XAUT`. [`/stocks`](commands/stocks.md) · [`/crypto`](commands/crypto.md)
-- 🧮 **A calculator for lists.** Reply to `437 gym / 351 running` (or a debt list in `R$`, `EUR`, `USD`, with signs
-  and the total) with `/calc`: it prints a tape with every number and checks the total of the text. It also does
-  `100/2*6` and `((1+7)*8)/2`. [`/calc`](commands/calc.md)
-- 📨 **Forward to your people in one reply.** `/forward` sends the message you replied to (with a text of yours on
-  top, if you want) to contacts, groups, emails or saved lists. Make a list and an alias and it's one word:
-  `/alias -q nopt /forward -q #nopt`, then reply `/nopt Look at this!`. `-q` is fully silent, `-s` brings the
-  header and the summary. [`/forward`](commands/forward.md)
-- 🚫 **A polite "no" instead of silence.** Whoever types a command they can't use gets
-  `🚫 No permission to run /backup, talk to Jorge`, once in a while, never as flood. Turn it on/off or change the
-  text with `/bot -d`. [`/bot`](commands/bot.md#notice-for-denied-commands)
-- 📸 **An Instagram carousel becomes an album.** `/get <link>` on a post with only photos sends **all of them**
-  (`Image 1/10`...), the last one with the post's text. [`/get`](commands/get.md)
-- 👥 **Control the group from the chat.** `/group` shows and changes name, description, photo and who can send;
-  `/group -send admins -for 30m` closes it and reopens by itself. [`/group`](commands/group.md)
-- 🛡️ **Group moderation.** `/warn` with a limit that kicks, `/antilink` for links, `/antitag` for the "tag everyone"
-  abuse and `/antibadword` for banned words. [`/warn`](commands/warn.md) · [`/antilink`](commands/antilink.md) · [`/antitag`](commands/antitag.md) · [`/antibadword`](commands/antibadword.md)
-- 📵 **Reject calls with a message.** `/call -on` hangs up voice and video calls and answers with a text of yours
-  (`/call -msg ...`), once every 10 minutes per person, `/call -allow` lists who always rings and `/call -deny /Fulano/ -msg "Not now!"` always rejects someone, with a message of their own. [`/call`](commands/call.md)
-- 🎨 **Draw yourself and your friends.** `/draw @me @this draw the two of us as pirates` grabs the profile photos
-  (`@me`, `@this`, `@reply` and plain names). [`/draw`](commands/draw.md) · [`/gpt`](commands/gpt.md)
-- 🎲 **Games for the group.** Magic 8 ball, truth, dare and trivia; you can play just by replying to the bot. [`/games`](commands/games.md)
-- 📣 **Post on your Status** (and schedule it), peek at anyone's About and change yours. [`/status`](commands/status.md) · [`/profile`](commands/profile.md)
-- 📇 **Your contacts, exported.** `/contacts` makes a vCard with names, numbers and profile photos. [`/contacts`](commands/contacts.md)
-- 🔇 **Mute for a while.** `/mute -for 2h` and the alerts come back by themselves. [`/mute`](commands/mute.md)
-- 📊 **Usage and limits.** `/usage -all` shows who uses what, `/bot +limit` caps each person, `/bot -flood` tunes the
-  anti-flood, and `/whois -id` brings the hidden ids. [`/usage`](commands/usage.md) · [`/whois`](commands/whois.md)
-- 🏷️ **Names instead of numbers.** Alerts of deleted and edited messages and reactions show `@Luis`, not
-  `@265472113143884`. [`/show`](commands/show.md)
-- 🔌 **API and MCP (experimental).** Send messages and read your notes from scripts or an AI client.
-  [API and MCP](api.md)
+- 🖥️ **Web interface**: your history in a WhatsApp Web style page, with the deleted and edited messages, notes,
+  alerts, monitor, media, sounds, health and the log of the commands. [Web interface](web.md)
+- 🕵️ **Deleted and edited messages**, statuses and removed reactions, shown again with the media. [`/show`](commands/show.md)
+- 🤖 **ChatGPT**: questions, photos and PDFs, summaries, drawings, voice and text in pictures. [`/gpt`](commands/gpt.md) · [`/draw`](commands/draw.md)
+- 🎙️ **Speech to text** from any link, video or voice note, on your own server. [`/stt`](commands/stt.md)
+- 🔊 **Stickers with sound**, from a spoken text, the video's own sound or a saved sound. [`/sticker`](commands/sticker.md) · [`/sound`](commands/sound.md)
+- 🔁 **One command for each person** of a group or a list. [`/for`](commands/for.md)
+- 🔔 **Alerts** for words, prices, DeFi positions and contacts online. [`/watch`](commands/watch.md) · [`/stocks`](commands/stocks.md) · [`/monitor`](commands/monitor.md)
+- 📅 **A message to your calendar**, as an `.ics` and a Google Calendar link. [`/calendar`](commands/calendar.md)
+- 🔐 **Encrypted notes** with a password, opened only in your private chat. [`/notes`](commands/notes.md#protected-tags--lock)
+- 🛡️ **Group moderation**: warnings, links, mass tags and banned words. [`/warn`](commands/warn.md) · [`/antilink`](commands/antilink.md)
+- ⭐ **Limits per person** to share `/gpt` and other commands. [`/usage`](commands/usage.md)
+- 🔌 **API and MCP** (experimental). [API and MCP](api.md)
 
 ```text
-/draw @me @this draw the two of us as pirates
-/stt https://www.instagram.com/reel/XXXXXXXX/
 /stt -sum https://youtu.be/XXXXXXXXXXX
-/stt -ss 30 -es 90 https://youtu.be/XXXXXXXXXXX
-/stocks MSTR NVDA
-/crypto XAUT
-/calc 100/2*6
-/get https://www.instagram.com/p/XXXXXXXX/            (a carousel: all the photos)
-/forward /Family/ #friends Look at this!              (replying to the message)
-/bot -denied You can't use $cmd here. Ask $admin!
-/call -on -msg I don't take calls here, send a message!
-/bot -flood 5/10                                      (at most 5 repeats in 10 seconds)
-/games -trivia
-/warn @Fulano posted a link
-/antilink -delete -allow youtube.com
-/mute -for 2h /Work group/
-/usage -a
+/sticker -txt Fodase! -a laugh
+/for /profile $u
+/stocks MSTR -alert < 90
+/draw @me @this draw the two of us as pirates
 ```
 
 ## ✨ What it can do
@@ -316,6 +275,21 @@ WhatsApp group, and commands start with `/`.
   the bot can send content to WhatsApp, email recipients or services such as OpenAI.
 - The bot answers in **English by default**; `/set zapbot.lang pt_BR` switches its replies to Brazilian
   Portuguese.
+
+## 🖥️ The web interface
+
+It comes up with the bot: the first start shows a single-use link in the log to choose your login and password, and
+**First steps** take you through the rest ([first setup](web.md#first-setup-in-a-few-clicks)). Everything below
+is made-up data. [All the screens and the settings](web.md)
+
+| | |
+|---|---|
+| ![Home: storage, counters and statistics](assets/web/home.png) | ![History: a conversation with an edited and a deleted message](assets/web/history.png) |
+| **Home**: the storage like a phone's, the counters and the charts | **History**: edited (with the before and after) and deleted messages in a frame |
+| ![Statistics](assets/web/stats.png) | ![Notes](assets/web/notes.png) |
+| **Statistics**: charts, heatmap, rankings and the change against the last period | **Notes**: the tags, images, video, PDF, and the encrypted ones locked |
+| ![Monitor: online together and the timeline of a contact](assets/web/monitor.png) | ![Media: every file kept, by kind, period and chat](assets/web/gallery.png) |
+| **Monitor**: time online, who was online together and the habits | **Media**: every picture, video and audio kept, with the space each one takes |
 
 ## Demo
 
