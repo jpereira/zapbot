@@ -9,7 +9,7 @@ module.exports = {
     cmd: '/sticker',
     pipeIn: true, // reads the text or the media of a pipe (/a | /b) as its replied message
     segmentOption: ['tts', ['txt']], // -tts takes the rest of the line with the /tts options (src/util/optionSegment.js)
-    usage: '/sticker [OPTION]... [url]  (or replying to an image, video or link)  or  /sticker -txt <text> [-bg <color>] [-fg <color>]  [-tts <text>|-audio]',
+    usage: '/sticker [OPTION]... [url]  (or replying to an image, video or link)  or  /sticker -txt <text> [-bg <color>] [-fg <color>]  [-tts <text>|-audio [name]]',
     summary: 'Creates a sticker',
     help: 'Creates a sticker: same as /get -sticker. Downloads the video from the URL or from the replied link; with no video, uses the link preview. On a photo post (Instagram, X/Twitter) uses the photo; on a carousel, -photo picks which one. From a video, up to 6 s with a square crop from the middle, from the -ss to -es range. From an image, the square crop from the middle. -pos moves the crop to the top or the bottom. With -txt, an animated sticker with the text, blinking between the -fg and -bg colors. With -tts, -audio or a replied/piped audio, a sticker with sound (it plays when tapped).',
     cmd_opts: [
@@ -53,8 +53,8 @@ module.exports = {
         {
             opts: ['audio', 'a'],
             values: [],
-            desc: 'A sticker with the sound of the video itself, from the same -ss to -es range. A replied or piped audio (/tts ... | /sticker -txt ...) also becomes the sound of the sticker.',
-            ex: ['/sticker <url> -ss 10 -es 13 -audio', '/tts -v cadu pega e mama | /sticker -txt Fodase!']
+            desc: 'A sticker with the sound of the video itself, from the same -ss to -es range. With a name (-a <name>), a sound saved with /sound; -a ? picks any one of them. A replied or piped audio (/tts ... | /sticker -txt ...) also becomes the sound of the sticker.',
+            ex: ['/sticker <url> -ss 10 -es 13 -audio', '/sticker -a risada  (replying to a photo)', '/sticker -txt Fodase! -a risada', '/sticker -a ?  (replying to a video)', '/tts -v cadu pega e mama | /sticker -txt Fodase!']
         },
         {
             opts: ['startSec', 'ss'],

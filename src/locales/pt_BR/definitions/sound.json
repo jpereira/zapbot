@@ -1,0 +1,122 @@
+{
+  "summary": "Biblioteca de sons para figurinhas com som",
+  "usage": "/sound [-l]  ou  /sound <nome|nº>  ou  /sound -show <nome|nº>  ou  /sound -add <nome> [-ss <tempo>] [-es <tempo>] [url]  ou  /sound -rm <nome>  ou  /sound -mv <nome> <novo nome>  ou  /sound -d <nome> [texto|-rm]",
+  "help": "Sons curtos com nome, para o som de uma figurinha (/sticker -a <nome>). Para salvar, responda a um áudio, a um áudio de voz que você gravou ou a um vídeo com /sound -add <nome> (-ss e -es cortam um trecho); com um link, o áudio dele (como o /get -audio); num pipe, o áudio do comando anterior (/tts ... | /sound -add <nome>). Um som com o mesmo nome é substituído. O -d dá uma descrição, que aparece na lista (o -d vai por último: o resto da linha é o texto). /sound <nome> toca o som (áudio de voz) e /sound -show <nome> manda o arquivo de áudio, para tocar e baixar, com a duração e a descrição; os dois aceitam também o nº da lista. Sem nada, lista os sons. Só para admins; o /sticker -a <nome> usa um som salvo, para quem usa o /sticker.",
+  "ex": [
+    "/sound -a risada  (respondendo a um áudio)",
+    "/sound -a grito -ss 3 -es 7  (respondendo a um vídeo)",
+    "/sound -a tema https://youtu.be/... -ss 1:02 -es 1:08",
+    "/tts -v cadu pega e mama | /sound -a mama",
+    "/sound risada",
+    "/sound 2",
+    "/sound -show risada",
+    "/sound -l",
+    "/sound -mv risada gargalhada",
+    "/sound -d risada Gargalhada do Zé",
+    "/sound -a grito -d Grito de guerra",
+    "/sound -rm risada"
+  ],
+  "cmd_opts": [
+    {
+      "opts": [
+        "add",
+        "a"
+      ],
+      "values": [
+        "<nome>"
+      ],
+      "desc": "Salva o áudio respondido ou do pipe (ou o áudio de um vídeo, ou de um link) como <nome>: letras, números, _ e -, até 32; as palavras de um nome com espaço se juntam com - (Jorge Lindo vira jorge-lindo). Até 30 s, o limite do som de uma figurinha.",
+      "ex": [
+        "/sound -a risada",
+        "/sound -a Jorge Lindo",
+        "/sound -a tema https://youtu.be/... -ss 1:02 -es 1:08"
+      ]
+    },
+    {
+      "argv": [
+        "<nome|nº>"
+      ],
+      "desc": "Toca o som, como áudio de voz (o nº é o da lista do /sound -l).",
+      "ex": [
+        "/sound risada",
+        "/sound 2"
+      ]
+    },
+    {
+      "opts": [
+        "show",
+        "s"
+      ],
+      "values": [
+        "<nome|nº>"
+      ],
+      "desc": "Manda o arquivo de áudio do som (toca e baixa), com o nome, a duração e a descrição.",
+      "ex": [
+        "/sound -show risada",
+        "/sound -s 2"
+      ]
+    },
+    {
+      "opts": [
+        "list",
+        "l"
+      ],
+      "values": [],
+      "desc": "Lista os sons com a duração (o mesmo que /sound sem nada)."
+    },
+    {
+      "opts": [
+        "startSec",
+        "ss"
+      ],
+      "values": [
+        "<tempo>"
+      ],
+      "desc": "Com -add <nome>: onde o som começa, em segundos ou m:ss."
+    },
+    {
+      "opts": [
+        "endSec",
+        "es"
+      ],
+      "values": [
+        "<tempo>"
+      ],
+      "desc": "Com -add <nome>: onde o som termina, em segundos ou m:ss."
+    },
+    {
+      "opts": [
+        "rm"
+      ],
+      "values": [
+        "<nome>"
+      ],
+      "desc": "Remove o som."
+    },
+    {
+      "opts": [
+        "mv"
+      ],
+      "values": [
+        "<nome> <novo nome>"
+      ],
+      "desc": "Renomeia o som."
+    },
+    {
+      "opts": [
+        "desc",
+        "d"
+      ],
+      "values": [
+        "<nome> [texto|-rm]"
+      ],
+      "desc": "A descrição do som, que aparece na lista: sem nada depois do nome, mostra; com um texto, define; -rm remove. Com -add <nome>, a descrição do som que está sendo salvo. Vai por último: o resto da linha é o texto.",
+      "ex": [
+        "/sound -d risada Gargalhada do Zé",
+        "/sound -d risada",
+        "/sound -d risada -rm",
+        "/sound -a grito -d Grito de guerra"
+      ]
+    }
+  ]
+}

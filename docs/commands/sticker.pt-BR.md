@@ -47,7 +47,7 @@ qualidade e, se ainda não couber, sugere um trecho menor com `-ss` e `-es`.
 | `-bg` | `<cor>` | Com `-txt`: a cor de fundo, em `#RRGGBB` (padrão `#FFFFFF`, branco) |
 | `-fg` | `<cor>` | Com `-txt`: a cor da letra, em `#RRGGBB` (padrão `#000000`, preto) |
 | `-tts` | `<texto>` | Figurinha com som: o texto falado pela voz local. Veja [Figurinha com som](#figurinha-com-som) |
-| `-audio`, `-a` | | Figurinha com o som do próprio vídeo, do mesmo trecho `-ss`/`-es` |
+| `-audio`, `-a` | `[nome]` | Figurinha com o som do próprio vídeo, do mesmo trecho `-ss`/`-es`. Com um nome, um som salvo com o [`/sound`](sound.md); `-a ?` escolhe qualquer um |
 | `-startSec`, `-ss` | `<tempo>` | Vídeo: começa neste ponto (padrão 0) e pega os 6 s seguintes. Em segundos (`12`, `1.5`) ou em `min:seg` (`01:12`). Com `-` na frente, conta do final (`-10`) |
 | `-endSec`, `-es` | `<tempo>` | Vídeo: termina neste ponto, no mesmo formato do `-ss` (também com `-` na frente) e maior que o início; no máximo 6 s depois do `-ss` |
 | `-verbose`, `-v` | | Um resumo do que rodou: cada etapa (yt-dlp, ffmpeg...) com quanto tempo levou, e o total |

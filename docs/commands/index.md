@@ -53,7 +53,7 @@ of `/a` with `/b`, in a single line.
   "💡 Tips" block, or the media (picture, audio, video, sticker) with its caption: the next command
   reads it as the message you replied to.
 - The commands after a `|` are the ones that read a replied message. Text: `/tts`, `/translate`,
-  `/ascii`, `/calc`, `/carbon` and `/screenshot` (a link); media: `/ocr`; either: `/gpt`, `/draw`,
+  `/ascii`, `/calc`, `/carbon` and `/screenshot` (a link); media: `/ocr` and `/sound`; either: `/gpt`, `/draw`,
   `/sticker`, `/stt`, `/get` and `/qr`. Any other answers with this list, and a picture given to one that
   reads text (or the other way around) says so before running it.
 - A command that fails (❌, ⚠️) stops the pipe with its own message: the error is not translated nor
@@ -251,13 +251,14 @@ and a shortcut's name doesn't go in `+cmd`.
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins and the owner; never delegable) (20):
+**admin** (admins and the owner; never delegable) (21):
 
 [`/alias`](alias.md), [`/batch`](batch.md), [`/block`](block.md), [`/bot`](bot.md),
 [`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/forward`](forward.md),
 [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md), [`/monitor`](monitor.md),
 [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md), [`/set`](set.md),
-[`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md), [`/watch`](watch.md)
+[`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md),
+[`/watch`](watch.md)
 
 **owner** (the owner only) (5):
 
@@ -348,6 +349,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/search`](search.md) | | `admin` | Searches the WhatsApp Web history, not just the cache: in this chat or, in your private chat, in all of them (`-N` for more); `-mask` obfuscates phone numbers |
 | [`/set`](set.md) | | `admin` | Lists and changes the settings; `-a`/`-rm` add and remove items in lists (e.g., `bot.admins` and `bot.users`) |
 | [`/show`](show.md) | | `admin` · delegable | In your private chat, lists the cache; redisplays deleted messages, edits (`-e`), status (`-s`), and removed or changed reactions (`-r`); `-q` searches (text or regex) and `-mask` obfuscates phone numbers |
+| [`/sound`](sound.md) | | `admin` | Sound library for stickers with sound: `/sound -a name` saves the replied audio (a voice note, a video, a link), `/sticker -a name` uses it; `-l` lists, `-s` shows, `-d` describes, `-rm`, `-mv` |
 | [`/stats`](stats.md) | | `admin` · delegable | Ranking for this chat or another (`/Grupo/`): who talks, deletes, and edits the most, peak hours; `-me` for yours, `-l` lists the chats, `-flush` deletes |
 | [`/status`](status.md) | | `admin` | Posts on your WhatsApp Status (text, photo or video); `/cron -status` schedules it |
 | [`/sticker`](sticker.md) | | `user` | Sticker from an image, video, or link (the `/get -st`), replying or as the caption of the media; with `-txt`, an animated text sticker |
