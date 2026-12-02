@@ -23,6 +23,7 @@ const { printError } = require('../log');
 const { speakLocal } = require('../ttsLocal');
 const { mixBeat } = require('../ttsMix');
 const { language, t } = require('../i18n');
+const { speakable } = require('../util/speech');
 const { unescape } = require('../util/format');
 const {
     WITHOUT_KEY, updatePrices, keyAdminOpenAi, keyOpenAi, queryConsumption, queryCosts, queryLimits, queryServices, errorOpenAi,
@@ -30,7 +31,6 @@ const {
 } = require('../openaiChat');
 const { getSetting } = require('../settings');
 const { captureOutput } = require('../util/processes');
-const { resolveMentions } = require('../contacts');
 
 /*
  * /gpt: asks ChatGPT (the call and the errors live in openaiChat.js).
@@ -166,7 +166,8 @@ async function replyOnAudio(msg, { audio, error: errorAlt }, args, quiet) {
  */
 async function contentForTalk(quotedMsg, cmd = '/gpt') {
     const audio = await replyAudio(quotedMsg);
-    if (!audio) return { text: String(quotedMsg?.body ?? '').trim() };
+    // a text to be spoken: without what a voice should not read (emoji, links, marks, a phone, a WhatsApp id)
+    if (!audio) return { text: speakable(String(quotedMsg?.body ?? '').trim()) };
     if (audio.error) return { error: audio.error };
 
     try {
@@ -468,7 +469,6 @@ async function showPrices(msg) {
 async function ask({ msg, args, opts, quotedMsg, admin, chatId, isGroup }) {
     // -status and -quiet are read by the options: they do not go in the question
     if (opts?.given.has('status') || opts?.given.has('quiet')) args = withoutOption(args, 'status|s|quiet|q');
-    args = await resolveMentions(args, msg.mentionedIds ?? []);
     if (opts?.given.has('usage')) {
         await showUsage(msg, opts.opt.usage);
         return;

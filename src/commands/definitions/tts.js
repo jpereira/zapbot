@@ -13,6 +13,7 @@ const { OPTION_QUIET_TIP } = require('./_options');
 
 module.exports = {
     cmd: '/tts',
+    mentionsAsNames: true, // the @mentions of its text as names, never the WhatsApp id (src/contacts.js)
     pipeIn: 'text', // reads the text of a pipe (/a | /b) as its replied message
     usage: '/tts [-gpt|-g] [-local|-l] [-voice|-v <name>] [-speed|-sp <%>] [-pitch|-pi <semitones>] [-volume|-vol <%>] [-pause|-pa <ms>] [-beat|-b <bpm>] [-beatvol|-bv <%>] [-quiet|-q] [-status|-s] [<text>]',
     aliases: [],

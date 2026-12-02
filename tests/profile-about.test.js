@@ -20,7 +20,7 @@ beforeEach(async () => {
 test('-about: o recado de quem foi pedido (nome, número), com o nome da agenda e o telefone', async () => {
     for (const line of ['/profile -a /Fulano/', '/profile -about +' + OTHERAlt.user]) {
         assert.deepEqual(await bot.replyAlt(line),
-            ['📝 Recado de ' + OTHERAlt.name + ' <+' + OTHERAlt.user + '>: Só para emergências'], line);
+            ['📝 Recado de @' + OTHERAlt.user + ': Só para emergências'], line);
     }
 });
 

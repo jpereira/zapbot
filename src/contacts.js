@@ -212,6 +212,38 @@ async function resolveMentions(textAlt, mentionedIds = []) {
     return textAlt;
 }
 
+/**
+ * The @mentions of a text as names, for whoever reads it (ChatGPT, the voice, a translation): "@123456789012345"
+ * (a WhatsApp id, a @lid too) becomes the name in your address book or, without it, the profile one (pushname);
+ * with neither, it goes away. Never the id: "explique para @Fulano" → "explique para Fulano".
+ */
+async function mentionsAsNames(textAlt, mentionedIds = []) {
+    let text = String(textAlt ?? '');
+    const users = [...new Set([...text.matchAll(/@(\d{6,})/g)].map(m => m[1]))];
+    for (const user of users) {
+        const name = await mentionName(user, mentionedIds).catch(() => null);
+        text = text.replaceAll(`@${user}`, name ?? '');
+    }
+    return users.length ? text.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.!?;:])/g, '$1').trim() : text;
+}
+
+/**
+ * For a command that reads a text (mentionsAsNames in its definition: /gpt, /tldr, /translate, /tts; /draw has its
+ * own, its -p takes the photos of the people mentioned): the
+ * typed text and the replied message's, with the @mentions as names. The others get them as they came.
+ * @returns {Promise<{ args: string, quotedMsg: object|null }>}
+ */
+async function namesForCommand(command, { msg, args, quotedMsg }) {
+    if (!command?.mentionsAsNames) return { args, quotedMsg };
+    const named = await mentionsAsNames(args, msg?.mentionedIds ?? []);
+    let quoted = quotedMsg;
+    if (quotedMsg?.body && /@\d{6,}/.test(quotedMsg.body)) {
+        const body = await mentionsAsNames(quotedMsg.body, quotedMsg.mentionedIds ?? []);
+        quoted = Object.create(quotedMsg, { body: { value: body, enumerable: true } });
+    }
+    return { args: named, quotedMsg: quoted };
+}
+
 // In private conversations the same chat may appear as @lid or @c.us
 async function chatCurrentIds(chatId) {
     const ids = [chatId];
@@ -225,6 +257,8 @@ async function chatCurrentIds(chatId) {
 }
 
 module.exports = {
+    mentionsAsNames,
+    namesForCommand,
     chatCurrentIds,
     isPhoneNumber,
     mentionName,

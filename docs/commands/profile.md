@@ -94,9 +94,17 @@ The picture comes with the caption:
 Contact: Jorge Pereira <+5521999999999>
 ```
 
-- In a group, the caption is `Group: <name>`. The same person given twice shows once.
-- The name is the one from your address book; someone who isn't in it shows up with their own
-  profile name, or just the number.
+- **In a private chat**, the name and the phone, as above. **In a group**, like the captions of
+  [`/draw`](draw.md):
+
+    | The person | Caption |
+    |---|---|
+    | Is in the group | `Contact: @Jorge Pereira`, a **WhatsApp mention** (the blue link, like the `$u` of [`/for`](for.md)): WhatsApp shows the name from your address book, and a tap opens the contact |
+    | Is not, but has a profile name | `Contact: @Jorge`, the profile name as text |
+    | Neither | `Contact: Jorge Pereira <+5521999999999>`, as in a private chat |
+
+    The same goes for `-about`. With `-mask`, always the name and the phone (a mention would show the hidden digits).
+- In a group, with nobody given, the caption is `Group: <name>`. The same person given twice shows once.
 - With no picture, or with the picture hidden by the contact's privacy settings, only the caption
   comes out, with a warning.
 - The phone number of an `@lid` contact only shows up if WhatsApp provides it; otherwise, the

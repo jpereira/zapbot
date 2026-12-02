@@ -14,7 +14,7 @@ const { handlePassword: handlePasswordNotes } = require('../notesLock');
 const { extractPassword, maskSecret } = require('../util/lockPassword');
 const { handlerFor } = require('../commands/index');
 const {
-    scheduleName, contactName, removeDeviceSuffix, resolveLidToPhone, resolveGroupName, resolvePrivateName
+    scheduleName, contactName, namesForCommand, removeDeviceSuffix, resolveLidToPhone, resolveGroupName, resolvePrivateName
 } = require('../contacts');
 const { dbGet, dbReady, dbRun } = require('../db');
 const { checkAntilink } = require('../antilink');
@@ -349,7 +349,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
          */
         if (!caller) return;
 
-        const args = resolved?.args ?? body.slice(caller.length).trim();
+        let args = resolved?.args ?? body.slice(caller.length).trim();
 
         // A /notes -lock <password> carries the password: it does not go to the logs, to the echo of an alias or to the
         // messages table (what the log and the history show is the command with ***)
@@ -530,6 +530,8 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         }
 
         let quotedMsg = msg.hasQuotedMsg ? await msg.getQuotedMessage().catch(() => null) : null;
+        // /gpt, /tldr, /draw...: the @mentions of the text (typed and replied) as names, never the WhatsApp id
+        ({ args, quotedMsg } = await namesForCommand(command, { msg, args, quotedMsg }));
         const who = { level, admin, canUse: admin ? () => true : permission.can, senderContact, senderName, senderNumber };
         const chat = { chatId, chatName, isGroup };
 
@@ -541,7 +543,8 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             if (refused) return { error: refused };
             const stageHandler = handlerFor(stage.command);
             if (!stageHandler) return { error: t('mensagens.naoImplementado', { cmd: stage.command.cmd }) };
-            await stageHandler(assembleContext({ msg: capture, args: stage.args, opts: stageOpts, quotedMsg: quoted, chat, who }));
+            const named = await namesForCommand(stage.command, { msg, args: stage.args, quotedMsg: quoted });
+            await stageHandler(assembleContext({ msg: capture, args: named.args, opts: stageOpts, quotedMsg: named.quotedMsg, chat, who }));
             return null;
         };
 
@@ -552,7 +555,8 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
                     await msg.reply(fed.error);
                     return;
                 }
-                quotedMsg = fed.quoted;
+                // what the pipe fed (/profile @x | /tts) has its @mentions as names too
+                quotedMsg = (await namesForCommand(command, { msg, args: '', quotedMsg: fed.quoted })).quotedMsg;
             }
             return handler(assembleContext({ msg, args, opts, quotedMsg, chat, who }));
         });

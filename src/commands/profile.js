@@ -48,8 +48,9 @@ async function dataAlt(id) {
         contacts.push(await client.getContactById(target).catch(() => null));
     }
     const nameAlt = contacts.map(scheduleName).find(Boolean) || contacts.map(contactName).find(Boolean) || null;
+    const pushname = contacts.map(c => c?.pushname).find(Boolean) || null;
 
-    return { phone: phoneAlt, name: nameAlt, ids: [...new Set([jid, id].filter(Boolean))] };
+    return { phone: phoneAlt, name: nameAlt, pushname, ids: [...new Set([jid, id].filter(Boolean))] };
 }
 
 // The photo as media, or null (no photo, private photo or the download failed)
@@ -71,17 +72,42 @@ async function photoAlt(ids) {
     return null;
 }
 
-async function showProfile(msg, person) {
-    const { phone: phoneAlt, name: nameAlt, ids } = await dataAlt(person.id);
-    const label = nameAlt ?? person.name ?? (phoneAlt ? `+${phoneAlt}` : person.id.split('@')[0]);
-    const contactAlt = t('profile.contact', { label: label + (phoneAlt ? ` <+${phoneAlt}>` : '') });
+/**
+ * The person, like the captions of /draw:
+ *   private chat                          → "Name <+phone>"
+ *   group, the person is in it            → "@<id>": a WhatsApp mention, the blue link (WhatsApp shows the name), by
+ *                                           the id the group knows them by (it may be a @lid)
+ *   group, not in it, with a profile name → "@Pushname", as text
+ *   group, nothing of that                → "Name <+phone>"
+ */
+async function mentionOf(msg, person, { phone, name, pushname, ids }) {
+    const asText = { label: (name ?? person.name ?? (phone ? `+${phone}` : person.id.split('@')[0])) + (phone ? ` <+${phone}>` : ''), mentions: undefined };
+    // In a private chat, the name. With -mask (it hides the phones as it sends) too: a "@5521..." would lose its digits
+    const chat = await msg.getChat().catch(() => null);
+    if (!chat?.isGroup || require('../debugContext').contextDebug().maskPhones) return asText;
+    let jid = null;
+    for (const p of chat.participants ?? []) {
+        const id = p.id._serialized;
+        if (ids.includes(id) || (phone && (await resolveLidToPhone(id).catch(() => id)) === `${phone}@c.us`)) {
+            jid = id;
+            break;
+        }
+    }
+    if (jid) return { label: `@${jid.split('@')[0]}`, mentions: [jid] };
+    return pushname ? { label: `@${pushname}`, mentions: undefined } : asText;
+}
 
-    const photo = await photoAlt(ids);
+async function showProfile(msg, person) {
+    const data = await dataAlt(person.id);
+    const { label, mentions } = await mentionOf(msg, person, data);
+    const contactAlt = t('profile.contact', { label });
+
+    const photo = await photoAlt(data.ids);
     if (photo) {
-        await msg.reply(photo, undefined, { caption: contactAlt });
+        await msg.reply(photo, undefined, { caption: contactAlt, mentions });
         return;
     }
-    await msg.reply(`${contactAlt}\n${t('profile.noPhoto')}`);
+    await msg.reply(`${contactAlt}\n${t('profile.noPhoto')}`, undefined, mentions ? { mentions } : undefined);
 }
 
 // Someone's message (about), or null (no message, or hidden by privacy)
@@ -95,12 +121,11 @@ async function messageAlt(ids) {
 }
 
 async function showMessage(msg, person) {
-    const { phone: phoneAlt, name: nameAlt, ids } = await dataAlt(person.id);
-    const label = nameAlt ?? person.name ?? (phoneAlt ? `+${phoneAlt}` : person.id.split('@')[0]);
-    const who = label + (phoneAlt ? ` <+${phoneAlt}>` : '');
+    const data = await dataAlt(person.id);
+    const { label: who, mentions } = await mentionOf(msg, person, data);
 
-    const message = await messageAlt(ids);
-    await msg.reply(message ? t('profile.about', { label: who, text: message }) : t('profile.noAbout', { label: who }));
+    const message = await messageAlt(data.ids);
+    await msg.reply(message ? t('profile.about', { label: who, text: message }) : t('profile.noAbout', { label: who }), undefined, mentions ? { mentions } : undefined);
 }
 
 // -about in a group, with nobody: the group description
