@@ -23,8 +23,6 @@ Short description of the vulnerability…
 https://nvd.nist.gov/vuln/detail/CVE-AAAA-NNNN
 
 Where is the exploit? I need to get out of Brasília!
-
-🤡 Just a joke from the Walissu CVE BOT: nobody is leaving Brasília, but the CVE is real.
 ```
 
 Details:

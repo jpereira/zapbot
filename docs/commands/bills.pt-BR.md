@@ -1,6 +1,6 @@
 # `/bills`
 
-Uma **piada**. Só em grupos: sorteia 2 membros diferentes (fora o bot) e os marca para "pagar um boleto". Não existe boleto, e a resposta avisa.
+Uma **piada**. Só em grupos: sorteia 2 membros diferentes (fora o bot) e os marca para "pagar um boleto". Não existe boleto.
 
 ```text
 /bills
@@ -8,8 +8,6 @@ Uma **piada**. Só em grupos: sorteia 2 membros diferentes (fora o bot) e os mar
 Vocês foram sorteados para pagar um boleto! 💸✨
 Anote o número: 📝 001 9 337370000000100 05009 401448 16060680935031
 Boa sorte pagando! 😉💰
-
-🤡 É só uma piada! Não existe boleto nenhum: não pague nada.
 ```
 
 Grupos com menos de 2 membros (fora o bot) são recusados com `Membros insuficientes no grupo.`, e

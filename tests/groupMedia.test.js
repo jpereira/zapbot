@@ -57,7 +57,8 @@ describe('/bills e /walissu', () => {
             assert.notEqual(marked[0], marked[1]);
             assert.ok(!marked.includes(OWNER.jid));
             assert.match(r.text, /🥳 Parabéns @\S+ e @\S+ 🎉\nVocês foram sorteados para pagar um boleto!/);
-            assert.match(r.text, /\n\n🤡 _É só uma piada! Não existe boleto nenhum: não pague nada\._$/);
+            assert.match(r.text, /Boa sorte pagando! 😉💰$/, 'ends there, with no disclaimer');
+            assert.doesNotMatch(r.text, /É só uma piada/);
         }
     });
 
@@ -76,7 +77,7 @@ describe('/bills e /walissu', () => {
 
         const [r] = await bot.execute('/walissu');
         assert.equal(r.options.mentions.length, 2);
-        assert.match(r.text, /Walissu CVE BOT[\s\S]*\*CVE-2026-0001\*[\s\S]*Preciso sair de Brasília!\n\n🤡 _É só uma piada do Walissu CVE BOT/);
+        assert.match(r.text, /Walissu CVE BOT[\s\S]*\*CVE-2026-0001\*[\s\S]*Preciso sair de Brasília!$/, 'ends there, with no disclaimer');
     });
 
     test('/walissu sem CVE ou com o NVD fora do ar', async () => {
