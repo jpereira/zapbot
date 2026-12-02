@@ -9,7 +9,7 @@ const path = require('path');
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt, processes, client } = bot;
+const { OTHERAlt, processes, client, network } = bot;
 const URL = 'http://8.8.8.8/video';
 
 const STICKER_AUDIO = { directPath: '/v/t62/x', mediaKey: 'a'.repeat(44), filehash: 'h', encFilehash: 'e', size: 9, mimetype: 'audio/ogg; codecs=opus', duration: 2 };
@@ -73,6 +73,32 @@ describe('WhatsApp takes sound stickers', () => {
         const audio = { mimetype: 'audio/ogg; codecs=opus', data: Buffer.from('ogg').toString('base64') };
         const r = await bot.execute('/sticker -txt KKK', { quoted: bot.createMessage({ de: OTHERAlt.jid, type: 'ptt', media: audio }) });
         assert.ok(r.find(isSticker).options.extra.stickerAudio);
+    });
+});
+
+describe('-tts with the /tts options: -gpt is ChatGPT\'s voice', () => {
+    beforeEach(() => {
+        client.pupPage = { evaluate: async () => ({ stickerAudio: STICKER_AUDIO }) };
+    });
+
+    test('-gpt -v onyx: v1/audio/speech speaks it (not Piper), the text is the sticker\'s too', async () => {
+        await bot.setSetting('gpt.api.key', 'sk-teste');
+        network.responder('post', 'api.openai.com/v1/audio/speech', Buffer.from('OGGDATA'));
+        const r = await bot.execute('/sticker -tts -gpt -v onyx Eita, ui! poxa, ain noffaaaaa!');
+        assert.equal(processes.spoken ?? null, null, 'not the local voice');
+        const call = network.calls.find(c => c.url.endsWith('/v1/audio/speech'));
+        assert.equal(call.cfg.body.input, 'Eita, ui! poxa, ain noffaaaaa!');
+        assert.equal(call.cfg.body.voice, 'onyx');
+        assert.equal(r.filter(isSticker).length, 1);
+    });
+
+    test('-gpt with no key, or for a user with no limit: refused, nothing is spoken', async () => {
+        assert.match((await bot.replyAlt('/sticker -tts -gpt oi'))[0], /API key da OpenAI não encontrada/);
+        await bot.setSetting('gpt.api.key', 'sk-teste');
+        await bot.setSetting('bot.users', [OTHERAlt.user]);
+        await bot.setSetting('bot.users.cmds', [`${OTHERAlt.user}=/sticker`]);
+        assert.match((await bot.replyAlt('/sticker -tts -gpt oi', { de: OTHERAlt.jid }))[0], /limite|admin/i);
+        assert.ok(!network.calls.some(c => c.url.endsWith('/v1/audio/speech')));
     });
 });
 
