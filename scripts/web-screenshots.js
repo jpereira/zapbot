@@ -11,7 +11,6 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const zlib = require('node:zlib');
 
 // English (en_US) by default: docs/assets/web. LANG_UI=pt: the same pictures in Portuguese, in docs/assets/web/pt-BR
 const EN = process.env.LANG_UI !== 'pt';
@@ -34,43 +33,9 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-// A small PNG made by hand (a gradient): no image library needed
-function png(width, height, color) {
-    const crc = (buf) => {
-        let c;
-        let crcValue = 0xffffffff;
-        for (const byte of buf) {
-            c = (crcValue ^ byte) & 0xff;
-            for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-            crcValue = (crcValue >>> 8) ^ c;
-        }
-        return (crcValue ^ 0xffffffff) >>> 0;
-    };
-    const chunk = (type, data) => {
-        const length = Buffer.alloc(4);
-        length.writeUInt32BE(data.length);
-        const body = Buffer.concat([Buffer.from(type), data]);
-        const sum = Buffer.alloc(4);
-        sum.writeUInt32BE(crc(body));
-        return Buffer.concat([length, body, sum]);
-    };
-    const header = Buffer.alloc(13);
-    header.writeUInt32BE(width, 0);
-    header.writeUInt32BE(height, 4);
-    header.set([8, 2, 0, 0, 0], 8);
-    const rows = [];
-    for (let y = 0; y < height; y++) {
-        const row = Buffer.alloc(1 + width * 3);
-        for (let x = 0; x < width; x++) {
-            const t = (x / width + y / height) / 2;
-            row[1 + x * 3] = Math.round(color[0] * (1 - t) + 255 * t * 0.35);
-            row[2 + x * 3] = Math.round(color[1] * (1 - t) + 255 * t * 0.35);
-            row[3 + x * 3] = Math.round(color[2] * (1 - t) + 255 * t * 0.35);
-        }
-        rows.push(row);
-    }
-    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
-}
+// The photos of the made-up conversations: public-domain / CC0 pictures kept in scripts/screenshot-media (CREDITS.md)
+const PHOTOS = path.join(__dirname, 'screenshot-media');
+const photoOf = (name) => fs.readFileSync(path.join(PHOTOS, name));
 
 async function seed() {
     const { MEDIA_DIR, NOTES_DIR } = bot.src('constants');
@@ -82,22 +47,22 @@ async function seed() {
 
     fs.mkdirSync(path.join(MEDIA_DIR, 'demo'), { recursive: true });
     fs.mkdirSync(NOTES_DIR, { recursive: true });
-    const photo = path.join(MEDIA_DIR, 'demo', 'praia.png');
-    fs.writeFileSync(photo, png(480, 320, [40, 120, 190]));
+    const photo = path.join(MEDIA_DIR, 'demo', 'praia.jpg');
+    fs.writeFileSync(photo, photoOf('praia.jpg'));
     const sticker = path.join(MEDIA_DIR, 'demo', 'figurinha.webp');
-    fs.writeFileSync(sticker, png(256, 256, [230, 150, 40]));
+    fs.writeFileSync(sticker, photoOf('figurinha.webp'));
     // The gallery: more pictures (each with its own color), a video, a voice note and a document
     const galleryFile = (name, data) => { const file = path.join(MEDIA_DIR, 'demo', name); fs.writeFileSync(file, data); return file; };
     const gallery = [
-        ['pordosol.png', png(640, 420, [230, 110, 60])], ['montanha.png', png(420, 640, [70, 140, 90])], ['bolo.png', png(500, 500, [200, 160, 110])],
-        ['cachorro.png', png(480, 360, [150, 120, 90])], ['festa.png', png(600, 400, [170, 60, 140])], ['ceu.png', png(520, 360, [60, 110, 200])],
+        ['pordosol.jpg', photoOf('pordosol.jpg')], ['montanha.jpg', photoOf('montanha.jpg')], ['bolo.jpg', photoOf('bolo.jpg')],
+        ['cachorro.jpg', photoOf('cachorro.jpg')], ['festa.jpg', photoOf('festa.jpg')], ['ceu.jpg', photoOf('ceu.jpg')],
         ['viagem.mp4', Buffer.alloc(2_400_000, 7)], ['audio.ogg', Buffer.alloc(48_000, 3)], ['boleto-novembro.pdf', Buffer.alloc(180_000, 5)],
         ['contrato-aluguel.docx', Buffer.alloc(64_000, 11)], ['orcamento-reforma.xlsx', Buffer.alloc(22_000, 12)], ['apresentacao.pptx', Buffer.alloc(1_200_000, 13)],
-        ['fotos-da-festa.zip', Buffer.alloc(3_100_000, 14)], ['bom-dia.png', png(400, 400, [250, 200, 60])], ['bom-dia-copia.png', png(400, 400, [250, 200, 60])],
-        ['bom-dia-de-novo.png', png(400, 400, [250, 200, 60])]
+        ['fotos-da-festa.zip', Buffer.alloc(3_100_000, 14)], ['bom-dia.jpg', photoOf('bom-dia.jpg')], ['bom-dia-copia.jpg', photoOf('bom-dia.jpg')],
+        ['bom-dia-de-novo.jpg', photoOf('bom-dia.jpg')]
     ].map(([name, data]) => galleryFile(name, data));
-    const noteImage = path.join(NOTES_DIR, '1_demo_receita.png');
-    fs.writeFileSync(noteImage, png(480, 300, [120, 70, 160]));
+    const noteImage = path.join(NOTES_DIR, '1_demo_receita.jpg');
+    fs.writeFileSync(noteImage, photoOf('receita.jpg'));
 
     const ANA = '5521999990001@c.us';
     const FAMILY = '120363000000000011@g.us';
@@ -117,7 +82,7 @@ async function seed() {
     fs.mkdirSync(THUMBS_DIR, { recursive: true });
     const clip = gallery.find(f => f.endsWith('.mp4'));
     const clipKey = keyOf(clip, fs.statSync(clip));
-    fs.writeFileSync(path.join(THUMBS_DIR, `${clipKey}.jpg`), png(360, 202, [30, 90, 140]));
+    fs.writeFileSync(path.join(THUMBS_DIR, `${clipKey}.jpg`), photoOf('viagem.jpg'));
     fs.writeFileSync(path.join(THUMBS_DIR, `${clipKey}.json`), JSON.stringify({ duration: 83 }));
     const galleryTypes = ['image', 'image', 'image', 'image', 'image', 'image', 'video', 'ptt', 'document', 'document', 'document', 'document', 'document', 'image', 'image', 'image'];
     for (const [i, file] of gallery.entries()) {
