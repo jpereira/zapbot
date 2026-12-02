@@ -8,7 +8,7 @@ const { MessageMedia } = require('whatsapp-web.js');
 const { readPerson, textPeople, withoutDelimiters } = require('./block');
 const { isPhoto } = require('./openaiCommon');
 const { client } = require('../client');
-const { scheduleName, contactName, resolveLidToPhone, resolveGroupName } = require('../contacts');
+const { scheduleName, contactName, memberIdIn, resolveLidToPhone, resolveGroupName } = require('../contacts');
 const { t } = require('../i18n');
 const { printError } = require('../log');
 
@@ -85,14 +85,7 @@ async function mentionOf(msg, person, { phone, name, pushname, ids }) {
     // In a private chat, the name. With -mask (it hides the phones as it sends) too: a "@5521..." would lose its digits
     const chat = await msg.getChat().catch(() => null);
     if (!chat?.isGroup || require('../debugContext').contextDebug().maskPhones) return asText;
-    let jid = null;
-    for (const p of chat.participants ?? []) {
-        const id = p.id._serialized;
-        if (ids.includes(id) || (phone && (await resolveLidToPhone(id).catch(() => id)) === `${phone}@c.us`)) {
-            jid = id;
-            break;
-        }
-    }
+    const jid = await memberIdIn(chat, ids, phone);
     if (jid) return { label: `@${jid.split('@')[0]}`, mentions: [jid] };
     return pushname ? { label: `@${pushname}`, mentions: undefined } : asText;
 }

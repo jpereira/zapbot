@@ -259,6 +259,10 @@ The **Name** is the contact's name in your address book; only people who aren't 
 their own profile name (the one the person chose). The bot records the name at the moment the
 message arrives, so the ones already stored stay as they were.
 
+**In a group the author is in**, they show up as an **@mention** (the blue link, like in `/profile`), with no
+number: `👤 Name: @Fulano`. Outside the group, in a private chat, with `-mask` or for a message of yours, name and
+number as above.
+
 An edited message redisplayed with `-e`:
 
 ```text

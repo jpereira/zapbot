@@ -6,7 +6,7 @@ const { MessageMedia, Location } = require('whatsapp-web.js');
 const fs = require('fs-extra');
 
 const { client } = require('../client');
-const { contactName, resolveLidToPhone, resolveChannelName } = require('../contacts');
+const { authorMention, contactName, resolveLidToPhone, resolveChannelName } = require('../contacts');
 const { resolveMessageMentions } = require('../mentions');
 const { dbGet, dbReady, dbRun } = require('../db');
 const { printDebug, printError } = require('../log');
@@ -105,13 +105,16 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
     // Each notice message records where it came from (/mute replying to it)
     const sender = info.senderNumber || row.sender_number || row.sender_jid;
     const origin = { chatId: row.chat_id, sender };
-    const send = async (...a) => registerNotice(await client.sendMessage(...a), origin);
+    // In a group the author is in: "@Name" (the link), and the texts and captions mention them
+    const mention = await authorMention(destination, { jid: row.sender_jid, phone: info.senderNumber, fromMe: row.from_me });
+    const withMention = (content, opts) => (mention && (typeof content === 'string' || opts?.caption) ? { ...opts, mentions: [mention] } : opts);
+    const send = async (to, content, opts) => registerNotice(await client.sendMessage(to, content, withMention(content, opts)), origin);
 
     let alertText = `${title}\n\n`;
 
     alertText += headerOrigin({
         chatId: row.chat_id, chatName: info.chatName, isGroup: row.is_group,
-        senderName: info.senderName, senderNumber: info.senderNumber
+        senderName: info.senderName, senderNumber: info.senderNumber, mention
     }) +
         t('apagadas.enviadaEm', { data: formatData(row.timestamp) });
 

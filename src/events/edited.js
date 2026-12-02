@@ -3,6 +3,7 @@
  */
 
 const { client, sentByBot } = require('../client');
+const { authorMention } = require('../contacts');
 const { dbGet, dbReady, dbRun } = require('../db');
 const { resolveDeletedAuthor } = require('./deleted');
 const { printError, printInfo } = require('../log');
@@ -23,10 +24,12 @@ const { appendMentions, resolveMessageMentions } = require('../mentions');
  */
 async function sendMessageEdited(destination, row, info, { title = t('editadas.titulo') } = {}) {
     let textAlt = `${title}\n\n`;
+    // In a group the author is in: "@Name" (the link), with no number
+    const mention = await authorMention(destination, { phone: info.senderNumber || row.sender_number });
 
     textAlt += headerOrigin({
         chatId: row.chat_id, chatName: info.chatName, isGroup: row.is_group,
-        senderName: info.senderName, senderNumber: info.senderNumber
+        senderName: info.senderName, senderNumber: info.senderNumber, mention
     }) +
         t('editadas.corpo', {
             sent: formatData(row.timestamp), editada: formatData(row.edited_at),
@@ -35,7 +38,7 @@ async function sendMessageEdited(destination, row, info, { title = t('editadas.t
         });
 
     // Records where it came from (/mute replying to the notice)
-    const sent = await client.sendMessage(destination, textAlt, { linkPreview: false });
+    const sent = await client.sendMessage(destination, textAlt, { linkPreview: false, ...(mention && { mentions: [mention] }) });
     const sender = info.senderNumber || row.sender_number;
     await registerNotice(sent, { chatId: row.chat_id, sender });
 }
