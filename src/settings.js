@@ -535,6 +535,16 @@ const SETTINGS_SCHEMA = {
         type: 'boolean',
         desc: 'Acrescenta a dica "💡 Desenhado por ChatGPT" no aviso "imagem gerada abaixo" do /draw e do /gpt -img|-gif. O -quiet (-q) esconde na chamada.'
     },
+    'for.maxPeople': {
+        default: 50,
+        type: 'number', min: 1, max: 500,
+        desc: 'Máximo de pessoas num /for (o comando roda uma vez para cada uma).'
+    },
+    'for.pauseSeconds': {
+        default: 2,
+        type: 'number', min: 0, max: 60,
+        desc: 'Pausa (segundos) entre as rodadas do /for, para não inundar o WhatsApp.'
+    },
     'forward.delayMs': {
         default: 1000,
         type: 'number', min: 0, max: 10000,

@@ -139,6 +139,7 @@ nav:
       - /demote: commands/demote.md
       - /draw: commands/draw.md
       - /everybody: commands/everybody.md
+      - /for: commands/for.md
       - /forward: commands/forward.md
       - /games: commands/games.md
       - /get: commands/get.md

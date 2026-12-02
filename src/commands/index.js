@@ -5,6 +5,7 @@
 const { botConfig } = require('../botConfig');
 const { cmdBackup } = require('./backup');
 const { cmdBatch } = require('./batch');
+const { cmdFor } = require('./for');
 const { cmdBlock, cmdUnblock } = require('./block');
 const { cmdBills } = require('./bills');
 const { cmdBot } = require('./bot');
@@ -101,6 +102,7 @@ const HANDLERS = {
     '/demote': cmdDemote,
     '/draw': cmdDraw,
     '/everybody': cmdEverybody,
+    '/for': cmdFor,
     '/forward': cmdForward,
     '/games': cmdGames,
     '/get': cmdGet,

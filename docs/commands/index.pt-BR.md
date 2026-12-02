@@ -233,14 +233,14 @@ destino: quem pode o `/gpt` usa os atalhos para ele, e o nome de um atalho não 
 [`/translate`](translate.md), [`/tts`](tts.md), [`/uptime`](uptime.md), [`/usage`](usage.md),
 [`/version`](version.md), [`/walissu`](walissu.md), [`/weather`](weather.md), [`/whois`](whois.md)
 
-**admin, delegáveis** (admins e o dono; o dono libera a um usuário com `+cmd`) (19):
+**admin, delegáveis** (admins e o dono; o dono libera a um usuário com `+cmd`) (20):
 
 [`/antibadword`](antibadword.md), [`/antilink`](antilink.md), [`/antitag`](antitag.md),
-[`/demote`](demote.md), [`/draw`](draw.md), [`/everybody`](everybody.md), [`/goodbye`](goodbye.md),
-[`/gpt`](gpt.md), [`/group`](group.md), [`/members`](members.md), [`/poll`](poll.md),
-[`/profile`](profile.md), [`/promote`](promote.md), [`/screenshot`](screenshot.md),
-[`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md), [`/warn`](warn.md),
-[`/welcome`](welcome.md)
+[`/demote`](demote.md), [`/draw`](draw.md), [`/everybody`](everybody.md), [`/for`](for.md),
+[`/goodbye`](goodbye.md), [`/gpt`](gpt.md), [`/group`](group.md), [`/members`](members.md),
+[`/poll`](poll.md), [`/profile`](profile.md), [`/promote`](promote.md),
+[`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
+[`/warn`](warn.md), [`/welcome`](welcome.md)
 
 **admin** (admins e o dono; nunca delegáveis) (20):
 
@@ -306,6 +306,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/demote`](demote.md) | | `admin` · delegável | Tira o admin de alguém do grupo |
 | [`/draw`](draw.md) | | `admin` · delegável | Desenha uma imagem ou um GIF animado (`-gif`) com o ChatGPT (GPT Image); numa foto, edita ou anima |
 | [`/everybody`](everybody.md) | | `admin` · delegável | Menciona todos do grupo |
+| [`/for`](for.md) | | `admin` · delegável | Roda um comando para cada pessoa de uma lista (`$MEMBERS`, `$ADMINS`, @menções, `/nome/`, +números); cada comando responde como se fosse digitado, e o `-status` mostra o plano e um ✅/❌ por pessoa |
 | [`/forward`](forward.md) | | `admin` | Encaminha a mensagem respondida para pessoas, grupos e e-mails (`-to`), só se todos os destinatários forem encontrados |
 | [`/games`](games.md) | | `user` | Jogos de grupo: bola 8 mágica, verdade, desafio e quiz |
 | [`/get`](get.md) | | `user` | Baixa vídeo/áudio de redes sociais ou da mídia respondida |

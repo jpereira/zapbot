@@ -34,7 +34,10 @@ async function cmdMe({ msg, args, chatId, chatName, isGroup, level, admin, canUs
 
     // assembleText only trims with {/command}: it normalizes and returns the trailing space/line break, so "Haha!\n" repeats as "Haha!\nHaha!\n"
     const buf = (final.trimEnd() + textAlt.match(/\s*$/)[0]).repeat(times);
-    if (final) await client.sendMessage(chatId, buf);
+    // "@5521..." of the text that the message mentions (typed in WhatsApp, or a /for $g) goes as a mention: the link
+    const ids = (msg.mentionedIds ?? []).map(id => String(id?._serialized ?? id));
+    const mentions = ids.filter(id => buf.includes(`@${id.split('@')[0]}`));
+    if (final) await client.sendMessage(chatId, buf, mentions.length ? { mentions } : undefined);
     await sendMedia(chatId, mediaAltAlt);
 }
 
