@@ -731,6 +731,13 @@ muda aqui.
   `X-Forwarded-For` ou acrescentar o IP do cliente ao final, e para sobrescrever
   `X-Forwarded-Proto`. O ZapBot usa o último endereço para contar as tentativas de login e
   adiciona `Secure` ao cookie quando o proxy informa `https`.
+- **HTTPS no Docker (ligado por padrão)**: a imagem roda um nginx em `0.0.0.0:3200` com TLS, e o Node só escuta em
+  `127.0.0.1:3000`, fora do alcance de quem está fora. O primeiro início cria um certificado autoassinado (com o
+  host do `ZAPBOT_WEB_URL`) em `cache/nginx/certs/`: o navegador avisa uma vez. Para um válido, coloque o seu
+  `zapbot.crt` e o `zapbot.key` lá e reinicie. `http://` digitado na porta vai para `https://`. Os logs ficam em
+  `cache/nginx/logs/` (`info.log`, `error.log`, `access.log`), com rotação de hora em hora pelo cron (com um dia ou
+  mais de 10 MB, 7 guardados). O bot já confia no nginx (o endereço do cliente e o cookie `Secure`).
+  `ZAPBOT_WEB_TLS=false` volta ao HTTP puro em `0.0.0.0:3200` (atrás do seu próprio proxy ou do Tailscale).
 - **Os avisos push** são cifrados para cada navegador (RFC 8291) e assinados com as chaves do bot (VAPID): o serviço de
   push do navegador não consegue ler. **Sem rede**, só as notas que o servidor marca como seguras ficam no navegador
   (nunca uma tag protegida) e o logout esquece.

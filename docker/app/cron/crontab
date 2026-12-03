@@ -1,0 +1,7 @@
+# /etc/crontab of the container (copied by the Dockerfile; cron starts with nginx, docker/app/nginx/nginx.sh)
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+# m  h  dom mon dow  user  command
+# The logs of nginx (cache/nginx/logs), every hour: docker/app/nginx/logrotate.conf
+17 *  *   *   *    root  /usr/sbin/logrotate --state /app/cache/nginx/logrotate.state /etc/logrotate.d/zapbot-nginx

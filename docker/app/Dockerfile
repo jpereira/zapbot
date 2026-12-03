@@ -49,6 +49,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     lsof \
     tcpdump \
     net-tools \
+    nginx \
+    libnginx-mod-http-headers-more-filter \
+    openssl \
+    cron \
+    logrotate \
  && rm -rf /var/lib/apt/lists/*
 
 # cria venv
@@ -103,10 +108,16 @@ COPY --chown=node:node . .
 HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --retries=3 \
     CMD ["node", "/app/docker/app/healthcheck.js"]
 
-# The web interface (zapbot.web.*, off by default): inside the container it listens on every interface, and the
-# docker-compose.yml decides who reaches it from outside (127.0.0.1:3200 by default)
+# The web interface: nginx answers HTTPS on 3200 and Node moves to 127.0.0.1:3000 (docker/app/nginx/nginx.sh). With
+# ZAPBOT_WEB_TLS=false, Node itself listens on every interface (plain HTTP). The docker-compose.yml decides who
+# reaches 3200 from outside (127.0.0.1 by default)
 ENV ZAPBOT_WEB_HOST=0.0.0.0
 EXPOSE 3200
+
+# HTTPS in front of the web (ZAPBOT_WEB_TLS, docker/app/nginx/nginx.sh): the rotation of the nginx logs, by cron.
+# Copied (not linked): cron and logrotate only take files owned by root
+COPY --chown=root:root --chmod=644 docker/app/cron/crontab /etc/crontab
+COPY --chown=root:root --chmod=644 docker/app/nginx/logrotate.conf /etc/logrotate.d/zapbot-nginx
 
 # Runs the boot script
 ENTRYPOINT ["/bin/sh", "-x", "/app/docker/app/entrypoint.sh"]

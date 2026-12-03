@@ -13,8 +13,8 @@ const { PROTECTED_SETTINGS } = require('./manage');
 
 const MASK = '••••••••';
 
-// The environment variables that decide a web setting (config/.env)
-const WEB_ENV = { 'zapbot.web.alertsLogOnly': 'ZAPBOT_WEB_ALERTS_LOG_ONLY', 'zapbot.web.enabled': 'ZAPBOT_WEB_ENABLED', 'zapbot.web.host': 'ZAPBOT_WEB_HOST', 'zapbot.web.port': 'ZAPBOT_WEB_PORT' };
+// The environment variables that decide a web setting (config/default.env)
+const WEB_ENV = { 'zapbot.web.alertsLogOnly': 'ZAPBOT_WEB_ALERTS_LOG_ONLY', 'zapbot.web.enabled': 'ZAPBOT_WEB_ENABLED', 'zapbot.web.host': 'ZAPBOT_WEB_HOST', 'zapbot.web.port': 'ZAPBOT_WEB_PORT', 'zapbot.web.trustProxy': 'ZAPBOT_WEB_TRUST_PROXY' };
 
 const safeJson = (text) => {
     try {
