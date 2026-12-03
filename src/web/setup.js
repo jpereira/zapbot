@@ -37,8 +37,19 @@ function issueSetupLink(base, reason = 'first boot') {
 
 // The banner of the first boot: hard to miss in a page of logs
 function printSetupBanner(url) {
-    const line = '═'.repeat(Math.min(100, url.length + 6));
-    printInfo(`\n╔${line}╗\n║ 🔐 ZapBot web: configure the access (login and password) in a few clicks:\n║    ${url}\n║    It works once, for 24 h. Lost it? /web -setup in your private chat makes a new one.\n╚${line}╝`);
+    const rows = [
+        '🔐 ZapBot web: configure the access (login and password) in a few clicks:',
+        `   ${url}`,
+        '   It works once, for 24 h. Lost it? /web -setup in your private chat makes a new one.'
+    ];
+    // the columns in the terminal: an emoji takes two
+    const width = (text) => [...text].reduce((n, c) => n + (c.codePointAt(0) >= 0x1F000 ? 2 : 1), 0);
+    const size = Math.max(...rows.map(width));
+    const line = '═'.repeat(size + 2);
+    const body = rows.map(r => `║ ${r}${' '.repeat(size - width(r))} ║`).join('\n');
+    // a row of ⚠️ (two columns each, and a space) as wide as the box, above it
+    const warn = '⚠️ '.repeat(Math.floor((size + 4) / 3)).trimEnd();
+    printInfo(`\n${warn}\n╔${line}╗\n${body}\n╚${line}╝`);
 }
 
 // The token of the link, checked in constant time; used, it dies
