@@ -8,6 +8,7 @@
  *   HttpOnly + SameSite=Strict cookie, in memory (restarting the bot logs everybody out), for zapbot.web.sessionHours;
  * - 5 wrong passwords block the address for 15 minutes; every access and every failure is logged;
  * - the default listens only on 127.0.0.1: outside it, put an HTTPS proxy in front (and set zapbot.web.trustProxy);
+ *   the Docker image has one: nginx on 3200 with TLS, Node on 127.0.0.1:3000 (docker/app/nginx/nginx.sh);
  * - every POST takes only JSON (with the SameSite=Strict cookie, that is what stops CSRF); what changes data goes
  *   through /api/manage (src/web/manage.js), with the same checks as the commands;
  * - the page has no inline script and the media is served with a sandbox CSP and nosniff.
@@ -82,7 +83,7 @@ let lastTotpStep = -1;
 let lastQrLogged = null; // the QR Code shown: logged once per code, not on every refresh
 
 function trustsPeer(req) {
-    if (!getSetting('zapbot.web.trustProxy')) return false;
+    if (!envOuSetting('ZAPBOT_WEB_TRUST_PROXY', 'zapbot.web.trustProxy')) return false;
     const peer = req.socket.remoteAddress?.replace(/^::ffff:/i, '');
     const allowed = (process.env.ZAPBOT_WEB_TRUSTED_PROXIES ?? '').split(',').map(ip => ip.trim());
     return isIP(peer ?? '') !== 0 && allowed.includes(peer);
@@ -743,7 +744,18 @@ let listening = false;
  */
 function webUrl() {
     const configured = String(getSetting('zapbot.web.url') || process.env.ZAPBOT_WEB_URL || '').trim().replace(/\/+$/, '');
+    // behind the nginx of the image, its port only speaks HTTPS: an http:// there would be a dead link
+    const tlsPort = process.env.ZAPBOT_WEB_TLS_PORT;
+    if (configured && tlsPort) {
+        try {
+            const url = new URL(configured);
+            if (url.protocol === 'http:' && url.port === String(tlsPort)) return configured.replace(/^http:/i, 'https:');
+        } catch { /* not a URL: as it is */ }
+    }
     if (configured) return configured;
+    const lan = () => Object.values(os.networkInterfaces()).flat().find(i => i && i.family === 'IPv4' && !i.internal)?.address ?? 'localhost';
+    // behind the nginx of the image (ZAPBOT_WEB_TLS): the address is its HTTPS port, not the one of Node
+    if (process.env.ZAPBOT_WEB_TLS_PORT) return `https://${lan()}:${process.env.ZAPBOT_WEB_TLS_PORT}`;
     const host = process.env.ZAPBOT_WEB_HOST || getSetting('zapbot.web.host');
     const port = envOuSetting('ZAPBOT_WEB_PORT', 'zapbot.web.port');
     if (host !== '0.0.0.0' && host !== '::') return `http://${host}:${port}`;
@@ -772,7 +784,8 @@ async function startWeb() {
     instance.on('close', clear);
     server.listen(port, host, () => {
         listening = true;
-        printInfo(`Web: listening on http://${host}:${port} (open it at ${webUrl()})`);
+        const behind = process.env.ZAPBOT_WEB_TLS_PORT ? `, behind the HTTPS of nginx on ${process.env.ZAPBOT_WEB_TLS_PORT}` : '';
+        printInfo(`Web: listening on http://${host}:${port}${behind} (open it at ${webUrl()})`);
         // The first boot (no login nor password yet): the single-use link to choose them, in the log and by email
         if (webSetup.needsSetup()) announceSetup('first boot');
         if (host !== '127.0.0.1' && host !== 'localhost') {

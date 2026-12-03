@@ -20,6 +20,10 @@ chown -R node:node $PWD/cache || true
 # internal. No-op if ZAPBOT_EGRESS_FIREWALL != 1. Closes yt-dlp's SSRF (/get).
 . /app/docker/app/egress-firewall.sh || true
 
+# HTTPS in front of the web (runs as root, before gosu): nginx on 3200, Node on 127.0.0.1. Off with
+# ZAPBOT_WEB_TLS=false; if nginx fails, the web stays plain HTTP.
+. /app/docker/app/nginx/nginx.sh || true
+
 # busyloop
 echo "Starting as node:"
 echo "CMD: $@"

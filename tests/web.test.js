@@ -1355,6 +1355,20 @@ describe('the address the bot tells you at start', () => {
             process.env.ZAPBOT_WEB_HOST = '0.0.0.0'; // the Docker image
             assert.match(webUrl(), /^http:\/\/(\d{1,3}\.){3}\d{1,3}:3201$|^http:\/\/localhost:3201$/);
 
+            // behind the nginx of the image (ZAPBOT_WEB_TLS): Node on the loopback, the address is the HTTPS port
+            process.env.ZAPBOT_WEB_TLS_PORT = '3200';
+            try {
+                assert.match(webUrl(), /^https:\/\/((\d{1,3}\.){3}\d{1,3}|localhost):3200$/);
+                // an http:// on the port of nginx (which only speaks HTTPS) becomes https://; another port stays
+                process.env.ZAPBOT_WEB_URL = 'http://192.168.1.253:3200';
+                assert.equal(webUrl(), 'https://192.168.1.253:3200');
+                process.env.ZAPBOT_WEB_URL = 'http://zap.example.com:8080';
+                assert.equal(webUrl(), 'http://zap.example.com:8080');
+                delete process.env.ZAPBOT_WEB_URL;
+            } finally {
+                delete process.env.ZAPBOT_WEB_TLS_PORT;
+            }
+
             process.env.ZAPBOT_WEB_URL = 'http://192.168.1.253:3200/';
             assert.equal(webUrl(), 'http://192.168.1.253:3200', 'the env (docker/default.env), without the final slash');
             await bot.setSetting('zapbot.web.url', 'https://zap.example.com/');

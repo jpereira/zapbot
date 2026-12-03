@@ -86,6 +86,9 @@ A estimativa de custo do rodapé `-status` do `/gpt`, do `/tldr` e do `/draw` us
 | `ZAPBOT_WEB_HOST` | `0.0.0.0` | O endereço em que ela escuta, **por cima** do setting `zapbot.web.host`. A imagem do Docker já define `0.0.0.0`. |
 | `ZAPBOT_WEB_PORT` | `3200` | A porta em que ela escuta, **por cima** do setting `zapbot.web.port` (3200 por padrão). No Docker Compose a porta publicada acompanha. |
 | `ZAPBOT_WEB_BIND` | `127.0.0.1` | Só no Docker Compose: onde o host publica a porta. `127.0.0.1` (padrão) só atende o próprio host; `0.0.0.0` abre para a rede (prefira um proxy HTTPS na frente). |
+| `ZAPBOT_WEB_TLS` | `true` | Só no Docker: o nginx responde HTTPS na `ZAPBOT_WEB_PORT` (3200), com um certificado autoassinado em `cache/nginx/certs/` (coloque o seu lá para um válido), e o Node vai para `127.0.0.1:ZAPBOT_WEB_BACKEND_PORT`. Logs em `cache/nginx/logs/`. `false`: HTTP puro, como antes. Veja [HTTPS no Docker](web.md). |
+| `ZAPBOT_WEB_BACKEND_PORT` | `3000` | Docker com `ZAPBOT_WEB_TLS`: a porta do Node dentro do container, só em `127.0.0.1`. |
+| `ZAPBOT_WEB_TRUST_PROXY` | | `true` ou `false`, **por cima** do setting `zapbot.web.trustProxy`. O nginx da imagem a liga (e acrescenta `127.0.0.1` ao `ZAPBOT_WEB_TRUSTED_PROXIES`). |
 | `ZAPBOT_WEB_TRUSTED_PROXIES` | `192.0.2.10` | IPs dos proxies reversos que se conectam diretamente à interface web, separados por vírgula. Usada quando `zapbot.web.trustProxy` está ligado. |
 
 No Docker as variáveis do `config/default.env` chegam ao container, e as do `docker/default.env` também (e

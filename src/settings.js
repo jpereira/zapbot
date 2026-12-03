@@ -1323,7 +1323,7 @@ const SETTINGS_SCHEMA = {
     'zapbot.web.trustProxy': {
         default: false,
         type: 'boolean',
-        desc: 'Lê os cabeçalhos X-Forwarded-For e X-Forwarded-Proto dos proxies listados em ZAPBOT_WEB_TRUSTED_PROXIES.'
+        desc: 'Lê os cabeçalhos X-Forwarded-For e X-Forwarded-Proto dos proxies listados em ZAPBOT_WEB_TRUSTED_PROXIES. A variável ZAPBOT_WEB_TRUST_PROXY tem prioridade (o nginx da imagem Docker a liga).'
     },
     'zapbot.web.url': {
         default: '',
