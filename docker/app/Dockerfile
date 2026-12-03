@@ -68,18 +68,18 @@ RUN /venv/bin/python -m pip install -U yt-dlp
 # faster-whisper (local transcription, CPU), used by "/get -stt". The av stays below 17:
 # 19 does not open audio with the current faster-whisper (error "metadata_errors"). The default model, large-v3
 # (stt.model, STT_MODEL: the best), goes in the image (/opt/whisper, WHISPER_IMAGE_DIR): the first transcription
-# does not wait for a download. The others (the first use, or STT_MODELS="all") go to the cache volume,
-# WHISPER_MODELS_DIR: they survive a new image (src/models.js).
-ENV WHISPER_IMAGE_DIR=/opt/whisper WHISPER_MODELS_DIR=/app/cache/models/whisper
+# does not wait for a download. The others (the first use, or STT_MODELS="all") go to the models volume,
+# WHISPER_MODELS_DIR (zapbot_models, the same for every instance): they survive a new image (src/models.js).
+ENV ZAPBOT_MODELS_DIR=/app/models WHISPER_IMAGE_DIR=/opt/whisper WHISPER_MODELS_DIR=/app/models/whisper
 RUN /venv/bin/pip install --no-cache-dir faster-whisper "av<17" \
  && /venv/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3', device='cpu', compute_type='int8', download_root='/opt/whisper')" \
  && chown -R node:node /opt/whisper
 
 # Piper (local text to speech, CPU), used by "/tts". The default voices (tts.voice.pt: pt_PT-tugão-medium, the tuga
 # one; tts.voice.en: en_US-lessac-high) go in the image (/opt/piper, PIPER_IMAGE_DIR): the first speech does not
-# wait for a download. The others (the first use, or TTS_VOICES="all") go to the cache volume, PIPER_VOICES_DIR.
+# wait for a download. The others (the first use, or TTS_VOICES="all") go to the models volume, PIPER_VOICES_DIR.
 # The URL of a voice with an accent (tugão) is encoded here: piper builds it without encoding (scripts/tts.py too).
-ENV PIPER_IMAGE_DIR=/opt/piper PIPER_VOICES_DIR=/app/cache/models/piper
+ENV PIPER_IMAGE_DIR=/opt/piper PIPER_VOICES_DIR=/app/models/piper
 RUN mkdir -p /opt/piper \
  && /venv/bin/pip install --no-cache-dir piper-tts \
  && /venv/bin/python -c "from pathlib import Path; from urllib.parse import quote; import piper.download_voices as dv; o = dv.urlopen; dv.urlopen = lambda u, *a, **k: o(quote(u, safe=':/?=&%'), *a, **k); [dv.download_voice(v, Path('/opt/piper')) for v in ('pt_PT-tugão-medium', 'en_US-lessac-high')]" \

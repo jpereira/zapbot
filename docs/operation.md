@@ -24,8 +24,9 @@ The container uses `restart: unless-stopped`, so it comes back on its own after 
 
 `INSTANCE` runs another bot, with another number, beside the first one. Each instance has its own
 container, volumes (`<instance>_app_cache`, `<instance>_wwebjs_auth`: session, database, media) and
-`config/<instance>.env`, read over `config/default.env` and `docker/.env`. With no `INSTANCE`, everything
-stays as `zapbot`. The image is shared.
+`config/<instance>.env`, read over `config/default.env` and `docker/default.env`. With no `INSTANCE`, everything
+stays as `zapbot`. The image is shared, and so is the `zapbot_models` volume (the `/stt` and `/tts`
+models downloaded after the image): a model is downloaded once for every instance, and no `destroy` removes it.
 
 ```bash
 # config/zapbot-camila.env: what differs from config/default.env (another port: two bots, two web dashboards)

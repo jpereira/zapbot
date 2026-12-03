@@ -24,8 +24,9 @@ O container usa `restart: unless-stopped`, então volta sozinho após reboot do 
 
 O `INSTANCE` sobe outro bot, com outro número, ao lado do primeiro. Cada instância tem o próprio
 container, os próprios volumes (`<instância>_app_cache`, `<instância>_wwebjs_auth`: sessão, banco,
-mídias) e o `config/<instância>.env`, lido por cima do `config/default.env` e do `docker/.env`. Sem
-`INSTANCE`, tudo continua como `zapbot`. A imagem é a mesma.
+mídias) e o `config/<instância>.env`, lido por cima do `config/default.env` e do `docker/default.env`. Sem
+`INSTANCE`, tudo continua como `zapbot`. A imagem é a mesma, e o volume `zapbot_models` também (os modelos do `/stt`
+e do `/tts` baixados depois da imagem): um modelo é baixado uma vez para todas as instâncias, e nenhum `destroy` o apaga.
 
 ```bash
 # config/zapbot-camila.env: o que muda do config/default.env (outra porta: dois bots, dois painéis web)

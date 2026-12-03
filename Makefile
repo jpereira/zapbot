@@ -49,6 +49,8 @@ IMAGE := zapbot
 SMOKE_PRAZO ?= 120
 COOKIES_DEST := /app/cache/cookies.txt
 VOLUMES := $(INSTANCE)_app_cache $(INSTANCE)_wwebjs_auth
+# the models of /stt and /tts: one volume for every instance (docker/docker-compose.yml, external)
+MODELS_VOLUME := zapbot_models
 
 ifeq ($(DOCK_REMOTE),1)
 DOCKER_CONTEXT := $(REMOTE_CONTEXT)
@@ -147,6 +149,7 @@ build: context ## Builds the image on the selected target
 
 deploy: context ## Build + (re)creates the service on the selected target and checks that it came up
 	$(Q)$(MAKE) build
+	$(Q)$(DOCKER) volume create $(MODELS_VOLUME) >/dev/null
 	$(Q)$(COMPOSE) up -d --force-recreate $(SERVICE)
 	$(Q)$(MAKE) smoke
 
