@@ -34,15 +34,25 @@ DOCK_REMOTE ?= 0
 LOCAL_CONTEXT ?= default
 DOCKER_REMOTE_SERVER ?= ssh://root@homelab.local
 REMOTE_CONTEXT ?= homelab
+# The instance (make INSTANCE=zapbot-camila deploy): the compose project, the container and its volumes; another
+# number in the same server. Its own variables (PHONE_NUMBER, QRCODE_EMAIL_*, ZAPBOT_WEB_PORT...) go in
+# config/<instance>.env, over config/.env and docker/.env. COMPOSE_PROJECT_NAME=x works as INSTANCE=x
+INSTANCE ?= $(or $(COMPOSE_PROJECT_NAME),zapbot)
+export INSTANCE
+export COMPOSE_PROJECT_NAME := $(INSTANCE)
+INSTANCE_ENV := config/$(INSTANCE).env
+# SERVICE is the service of the compose; CONTAINER, the instance's container; IMAGE, shared by all the instances
 SERVICE := zapbot
+CONTAINER := $(INSTANCE)
+IMAGE := zapbot
 # Seconds "make smoke" waits for the bot to come up (and connect to WhatsApp)
 SMOKE_PRAZO ?= 120
 COOKIES_DEST := /app/cache/cookies.txt
-VOLUMES := zapbot_app_cache zapbot_wwebjs_auth
+VOLUMES := $(INSTANCE)_app_cache $(INSTANCE)_wwebjs_auth
 
 ifeq ($(DOCK_REMOTE),1)
 DOCKER_CONTEXT := $(REMOTE_CONTEXT)
-RUN_TEST = $(DOCKER) exec -w /app $(SERVICE) env \
+RUN_TEST = $(DOCKER) exec -w /app $(CONTAINER) env \
     TEST_ARGS="$(TEST_ARGS)" DEBUG_TESTES="$(DEBUG_TESTES)" $(NPM_TEST)
 else ifeq ($(DOCK_REMOTE),0)
 DOCKER_CONTEXT := $(LOCAL_CONTEXT)
@@ -52,7 +62,9 @@ $(error DOCK_REMOTE deve ser 0 (local) ou 1 (remoto))
 endif
 
 DOCKER := docker --context $(DOCKER_CONTEXT)
-COMPOSE := $(DOCKER) compose -f $(COMPOSE_FILE)
+# With config/<instance>.env, the variables of the compose (the port...) come from it too, after docker/.env
+COMPOSE := $(DOCKER) compose -f $(COMPOSE_FILE) \
+    $(if $(wildcard $(INSTANCE_ENV)),$(foreach f,$(wildcard docker/.env $(INSTANCE_ENV)),--env-file $(f)))
 
 # Documentation (MkDocs) in a local virtualenv, outside Docker. Python 3.12, the
 # same as the CI (on 3.14 the "mkdocs serve" watchdog does not have a ready package yet)
@@ -69,13 +81,14 @@ DOCS_PATH := $(shell sed -nE 's|^site_url: *https?://[^/]+||p' mkdocs.yml)
     deps hooks test test.coverage lint check docs docs.deps docs.build
 
 help: ## Shows this help
-	@echo "Destino: $(if $(filter 1,$(DOCK_REMOTE)),remoto,local) · $(DOCKER_CONTEXT) · $(SERVICE)"
+	@echo "Destino: $(if $(filter 1,$(DOCK_REMOTE)),remoto,local) · $(DOCKER_CONTEXT) · $(CONTAINER)"
 	$(Q)grep -hE '^[a-zA-Z_.-]+:.*## ' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo ""
 	@echo "Variáveis (use: make VAR=valor <alvo>):"
 	@printf "  \033[33m%-22s\033[0m %s\n" \
+		"INSTANCE" "instância: container, volumes e config/<instância>.env · atual: $(INSTANCE)" \
 		"DOCK_REMOTE" "0 = local (padrão), 1 = servidor remoto · atual: $(DOCK_REMOTE)" \
 		"DOCKER_REMOTE_SERVER" "endereço SSH do servidor remoto · atual: $(DOCKER_REMOTE_SERVER)" \
 		"REMOTE_CONTEXT" "nome do contexto Docker remoto · atual: $(REMOTE_CONTEXT)" \
@@ -139,7 +152,7 @@ deploy: context ## Build + (re)creates the service on the selected target and ch
 	$(Q)$(MAKE) smoke
 
 smoke: context ## Checks that the selected target's bot came up (commands loaded, WhatsApp connected)
-	$(Q)./scripts/smoke.sh "$(DOCKER)" $(SERVICE) $(SMOKE_PRAZO)
+	$(Q)./scripts/smoke.sh "$(DOCKER)" $(CONTAINER) $(SMOKE_PRAZO)
 
 # Stops the bot's container (keeps it, its image and its volumes): it stays stopped until "make deploy" (the compose's
 # "restart: unless-stopped" does not bring a container stopped by hand back, not even after a reboot)
@@ -151,9 +164,9 @@ stop: context ## Stops the selected target's running bot container (keeps the co
 logs: context ## Follows the selected service's logs; keeps going after a deploy/restart
 	$(Q)trap 'exit 0' INT; args="--tail 50"; while true; do \
 		inicio=$$(date -u +%Y-%m-%dT%H:%M:%SZ); \
-		$(DOCKER) logs -f $$args $(SERVICE) 2>&1 || true; \
+		$(DOCKER) logs -f $$args $(CONTAINER) 2>&1 || true; \
 		args="--since $$inicio"; \
-		echo "[logs] $(SERVICE) parou ou foi recriado; esperando voltar..."; sleep 2; \
+		echo "[logs] $(CONTAINER) parou ou foi recriado; esperando voltar..."; sleep 2; \
 	done
 
 ps: context ## Lists the selected target's containers
@@ -161,7 +174,7 @@ ps: context ## Lists the selected target's containers
 
 shell: context ## Shell inside the bot on the selected target
 	@# exec: o docker assume o terminal no lugar do sh do make (por baixo do make, o que se digita não aparecia)
-	$(Q)exec $(DOCKER) exec -it $(SERVICE) /bin/bash -l
+	$(Q)exec $(DOCKER) exec -it $(CONTAINER) /bin/bash -l
 
 images: context ## Lists the selected target's images
 	$(Q)$(DOCKER) images -a
@@ -172,13 +185,13 @@ volume: context ## Creates/inspects the selected environment's volumes
 
 cookies: context ## Copies FILE (cookies.txt, from ./scripts/get-cookie.sh) into the container cache; /get starts using it
 	$(Q)test -f "$(FILE)" || { echo "Arquivo não encontrado: $(FILE) (gere com ./scripts/get-cookie.sh x.com twitter.com instagram.com youtube.com facebook.com)"; exit 1; }
-	$(Q)$(DOCKER) cp "$(FILE)" $(SERVICE):$(COOKIES_DEST)
-	$(Q)$(DOCKER) exec $(SERVICE) chmod 600 $(COOKIES_DEST)
-	@echo "🍪 $(FILE) -> $(SERVICE):$(COOKIES_DEST)"
+	$(Q)$(DOCKER) cp "$(FILE)" $(CONTAINER):$(COOKIES_DEST)
+	$(Q)$(DOCKER) exec $(CONTAINER) chmod 600 $(COOKIES_DEST)
+	@echo "🍪 $(FILE) -> $(CONTAINER):$(COOKIES_DEST)"
 
 clean: context ## Removes the selected environment's container and image, preserving the volumes
-	-$(Q)$(DOCKER) rm -f $(SERVICE)
-	-$(Q)$(DOCKER) rmi -f $(SERVICE)
+	-$(Q)$(DOCKER) rm -f $(CONTAINER)
+	-$(Q)$(DOCKER) rmi -f $(IMAGE)
 	-$(Q)$(DOCKER) builder prune -f -a
 
 # clean removes container and image (and the builder cache); deploy then builds without cache and recreates the
@@ -206,6 +219,6 @@ docs.build: $(DOCS_VENV)/.instalado ## Builds the site and validates links and a
 	$(Q)NO_MKDOCS_2_WARNING=1 $(DOCS_VENV)/bin/mkdocs build --strict
 
 prune: context ## Deletes media and messages from the bot cache on the selected target
-	$(Q)$(DOCKER) exec -w /app $(SERVICE) rm -rf cache/tmp cache/media
-	$(Q)$(DOCKER) exec -w /app $(SERVICE) sqlite3 cache/zapbot.db "DELETE FROM messages"
+	$(Q)$(DOCKER) exec -w /app $(CONTAINER) rm -rf cache/tmp cache/media
+	$(Q)$(DOCKER) exec -w /app $(CONTAINER) sqlite3 cache/zapbot.db "DELETE FROM messages"
 

@@ -20,6 +20,30 @@ Run the Docker commands from the project root:
 
 The container uses `restart: unless-stopped`, so it comes back on its own after a host reboot.
 
+## More than one instance (another number)
+
+`INSTANCE` runs another bot, with another number, beside the first one. Each instance has its own
+container, volumes (`<instance>_app_cache`, `<instance>_wwebjs_auth`: session, database, media) and
+`config/<instance>.env`, read over `config/.env` and `docker/.env`. With no `INSTANCE`, everything
+stays as `zapbot`. The image is shared.
+
+```bash
+# config/zapbot-camila.env: what differs from config/.env (another port: two bots, two web dashboards)
+PHONE_NUMBER=5521900000000
+QRCODE_EMAIL_SMTP_TO="Camila <camila@example.com>"
+QRCODE_EMAIL_SMTP_ANTIPHISHING="Paçoquita!"
+ZAPBOT_WEB_PORT=3201
+ZAPBOT_WEB_URL=http://homelab.local:3201   # the links (the QR code too) point to this instance
+```
+
+```bash
+make INSTANCE=zapbot-camila DOCK_REMOTE=1 deploy   # new volumes: it asks for the QR code (by email)
+make INSTANCE=zapbot-camila DOCK_REMOTE=1 logs
+```
+
+`COMPOSE_PROJECT_NAME=zapbot-camila` works the same as `INSTANCE=zapbot-camila`. Every target
+(`logs`, `shell`, `stop`, `destroy`...) acts on the instance given.
+
 ## Database and backups
 
 Use read-only SQLite for diagnostics. Change settings through `/set` or the web dashboard.

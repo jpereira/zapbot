@@ -76,6 +76,8 @@ web_modules/
 .env
 .env.test.local
 .env.local
+# the env of each instance (make INSTANCE=x): config/x.env, with secrets
+config/*.env
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

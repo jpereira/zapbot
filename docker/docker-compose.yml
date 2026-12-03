@@ -1,21 +1,25 @@
-name: zapbot
+# INSTANCE (make INSTANCE=zapbot-camila deploy): the project, the container and the volumes (<instance>_app_cache...)
+name: ${INSTANCE:-zapbot}
 
 services:
   zapbot:
     user: "root:root"
     image: zapbot
-    container_name: zapbot
+    container_name: ${INSTANCE:-zapbot}
     build:
       context: ..
       dockerfile: docker/app/Dockerfile
 
-    hostname: DOCKER:zapbot
+    hostname: DOCKER:${INSTANCE:-zapbot}
     # config/.env (the bot's variables, ZAPBOT_WEB_ENABLED among them) and, if it exists, docker/.env (the one of
     # this file: ZAPBOT_WEB_URL, ZAPBOT_WEB_PORT...); the second wins. They must NOT be repeated in "environment" below:
     # an "environment" entry with an empty value would override the one that comes from config/.env.
     env_file:
       - ../config/.env
       - path: .env
+        required: false
+      # the instance's own (PHONE_NUMBER, QRCODE_EMAIL_*, ZAPBOT_WEB_PORT...): wins over the two above
+      - path: ../config/${INSTANCE:-zapbot}.env
         required: false
 
     environment:

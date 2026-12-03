@@ -20,6 +20,30 @@ Execute os comandos Docker na raiz do projeto:
 
 O container usa `restart: unless-stopped`, então volta sozinho após reboot do host.
 
+## Mais de uma instância (outro número)
+
+O `INSTANCE` sobe outro bot, com outro número, ao lado do primeiro. Cada instância tem o próprio
+container, os próprios volumes (`<instância>_app_cache`, `<instância>_wwebjs_auth`: sessão, banco,
+mídias) e o `config/<instância>.env`, lido por cima do `config/.env` e do `docker/.env`. Sem
+`INSTANCE`, tudo continua como `zapbot`. A imagem é a mesma.
+
+```bash
+# config/zapbot-camila.env: o que muda do config/.env (outra porta: dois bots, dois painéis web)
+PHONE_NUMBER=5521900000000
+QRCODE_EMAIL_SMTP_TO="Camila <camila@exemplo.com>"
+QRCODE_EMAIL_SMTP_ANTIPHISHING="Paçoquita!"
+ZAPBOT_WEB_PORT=3201
+ZAPBOT_WEB_URL=http://homelab.local:3201   # os links (o do QR Code também) apontam para esta instância
+```
+
+```bash
+make INSTANCE=zapbot-camila DOCK_REMOTE=1 deploy   # volumes novos: pede o QR Code (por e-mail)
+make INSTANCE=zapbot-camila DOCK_REMOTE=1 logs
+```
+
+O `COMPOSE_PROJECT_NAME=zapbot-camila` vale o mesmo que `INSTANCE=zapbot-camila`. Todos os alvos
+(`logs`, `shell`, `stop`, `destroy`...) agem na instância dada.
+
 ## Banco e backups
 
 Use o SQLite em modo de leitura para diagnóstico. Para alterar configurações, use `/set` ou o
