@@ -44,6 +44,8 @@ services:
     volumes:
       - app_cache:/app/cache
       - wwebjs_auth:/app/.wwebjs_auth
+      # the /stt and /tts models downloaded after the image: one volume for every instance (zapbot_models)
+      - models:/app/models
 
     working_dir: /app
     restart: unless-stopped
@@ -53,3 +55,8 @@ services:
 volumes:
   app_cache:
   wwebjs_auth:
+  # a fixed name, not <instance>_models: every instance shares the same models (src/models.js locks each download)
+  # created by "make deploy" (docker volume create): external, so compose does not warn that it did not make it
+  models:
+    name: zapbot_models
+    external: true

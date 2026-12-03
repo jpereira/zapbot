@@ -12,9 +12,11 @@ rm -vf \
 
 mkdir -vp $PWD/.wwebjs_auth
 mkdir -vp $PWD/cache
+mkdir -vp $PWD/models
 
 chown -R node:node $PWD/.wwebjs_auth || true
 chown -R node:node $PWD/cache || true
+chown node:node $PWD/models || true
 
 # Egress firewall (runs as root, before gosu): blocks access to the network
 # internal. No-op if ZAPBOT_EGRESS_FIREWALL != 1. Closes yt-dlp's SSRF (/get).

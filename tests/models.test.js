@@ -125,3 +125,28 @@ describe('STT_MODEL changed in config/default.env and the bot restarted', () => 
         }
     });
 });
+
+describe('the models volume shared by the instances (zapbot_models)', () => {
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+    const { DOWNLOAD_TIMEOUT_MS, isLocked, lockOf, takeLock } = bot.src('models');
+
+    test('one instance takes the lock of a model, another one waits; a lock of a dead download is taken back', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zapbot-models-'));
+        try {
+            const lock = lockOf(dir, 'tts', 'pt_BR-faber-medium');
+            assert.equal(takeLock(lock), true, 'the first one downloads');
+            assert.equal(takeLock(lock), false, 'the second one waits');
+            assert.equal(isLocked(lock), true, 'and the model is not taken as ready meanwhile');
+            assert.equal(takeLock(lockOf(dir, 'tts', 'en_US-lessac-high')), true, 'another model is not held');
+
+            const old = (Date.now() - DOWNLOAD_TIMEOUT_MS - 60_000) / 1000;
+            fs.utimesSync(lock, old, old);
+            assert.equal(isLocked(lock), false, 'older than the download timeout: the container died');
+            assert.equal(takeLock(lock), true, 'taken back');
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+});

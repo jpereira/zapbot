@@ -160,8 +160,9 @@ rate limit by IP.
 
 **The best ones are the defaults, and they come in the image**: `large-v3` for `/stt`, and `pt_PT-tugão-medium` (the
 tuga voice) and `en_US-lessac-high` for `/tts`, so both answer from the first minute with nothing to download. Any
-other model or voice is downloaded the first time it is used, to the cache volume (`cache/models/`: it survives a new
-image). **With `all`**, the bot downloads every one of them **in the background** after the start, one at a time (the
+other model or voice is downloaded the first time it is used, to the `zapbot_models` volume (`/app/models`: it
+survives a new image, and every [instance](operation.md) shares it, so a model is downloaded once; while one instance
+downloads it, the others wait). **With `all`**, the bot downloads every one of them **in the background** after the start, one at a time (the
 smallest first): ~31 GB, about 2 h, and then no `-model` or voice ever waits. A download never leaves the disk with
 less than 5 GB free (the log says which one it skipped), and Health shows the ones of the settings and a count of the
 others. The start lists every model that exists, with ✅ on the ones that are here:
@@ -169,7 +170,7 @@ others. The start lists every model that exists, with ✅ on the ones that are h
 ```text
 [!] 🎙️ STT STT_MODELS=all: ready large-v3 (image, 2.88 GB); downloading 14 models (≈ 17.19 GB) in the background
 [!] 🎙️ STT available: tiny.en, tiny, base.en, base, small.en, small ✅, medium.en, medium, large-v1, large-v2, large-v3, large, distil-large-v2, distil-medium.en, distil-small.en, distil-large-v3, distil-large-v3.5, large-v3-turbo ⬇️, turbo
-[!] 🎙️ STT: downloading large-v3-turbo (≈ 1.6 GB) to /app/cache/models/whisper...
+[!] 🎙️ STT: downloading large-v3-turbo (≈ 1.6 GB) to /app/models/whisper...
 [+] 🎙️ STT: large-v3-turbo ready (1.5 GB) in 2 min
 ```
 

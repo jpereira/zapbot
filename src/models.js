@@ -4,9 +4,13 @@
  * use (stt.model, tts.voice.pt, tts.voice.en) always, and first. At startup the log shows every model that exists, each
  * one marked ready or not, and the missing ones are downloaded in the background, one at a time, to the cache
  * volume (WHISPER_MODELS_DIR, PIPER_VOICES_DIR): they survive a new image. What comes in the image stays there.
+ *
+ * In Docker that folder is one volume for every instance (zapbot_models): a lock per model makes one instance
+ * download it while the others wait, and a model being downloaded is not taken as ready (a half voice file).
  */
 
 const fs = require('fs');
+const path = require('path');
 
 const { BIN_PYTHON, PIPER_DIR, SCRIPT_STT, SCRIPT_TTS, STT_MODEL_NAMES, WHISPER_DIR } = require('./constants');
 const { printError, printInfo, printSuccess } = require('./log');
@@ -19,6 +23,7 @@ const { t } = require('./i18n');
 const DEFAULT_STT = '';
 const DEFAULT_TTS = '';
 const DOWNLOAD_TIMEOUT_MS = 60 * 60 * 1000; // a large-v3 is ~3 GB
+const LOCK_POLL_MS = 10_000; // how often an instance looks whether another one finished a model
 // free space kept on the disk beyond the model (the database, the media and the backups live there too)
 const DISK_MARGIN = 5 * 1024 ** 3;
 // the aliases of faster-whisper (the same repository as large-v3 and large-v3-turbo): never downloaded twice
@@ -69,6 +74,37 @@ const KINDS = {
     tts: { label: '🗣️ TTS', command: '/tts', script: SCRIPT_TTS, dir: PIPER_DIR, key: 'voice', flag: '--voice', envName: 'TTS_VOICES', limit: 40, sizeOf: (voice) => ({ x_low: 20, low: 28, medium: 63, high: 114 })[voice.split('-').at(-1)] }
 };
 
+// The lock of a model being downloaded: a folder (mkdir is atomic across instances); one older than the download
+// timeout is from a download that died with its container
+const lockOf = (dir, kind, name) => path.join(dir, '.locks', `${kind}-${name}`);
+const lockAge = (lock) => {
+    try {
+        return Date.now() - fs.statSync(lock).mtimeMs;
+    } catch {
+        return null;
+    }
+};
+const isLocked = (lock) => {
+    const age = lockAge(lock);
+    return age !== null && age < DOWNLOAD_TIMEOUT_MS;
+};
+
+// true: this instance downloads it; false: another one is. A folder it cannot lock (read-only) does not stop it
+function takeLock(lock) {
+    try {
+        fs.mkdirSync(path.dirname(lock), { recursive: true });
+        if (lockAge(lock) !== null && !isLocked(lock)) fs.rmSync(lock, { recursive: true, force: true });
+        fs.mkdirSync(lock);
+        return true;
+    } catch (err) {
+        return err.code !== 'EEXIST';
+    }
+}
+
+async function waitLock(lock) {
+    while (isLocked(lock)) await new Promise(resolve => setTimeout(resolve, LOCK_POLL_MS).unref?.());
+}
+
 async function readStatus(script, dir) {
     const output = await captureOutput(BIN_PYTHON, [script, '--status', '--dir', dir], 60_000);
     return JSON.parse(String(output).trim().split('\n').at(-1));
@@ -107,6 +143,8 @@ async function prepareKind({ kind, label, script, dir, spec, first, key, envName
         return;
     }
     if (spec.includes('all') && !status.available) printError(`${label}: ${envName}=all without the catalog (no network?): only the ones of the settings`);
+    // a model another instance is downloading is not ready yet: download() waits for it
+    status.installed = (status.installed ?? []).filter(item => !isLocked(lockOf(dir, kind, item[key])));
     const wanted = expandWanted(spec, first, status.available, sizeOf);
     const plan = planModels(wanted, status, key);
     state[kind] = { wanted, first, ...plan, downloading: [], failed: [], installed: status.installed, available: status.available, dir };
@@ -156,11 +194,23 @@ function download(kind, name, { notify = false } = {}) {
             return false;
         }
         s.downloading = [name];
-        printInfo(`${k.label}: downloading ${name}${approx ? ` (≈ ${approx})` : ''} to ${k.dir}...`);
-        if (notify) notifySelf(t('models.downloading', { kind: k.command, name, size: approx ? ` (≈ ${approx})` : '' }));
         const start = Date.now();
+        const lock = lockOf(k.dir, kind, name);
+        let mine = takeLock(lock);
+        const waited = !mine;
+        if (waited) {
+            printInfo(`${k.label}: ${name} is being downloaded by another instance; waiting for it`);
+            await waitLock(lock);
+            mine = takeLock(lock);
+        }
         try {
-            await captureOutput(BIN_PYTHON, [k.script, '--prefetch', k.flag, name, '--dir', k.dir], DOWNLOAD_TIMEOUT_MS);
+            // after waiting, the other instance may have finished it: then nothing to download
+            const before = waited ? await readStatus(k.script, k.dir).catch(() => null) : null;
+            if (!before?.installed?.some(entry => entry[k.key] === name)) {
+                printInfo(`${k.label}: downloading ${name}${approx ? ` (≈ ${approx})` : ''} to ${k.dir}...`);
+                if (notify) notifySelf(t('models.downloading', { kind: k.command, name, size: approx ? ` (≈ ${approx})` : '' }));
+                await captureOutput(BIN_PYTHON, [k.script, '--prefetch', k.flag, name, '--dir', k.dir], DOWNLOAD_TIMEOUT_MS);
+            }
             const after = await readStatus(k.script, k.dir).catch(() => null);
             const item = after?.installed?.find(entry => entry[k.key] === name);
             if (after) s.installed = after.installed;
@@ -176,6 +226,7 @@ function download(kind, name, { notify = false } = {}) {
             if (notify) notifySelf(t('models.failed', { kind: k.command, name, reason }));
             return false;
         } finally {
+            if (mine) fs.rmSync(lock, { recursive: true, force: true });
             s.downloading = [];
             queued.delete(id);
         }
@@ -235,4 +286,4 @@ function startModels() {
 
 const modelsStatus = () => state;
 
-module.exports = { STT_MODEL_NAMES, expandWanted, parseList, planModels, prepareModels, startModels, modelsStatus, availableLine, sttSize, download, onSettingChanged, downloadingNow };
+module.exports = { DOWNLOAD_TIMEOUT_MS, STT_MODEL_NAMES, expandWanted, isLocked, lockOf, takeLock, parseList, planModels, prepareModels, startModels, modelsStatus, availableLine, sttSize, download, onSettingChanged, downloadingNow };
