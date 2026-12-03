@@ -446,7 +446,7 @@ client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
 
     printSuccess(`🤖 ZapBot ${versionWithCommit()} ready! Reporting to ${process.env.PHONE_NUMBER}`);
     const { isWebRunning, webUrl } = require('./web/server'); // here: it loads the client and the database, like this file
-    const web = isWebRunning() ? `\n${t('conexao.web', { url: webUrl() })}` : '';
+    const web = isWebRunning() ? `\n${t('conexao.web', { url: webUrl() })}${require('./web/alert').logOnlyNotice()}` : '';
     messageToSelf(`${t('conexao.inicializado', { version: versionWithCommit(), notices })}${web}`)
         // then the notices that came while it was not ready (an access to the web page during the boot)
         .then(() => sendWaitingToSelf());

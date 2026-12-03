@@ -307,10 +307,10 @@ async function changePassword(req, res) {
     return sendJson(res, 200, { ok: true });
 }
 
-// The access changed: your private chat (when connected; it waits otherwise) and the email
+// The access changed: the log, your private chat (when connected; it waits otherwise) and the email; only the log with
+// zapbot.web.alertsLogOnly
 function notifyAccessChange(text) {
-    require('../client').messageToSelf(text);
-    require('../email').alertPerEmail('🔐 ZapBot web', text, { force: true }).catch(() => {});
+    require('./alert').toOwner(text, { email: true }).catch(() => {});
 }
 
 /*
@@ -784,11 +784,11 @@ async function startWeb() {
 }
 
 // Forgets the sessions and the blocks (the tests)
-// A new setup link: the log (with a banner) and, when the SMTP is set, the email
+// A new setup link: the log (with a banner) and, when the SMTP is set, the email (not with zapbot.web.alertsLogOnly)
 function announceSetup(reason) {
     const link = webSetup.issueSetupLink(webUrl(), reason);
     webSetup.printSetupBanner(link.url);
-    require('../email').alertPerEmail('🔐 ZapBot web', t('web.alert.setupLink', { url: link.url }), { force: true }).catch(() => {});
+    if (!require('./alert').logOnly()) require('../email').alertPerEmail('🔐 ZapBot web', t('web.alert.setupLink', { url: link.url }), { force: true }).catch(() => {});
     return link;
 }
 

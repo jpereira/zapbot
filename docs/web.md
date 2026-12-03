@@ -738,6 +738,7 @@ and `bot.login` cannot be changed here.
 
 | Setting | Default | What it does |
 |---|---|---|
+| `zapbot.web.alertsLogOnly` | `off` | The notices of the web only in the log: no private chat, email or push |
 | `zapbot.web.enabled` | `off` | Turns the interface on (takes effect after restarting) |
 | `zapbot.web.login` | *(empty)* | The login name you choose (3 to 40 characters). Empty: it does not start |
 | `zapbot.web.password` | *(empty)* | The password; the bot stores its hash. Empty: it does not start |
@@ -763,6 +764,7 @@ Without it, `http://<server-ip>:3200` does not answer: the port is only on the s
 
 | Variable | Where | What it does |
 |---|---|---|
+| `ZAPBOT_WEB_ALERTS_LOG_ONLY` | `config/.env` | `true`: the notices of the web only in the log (no private chat, email or push), over `zapbot.web.alertsLogOnly` |
 | `ZAPBOT_WEB_ENABLED` | `config/.env` | `true` / `false`: turns the interface on or off, over `zapbot.web.enabled` |
 | `ZAPBOT_WEB_URL` | `config/.env` or `docker/.env` | The address shown in the startup message (the `zapbot.web.url` setting wins over it) |
 | `ZAPBOT_WEB_HOST` | `config/.env` | The address it listens on, over `zapbot.web.host` (the image sets `0.0.0.0`) |

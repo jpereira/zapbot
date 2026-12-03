@@ -80,6 +80,7 @@ A estimativa de custo do rodapé `-status` do `/gpt`, do `/tldr` e do `/draw` us
 
 | Variável | Exemplo | Descrição |
 |---|---|---|
+| `ZAPBOT_WEB_ALERTS_LOG_ONLY` | `false` | `true` deixa todos os avisos da [interface web](web.md) (acessos, senha errada, 2FA, o link de configuração...) só no log: nada no seu privado, no e-mail nem no push. **Por cima** do setting `zapbot.web.alertsLogOnly`; se estiver vazia, vale o setting (desligado por padrão). |
 | `ZAPBOT_WEB_ENABLED` | `true` | `true` ou `false` liga ou desliga a [interface web](web.md), **por cima** do setting `zapbot.web.enabled`. Se estiver vazia, vale o setting (ligado por padrão). Sem login ainda, o primeiro início mostra um link de uso único para escolher pela web ([primeira configuração](web.md#primeira-configuração-em-poucos-cliques)); o QR Code do WhatsApp também fica lá, em `http://<ip>:3200/qr`. É lida quando o bot inicia. |
 | `ZAPBOT_WEB_URL` | `http://192.168.1.253:3200` | O endereço pelo qual você abre a interface, que a mensagem de inicialização mostra. No Docker o container não sabe o IP do servidor, então preencha. O setting `zapbot.web.url`, quando preenchido, tem prioridade sobre ela. |
 | `ZAPBOT_WEB_HOST` | `0.0.0.0` | O endereço em que ela escuta, **por cima** do setting `zapbot.web.host`. A imagem do Docker já define `0.0.0.0`. |
