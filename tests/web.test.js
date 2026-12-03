@@ -1796,6 +1796,43 @@ describe('opening the login page warns the owner (with flood limits)', () => {
             Date.now = realNow;
         }
     });
+
+    test('zapbot.web.alertsLogOnly (or ZAPBOT_WEB_ALERTS_LOG_ONLY=true): only the log, no private chat, email nor push', async () => {
+        const { logOnlyNotice, notifyWeb, toOwner } = bot.src('web/alert');
+        const email = bot.src('email');
+        const webPush = bot.src('webPush');
+        const [realEmail, realPush] = [email.alertPerEmail, webPush.pushNotice];
+        const out = { emails: 0, pushes: 0 };
+        email.alertPerEmail = async () => { out.emails += 1; };
+        webPush.pushNotice = async () => { out.pushes += 1; };
+        const logsBefore = bot.logs.length;
+        try {
+            await bot.setSetting('zapbot.web.alertsLogOnly', true);
+            await notifyWeb('access', { address: '10.1.1.1', agent: '' });
+            await toOwner('🔐 senha trocada', { email: true });
+            assert.deepEqual([bot.client.sent.length, out.emails, out.pushes], [0, 0, 0], 'nothing out of the log');
+            assert.ok(bot.logs.slice(logsBefore).some(l => l.includes('10.1.1.1')) && bot.logs.slice(logsBefore).some(l => l.includes('senha trocada')), 'both in the log');
+            assert.match(logOnlyNotice(), /só vão para o log \(nada no privado, no e-mail nem no push\)\. Para receber: \/set zapbot\.web\.alertsLogOnly off$/);
+
+            await bot.setSetting('zapbot.web.alertsLogOnly', false);
+            process.env.ZAPBOT_WEB_ALERTS_LOG_ONLY = 'true';
+            try {
+                await notifyWeb('access', { address: '10.1.1.2', agent: '' });
+                assert.deepEqual([bot.client.sent.length, out.emails, out.pushes], [0, 0, 0], 'the env wins over the setting');
+                assert.match(logOnlyNotice(), /Para receber: ZAPBOT_WEB_ALERTS_LOG_ONLY=false \(config\/\.env\)$/);
+            } finally {
+                delete process.env.ZAPBOT_WEB_ALERTS_LOG_ONLY;
+            }
+
+            await notifyWeb('access', { address: '10.1.1.3', agent: '' });
+            await toOwner('🔐 2FA ligado', { email: true });
+            assert.deepEqual([warnings().length, out.emails, out.pushes], [1, 1, 1], 'off (the default): private chat, email and push');
+            assert.equal(logOnlyNotice(), '', 'off: no line in the startup message');
+        } finally {
+            email.alertPerEmail = realEmail;
+            webPush.pushNotice = realPush;
+        }
+    });
 });
 
 describe('the web interface: mute a /watch rule, the chat of a schedule, clear a chat, the settings panel', () => {
@@ -2003,7 +2040,7 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
         assert.deepEqual(data.web.restartKeys, ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port']);
         assert.ok('url' in data.web);
         const keys = data.sections[0].ids.filter(k => k.startsWith('zapbot.web.'));
-        assert.deepEqual(keys, ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.login', 'zapbot.web.pageSize', 'zapbot.web.password', 'zapbot.web.port', 'zapbot.web.refreshSeconds', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout', 'zapbot.web.totp', 'zapbot.web.trustProxy', 'zapbot.web.url', 'zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone']);
+        assert.deepEqual(keys, ['zapbot.web.alertsLogOnly', 'zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.login', 'zapbot.web.pageSize', 'zapbot.web.password', 'zapbot.web.port', 'zapbot.web.refreshSeconds', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout', 'zapbot.web.totp', 'zapbot.web.trustProxy', 'zapbot.web.url', 'zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone']);
         // (the panel groups them, in app.js: all of them are in one of the groups)
         const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'web', 'public', 'app.js'), 'utf8');
         for (const key of keys) assert.ok(source.includes(`'${key}'`), `${key} is in the panel`);

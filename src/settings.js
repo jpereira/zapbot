@@ -1246,6 +1246,11 @@ const SETTINGS_SCHEMA = {
         type: 'boolean',
         desc: 'EXPERIMENTAL. Liga o servidor MCP da API (POST /mcp), para um cliente de IA enviar mensagens (para o zapbot.api.sendTo) e ler as notas do /notes. Exige zapbot.api.enabled e zapbot.api.key.'
     },
+    'zapbot.web.alertsLogOnly': {
+        default: false,
+        type: 'boolean',
+        desc: 'Os avisos da interface web (acessos, senha errada, bloqueio, senha trocada, 2FA, o link de configuração) vão só para o log: nada no seu privado, no e-mail nem no push. Desligado (o padrão): vão como sempre. A variável ZAPBOT_WEB_ALERTS_LOG_ONLY tem prioridade.'
+    },
     'zapbot.web.enabled': {
         default: true,
         type: 'boolean',

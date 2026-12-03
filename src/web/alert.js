@@ -6,12 +6,38 @@
  * It also warns when someone opens the login page at all ('access'): one notice per address every 10 minutes, and no
  * more than 5 notices in 10 minutes in total (the rest is only counted and told in the next one), so a scan or a
  * flood of requests does not flood your WhatsApp.
+ *
+ * zapbot.web.alertsLogOnly on (or ZAPBOT_WEB_ALERTS_LOG_ONLY=true): every notice of the web stays in the log only: no
+ * private chat, no email, no push.
  */
 
-const { pushNotice } = require('../webPush');
+const webPush = require('../webPush');
 const { messageToSelf } = require('../client');
 const { printInfo } = require('../log');
+const { envOuSetting } = require('../settings');
 const { t } = require('../i18n');
+
+const logOnly = () => envOuSetting('ZAPBOT_WEB_ALERTS_LOG_ONLY', 'zapbot.web.alertsLogOnly');
+
+/**
+ * A notice of the web: always in the log; unless zapbot.web.alertsLogOnly, also in your private chat, and in the push
+ * and the email when asked. @param {{ push?: boolean, email?: boolean }} where
+ */
+async function toOwner(text, { push = false, email = false } = {}) {
+    printInfo(`Web: ${text.replace(/\n/g, ' ')}`);
+    if (logOnly()) return;
+    if (push) webPush.pushNotice('web', { title: '🌐 ZapBot web', body: text.replace(/[*_~`]/g, ''), url: '/', urgent: true });
+    if (email) require('../email').alertPerEmail('🔐 ZapBot web', text, { force: true }).catch(() => {});
+    await messageToSelf(text);
+}
+
+// zapbot.web.alertsLogOnly on: a line for the startup message saying the notices stay in the log, and how to get them
+// back (by the env when it is the one deciding, else by the setting); '' when they go out as usual
+function logOnlyNotice() {
+    if (!logOnly()) return '';
+    const how = process.env.ZAPBOT_WEB_ALERTS_LOG_ONLY?.trim() ? 'ZAPBOT_WEB_ALERTS_LOG_ONLY=false (config/.env)' : '/set zapbot.web.alertsLogOnly off';
+    return `\n${t('conexao.webLogOnly', { how })}`;
+}
 
 const WINDOW_MS = 15_000;
 const last = new Map(); // "kind:address" → { at, skipped }
@@ -41,9 +67,7 @@ async function notifyWeb(kind, vars) {
     const more = entry?.skipped ? t('web.alert.more', { n: entry.skipped }) : '';
     remember(key, now);
     const text = `${t(`web.alert.${kind}`, vars)}${more}`;
-    printInfo(`Web: ${text.replace(/\n/g, ' ')}`);
-    pushNotice('web', { title: '🌐 ZapBot web', body: text.replace(/[*_~`]/g, ''), url: '/', urgent: true });
-    await messageToSelf(text);
+    await toOwner(text, { push: true });
     return true;
 }
 
@@ -69,9 +93,7 @@ async function notifyAccess(key, entry, now, vars) {
     hidden = 0;
     remember(key, now);
     const text = `${t('web.alert.access', { address: vars.address, agent: vars.agent ? `\n🖥️ ${vars.agent}` : '' })}${more}`;
-    printInfo(`Web: ${text.replace(/\n/g, ' ')}`);
-    pushNotice('web', { title: '🌐 ZapBot web', body: text.replace(/[*_~`]/g, ''), url: '/', urgent: true });
-    await messageToSelf(text);
+    await toOwner(text, { push: true });
     return true;
 }
 
@@ -81,4 +103,4 @@ const reset = () => {
     hidden = 0;
 };
 
-module.exports = { notifyWeb, reset };
+module.exports = { logOnly, logOnlyNotice, notifyWeb, reset, toOwner };

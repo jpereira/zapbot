@@ -744,6 +744,7 @@ muda aqui.
 
 | Setting | Padrão | O que faz |
 |---|---|---|
+| `zapbot.web.alertsLogOnly` | `off` | Os avisos da web só no log: nada no privado, no e-mail nem no push |
 | `zapbot.web.enabled` | `off` | Liga a interface (vale depois de reiniciar) |
 | `zapbot.web.login` | *(vazio)* | O nome de login que você escolhe (3 a 40 caracteres). Vazio: ela não sobe |
 | `zapbot.web.password` | *(vazio)* | A senha; o bot guarda o hash dela. Vazia: ela não sobe |
@@ -769,6 +770,7 @@ git). Sem isso, `http://<ip-do-servidor>:3200` não responde: a porta está só 
 
 | Variável | Onde | O que faz |
 |---|---|---|
+| `ZAPBOT_WEB_ALERTS_LOG_ONLY` | `config/.env` | `true`: os avisos da web só no log (nada no privado, no e-mail nem no push), por cima do `zapbot.web.alertsLogOnly` |
 | `ZAPBOT_WEB_ENABLED` | `config/.env` | `true` / `false`: liga ou desliga a interface, por cima do `zapbot.web.enabled` |
 | `ZAPBOT_WEB_URL` | `config/.env` ou `docker/.env` | O endereço mostrado na mensagem de inicialização (o setting `zapbot.web.url` vence) |
 | `ZAPBOT_WEB_HOST` | `config/.env` | O endereço em que escuta, por cima do `zapbot.web.host` (a imagem define `0.0.0.0`) |

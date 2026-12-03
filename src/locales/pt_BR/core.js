@@ -113,6 +113,7 @@ module.exports = {
     'conexao.avisoDesligado': 'Bot desligado: use /bot -on para ativar os comandos.',
     'conexao.avisoSoVoce': 'Só você (e os admins) usa comandos: /bot +u <pessoa|grupo> libera para alguns.',
     'conexao.web': '🌐 Interface web ativa em {url}',
+    'conexao.webLogOnly': '⚠️ Os avisos da web só vão para o log (nada no privado, no e-mail nem no push). Para receber: {how}',
     'conexao.inicializado': '🤖 ZapBot {version} inicializado.{notices}',
     'conexao.reconectadoTitulo': '🔄 Reconectado',
     'conexao.iniciadoTitulo': '🟢 Bot iniciado',

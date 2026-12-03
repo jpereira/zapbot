@@ -2618,7 +2618,7 @@ const WEB_GROUPS = [
     ['🔌', 'webAccess', ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port', 'zapbot.web.url', 'zapbot.web.trustProxy']],
     ['🔐', 'webLogin', ['zapbot.web.login', 'zapbot.web.password', 'zapbot.web.totp', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout']],
     ['🖥️', 'webScreen', ['zapbot.web.pageSize', 'zapbot.web.refreshSeconds']],
-    ['🔔', 'webAlerts', ['zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone']]
+    ['🔔', 'webAlerts', ['zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone', 'zapbot.web.alertsLogOnly']]
 ];
 
 // One setting, editable in place: a switch, a number or a text (a secret one as a password field, empty: unchanged);

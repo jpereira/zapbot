@@ -81,6 +81,7 @@ setting, which `gpt.pricing.auto` keeps up to date (see [Settings](settings.md))
 
 | Variable | Example | Description |
 |---|---|---|
+| `ZAPBOT_WEB_ALERTS_LOG_ONLY` | `false` | `true` keeps every notice of the [web interface](web.md) (accesses, a wrong password, 2FA, the setup link...) only in the log: nothing in your private chat, email or push. **Over** the `zapbot.web.alertsLogOnly` setting; if empty, the setting decides (off by default). |
 | `ZAPBOT_WEB_ENABLED` | `true` | `true` or `false` turns the [web interface](web.md) on or off, **over** the `zapbot.web.enabled` setting. If empty, the setting decides (on by default). With no login yet, the first start shows a single-use link to choose it on the web ([first setup](web.md#first-setup-in-a-few-clicks)); the WhatsApp QR Code is there too, at `http://<ip>:3200/qr`. Read when the bot starts. |
 | `ZAPBOT_WEB_URL` | `http://192.168.1.253:3200` | The address you open the interface at, which the startup message shows. In Docker the container does not know the IP of the server, so fill it in. The `zapbot.web.url` setting, when filled in, has priority over it. |
 | `ZAPBOT_WEB_HOST` | `0.0.0.0` | The address it listens on, **over** the `zapbot.web.host` setting. The Docker image already sets `0.0.0.0`. |
