@@ -4,7 +4,7 @@ Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo 
 `/bot +u +cmd /tts` ([Delegando](index.md#delegando-um-comando-admin)).
 
 Transforma texto numa **nota de voz** de robô pelo ChatGPT (a API de voz da OpenAI), como o
-[`/gpt -voice`](gpt.md#voz--voice). Usa a chave da OpenAI (`OPENAI_API_KEY` no `config/.env` ou o setting
+[`/gpt -voice`](gpt.md#voz--voice). Usa a chave da OpenAI (`OPENAI_API_KEY` no `config/default.env` ou o setting
 `gpt.api.key`). O modelo, a voz e o estilo vêm dos settings `gpt.tts.*`.
 
 ```text

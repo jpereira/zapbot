@@ -5,7 +5,7 @@
 module.exports = {
     // src/openaiChat.js
     'openai.noKey': '⚠️ API key da OpenAI não encontrada: o {cmd} está desativado.\n' +
-        '💡 _Defina OPENAI_API_KEY no config/.env ou use /set gpt.api.key <chave>_',
+        '💡 _Defina OPENAI_API_KEY no config/default.env ou use /set gpt.api.key <chave>_',
     'openai.timeout': '⏱️ A OpenAI não respondeu em {s}s. Tente de novo ou aumente o gpt.timeout.ms.',
     'openai.badKey': '🔑 API key da OpenAI inválida. Confira o OPENAI_API_KEY ou o gpt.api.key.',
     'openai.quota': '💸 Limite ou créditos da OpenAI esgotados. Tente mais tarde.',
@@ -140,7 +140,7 @@ module.exports = {
     'gpt.adminRefused': '🔑 A chave de admin foi recusada.',
     'gpt.adminRefusedHint': '💡 _A Usage API pede uma Admin key (sk-admin-..., em platform.openai.com › Organization › ' +
         'Admin keys) ou uma chave com o escopo Usage em Read. Uma chave de projeto (sk-proj-...) comum não serve._',
-    'gpt.adminMissing': '💡 _Para ver o consumo, defina a chave de admin: OPENAI_ADMIN_KEY no config/.env ou /set gpt.admin.key <chave>_',
+    'gpt.adminMissing': '💡 _Para ver o consumo, defina a chave de admin: OPENAI_ADMIN_KEY no config/default.env ou /set gpt.admin.key <chave>_',
     'gpt.priceChangedOne': '{n} alterado',
     'gpt.priceChangedMany': '{n} alterados',
     'gpt.priceNewOne': '{n} novo',
@@ -222,7 +222,7 @@ module.exports = {
     'meme.fail': '❌ Não consegui buscar um meme agora.',
 
     // src/commands/giphy.js
-    'giphy.noKey': '⚠️ Chave do GIPHY não configurada: defina GIPHY_API_KEY no config/.env ou use /set giphy.api.key <chave>.',
+    'giphy.noKey': '⚠️ Chave do GIPHY não configurada: defina GIPHY_API_KEY no config/default.env ou use /set giphy.api.key <chave>.',
     'giphy.none': '❌ Nenhum GIF encontrado.',
     'giphy.fail': '❌ Não consegui buscar esse GIF.',
 

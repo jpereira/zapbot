@@ -308,7 +308,7 @@ is made-up data. [All the screens and the settings](web.md)
 Where to start:
 
 - [Installation](installation.md): requirements, installing from the latest release, and updating.
-- [Configuration](configuration.md): `config/.env`, API keys and email.
+- [Configuration](configuration.md): `config/default.env`, API keys and email.
 - [Commands](commands/index.md): all commands, with options and examples.
 - [Operation](operation.md): day-to-day use, container health and troubleshooting.
 

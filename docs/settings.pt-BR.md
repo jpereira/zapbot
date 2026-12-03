@@ -58,17 +58,17 @@ em português).
 | `debug.filter` | texto (pode ser vazio) | *(vazio)* | Filtro `/regex/flags` dos logs durante o debug. Vazio: sem filtro; `/debug -off` limpa. O filtro vale após a inicialização; matches são destacados no console com cores |
 | `debug.level` | 0–3 | `0` | Nível do debug: 0 básico, 1 o que o bot está chamando (comandos, banco, requisições, processos, e-mail, WhatsApp), uma linha cada, 2 as mesmas chamadas com os parâmetros e todas as funções dos módulos, 3 resultados e Chromium. Veja [`/debug`](commands/debug.md) |
 | `defi.aave.chains` | lista | `1 8453` | Redes (chain id) em que o [`/defi aave`](commands/defi.md#aave-v3) procura as posições: `1` (Ethereum), `8453` (Base) |
-| `defi.aave.wallet` | texto (pode ser vazio) | *(vazio)* | Carteira do [`/defi aave`](commands/defi.md#aave-v3) quando não há carteira cadastrada, usada quando `AAVE_WALLET_ADDRESS` não está no `config/.env` |
+| `defi.aave.wallet` | texto (pode ser vazio) | *(vazio)* | Carteira do [`/defi aave`](commands/defi.md#aave-v3) quando não há carteira cadastrada, usada quando `AAVE_WALLET_ADDRESS` não está no `config/default.env` |
 | `defi.alert.intervalMin` | 1–1440 | `10` | Intervalo (minutos) entre as verificações do [`/defi -alert`](commands/defi.md#alerta-de-saída-da-faixa); consulta as posições na Solana e na HyperEVM, conforme o protocolo |
-| `defi.aptos.apikey` | texto (pode ser vazio) | *(vazio)* | Chave da API da Aptos ([Geomi](https://geomi.dev/docs/start)) usada pelo [`/defi liquidswap`](commands/defi.md#liquidswap), quando `APTOS_API_KEY` não está no `config/.env`. Opcional: sem ela, vale o limite anônimo por IP, que basta para o uso do bot. Exibido mascarado |
+| `defi.aptos.apikey` | texto (pode ser vazio) | *(vazio)* | Chave da API da Aptos ([Geomi](https://geomi.dev/docs/start)) usada pelo [`/defi liquidswap`](commands/defi.md#liquidswap), quando `APTOS_API_KEY` não está no `config/default.env`. Opcional: sem ela, vale o limite anônimo por IP, que basta para o uso do bot. Exibido mascarado |
 | `defi.aptos.indexer` | URL | `https://api.mainnet.aptoslabs.com/v1/graphql` | Indexador GraphQL da Aptos usado pelo [`/defi liquidswap`](commands/defi.md#liquidswap) para achar as posições da carteira |
 | `defi.aptos.rpc` | URL | `https://api.mainnet.aptoslabs.com/v1` | API REST do fullnode da Aptos usada pelo [`/defi liquidswap`](commands/defi.md#liquidswap) para ler as pools e os tokens. Exibido mascarado |
-| `defi.base.rpc` | URL | `https://mainnet.base.org` | RPC da Base usado pelo [`/defi aave`](commands/defi.md#aave-v3), quando `BASE_RPC_URL` não está no `config/.env`. O público limita as consultas. Exibido mascarado |
-| `defi.ethereum.rpc` | URL | `https://ethereum-rpc.publicnode.com` | RPC da Ethereum usado pelo [`/defi aave`](commands/defi.md#aave-v3), quando `ETHEREUM_RPC_URL` não está no `config/.env`. O público limita as consultas. Exibido mascarado |
+| `defi.base.rpc` | URL | `https://mainnet.base.org` | RPC da Base usado pelo [`/defi aave`](commands/defi.md#aave-v3), quando `BASE_RPC_URL` não está no `config/default.env`. O público limita as consultas. Exibido mascarado |
+| `defi.ethereum.rpc` | URL | `https://ethereum-rpc.publicnode.com` | RPC da Ethereum usado pelo [`/defi aave`](commands/defi.md#aave-v3), quando `ETHEREUM_RPC_URL` não está no `config/default.env`. O público limita as consultas. Exibido mascarado |
 | `defi.hyperevm.rpc` | URL | `https://rpc.hyperliquid.xyz/evm` | RPC da HyperEVM usado pelo [`/defi`](commands/defi.md) no Project X. O público limita as consultas; um RPC próprio costuma ter a chave na URL. Exibido mascarado |
 | `defi.morpho.api` | URL | `https://api.morpho.org/graphql` | API GraphQL oficial do Morpho, usada pelo [`/defi morpho`](commands/defi.md#morpho) |
 | `defi.morpho.chains` | lista | `8453` | Redes (chain id) em que o [`/defi morpho`](commands/defi.md#morpho) procura as posições: `8453` (Base), `1` (Ethereum)... |
-| `defi.morpho.wallet` | texto (pode ser vazio) | *(vazio)* | Carteira do [`/defi morpho`](commands/defi.md#morpho) quando não há carteira cadastrada, usada quando `MORPHO_WALLET_ADDRESS` não está no `config/.env` |
+| `defi.morpho.wallet` | texto (pode ser vazio) | *(vazio)* | Carteira do [`/defi morpho`](commands/defi.md#morpho) quando não há carteira cadastrada, usada quando `MORPHO_WALLET_ADDRESS` não está no `config/default.env` |
 | `defi.solana.rpc` | URL | `https://api.mainnet-beta.solana.com` | RPC da Solana usado pelo [`/defi`](commands/defi.md#rpc-da-solana). Exibido mascarado (a URL costuma levar a chave) |
 | `draw.footer` | on/off | `on` | Acrescenta a dica "💡 Desenhado por ChatGPT" no aviso "imagem gerada abaixo" do /draw e do /gpt -img e -gif. O -quiet (-q) esconde na chamada. |
 | `for.maxPeople` | 1–500 | `50` | Máximo de pessoas num [`/for`](commands/for.md) (o comando roda uma vez para cada uma) |
@@ -84,11 +84,11 @@ em português).
 | `get.maxInlineSizeMB` | 1–100 | `16` | Tamanho máximo para enviar mídias do `/get` inline; arquivos maiores vão como documento |
 | `get.maxSizeMB` | 1–100 | `20` | Tamanho máximo do arquivo convertido pelo ffmpeg no `/get` e no `/sticker` |
 | `get.showAsMedia` | on/off | `on` | Envia as mídias do `/get` inline para abrir no WhatsApp, em vez de documento para baixar |
-| `giphy.api.key` | texto (pode ser vazio) | *(vazio)* | Chave do GIPHY, usada quando `GIPHY_API_KEY` não está no `config/.env`. Exibida mascarada (`••••1234`); `/set -reset giphy.api.key` apaga |
+| `giphy.api.key` | texto (pode ser vazio) | *(vazio)* | Chave do GIPHY, usada quando `GIPHY_API_KEY` não está no `config/default.env`. Exibida mascarada (`••••1234`); `/set -reset giphy.api.key` apaga |
 | `giphy.tag` | texto | `fail` | Tag padrão do `/giphy` |
-| `gpt.admin.key` | texto (pode ser vazio) | *(vazio)* | Chave de admin da OpenAI (`sk-admin-...`) do `/gpt -usage`, usada quando `OPENAI_ADMIN_KEY` não está no `config/.env`. Exibida mascarada; `/set -reset gpt.admin.key` apaga |
-| `gpt.api.key` | texto (pode ser vazio) | *(vazio)* | Chave da OpenAI, usada quando `OPENAI_API_KEY` não está no `config/.env`. Exibida mascarada (`••••1234`); `/set -reset gpt.api.key` apaga |
-| `gpt.api.model` | texto (da lista) | `gpt-4o-mini` | Modelo do `/gpt`, usado quando `OPENAI_MODEL` não está no `config/.env`. Aceitos: os listados por `/gpt -m` |
+| `gpt.admin.key` | texto (pode ser vazio) | *(vazio)* | Chave de admin da OpenAI (`sk-admin-...`) do `/gpt -usage`, usada quando `OPENAI_ADMIN_KEY` não está no `config/default.env`. Exibida mascarada; `/set -reset gpt.admin.key` apaga |
+| `gpt.api.key` | texto (pode ser vazio) | *(vazio)* | Chave da OpenAI, usada quando `OPENAI_API_KEY` não está no `config/default.env`. Exibida mascarada (`••••1234`); `/set -reset gpt.api.key` apaga |
+| `gpt.api.model` | texto (da lista) | `gpt-4o-mini` | Modelo do `/gpt`, usado quando `OPENAI_MODEL` não está no `config/default.env`. Aceitos: os listados por `/gpt -m` |
 | `gpt.credit.since` | texto (AAAA-MM-DD, pode ser vazio) | *(vazio)* | Data da compra dos créditos da OpenAI: o `/gpt -usage` soma o gasto desde ela para mostrar `$usado/$total` (vazio: os últimos 180 dias) |
 | `gpt.credit.total` | 0–100000 | `0` | Total de créditos comprados na OpenAI, em dólares (a API não informa o saldo): o `/gpt -usage` mostra `$usado/$total`. `0`: não mostra |
 | `gpt.footer` | on/off | `on` | Termina as respostas do /gpt com a dica "💡 Respondido por ChatGPT". O -quiet (-q) esconde na chamada. |
@@ -102,7 +102,7 @@ em português).
 | `gpt.pricing.auto` | liga/desliga | `on` | Atualiza o `gpt.pricing` sozinho a cada 15 dias, lendo o site da OpenAI (como o `/gpt -prices`); só roda com a chave da OpenAI configurada. Desligado: só à mão |
 | `gpt.pricing.updated` | `AAAA-MM-DD` | *(vazio)* | Data da última atualização do `gpt.pricing` (gravada pelo bot): vazio: ainda não atualizou |
 | `gpt.status` | liga/desliga | `on` | Rodapé de status nas respostas do `/gpt` e do `/tldr`: bytes enviados (TX) e recebidos (RX), tokens gastos, custo estimado e saldo (com ele desligado, o `-status` liga só naquela vez) |
-| `gpt.timeout.ms` | 5000–300000 | `60000` | Timeout do `/gpt`, usado quando `OPENAI_TIMEOUT_MS` não está no `config/.env` |
+| `gpt.timeout.ms` | 5000–300000 | `60000` | Timeout do `/gpt`, usado quando `OPENAI_TIMEOUT_MS` não está no `config/default.env` |
 | `gpt.transcribe.model` | texto | `gpt-transcribe` | Modelo que transcreve o áudio respondido com o `/gpt`: o id que a sua conta tem (o `whisper-1` sai do ar em fev/2027) |
 | `gpt.tts.instructions` | texto | `Fale como um robô: voz metálica, monótona e pausada, sem emoção.` | Estilo da voz do `/gpt -voice` (só o `gpt-4o-mini-tts` usa) |
 | `gpt.tts.model` | texto | `gpt-4o-mini-tts` | Modelo que gera a voz do `/gpt -voice`: o id que a sua conta tem (só os `gpt-4o-*` seguem o estilo) |
@@ -178,10 +178,10 @@ em português).
 | `zapbot.api.sendTo` | lista | *(vazia)* | Para onde o `POST /send` e o `send_message` do MCP podem mandar além do seu próprio chat: telefones com DDI, ids de grupo (`…@g.us`) ou `all` (qualquer destino: só se você confia em quem tem a chave) |
 | `zapbot.client.userAgent` | texto | `ZapBot/$version ($build) ($revision)` | Modelo do User-Agent das chamadas HTTP externas e do `/screenshot`; expande `$version`, `$build` e `$revision` conforme a instalação |
 | `zapbot.email.alerts` | on/off | `on` | Alertas por e-mail (crash, queda, reconexão...) pelo SMTP do QR Code. Veja [Alertas por e-mail](emails.md#alertas-por-e-mail) |
-| `zapbot.email.antiphishing` | texto (pode ser vazio) | *(vazio)* | O código anti-phishing mostrado em todo e-mail do bot. O `QRCODE_EMAIL_SMTP_ANTIPHISHING` do `config/.env` tem prioridade. Veja [E-mail pela web](emails.md#e-mail-pela-web) |
+| `zapbot.email.antiphishing` | texto (pode ser vazio) | *(vazio)* | O código anti-phishing mostrado em todo e-mail do bot. O `QRCODE_EMAIL_SMTP_ANTIPHISHING` do `config/default.env` tem prioridade. Veja [E-mail pela web](emails.md#e-mail-pela-web) |
 | `zapbot.email.from` | texto (pode ser vazio) | *(vazio)* | O remetente dos e-mails do bot (`ZapBot <conta@yahoo.com.br>`); o endereço deve ser o da conta SMTP. O `QRCODE_EMAIL_SMTP_FROM` tem prioridade |
 | `zapbot.email.imap.host` | texto (pode ser vazio) | *(vazio)* | Servidor IMAP (porta 993, SSL), opcional: liga o `/bot -flush-email`, com o login do SMTP. O `QRCODE_EMAIL_IMAP_HOST` tem prioridade |
-| `zapbot.email.overrideEnv` | on/off | `off` | Os `zapbot.email.*` do banco ganham dos `QRCODE_EMAIL_*` do `config/.env`, que passam a ser ignorados (o início do bot avisa). Desligado: o `config/.env` tem prioridade. A chave fica na web, na etapa do e-mail da [primeira configuração](web.md#primeira-configuração-em-poucos-cliques) e em Settings › E-mail |
+| `zapbot.email.overrideEnv` | on/off | `off` | Os `zapbot.email.*` do banco ganham dos `QRCODE_EMAIL_*` do `config/default.env`, que passam a ser ignorados (o início do bot avisa). Desligado: o `config/default.env` tem prioridade. A chave fica na web, na etapa do e-mail da [primeira configuração](web.md#primeira-configuração-em-poucos-cliques) e em Settings › E-mail |
 | `zapbot.email.qr` | on/off | `off` | Manda o QR Code do WhatsApp por e-mail. O `QRCODE_EMAIL_ENABLE` tem prioridade |
 | `zapbot.email.qrFallbackTerminal` | on/off | `on` | Se o envio do QR Code por e-mail falhar, mostra ele no terminal. O `QRCODE_EMAIL_FALLBACK_TERMINAL` tem prioridade |
 | `zapbot.email.smtp.host` | texto (pode ser vazio) | *(vazio)* | Servidor SMTP com SSL implícito (`smtp.gmail.com`). O `QRCODE_EMAIL_SMTP_HOST` tem prioridade |

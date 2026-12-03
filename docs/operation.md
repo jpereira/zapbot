@@ -24,11 +24,11 @@ The container uses `restart: unless-stopped`, so it comes back on its own after 
 
 `INSTANCE` runs another bot, with another number, beside the first one. Each instance has its own
 container, volumes (`<instance>_app_cache`, `<instance>_wwebjs_auth`: session, database, media) and
-`config/<instance>.env`, read over `config/.env` and `docker/.env`. With no `INSTANCE`, everything
+`config/<instance>.env`, read over `config/default.env` and `docker/.env`. With no `INSTANCE`, everything
 stays as `zapbot`. The image is shared.
 
 ```bash
-# config/zapbot-camila.env: what differs from config/.env (another port: two bots, two web dashboards)
+# config/zapbot-camila.env: what differs from config/default.env (another port: two bots, two web dashboards)
 PHONE_NUMBER=5521900000000
 QRCODE_EMAIL_SMTP_TO="Camila <camila@example.com>"
 QRCODE_EMAIL_SMTP_ANTIPHISHING="Paçoquita!"
@@ -122,7 +122,7 @@ bot and add the label `autoheal=true` to the `zapbot` service:
 
 | Symptom | Likely cause / fix |
 |---|---|
-| `env file .../config/.env not found` | Create the file from the example: `cp config/.env.example config/.env`. |
+| `env file .../config/default.env not found` | Create the file from the example: `cp config/example.env config/default.env`. |
 | QR doesn't show up in the logs | `QRCODE_EMAIL_ENABLE` is `"true"`: the QR goes by email and only lands in the logs if sending fails (`QRCODE_EMAIL_FALLBACK_TERMINAL`, default `"true"`). Check your email or set it to `"false"`. Or `QRCODE_WEB_ONLY` is `"true"`: it is in the web, in Health (the log gives the address, `<web>/qr`). |
 | `Waiting failed: 30000ms exceeded` on every restart, after a logout | WhatsApp Web moved the login to a new page (`/login/`, Nov 2026) that whatsapp-web.js 1.34.8 did not know; `patches/whatsapp-web.js+1.34.8.patch` (applied by `npm install`) teaches it. Rebuild the image if it is older. |
 | `Error sending QR by e-mail` | Wrong SMTP host/port/user/password. Use port 465 and an app password. With `QRCODE_EMAIL_FALLBACK_TERMINAL="true"` (default), the QR shows up in the logs anyway. |

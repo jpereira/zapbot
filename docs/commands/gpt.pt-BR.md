@@ -248,7 +248,7 @@ curl "https://api.openai.com/v1/organization/usage/completions?start_time=<7 dia
 ```
 
 A Usage API não aceita a chave normal: precisa de uma Admin key (`sk-admin-...`, criada em
-platform.openai.com › Organization › Admin keys), no `OPENAI_ADMIN_KEY` do `config/.env` ou no setting
+platform.openai.com › Organization › Admin keys), no `OPENAI_ADMIN_KEY` do `config/default.env` ou no setting
 `gpt.admin.key` (`/set gpt.admin.key sk-admin-...`, exibido mascarado). Os dias são em UTC.
 
 **Dinheiro** (Costs API, também com a chave de admin): o gasto em dólares do período, por dia e por modelo,
@@ -355,7 +355,7 @@ A lista é a da sua chave (GET /v1/models).
 - Os modelos das perguntas seguem a lista fixa abaixo (`gpt-5-pro`, por exemplo, não vale); os de imagem,
   áudio e voz são livres, porque os nomes mudam.
 
-O modelo das perguntas vem do `OPENAI_MODEL` no `config/.env` ou, se ele estiver vazio, do setting
+O modelo das perguntas vem do `OPENAI_MODEL` no `config/default.env` ou, se ele estiver vazio, do setting
 `gpt.api.model` (padrão `gpt-4o-mini`). O `/gpt -m <modelo>` e o `/set gpt.api.model <modelo>`
 trocam o setting na hora; com o `OPENAI_MODEL` preenchido, ele continua tendo prioridade (o bot
 avisa).
@@ -378,7 +378,7 @@ A disponibilidade depende da conta usada pela API. Consulte os
 O `/gpt` precisa de uma API key da OpenAI (paga por uso: crie em
 [platform.openai.com/api-keys](https://platform.openai.com/api-keys)). Ela é procurada nesta ordem:
 
-1. `OPENAI_API_KEY` no `config/.env` (vale no próximo start);
+1. `OPENAI_API_KEY` no `config/default.env` (vale no próximo start);
 2. o setting `gpt.api.key`, que dá para trocar pelo WhatsApp sem reiniciar:
    `/set gpt.api.key sk-proj-...` (exibido mascarado; `/set -reset gpt.api.key` apaga).
 

@@ -34,7 +34,7 @@ Se a **primeira palavra** parece uma opção mas não existe (`/draw -price`), o
 | `-status`, `-s` | | Acrescenta no rodapé o consumo da chamada: bytes TX/RX, tokens, custo e saldo (imagem e GIF: numa mensagem à parte). Veja [Status](gpt.md#status--status) |
 | `<pedido>` | | O que desenhar ou animar. Respondendo uma mensagem, o texto dela entra antes; numa foto, o pedido a edita |
 
-Usa a mesma chave do [`/gpt`](gpt.md): `OPENAI_API_KEY` no `config/.env` ou o setting `gpt.api.key`
+Usa a mesma chave do [`/gpt`](gpt.md): `OPENAI_API_KEY` no `config/default.env` ou o setting `gpt.api.key`
 (veja [Configurando a chave](gpt.md#configurando-a-chave)). A imagem pode levar mais de um minuto: o
 timeout é o `gpt.timeout.ms`, mas nunca menos de 3 minutos (5 no GIF).
 

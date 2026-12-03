@@ -5,7 +5,7 @@ Role `admin`: only you and the extra admins. The owner can grant it to a person 
 
 Turns text into a **voice note**: by default with a local Piper voice (no key, Portuguese or English by the text) or,
 with `-gpt`, with ChatGPT (the OpenAI speech API, like [`/gpt -voice`](gpt.md#voice--voice)), which uses the
-OpenAI key (`OPENAI_API_KEY` in `config/.env` or the `gpt.api.key` setting; the model, the voice and the style come from
+OpenAI key (`OPENAI_API_KEY` in `config/default.env` or the `gpt.api.key` setting; the model, the voice and the style come from
 the `gpt.tts.*` settings). The voice, the speed, the pitch and the volume come from the options or from the
 `tts.*` settings.
 

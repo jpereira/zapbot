@@ -11,12 +11,16 @@ services:
       dockerfile: docker/app/Dockerfile
 
     hostname: DOCKER:${INSTANCE:-zapbot}
-    # config/.env (the bot's variables, ZAPBOT_WEB_ENABLED among them) and, if it exists, docker/.env (the one of
-    # this file: ZAPBOT_WEB_URL, ZAPBOT_WEB_PORT...); the second wins. They must NOT be repeated in "environment" below:
-    # an "environment" entry with an empty value would override the one that comes from config/.env.
+    # config/default.env (the bot's variables, ZAPBOT_WEB_ENABLED among them) and, if it exists,
+    # docker/default.env (ZAPBOT_WEB_URL, ZAPBOT_WEB_PORT...; make passes it to compose with --env-file); the
+    # second wins. They must NOT be repeated in "environment" below: an "environment" entry with an empty value
+    # would override the one that comes from config/default.env.
     env_file:
-      - ../config/.env
-      - path: .env
+      # the old name, before config/default.env: still read if it is there; the later files win over it
+      - path: ../config/.env
+        required: false
+      - ../config/default.env
+      - path: default.env
         required: false
       # the instance's own (PHONE_NUMBER, QRCODE_EMAIL_*, ZAPBOT_WEB_PORT...): wins over the two above
       - path: ../config/${INSTANCE:-zapbot}.env

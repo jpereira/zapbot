@@ -132,9 +132,9 @@ describe('the email settings in the database', () => {
         assert.equal(process.env.QRCODE_EMAIL_SMTP_HOST, undefined, 'emptied: gone again');
     });
 
-    test('a variable of config/.env wins, and the boot says which ones it overrides', async () => {
+    test('a variable of config/default.env wins, and the boot says which ones it overrides', async () => {
         const name = 'QRCODE_EMAIL_SMTP_HOST';
-        // a fresh copy of the module, as at a boot with the variable in config/.env
+        // a fresh copy of the module, as at a boot with the variable in config/default.env
         const path = require.resolve('../src/mailConfig');
         const saved = require.cache[path];
         process.env[name] = 'smtp.do-env.com';
@@ -153,7 +153,7 @@ describe('the email settings in the database', () => {
         }
     });
 
-    test('zapbot.email.overrideEnv: the database wins over config/.env, and off gives the .env back', async () => {
+    test('zapbot.email.overrideEnv: the database wins over config/default.env, and off gives the .env back', async () => {
         const name = 'QRCODE_EMAIL_SMTP_HOST';
         const path = require.resolve('../src/mailConfig');
         const saved = require.cache[path];

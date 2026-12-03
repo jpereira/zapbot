@@ -42,7 +42,7 @@ const PRECISION = 10n ** 6n;
 
 /*
  * The networks: the main market's PoolAddressesProvider (the "Core") and the RPC
- * (the config/.env variable or, if empty, the setting). Another Aave V3 network is
+ * (the config/default.env variable or, if empty, the setting). Another Aave V3 network is
  * one more line here (and an RPC setting), with the Aave Address
  * Book (https://github.com/bgd-labs/aave-address-book).
  */

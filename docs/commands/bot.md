@@ -658,7 +658,7 @@ much space that takes and cleans it.
 
 - Without `true`, it only counts; with `true`, it deletes everything from Sent and then from Trash
   (permanently). Only the owner deletes.
-- It only works with `QRCODE_EMAIL_IMAP_HOST` in `config/.env` (e.g.: `imap.mail.yahoo.com`); without
+- It only works with `QRCODE_EMAIL_IMAP_HOST` in `config/default.env` (e.g.: `imap.mail.yahoo.com`); without
   it the bot warns that it isn't configured. The login is the SMTP one (`QRCODE_EMAIL_SMTP_USER` and
   `_PASS`). The connection is IMAP with SSL (port 993). It's IMAP because POP3 only sees the inbox,
   with no Sent or Trash.

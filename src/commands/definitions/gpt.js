@@ -12,7 +12,7 @@ module.exports = {
     usage: '/gpt [-s] [question]  or  /gpt -voice|-img|-gif <text>  or  /gpt -model [model]  or  /gpt -prices|-usage [days]',
     aliases: [],
     summary: 'Asks ChatGPT',
-    help: 'Asks ChatGPT (OpenAI). Replying to a message, its text goes into the question; replying to a photo, it goes along (ChatGPT sees the image); replying to an audio, it is transcribed; replying to a document (text or PDF), the content goes along; with -voice, the text becomes a robot voice note; with -img and -gif, creates an image and a GIF. Requires OPENAI_API_KEY in config/.env or the gpt.api.key setting.',
+    help: 'Asks ChatGPT (OpenAI). Replying to a message, its text goes into the question; replying to a photo, it goes along (ChatGPT sees the image); replying to an audio, it is transcribed; replying to a document (text or PDF), the content goes along; with -voice, the text becomes a robot voice note; with -img and -gif, creates an image and a GIF. Requires OPENAI_API_KEY in config/default.env or the gpt.api.key setting.',
     ex: ['/gpt -img -p @me @this draw the two of us as pirates', '/gpt -p @this who is this?'],
     cmd_opts: [
         OPTION_QUIET_TIP,

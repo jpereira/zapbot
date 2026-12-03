@@ -24,11 +24,11 @@ O container usa `restart: unless-stopped`, então volta sozinho após reboot do 
 
 O `INSTANCE` sobe outro bot, com outro número, ao lado do primeiro. Cada instância tem o próprio
 container, os próprios volumes (`<instância>_app_cache`, `<instância>_wwebjs_auth`: sessão, banco,
-mídias) e o `config/<instância>.env`, lido por cima do `config/.env` e do `docker/.env`. Sem
+mídias) e o `config/<instância>.env`, lido por cima do `config/default.env` e do `docker/.env`. Sem
 `INSTANCE`, tudo continua como `zapbot`. A imagem é a mesma.
 
 ```bash
-# config/zapbot-camila.env: o que muda do config/.env (outra porta: dois bots, dois painéis web)
+# config/zapbot-camila.env: o que muda do config/default.env (outra porta: dois bots, dois painéis web)
 PHONE_NUMBER=5521900000000
 QRCODE_EMAIL_SMTP_TO="Camila <camila@exemplo.com>"
 QRCODE_EMAIL_SMTP_ANTIPHISHING="Paçoquita!"
@@ -121,7 +121,7 @@ adicione ao serviço `zapbot` o label `autoheal=true`:
 
 | Sintoma | Causa provável / solução |
 |---|---|
-| `env file .../config/.env not found` | Crie o arquivo a partir do exemplo: `cp config/.env.example config/.env`. |
+| `env file .../config/default.env not found` | Crie o arquivo a partir do exemplo: `cp config/example.env config/default.env`. |
 | QR não aparece nos logs | `QRCODE_EMAIL_ENABLE` está `"true"`: o QR vai por e-mail e só cai nos logs se o envio falhar (`QRCODE_EMAIL_FALLBACK_TERMINAL`, padrão `"true"`). Veja o e-mail ou mude para `"false"`. Ou `QRCODE_WEB_ONLY` está `"true"`: ele está na web, na Saúde (o log dá o endereço, `<web>/qr`). |
 | `Waiting failed: 30000ms exceeded` em todo reinício, depois de um logout | O WhatsApp Web passou o login para uma página nova (`/login/`, nov/2026) que o whatsapp-web.js 1.34.8 não conhecia; o `patches/whatsapp-web.js+1.34.8.patch` (aplicado pelo `npm install`) ensina. Refaça a imagem se ela for mais antiga. |
 | `Erro ao enviar QR por email` | Host/porta/usuário/senha SMTP errados. Use porta 465 e senha de app. Com `QRCODE_EMAIL_FALLBACK_TERMINAL="true"` (padrão), o QR sai nos logs do mesmo jeito. |

@@ -240,7 +240,7 @@ chave privada.
 Cadastre a carteira com `/defi morpho -wallet <0x...>` (o bot confere na API antes de guardar): ela
 entra no `/defi`, no `-l` e no `-rm`, junto com as outras. O `-alert` não vale para o Morpho, que
 não tem faixa. Sem nenhuma carteira cadastrada, o `/defi morpho` consulta a do
-`MORPHO_WALLET_ADDRESS` no `config/.env` (ou a do setting `defi.morpho.wallet`, que vale quando a
+`MORPHO_WALLET_ADDRESS` no `config/default.env` (ou a do setting `defi.morpho.wallet`, que vale quando a
 variável está vazia). A resposta fica 30 segundos em memória: repetir o comando nesse intervalo não
 consulta a API de novo.
 
@@ -310,7 +310,7 @@ O `/defi aave` mostra a posição da carteira no [Aave V3](https://aave.com/): o
 que foi emprestado, o Health Factor e a posição líquida, em cada rede do setting `defi.aave.chains`
 (padrão: `1 8453`, a Ethereum e a Base). Tudo é lido on-chain, nos contratos oficiais do Aave
 ([documentação](https://aave.com/docs/aave-v3/smart-contracts)), pelo RPC de cada rede:
-`ETHEREUM_RPC_URL` e `BASE_RPC_URL` no `config/.env` ou, vazios, os settings `defi.ethereum.rpc` e
+`ETHEREUM_RPC_URL` e `BASE_RPC_URL` no `config/default.env` ou, vazios, os settings `defi.ethereum.rpc` e
 `defi.base.rpc` (os padrões são públicos e limitam as consultas). Só leitura: o bot não pede nem usa
 chave privada.
 
@@ -459,7 +459,7 @@ posição (no Project X, as posições da carteira) a cada 10 minutos (setting
 
 O `-to` aceita:
 
-- `email` (o `QRCODE_EMAIL_SMTP_TO` do `config/.env`) ou um ou mais e-mails (separados por vírgula,
+- `email` (o `QRCODE_EMAIL_SMTP_TO` do `config/default.env`) ou um ou mais e-mails (separados por vírgula,
   entre aspas). Sai pelo SMTP do bot, sem a formatação do WhatsApp; precisa do
   `QRCODE_EMAIL_SMTP_HOST` e do `QRCODE_EMAIL_SMTP_USER`.
 - Um contato, um grupo ou um número, como nos outros comandos: nomes exatos têm prioridade; se o
@@ -569,7 +569,7 @@ A Liquidswap é lida em duas partes da API pública da Aptos Labs:
 
 Sem chave, as duas valem pelo limite anônimo por IP, que basta para o uso do bot. Se o
 `/defi liquidswap` responder que atingiu o limite de consultas, tente de novo em alguns minutos ou
-crie uma chave grátis na [Geomi](https://geomi.dev/docs/start) e coloque no `config/.env` (ou no
+crie uma chave grátis na [Geomi](https://geomi.dev/docs/start) e coloque no `config/default.env` (ou no
 setting):
 
 ```text

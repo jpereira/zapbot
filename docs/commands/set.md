@@ -5,7 +5,7 @@ Lists and changes the bot's settings stored in the `settings` table (see
 
 | Option | Value | Description |
 |---|---|---|
-| *(none)* | | Lists all keys and values and, in your private chat, the `config/.env` variables |
+| *(none)* | | Lists all keys and values and, in your private chat, the `config/default.env` variables |
 | `<key>` | | Shows value, default, type and description (the description is still in Portuguese) |
 | `<snippet>` or `/regex/` | | If it isn't a key: lists the keys that contain the snippet (case-insensitive) or match the regex. E.g.: `/set alert`, `/set /^show\./` |
 | `<key> <value>` | | Changes it. Lists: items separated by comma or space (`watch.rules`: one rule per line; `bot.users.cmds`: separated by space, since each item has commas); `""` empties it |
@@ -13,7 +13,7 @@ Lists and changes the bot's settings stored in the `settings` table (see
 | `-append`, `-a` | `<key> <value>` | In a list, adds the items (the existing ones stay). E.g.: `/set -a bot.admins +5521999999999` (for `bot.admins` and `bot.users`, `/Jorge Pereira/` and `@Fulano Da Silva` also work; for `bot.users`, groups) |
 | `-rm` | `<key> <value>` | In a list, removes the items. E.g.: `/set -rm commands.disabled noffa` |
 | `-reset`, `-r` | `<key>` | Goes back to the default value |
-| `<VARIABLE>` | | A `config/.env` variable (e.g.: `OPENAI_MODEL`): shows the value, only in your private chat |
+| `<VARIABLE>` | | A `config/default.env` variable (e.g.: `OPENAI_MODEL`): shows the value, only in your private chat |
 
 ```text
 /set
@@ -79,14 +79,14 @@ contact name (`/Jorge Pereira/`) or the mention works: the bot stores the phone 
 name next to it ([Extra admins](bot.md#extra-admins)). `bot.users` also accepts groups (stores the
 id and shows `👥 Name`) and `true`/`false` ([Users](bot.md#users)).
 
-## `config/.env` variables
+## `config/default.env` variables
 
-In your private chat (the chat with yourself), `/set` also shows the [`config/.env`](../configuration.md)
+In your private chat (the chat with yourself), `/set` also shows the [`config/default.env`](../configuration.md)
 variables the bot reads, **read-only**: they change in the file, and take effect when the container
 is recreated. Keys and passwords appear masked (`••••1234`).
 
 ```text
-🔒 config/.env (read-only: change the file and recreate the container)
+🔒 config/default.env (read-only: change the file and recreate the container)
 
 GIPHY_API_KEY                   ••••a1b2
 OPENAI_MODEL                    (empty)
@@ -96,5 +96,5 @@ QRCODE_EMAIL_SMTP_PASS          ••••mnop
 ```
 
 In another chat (a group, for example), you get only the notice
-`🔒 The config/.env variables (read-only) only show up in your private chat.` instead. Trying to
+`🔒 The config/default.env variables (read-only) only show up in your private chat.` instead. Trying to
 change one (`/set OPENAI_MODEL gpt-4.1`) is refused.

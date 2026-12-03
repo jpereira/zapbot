@@ -308,7 +308,7 @@ Tudo abaixo são dados inventados. [Todas as telas e os settings](web.md)
 Por onde começar:
 
 - [Instalação](installation.md): requisitos, instalação pela última release e atualização.
-- [Configuração](configuration.md): o `config/.env`, as chaves de API e o e-mail.
+- [Configuração](configuration.md): o `config/default.env`, as chaves de API e o e-mail.
 - [Comandos](commands/index.md): todos os comandos, com opções e exemplos.
 - [Operação](operation.md): o dia a dia, a saúde do container e a solução de problemas.
 

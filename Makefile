@@ -36,7 +36,7 @@ DOCKER_REMOTE_SERVER ?= ssh://root@homelab.local
 REMOTE_CONTEXT ?= homelab
 # The instance (make INSTANCE=zapbot-camila deploy): the compose project, the container and its volumes; another
 # number in the same server. Its own variables (PHONE_NUMBER, QRCODE_EMAIL_*, ZAPBOT_WEB_PORT...) go in
-# config/<instance>.env, over config/.env and docker/.env. COMPOSE_PROJECT_NAME=x works as INSTANCE=x
+# config/<instance>.env, over config/default.env and docker/default.env. COMPOSE_PROJECT_NAME=x works as INSTANCE=x
 INSTANCE ?= $(or $(COMPOSE_PROJECT_NAME),zapbot)
 export INSTANCE
 export COMPOSE_PROJECT_NAME := $(INSTANCE)
@@ -62,9 +62,8 @@ $(error DOCK_REMOTE deve ser 0 (local) ou 1 (remoto))
 endif
 
 DOCKER := docker --context $(DOCKER_CONTEXT)
-# With config/<instance>.env, the variables of the compose (the port...) come from it too, after docker/.env
-COMPOSE := $(DOCKER) compose -f $(COMPOSE_FILE) \
-    $(if $(wildcard $(INSTANCE_ENV)),$(foreach f,$(wildcard docker/.env $(INSTANCE_ENV)),--env-file $(f)))
+# The variables of the compose itself (the port, the bind...): docker/default.env and then config/<instance>.env
+COMPOSE := $(DOCKER) compose -f $(COMPOSE_FILE) $(foreach f,$(wildcard docker/default.env $(INSTANCE_ENV)),--env-file $(f))
 
 # Documentation (MkDocs) in a local virtualenv, outside Docker. Python 3.12, the
 # same as the CI (on 3.14 the "mkdocs serve" watchdog does not have a ready package yet)

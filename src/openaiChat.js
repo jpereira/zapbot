@@ -12,7 +12,7 @@ const { envOuSetting, getSetting, setSetting } = require('./settings');
 const { toWhatsapp } = require('./util/whatsapp');
 
 /*
- * Key, model and timeout come from config/.env (OPENAI_API_KEY, OPENAI_MODEL,
+ * Key, model and timeout come from config/default.env (OPENAI_API_KEY, OPENAI_MODEL,
  * OPENAI_TIMEOUT_MS) or, if they are missing, from the settings 'gpt.api.key',
  * 'gpt.api.model' and 'gpt.timeout.ms'. The key is never logged nor
  * echoed: the returned error is only the API message.

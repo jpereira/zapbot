@@ -241,7 +241,7 @@ nor uses a private key.
 Register the wallet with `/defi morpho -wallet <0x...>` (the bot checks the API before saving): it
 shows up in `/defi`, `-l` and `-rm`, along with the others. `-alert` doesn't apply to Morpho, which
 has no range. With no registered wallet, `/defi morpho` queries the one in `MORPHO_WALLET_ADDRESS` in
-`config/.env` (or the one in the `defi.morpho.wallet` setting, which applies when the variable is
+`config/default.env` (or the one in the `defi.morpho.wallet` setting, which applies when the variable is
 empty). The response is kept in memory for 30 seconds: repeating the command in that interval doesn't
 query the API again.
 
@@ -311,7 +311,7 @@ dollar value and out of the totals (the message says which); nothing is estimate
 borrowed, the Health Factor and the net position, on each network in the `defi.aave.chains` setting
 (default: `1 8453`, Ethereum and Base). Everything is read on-chain, from Aave's official contracts
 ([documentation](https://aave.com/docs/aave-v3/smart-contracts)), through each network's RPC:
-`ETHEREUM_RPC_URL` and `BASE_RPC_URL` in `config/.env` or, when empty, the `defi.ethereum.rpc` and
+`ETHEREUM_RPC_URL` and `BASE_RPC_URL` in `config/default.env` or, when empty, the `defi.ethereum.rpc` and
 `defi.base.rpc` settings (the defaults are public and limit queries). Read-only: the bot neither asks
 for nor uses a private key.
 
@@ -462,7 +462,7 @@ the bot reads the position (on Project X, the wallet's positions) every 10 minut
 
 `-to` accepts:
 
-- `email` (the `QRCODE_EMAIL_SMTP_TO` from `config/.env`) or one or more emails (comma-separated,
+- `email` (the `QRCODE_EMAIL_SMTP_TO` from `config/default.env`) or one or more emails (comma-separated,
   quoted). It goes out through the bot's SMTP, without WhatsApp formatting; it needs
   `QRCODE_EMAIL_SMTP_HOST` and `QRCODE_EMAIL_SMTP_USER`.
 - A contact, a group or a number, as in the other commands: exact names take priority; if the name
@@ -572,7 +572,7 @@ Liquidswap is read from two parts of Aptos Labs's public API:
 
 Without a key, both are subject to the anonymous per-IP limit, which is enough for the bot's use. If
 `/defi liquidswap` says it hit the query limit, try again in a few minutes or create a free key at
-[Geomi](https://geomi.dev/docs/start) and put it in `config/.env` (or in the setting):
+[Geomi](https://geomi.dev/docs/start) and put it in `config/default.env` (or in the setting):
 
 ```text
 APTOS_API_KEY=<your-key>

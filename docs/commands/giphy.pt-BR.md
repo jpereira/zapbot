@@ -1,7 +1,7 @@
 # `/giphy`
 
 Envia um GIF do GIPHY como vídeo em loop: aleatório por tag ou específico por URL ou ID. Sem
-argumento usa o setting `giphy.tag`. Precisa de uma chave do GIPHY: `GIPHY_API_KEY` no `config/.env`
+argumento usa o setting `giphy.tag`. Precisa de uma chave do GIPHY: `GIPHY_API_KEY` no `config/default.env`
 ou, se ela não existir, o setting `giphy.api.key` (`/set giphy.api.key <chave>`).
 
 ```text
@@ -15,5 +15,5 @@ URLs aceitas usam `giphy.com/gifs/<ID>` ou `giphy.com/gifs/<nome>-<ID>`. Um argu
 com pelo menos dez caracteres é interpretado como ID; os demais são tags. O vídeo é baixado em MP4,
 com limite de 10 MB. Sem resultado, o bot responde `❌ Nenhum GIF encontrado.`; se a busca ou o
 download falha, `❌ Não consegui buscar esse GIF.`. Sem a chave, responde
-`⚠️ Chave do GIPHY não configurada: defina GIPHY_API_KEY no config/.env ou use /set giphy.api.key <chave>.`.
+`⚠️ Chave do GIPHY não configurada: defina GIPHY_API_KEY no config/default.env ou use /set giphy.api.key <chave>.`.
 O GIF aleatório tem classificação de até PG-13. A tag padrão é `fail` (`/set giphy.tag <tag>` muda).

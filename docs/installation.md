@@ -10,7 +10,7 @@
 You don't need Node, Chromium, ffmpeg or yt-dlp installed: everything ships inside the image.
 
 Run `docker compose version` before starting. Compose must support
-`env_file.required` for the optional `docker/.env` file.
+`env_file.required` for the optional `docker/default.env` file.
 
 ## Installation (Docker)
 
@@ -24,8 +24,8 @@ cd zapbot
 git checkout v1.0.28
 
 # 2. Create the config file from the example (PHONE_NUMBER, and ZAPBOT_WEB_URL to open the web from other devices)
-cp config/.env.example config/.env
-vim config/.env            # the email, the 2FA and the rest you can do on the web, in a few clicks
+cp config/example.env config/default.env
+vim config/default.env            # the email, the 2FA and the rest you can do on the web, in a few clicks
 
 # 3. Build the image
 docker compose -f docker/docker-compose.yml build zapbot
@@ -100,7 +100,7 @@ three places:
 
 With the web on, how they combine:
 
-| `config/.env` | The QR goes to | The terminal says |
+| `config/default.env` | The QR goes to | The terminal says |
 |---|---|---|
 | nothing (the default) | the terminal and the web | the QR, and `QR Code #1: also on the web: https://zap.example.com/qr` |
 | `QRCODE_EMAIL_ENABLE="true"` | the email and the web (the email has the address too) | `... sent to 'you@...'` and `QR Code #1: also on the web: https://zap.example.com/qr` |
@@ -113,7 +113,7 @@ reaches nowhere would leave the bot waiting for a pairing nobody can do.
 For example, a homelab where you always open the web from the phone and never look at the logs:
 
 ```bash
-# config/.env
+# config/default.env
 QRCODE_WEB_ONLY="true"
 ZAPBOT_WEB_ENABLED="true"
 ```

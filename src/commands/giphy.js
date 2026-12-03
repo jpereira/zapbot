@@ -10,7 +10,7 @@ const { printError } = require('../log');
 const { envOuSetting, getSetting } = require('../settings');
 
 // /giphy [tag|URL|ID]: GIF from GIPHY, sent as a looping MP4.
-// Key: GIPHY_API_KEY in config/.env or, if missing, the 'giphy.api.key' setting
+// Key: GIPHY_API_KEY in config/default.env or, if missing, the 'giphy.api.key' setting
 async function cmdGiphy({ msg, args }) {
     const apiKey = envOuSetting('GIPHY_API_KEY', 'giphy.api.key');
 
