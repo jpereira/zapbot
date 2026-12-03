@@ -1,6 +1,6 @@
 /*
  * The local models of /stt (faster-whisper) and /tts (Piper): which ones exist, which ones are here, and the ones
- * to keep ready. STT_MODELS and TTS_VOICES (config/.env) list more of them ("all": every one); the models the settings
+ * to keep ready. STT_MODELS and TTS_VOICES (config/default.env) list more of them ("all": every one); the models the settings
  * use (stt.model, tts.voice.pt, tts.voice.en) always, and first. At startup the log shows every model that exists, each
  * one marked ready or not, and the missing ones are downloaded in the background, one at a time, to the cache
  * volume (WHISPER_MODELS_DIR, PIPER_VOICES_DIR): they survive a new image. What comes in the image stays there.

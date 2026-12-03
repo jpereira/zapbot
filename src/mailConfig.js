@@ -1,9 +1,9 @@
 /*
  * The email settings can live in the database too (zapbot.email.*, set from the web or with /set), not only in
- * config/.env (QRCODE_EMAIL_*): the first setup of the web asks for them, so a new install needs no file to edit.
+ * config/default.env (QRCODE_EMAIL_*): the first setup of the web asks for them, so a new install needs no file to edit.
  *
  * The bot keeps reading the QRCODE_EMAIL_* variables everywhere (the SMTP, the QR Code email, the IMAP...): this file
- * puts the database values in them. A variable set in config/.env wins over the database, and the boot says which
+ * puts the database values in them. A variable set in config/default.env wins over the database, and the boot says which
  * ("Overriding db mail settings by local env: QRCODE_EMAIL_SMTP_HOST, ..."), unless zapbot.email.overrideEnv is on: then
  * the database wins and those variables are ignored. A setting changed rebuilds the SMTP.
  */
@@ -24,7 +24,7 @@ const MAIL_ENV = {
     'zapbot.email.antiphishing': 'QRCODE_EMAIL_SMTP_ANTIPHISHING'
 };
 
-// What config/.env had when the process started: those win (the ones put here later do not)
+// What config/default.env had when the process started: those win (the ones put here later do not)
 const FROM_ENV = new Set(Object.values(MAIL_ENV).filter(name => String(process.env[name] ?? '').trim()));
 const ORIGINAL = Object.fromEntries([...FROM_ENV].map(name => [name, process.env[name]])); // to give them back
 const fromDatabase = new Set();
@@ -37,7 +37,7 @@ const databaseWins = () => Boolean(require('./settings').getSetting(OVERRIDE_ENV
 const asEnv = (value) => (value === '' || value == null ? null : String(value));
 
 /**
- * Puts the database email settings in the QRCODE_EMAIL_* variables, except the ones config/.env set.
+ * Puts the database email settings in the QRCODE_EMAIL_* variables, except the ones config/default.env set.
  * @param {{boot?: boolean}} [o]  boot: says which database values the .env overrides
  * @returns {{overridden: string[], applied: string[]}}
  */
@@ -63,26 +63,26 @@ function applyMailSettings({ boot = false } = {}) {
             fromDatabase.add(name);
             applied.push(name);
         } else if (fromDatabase.has(name) || FROM_ENV.has(name)) {
-            // emptied in the database, or a variable of config/.env the database overrides: not set
+            // emptied in the database, or a variable of config/default.env the database overrides: not set
             delete process.env[name];
             fromDatabase.delete(name);
         }
     }
-    if (boot && overridden.length) printInfo(`Overriding db mail settings by local env: ${overridden.join(', ')} (config/.env wins over /set zapbot.email.*; /set zapbot.email.overrideEnv on gives the database priority)`);
+    if (boot && overridden.length) printInfo(`Overriding db mail settings by local env: ${overridden.join(', ')} (config/default.env wins over /set zapbot.email.*; /set zapbot.email.overrideEnv on gives the database priority)`);
     if (boot && ignored.length) printInfo(`Overriding local env mail settings by db: ${ignored.join(', ')} ignored (zapbot.email.overrideEnv is on)`);
     // at the boot too: email.js may have built the SMTP before the database values came (127.0.0.1:465)
     require('./email').rebuildTransport();
     return { overridden, applied, ignored };
 }
 
-// The variable that decides a setting, when config/.env sets it (the web shows it as 🔧, read-only)
+// The variable that decides a setting, when config/default.env sets it (the web shows it as 🔧, read-only)
 function envOverride(key) {
     const name = MAIL_ENV[key];
     if (!name || !FROM_ENV.has(name) || databaseWins()) return null;
     return { env: name, value: name === 'QRCODE_EMAIL_SMTP_PASS' ? '••••••••' : String(process.env[name]).trim() };
 }
 
-// The variables of config/.env (names only), for the web to offer the switch
+// The variables of config/default.env (names only), for the web to offer the switch
 const envNames = () => [...FROM_ENV];
 
 module.exports = { MAIL_ENV, OVERRIDE_ENV, applyMailSettings, envOverride, envNames, isMailSetting };

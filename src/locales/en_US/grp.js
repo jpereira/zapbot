@@ -151,8 +151,8 @@ module.exports = {
     // destinations (-to)
     'grp.dest.examples': '/Jorge Pereira/, /Group L200/ or +5521999999999',
     'grp.dest.timeout': 'WhatsApp Web did not answer in {s} s',
-    'grp.dest.emptySmtpTo': '❌ "email" uses QRCODE_EMAIL_SMTP_TO, which is empty (or invalid) in config/.env. Give the email: -to you@example.com',
-    'grp.dest.noSmtp': '❌ SMTP not configured (QRCODE_EMAIL_SMTP_HOST and QRCODE_EMAIL_SMTP_USER in config/.env): there is no way to send by email.',
+    'grp.dest.emptySmtpTo': '❌ "email" uses QRCODE_EMAIL_SMTP_TO, which is empty (or invalid) in config/default.env. Give the email: -to you@example.com',
+    'grp.dest.noSmtp': '❌ SMTP not configured (QRCODE_EMAIL_SMTP_HOST and QRCODE_EMAIL_SMTP_USER in config/default.env): there is no way to send by email.',
     'grp.dest.noEmail': '❌ The destination here cannot be an email.',
     'grp.dest.channelNotFound': '❌ Channel not found: {text}',
     'grp.dest.needDest': 'Give the -to destination: a contact, a group or a number ({examples}).',

@@ -5,7 +5,7 @@ Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo 
 
 Lê o texto de uma **foto** e responde com ele. Responda a foto, ou envie a foto com `/ocr` na legenda.
 Há dois motores: o **local** (Tesseract, roda na CPU do servidor, sem chave; o padrão) e o **ChatGPT**
-(visão, com `-gpt`), que usa a chave da OpenAI (`OPENAI_API_KEY` no `config/.env` ou o setting
+(visão, com `-gpt`), que usa a chave da OpenAI (`OPENAI_API_KEY` no `config/default.env` ou o setting
 `gpt.api.key`), como o [`/gpt`](gpt.md). O setting `ocr.engine` escolhe o padrão e o `ocr.language`, os
 idiomas do local (`por+eng`).
 

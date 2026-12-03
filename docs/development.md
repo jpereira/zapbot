@@ -2,7 +2,7 @@
 
 ## Docker (Makefile)
 
-There's a single service, `zapbot` from `docker/docker-compose.yml`, which uses `config/.env`. The
+There's a single service, `zapbot` from `docker/docker-compose.yml`, which uses `config/default.env`. The
 `Makefile` has shortcuts for it:
 
 ```bash

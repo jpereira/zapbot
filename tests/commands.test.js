@@ -347,12 +347,12 @@ describe('/set', () => {
         assert.match((await bot.replyAlt('/set'))[0], /gpt\.api\.key\s+••••3456/);
     });
 
-    test('config/.env: somente leitura, só no seu privado, com os segredos mascarados', async () => {
+    test('config/default.env: somente leitura, só no seu privado, com os segredos mascarados', async () => {
         process.env.OPENAI_API_KEY = 'sk-env-abcd1234';
         process.env.OPENAI_MODEL = 'gpt-4.1';
         try {
             const [private] = await bot.replyAlt('/set', { chat: bot.OWNER.jid });
-            assert.match(private, /🔒 \*config\/\.env\* _\(somente leitura: mude no arquivo e recrie o container\)_\n\n```\n/);
+            assert.match(private, /🔒 \*config\/default\.env\* _\(somente leitura: mude no arquivo e recrie o container\)_\n\n```\n/);
             assert.match(private, /OPENAI_API_KEY\s+••••1234\n/);
             assert.match(private, /OPENAI_MODEL\s+gpt-4\.1\n/);
             assert.match(private, /PHONE_NUMBER\s+5521900000000\n/);
@@ -361,13 +361,13 @@ describe('/set', () => {
 
             const [group] = await bot.replyAlt('/set');
             assert.match(group, /⚙️ \*SETTINGS\*/);
-            assert.match(group, /🔒 _As variáveis do config\/\.env \(somente leitura\) aparecem só no seu privado\._$/);
+            assert.match(group, /🔒 _As variáveis do config\/default\.env \(somente leitura\) aparecem só no seu privado\._$/);
             assert.doesNotMatch(group, /OPENAI_MODEL|PHONE_NUMBER/);
 
-            assert.deepEqual(await bot.replyAlt('/set OPENAI_API_KEY', { chat: bot.OWNER.jid }), ['🔒 *OPENAI_API_KEY* = ••••1234\n_config/.env, somente leitura_']);
-            assert.deepEqual(await bot.replyAlt('/set OPENAI_MODEL'), ['🔒 _As variáveis do config/.env (somente leitura) aparecem só no seu privado._']);
+            assert.deepEqual(await bot.replyAlt('/set OPENAI_API_KEY', { chat: bot.OWNER.jid }), ['🔒 *OPENAI_API_KEY* = ••••1234\n_config/default.env, somente leitura_']);
+            assert.deepEqual(await bot.replyAlt('/set OPENAI_MODEL'), ['🔒 _As variáveis do config/default.env (somente leitura) aparecem só no seu privado._']);
             assert.deepEqual(await bot.replyAlt('/set OPENAI_MODEL gpt-6-sol', { chat: bot.OWNER.jid }),
-                ['❌ OPENAI_MODEL é do config/.env (somente leitura): mude no arquivo e recrie o container.']);
+                ['❌ OPENAI_MODEL é do config/default.env (somente leitura): mude no arquivo e recrie o container.']);
             assert.equal(process.env.OPENAI_MODEL, 'gpt-4.1');
         } finally {
             delete process.env.OPENAI_API_KEY;

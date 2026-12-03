@@ -339,7 +339,7 @@ git clone https://github.com/jpereira/zapbot.git
 cd zapbot
 git checkout v1.0.28
 
-cp config/.env.example config/.env   # preencha o PHONE_NUMBER e o e-mail (veja abaixo)
+cp config/example.env config/default.env   # preencha o PHONE_NUMBER e o e-mail (veja abaixo)
 
 docker compose -f docker/docker-compose.yml build zapbot
 docker compose -f docker/docker-compose.yml up -d zapbot
@@ -354,7 +354,7 @@ No primeiro boot (ou quando a sessão expira), o WhatsApp pede a leitura de um Q
 
 Recomendamos receber o QR Code por e-mail, principalmente num servidor: ele chega na sua caixa de
 entrada, você abre no computador e lê com o celular, sem precisar entrar no servidor para ver os
-logs. O mesmo e-mail traz os alertas de queda, reconexão e crash do bot. No `config/.env`:
+logs. O mesmo e-mail traz os alertas de queda, reconexão e crash do bot. No `config/default.env`:
 
 ```bash
 QRCODE_EMAIL_ENABLE="true"
@@ -374,7 +374,7 @@ QRCODE_EMAIL_SMTP_ANTIPHISHING="UmaFraseSoSua"         # vai em todo e-mail do b
   mesmo da conta que envia.
 - O WhatsApp renova o QR de tempos em tempos: cada um chega num e-mail numerado (`#1`, `#2`...), e
   só o mais recente vale.
-- O `config/.env` fica fora do git (está no `.gitignore`): a senha não vai para o repositório.
+- O `config/default.env` fica fora do git (está no `.gitignore`): a senha não vai para o repositório.
   Troque o código anti-phishing por uma frase só sua: com ele, você reconhece que o e-mail veio
   mesmo do seu bot.
 
@@ -387,7 +387,7 @@ Se algo der errado, volte para `QRCODE_EMAIL_ENABLE="false"` e leia o QR pelos l
 
 Para atualizar, use `git fetch --tags`, o mesmo `git checkout` (com a release nova) e o build de
 novo. O passo a passo (inclusive a versão de desenvolvimento, `main`) está em
-[Instalação](https://jpereira.github.io/zapbot/pt-BR/installation/); as variáveis do `config/.env`, em
+[Instalação](https://jpereira.github.io/zapbot/pt-BR/installation/); as variáveis do `config/default.env`, em
 [Configuração](https://jpereira.github.io/zapbot/pt-BR/configuration/).
 
 ## Comandos
@@ -508,7 +508,7 @@ e deixe o bot do seu jeito:
 | Página | O que tem |
 |---|---|
 | [Instalação](https://jpereira.github.io/zapbot/pt-BR/installation/) | Requisitos, instalação, atualização (estável e `main`) e QR Code |
-| [Configuração](https://jpereira.github.io/zapbot/pt-BR/configuration/) | `config/.env`, serviços externos e chaves de API |
+| [Configuração](https://jpereira.github.io/zapbot/pt-BR/configuration/) | `config/default.env`, serviços externos e chaves de API |
 | [E-mails](https://jpereira.github.io/zapbot/pt-BR/emails/) | QR Code por e-mail, código anti-phishing e alertas por e-mail |
 | [Comandos](https://jpereira.github.io/zapbot/pt-BR/commands/) | Uma página por comando, com opções e exemplos |
 | [Demonstração](docs/demo.md) | O bot em ação, em GIFs |

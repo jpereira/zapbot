@@ -78,7 +78,7 @@ function validateUrlFeed(v) {
     return v;
 }
 
-// STT_MODEL, TTS_VOICE_PT and TTS_VOICE_EN (config/.env): the default of stt.model and tts.voice.* (the best ones when
+// STT_MODEL, TTS_VOICE_PT and TTS_VOICE_EN (config/default.env): the default of stt.model and tts.voice.* (the best ones when
 // empty); a /set still changes it. A name that is not a model is ignored, with the reason in the log
 function modelDefault(env, fallback, valid) {
     const value = String(process.env[env] ?? '').trim();
@@ -455,7 +455,7 @@ const SETTINGS_SCHEMA = {
             if (!/^0x[0-9a-fA-F]{40}$/.test(v)) throw new Error(t('adm.settings.badWallet', { v }));
             return v;
         },
-        desc: 'Carteira do /defi aave quando não há carteira cadastrada, usada quando AAVE_WALLET_ADDRESS não está no config/.env.'
+        desc: 'Carteira do /defi aave quando não há carteira cadastrada, usada quando AAVE_WALLET_ADDRESS não está no config/default.env.'
     },
     'defi.alert.intervalMin': {
         default: 10,
@@ -467,7 +467,7 @@ const SETTINGS_SCHEMA = {
         type: 'string',
         allowEmpty: true,
         secret: true,
-        desc: 'Chave da API da Aptos (geomi.dev) para o /defi liquidswap, usada quando APTOS_API_KEY não está no config/.env. Opcional: sem ela, vale o limite anônimo por IP.'
+        desc: 'Chave da API da Aptos (geomi.dev) para o /defi liquidswap, usada quando APTOS_API_KEY não está no config/default.env. Opcional: sem ela, vale o limite anônimo por IP.'
     },
     'defi.aptos.indexer': {
         default: 'https://api.mainnet.aptoslabs.com/v1/graphql',
@@ -487,14 +487,14 @@ const SETTINGS_SCHEMA = {
         type: 'string',
         secret: true,
         validate: validateUrlFeed,
-        desc: 'RPC da Base usado pelo /defi aave, quando BASE_RPC_URL não está no config/.env (o público limita as consultas).'
+        desc: 'RPC da Base usado pelo /defi aave, quando BASE_RPC_URL não está no config/default.env (o público limita as consultas).'
     },
     'defi.ethereum.rpc': {
         default: 'https://ethereum-rpc.publicnode.com',
         type: 'string',
         secret: true,
         validate: validateUrlFeed,
-        desc: 'RPC da Ethereum usado pelo /defi aave, quando ETHEREUM_RPC_URL não está no config/.env (o público limita as consultas).'
+        desc: 'RPC da Ethereum usado pelo /defi aave, quando ETHEREUM_RPC_URL não está no config/default.env (o público limita as consultas).'
     },
     'defi.hyperevm.rpc': {
         default: 'https://rpc.hyperliquid.xyz/evm',
@@ -526,7 +526,7 @@ const SETTINGS_SCHEMA = {
             if (!/^0x[0-9a-fA-F]{40}$/.test(v)) throw new Error(t('adm.settings.badWallet', { v }));
             return v;
         },
-        desc: 'Carteira do /defi morpho quando não há carteira cadastrada, usada quando MORPHO_WALLET_ADDRESS não está no config/.env.'
+        desc: 'Carteira do /defi morpho quando não há carteira cadastrada, usada quando MORPHO_WALLET_ADDRESS não está no config/default.env.'
     },
     'defi.solana.rpc': {
         default: 'https://api.mainnet-beta.solana.com',
@@ -610,7 +610,7 @@ const SETTINGS_SCHEMA = {
         type: 'string',
         allowEmpty: true,
         secret: true,
-        desc: 'Chave do GIPHY (/giphy), usada quando GIPHY_API_KEY não está no config/.env.'
+        desc: 'Chave do GIPHY (/giphy), usada quando GIPHY_API_KEY não está no config/default.env.'
     },
     'giphy.tag': {
         default: 'fail',
@@ -622,20 +622,20 @@ const SETTINGS_SCHEMA = {
         type: 'string',
         allowEmpty: true,
         secret: true,
-        desc: 'Chave de admin da OpenAI (sk-admin-...), do /gpt -usage; usada quando OPENAI_ADMIN_KEY não está no config/.env.'
+        desc: 'Chave de admin da OpenAI (sk-admin-...), do /gpt -usage; usada quando OPENAI_ADMIN_KEY não está no config/default.env.'
     },
     'gpt.api.key': {
         default: '',
         type: 'string',
         allowEmpty: true,
         secret: true,
-        desc: 'Chave da OpenAI (/gpt), usada quando OPENAI_API_KEY não está no config/.env.'
+        desc: 'Chave da OpenAI (/gpt), usada quando OPENAI_API_KEY não está no config/default.env.'
     },
     'gpt.api.model': {
         default: 'gpt-4o-mini',
         type: 'string',
         options: OPENAI_MODELS,
-        desc: 'Modelo do /gpt, usado quando OPENAI_MODEL não está no config/.env (o /gpt -m lista os aceitos).'
+        desc: 'Modelo do /gpt, usado quando OPENAI_MODEL não está no config/default.env (o /gpt -m lista os aceitos).'
     },
     'gpt.credit.since': {
         default: '',
@@ -717,7 +717,7 @@ const SETTINGS_SCHEMA = {
     'gpt.timeout.ms': {
         default: 60000,
         type: 'number', min: 5000, max: 300000,
-        desc: 'Timeout (ms) do /gpt, usado quando OPENAI_TIMEOUT_MS não está no config/.env.'
+        desc: 'Timeout (ms) do /gpt, usado quando OPENAI_TIMEOUT_MS não está no config/default.env.'
     },
     'gpt.transcribe.model': {
         default: 'gpt-transcribe',
@@ -1170,7 +1170,7 @@ const SETTINGS_SCHEMA = {
         default: '',
         type: 'string',
         allowEmpty: true,
-        desc: 'Código anti-phishing mostrado em todo e-mail do bot (QRCODE_EMAIL_SMTP_ANTIPHISHING no config/.env tem prioridade).'
+        desc: 'Código anti-phishing mostrado em todo e-mail do bot (QRCODE_EMAIL_SMTP_ANTIPHISHING no config/default.env tem prioridade).'
     },
     'zapbot.email.from': {
         default: '',
@@ -1192,7 +1192,7 @@ const SETTINGS_SCHEMA = {
     'zapbot.email.overrideEnv': {
         default: false,
         type: 'boolean',
-        desc: 'Os zapbot.email.* do banco ganham dos QRCODE_EMAIL_* do config/.env (que passam a ser ignorados). Desligado: o config/.env tem prioridade.'
+        desc: 'Os zapbot.email.* do banco ganham dos QRCODE_EMAIL_* do config/default.env (que passam a ser ignorados). Desligado: o config/default.env tem prioridade.'
     },
     'zapbot.email.qr': {
         default: false,
@@ -1208,7 +1208,7 @@ const SETTINGS_SCHEMA = {
         default: '',
         type: 'string',
         allowEmpty: true,
-        desc: 'Servidor SMTP com SSL implícito, ex.: smtp.gmail.com (QRCODE_EMAIL_SMTP_HOST no config/.env tem prioridade).'
+        desc: 'Servidor SMTP com SSL implícito, ex.: smtp.gmail.com (QRCODE_EMAIL_SMTP_HOST no config/default.env tem prioridade).'
     },
     'zapbot.email.smtp.pass': {
         default: '',
@@ -1382,7 +1382,7 @@ async function migrateBestModels() {
     await dbRun("INSERT OR IGNORE INTO migrations_done (name, at) VALUES ('best-models', ?)", [Date.now()]);
 }
 
-// STT_MODEL, TTS_VOICE_PT and TTS_VOICE_EN changed in config/.env since the last start: the setting takes the new one
+// STT_MODEL, TTS_VOICE_PT and TTS_VOICE_EN changed in config/default.env since the last start: the setting takes the new one
 // (and src/models.js downloads it at this start). The value applied is kept (env_applied), so an unchanged .env
 // never undoes a later /set; the first time it is only recorded (the setting stays as it was)
 const MODEL_ENVS = { 'stt.model': 'STT_MODEL', 'tts.voice.pt': 'TTS_VOICE_PT', 'tts.voice.en': 'TTS_VOICE_EN' };
@@ -1395,7 +1395,7 @@ async function applyModelEnvChanges() {
         if (last === value) continue;
         if (last !== undefined) {
             await dbRun('UPDATE settings SET value = ? WHERE key = ?', [JSON.stringify(value), key]);
-            printInfo(`Setting '${key}' → ${value}: ${env} changed in config/.env (${last} before)`);
+            printInfo(`Setting '${key}' → ${value}: ${env} changed in config/default.env (${last} before)`);
         }
         await dbRun('INSERT OR REPLACE INTO env_applied (key, value) VALUES (?, ?)', [key, value]);
     }
@@ -1556,7 +1556,7 @@ function getSetting(key) {
 }
 
 /*
- * Value from config/.env or, if empty, from the setting (e.g.: API keys, timeouts).
+ * Value from config/default.env or, if empty, from the setting (e.g.: API keys, timeouts).
  * The .env value goes through the same validation as the setting: invalid is ignored
  * (with a log warning) and the setting applies.
  */

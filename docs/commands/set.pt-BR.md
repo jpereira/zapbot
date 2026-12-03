@@ -5,7 +5,7 @@ Lista e altera as configurações do bot guardadas na tabela `settings` (veja
 
 | Opção | Valor | Descrição |
 |---|---|---|
-| *(nenhuma)* | | Lista todas as chaves e valores e, no seu privado, as variáveis do `config/.env` |
+| *(nenhuma)* | | Lista todas as chaves e valores e, no seu privado, as variáveis do `config/default.env` |
 | `<chave>` | | Mostra valor, padrão, tipo e descrição (a descrição ainda é em português) |
 | `<trecho>` ou `/regex/` | | Não sendo uma chave: lista as chaves que contêm o trecho (sem diferenciar maiúsculas) ou casam com a regex. Ex.: `/set alerta`, `/set /^show\./` |
 | `<chave> <valor>` | | Altera. Listas: itens separados por vírgula ou espaço (`watch.rules`: uma regra por linha; `bot.users.cmds`: separados por espaço, pois cada item tem vírgulas); `""` esvazia |
@@ -13,7 +13,7 @@ Lista e altera as configurações do bot guardadas na tabela `settings` (veja
 | `-append`, `-a` | `<chave> <valor>` | Numa lista, acrescenta os itens (os que já estão ficam). Ex.: `/set -a bot.admins +5521999999999` (no `bot.admins` e no `bot.users` vale também `/Jorge Pereira/` e `@Fulano Da Silva`; no `bot.users`, grupos) |
 | `-rm` | `<chave> <valor>` | Numa lista, tira os itens. Ex.: `/set -rm commands.disabled noffa` |
 | `-reset`, `-r` | `<chave>` | Volta ao valor padrão |
-| `<VARIÁVEL>` | | Uma variável do `config/.env` (ex.: `OPENAI_MODEL`): mostra o valor, só no seu privado |
+| `<VARIÁVEL>` | | Uma variável do `config/default.env` (ex.: `OPENAI_MODEL`): mostra o valor, só no seu privado |
 
 ```text
 /set
@@ -79,14 +79,14 @@ contato (`/Jorge Pereira/`) ou a menção: o bot guarda o telefone e mostra o no
 ([Admins extras](bot.md#admins-extras)). O `bot.users` aceita também grupos (guarda o id e mostra
 `👥 Nome`) e `true`/`false` ([Usuários](bot.md#usuários)).
 
-## Variáveis do `config/.env`
+## Variáveis do `config/default.env`
 
 No seu privado (o chat com você mesmo), o `/set` mostra também as variáveis do
-[`config/.env`](../configuration.md) que o bot lê, **somente para leitura**: elas mudam no arquivo, e
+[`config/default.env`](../configuration.md) que o bot lê, **somente para leitura**: elas mudam no arquivo, e
 valem quando o container é recriado. As chaves e as senhas aparecem mascaradas (`••••1234`).
 
 ```text
-🔒 config/.env (somente leitura: mude no arquivo e recrie o container)
+🔒 config/default.env (somente leitura: mude no arquivo e recrie o container)
 
 GIPHY_API_KEY                   ••••a1b2
 OPENAI_MODEL                    (vazio)
@@ -96,6 +96,6 @@ QRCODE_EMAIL_SMTP_PASS          ••••mnop
 ```
 
 Em outro chat (um grupo, por exemplo), no lugar delas vem só o aviso
-`🔒 As variáveis do config/.env (somente leitura) aparecem só no seu privado.` Tentar alterar uma
+`🔒 As variáveis do config/default.env (somente leitura) aparecem só no seu privado.` Tentar alterar uma
 (`/set OPENAI_MODEL gpt-4.1`) é recusado.
 

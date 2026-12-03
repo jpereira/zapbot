@@ -37,7 +37,7 @@ If the **first word** looks like an option but doesn't exist (`/draw -price`), t
 | `-status`, `-s` | | Adds the call's usage to the footer: TX/RX bytes, tokens, cost and balance (image and GIF: in a separate message). See [Status](gpt.md#status--status) |
 | `<request>` | | What to draw or animate. Replying to a message, its text goes before; on a photo, the request edits it |
 
-Uses the same key as [`/gpt`](gpt.md): `OPENAI_API_KEY` in `config/.env` or the `gpt.api.key`
+Uses the same key as [`/gpt`](gpt.md): `OPENAI_API_KEY` in `config/default.env` or the `gpt.api.key`
 setting (see [Setting up the key](gpt.md#setting-up-the-key)). The image can take more than a
 minute: the timeout is `gpt.timeout.ms`, but never less than 3 minutes (5 for the GIF).
 

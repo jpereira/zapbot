@@ -39,7 +39,7 @@ No file to edit, no command to type: **start the bot and open one link**.
 3. **Set up the email, right there.** A button fills in the server of Gmail, Yahoo, iCloud or Zoho; you type the
    login, the app password and who receives, and **🔌 Test the connection** (or **✉️ Send a test email**) proves it
    before you go on. From then on, the bot emails you the WhatsApp QR Code when it needs pairing again, the alerts
-   and the backups. No SMTP? **Skip for now**: First steps remind you. If `config/.env` already sets the email, the
+   and the backups. No SMTP? **Skip for now**: First steps remind you. If `config/default.env` already sets the email, the
    step says so, and *Use the ones of this page* makes the page win ([email from the web](emails.md#email-from-the-web)).
 
    ![The email step: a button per provider, the app password and the test](assets/web/setup-mail.png)
@@ -62,11 +62,11 @@ WhatsApp sends a new one (whoever uses it replaces the login and the password, a
 no WhatsApp paired yet, restarting the bot shows a new link.
 
 **The other way**, still there: `/set zapbot.web.login <name>` and `/set zapbot.web.password <password>` in
-WhatsApp, or `/web -login` and `/web -p`. `ZAPBOT_WEB_ENABLED="false"` in `config/.env` turns the web off.
+WhatsApp, or `/web -login` and `/web -p`. `ZAPBOT_WEB_ENABLED="false"` in `config/default.env` turns the web off.
 
 The address of the links is `ZAPBOT_WEB_URL` (or `zapbot.web.url`): **in Docker, fill it in**, since the container
 does not know the IP of the server (the First steps warn when it is missing). By default only the machine itself
-reaches the web (`127.0.0.1`); `ZAPBOT_WEB_BIND=0.0.0.0` in `docker/.env` opens it to the network, and then prefer
+reaches the web (`127.0.0.1`); `ZAPBOT_WEB_BIND=0.0.0.0` in `docker/default.env` opens it to the network, and then prefer
 HTTPS ([Tailscale serve](#from-the-phone-over-the-internet-tailscale) or a proxy with a certificate).
 
 ### Change the password and turn on the 2FA, from the page
@@ -80,7 +80,7 @@ are told (`🔐 ZapBot-Web: the web password was changed … from 192.168.1.10`)
 
 ![The login screen: the name, the password and, under "ZapBot", the version that is running](assets/web/login.png)
 
-In `config/.env`, `ZAPBOT_WEB_ENABLED=true` (or `false`) decides over the `zapbot.web.enabled` setting, and
+In `config/default.env`, `ZAPBOT_WEB_ENABLED=true` (or `false`) decides over the `zapbot.web.enabled` setting, and
 `ZAPBOT_WEB_PORT` and `ZAPBOT_WEB_HOST` over the port and the address
 ([the variables](configuration.md#web-interface-optional)).
 
@@ -660,7 +660,7 @@ Four cards: **Access** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login
 - ↺ goes back to the default of a setting that was changed;
 - ⟳ marks what only applies when the bot restarts (`enabled`, `host`, `port`);
 - 🔒 marks what only `/set` in WhatsApp changes: the login, the password (shown as `••••••••`) and the TOTP secret;
-- 🔧 marks a setting that a variable of `config/.env` decides (`ZAPBOT_WEB_ENABLED`, `ZAPBOT_WEB_HOST`,
+- 🔧 marks a setting that a variable of `config/default.env` decides (`ZAPBOT_WEB_ENABLED`, `ZAPBOT_WEB_HOST`,
   `ZAPBOT_WEB_PORT`): it shows the variable and its value, read-only, because the variable wins over the setting.
 
 ![The web panel: switches, boxes, the locks and the 🔧 of the setting decided by a variable](assets/web/settings.png)
@@ -759,17 +759,17 @@ and `bot.login` cannot be changed here.
 In Docker the image already exposes the port `3200` and listens on every interface inside the container
 (`ZAPBOT_WEB_HOST=0.0.0.0`); the `docker/docker-compose.yml` publishes it only on the **host's** `127.0.0.1`
 (`127.0.0.1:3200:3200`). To reach it from another machine, use an SSH tunnel (`ssh -L 3200:127.0.0.1:3200 host`), an
-HTTPS reverse proxy in front, or, knowing the risk, `ZAPBOT_WEB_BIND=0.0.0.0` in `docker/.env` (which is not in git).
+HTTPS reverse proxy in front, or, knowing the risk, `ZAPBOT_WEB_BIND=0.0.0.0` in `docker/default.env` (which is not in git).
 Without it, `http://<server-ip>:3200` does not answer: the port is only on the server's own `127.0.0.1`.
 
 | Variable | Where | What it does |
 |---|---|---|
-| `ZAPBOT_WEB_ALERTS_LOG_ONLY` | `config/.env` | `true`: the notices of the web only in the log (no private chat, email or push), over `zapbot.web.alertsLogOnly` |
-| `ZAPBOT_WEB_ENABLED` | `config/.env` | `true` / `false`: turns the interface on or off, over `zapbot.web.enabled` |
-| `ZAPBOT_WEB_URL` | `config/.env` or `docker/.env` | The address shown in the startup message (the `zapbot.web.url` setting wins over it) |
-| `ZAPBOT_WEB_HOST` | `config/.env` | The address it listens on, over `zapbot.web.host` (the image sets `0.0.0.0`) |
-| `ZAPBOT_WEB_PORT` | `docker/.env` | The port, over `zapbot.web.port`; in Compose the published port follows it |
-| `ZAPBOT_WEB_BIND` | `docker/.env` | Compose only: where the host publishes the port (`127.0.0.1` by default) |
+| `ZAPBOT_WEB_ALERTS_LOG_ONLY` | `config/default.env` | `true`: the notices of the web only in the log (no private chat, email or push), over `zapbot.web.alertsLogOnly` |
+| `ZAPBOT_WEB_ENABLED` | `config/default.env` | `true` / `false`: turns the interface on or off, over `zapbot.web.enabled` |
+| `ZAPBOT_WEB_URL` | `config/default.env` or `docker/default.env` | The address shown in the startup message (the `zapbot.web.url` setting wins over it) |
+| `ZAPBOT_WEB_HOST` | `config/default.env` | The address it listens on, over `zapbot.web.host` (the image sets `0.0.0.0`) |
+| `ZAPBOT_WEB_PORT` | `docker/default.env` | The port, over `zapbot.web.port`; in Compose the published port follows it |
+| `ZAPBOT_WEB_BIND` | `docker/default.env` | Compose only: where the host publishes the port (`127.0.0.1` by default) |
 
 After changing one of them, run the deploy again: the variables are read when the bot starts.
 
@@ -821,7 +821,7 @@ Done: the bot in your pocket, with nothing exposed. A few cautions:
 |---|---|
 | The page does not open | `zapbot.web.enabled`, the login and the password have to be set (`/set`), and the bot restarted. The log tells which one is missing |
 | It opens on the server but not from another machine | By default it only listens on `127.0.0.1`; see Docker above (`ZAPBOT_WEB_BIND`, a tunnel or a proxy); from the phone, [Tailscale](#from-the-phone-over-the-internet-tailscale) |
-| `ZAPBOT_WEB_ENABLED=true` did nothing | The variable has to reach the container (`config/.env` is read by the compose) and the bot has to be redeployed; the Settings page shows 🔧 when it is being used |
+| `ZAPBOT_WEB_ENABLED=true` did nothing | The variable has to reach the container (`config/default.env` is read by the compose) and the bot has to be redeployed; the Settings page shows 🔧 when it is being used |
 | *Blocked for 15 minutes* | 5 wrong passwords from that address. Wait, or restart the bot (the blocks are in memory) |
 | The history of a chat is short | Only what is in the database is shown; see the retention settings in [`/cache`](commands/cache.md) |
 | A contact does not show in the list of chats | Chats with only WhatsApp notices (a security code that changed) are not listed |

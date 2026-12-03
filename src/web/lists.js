@@ -163,7 +163,7 @@ function settings() {
     const { webUrl } = require('./server');
     return {
         // overridden: the settings an environment variable decides (it has priority; the page shows them as read-only)
-        // (the email ones too: a QRCODE_EMAIL_* of config/.env wins over /set zapbot.email.*, src/mailConfig.js)
+        // (the email ones too: a QRCODE_EMAIL_* of config/default.env wins over /set zapbot.email.*, src/mailConfig.js)
         web: {
             url: webUrl(), restartKeys: ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port'],
             overridden: Object.fromEntries([

@@ -738,7 +738,7 @@ let server = null;
 let listening = false;
 
 /**
- * The address to open the interface at: zapbot.web.url (or ZAPBOT_WEB_URL, which the docker/.env sets), else the first
+ * The address to open the interface at: zapbot.web.url (or ZAPBOT_WEB_URL, which the docker/default.env sets), else the first
  * address of the machine with the port (inside Docker, set the url: the container does not know the server's IP).
  */
 function webUrl() {
@@ -747,8 +747,7 @@ function webUrl() {
     const host = process.env.ZAPBOT_WEB_HOST || getSetting('zapbot.web.host');
     const port = envOuSetting('ZAPBOT_WEB_PORT', 'zapbot.web.port');
     if (host !== '0.0.0.0' && host !== '::') return `http://${host}:${port}`;
-    const lan = Object.values(os.networkInterfaces()).flat().find(i => i && i.family === 'IPv4' && !i.internal);
-    return `http://${lan?.address ?? 'localhost'}:${port}`;
+    return `http://${lan()}:${port}`;
 }
 
 const isWebRunning = () => listening;

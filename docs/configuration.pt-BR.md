@@ -1,11 +1,11 @@
-# Configuração do `config/.env`
+# Configuração do `config/default.env`
 
-O Compose lê o arquivo na sua máquina (`env_file: ../config/.env`) e passa as variáveis para o
+O Compose lê o arquivo na sua máquina (`env_file: ../config/default.env`) e passa as variáveis para o
 container ao criá-lo: o arquivo não vai para dentro da imagem. Nunca faça commit dele (já está no
 `.gitignore`). Para conferir os valores que o bot está usando, mande `/set` no seu privado (veja
-[Variáveis do `config/.env`](commands/set.md#variáveis-do-configenv)).
+[Variáveis do `config/default.env`](commands/set.md#variáveis-do-configdefaultenv)).
 
-Rodando fora do Docker (`node app.js`), o bot lê o mesmo arquivo que o Compose usa: `config/.env`.
+Rodando fora do Docker (`node app.js`), o bot lê o mesmo arquivo que o Compose usa: `config/default.env`.
 Variáveis já definidas no ambiente têm prioridade sobre as do arquivo. Fora do Docker o bot ainda espera os programas nos caminhos da
 imagem (Debian): Chromium em `/usr/bin/chromium` (ou no `PUPPETEER_EXECUTABLE_PATH`), `ffmpeg` em
 `/usr/bin/ffmpeg` e `yt-dlp` em `/venv/bin/yt-dlp`; o jeito suportado de rodar é o
@@ -32,7 +32,7 @@ imagem (Debian): Chromium em `/usr/bin/chromium` (ou no `PUPPETEER_EXECUTABLE_PA
 | `ZAPBOT_COMMIT` | `4465374/vX.Y.Z` | Commit (e, depois da `/`, a tag) mostrados no [`/version`](commands/version.md) e no `/bot -info` (`X.Y.Z (git+4465374/vX.Y.Z)`); sem a tag, aparece `X.Y.Z (devel) (git+7a89b92/HEAD)`. Normalmente fica vazio: o bot lê os dois do `.git`, que vai para a imagem a cada build. Defina só se montar a imagem sem o `.git`. |
 | `ZAPBOT_HEARTBEAT_FILE` | `/tmp/zapbot-heartbeat.json` | Arquivo do [heartbeat](operation.md#saúde-do-container-heartbeat). Padrão: `zapbot-heartbeat.json` no diretório temporário. Lido pelo `docker/app/healthcheck.js`. |
 | `ZAPBOT_HEARTBEAT_MAX_AGE_S` | `90` | Idade máxima, em segundos, do heartbeat para o healthcheck considerar o bot saudável. |
-| `ZAPBOT_EGRESS_FIREWALL` | `1` | Firewall de egresso (bloqueia o acesso à rede interna e fecha o SSRF do `/get`). Fica no `docker/docker-compose.yml`, não no `config/.env`; precisa do `cap_add: NET_ADMIN`. Use `0` para desligar. |
+| `ZAPBOT_EGRESS_FIREWALL` | `1` | Firewall de egresso (bloqueia o acesso à rede interna e fecha o SSRF do `/get`). Fica no `docker/docker-compose.yml`, não no `config/default.env`; precisa do `cap_add: NET_ADMIN`. Use `0` para desligar. |
 
 ## Idioma
 
@@ -61,7 +61,7 @@ sem configuração.
 | `/meme` | [imgflip](https://imgflip.com/) | — |
 | `/pixelart` | [16colo.rs](https://16colo.rs/) | — |
 
-Para as chaves, a variável do `config/.env` tem prioridade; se estiver vazia, vale o setting, que dá
+Para as chaves, a variável do `config/default.env` tem prioridade; se estiver vazia, vale o setting, que dá
 para trocar pelo WhatsApp com `/set` sem reiniciar.
 
 ## OpenAI (opcional)
@@ -88,9 +88,11 @@ A estimativa de custo do rodapé `-status` do `/gpt`, do `/tldr` e do `/draw` us
 | `ZAPBOT_WEB_BIND` | `127.0.0.1` | Só no Docker Compose: onde o host publica a porta. `127.0.0.1` (padrão) só atende o próprio host; `0.0.0.0` abre para a rede (prefira um proxy HTTPS na frente). |
 | `ZAPBOT_WEB_TRUSTED_PROXIES` | `192.0.2.10` | IPs dos proxies reversos que se conectam diretamente à interface web, separados por vírgula. Usada quando `zapbot.web.trustProxy` está ligado. |
 
-No Docker as variáveis do `config/.env` chegam ao container, e as do `docker/.env` também (e ganham). O Compose lê
-`ZAPBOT_WEB_BIND` e `ZAPBOT_WEB_PORT`, para publicar a porta, só do `docker/.env`: coloque-as lá. Essas variáveis são
-lidas quando o bot inicia: depois de mudar uma, `make deploy` de novo.
+No Docker as variáveis do `config/default.env` chegam ao container, e as do `docker/default.env` também (e
+ganham). O Compose lê `ZAPBOT_WEB_BIND` e `ZAPBOT_WEB_PORT`, para publicar a porta, só do `docker/default.env`:
+coloque-as lá. O `make` passa o arquivo ao Compose (`--env-file docker/default.env`); rodando o `docker compose` na
+mão, passe essa opção também. Essas variáveis são lidas quando o bot inicia: depois de mudar uma, `make deploy` de
+novo.
 
 A página de Settings da interface mostra, só para leitura, os settings que uma dessas variáveis decide.
 
@@ -127,7 +129,7 @@ A página de Settings da interface mostra, só para leitura, os settings que uma
 2. Clique em **Create an API Key** e escolha a opção **API** (a opção SDK é para apps mobile).
 3. Dê um nome ao app (ex.: `zapbot`) e uma descrição curta, aceite os termos e confirme.
 4. A chave aparece no Dashboard. Copie e configure de um dos jeitos:
-   - no `config/.env`: `GIPHY_API_KEY=suachave` (vale no próximo start), ou
+   - no `config/default.env`: `GIPHY_API_KEY=suachave` (vale no próximo start), ou
    - pelo WhatsApp, sem reiniciar: `/set giphy.api.key suachave` (o `GIPHY_API_KEY` do `.env`, se
      existir, tem prioridade).
 

@@ -28,7 +28,7 @@ const { t } = require('../i18n');
  * stored is the phone, and the display shows the name beside it. bot.users accepts
  * also groups (stores the id) and true/false (everyone/nobody).
  *
- * The config/.env variables the bot reads show up too, read-only
+ * The config/default.env variables the bot reads show up too, read-only
  * (they change in the file, with the container recreated), and only in your private chat: in the
  * other chats, a notice in their place. The secret ones go masked.
  */

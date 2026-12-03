@@ -5,7 +5,7 @@ Role `admin`: only you and the extra admins. The owner can grant it to a person 
 
 Reads the text in a **photo** and replies with it. Reply to the photo, or send the photo with `/ocr` as
 the caption. There are two engines: **local** (Tesseract, runs on the server CPU, no key; the default)
-and **ChatGPT** (vision, with `-gpt`), which uses the OpenAI key (`OPENAI_API_KEY` in `config/.env` or
+and **ChatGPT** (vision, with `-gpt`), which uses the OpenAI key (`OPENAI_API_KEY` in `config/default.env` or
 the `gpt.api.key` setting), like [`/gpt`](gpt.md). The `ocr.engine` setting picks the default one and
 `ocr.language` the languages of the local one (`por+eng`).
 

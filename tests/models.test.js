@@ -97,7 +97,7 @@ describe('STT_MODEL, TTS_VOICE_PT and TTS_VOICE_EN', () => {
     });
 });
 
-describe('STT_MODEL changed in config/.env and the bot restarted', () => {
+describe('STT_MODEL changed in config/default.env and the bot restarted', () => {
     beforeEach(() => bot.restart());
 
     test('the setting takes the new model (downloaded at the start); an unchanged .env keeps a /set', async () => {

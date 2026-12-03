@@ -76,8 +76,10 @@ web_modules/
 .env
 .env.test.local
 .env.local
-# the env of each instance (make INSTANCE=x): config/x.env, with secrets
+# the env files (config/default.env, and config/x.env of make INSTANCE=x), with secrets; the example is versioned
 config/*.env
+docker/default.env
+!config/example.env
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

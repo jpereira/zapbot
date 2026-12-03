@@ -9,7 +9,7 @@ module.exports = {
     usage: '/set [OPTION] [<key> [<value>]]',
     aliases: [],
     summary: 'Lists, shows and changes the bot settings',
-    help: 'Lists, shows and changes the bot settings; on lists, -append (-a) and -rm add and remove items. In your private chat, also shows config/.env (read-only).',
+    help: 'Lists, shows and changes the bot settings; on lists, -append (-a) and -rm add and remove items. In your private chat, also shows config/default.env (read-only).',
     cmd_opts: [
         {
             opts: ['append', 'a'],

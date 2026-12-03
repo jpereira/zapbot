@@ -23,7 +23,7 @@ confere o login no SMTP sem mandar nada (**✉️ Mandar um e-mail de teste** ma
 
 ![O e-mail pela web: um botão por provedor, o SMTP e o IMAP, e o teste](assets/web/pt-BR/settings-mail.png)
 
-| Setting | Variável no `config/.env` |
+| Setting | Variável no `config/default.env` |
 |---|---|
 | `zapbot.email.smtp.host`, `.smtp.port`, `.smtp.user`, `.smtp.pass` | `QRCODE_EMAIL_SMTP_HOST`, `_PORT`, `_USER`, `_PASS` |
 | `zapbot.email.from`, `zapbot.email.to` | `QRCODE_EMAIL_SMTP_FROM`, `QRCODE_EMAIL_SMTP_TO` |
@@ -31,23 +31,23 @@ confere o login no SMTP sem mandar nada (**✉️ Mandar um e-mail de teste** ma
 | `zapbot.email.imap.host` | `QRCODE_EMAIL_IMAP_HOST` |
 | `zapbot.email.qr`, `zapbot.email.qrFallbackTerminal` | `QRCODE_EMAIL_ENABLE`, `QRCODE_EMAIL_FALLBACK_TERMINAL` |
 
-**O `config/.env` ganha.** Uma variável definida lá sobrepõe o setting: na web ela aparece como 🔧 (só leitura), e o
+**O `config/default.env` ganha.** Uma variável definida lá sobrepõe o setting: na web ela aparece como 🔧 (só leitura), e o
 início do bot diz quais:
 
 ```text
-[2026-11-26 19:40:12] [!] Overriding db mail settings by local env: QRCODE_EMAIL_SMTP_HOST, QRCODE_EMAIL_SMTP_USER (config/.env wins over /set zapbot.email.*)
+[2026-11-26 19:40:12] [!] Overriding db mail settings by local env: QRCODE_EMAIL_SMTP_HOST, QRCODE_EMAIL_SMTP_USER (config/default.env wins over /set zapbot.email.*)
 ```
 
-**Ou deixe o banco ganhar:** a chave *Usar os desta página (ignorar o config/.env)*, na etapa do e-mail da
+**Ou deixe o banco ganhar:** a chave *Usar os desta página (ignorar o config/default.env)*, na etapa do e-mail da
 configuração e em Settings › E-mail, liga o `zapbot.email.overrideEnv`; vale na hora, e o início do bot avisa:
 
 ```text
 [2026-11-26 19:40:12] [!] Overriding local env mail settings by db: QRCODE_EMAIL_SMTP_HOST, QRCODE_EMAIL_SMTP_USER ignored (zapbot.email.overrideEnv is on)
 ```
 
-Ou comente as linhas `QRCODE_EMAIL_*` do `config/.env` e reinicie. A senha do SMTP
+Ou comente as linhas `QRCODE_EMAIL_*` do `config/default.env` e reinicie. A senha do SMTP
 fica no banco (mascarada em toda lista, nunca no JSON da página): um [backup](commands/backup.md) leva ela, como o
-`config/.env` leva no outro jeito.
+`config/default.env` leva no outro jeito.
 
 ## E-mail do QR Code
 

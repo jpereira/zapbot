@@ -1,7 +1,7 @@
 {
   "summary": "Pergunta ao ChatGPT",
   "usage": "/gpt [-s] [pergunta]  ou  /gpt -voice|-img|-gif <texto>  ou  /gpt -model [modelo]  ou  /gpt -prices|-usage [dias]",
-  "help": "Pergunta ao ChatGPT (OpenAI). Respondendo uma mensagem, o texto dela entra na pergunta; respondendo uma foto, ela vai junto (o ChatGPT vê a imagem); respondendo um áudio, ele é transcrito; respondendo um documento (texto ou PDF), o conteúdo vai junto; com -voice, o texto vira uma nota de voz de robô; com -img e -gif, cria uma imagem e um GIF. Precisa de OPENAI_API_KEY no config/.env ou do setting gpt.api.key.",
+  "help": "Pergunta ao ChatGPT (OpenAI). Respondendo uma mensagem, o texto dela entra na pergunta; respondendo uma foto, ela vai junto (o ChatGPT vê a imagem); respondendo um áudio, ele é transcrito; respondendo um documento (texto ou PDF), o conteúdo vai junto; com -voice, o texto vira uma nota de voz de robô; com -img e -gif, cria uma imagem e um GIF. Precisa de OPENAI_API_KEY no config/default.env ou do setting gpt.api.key.",
   "ex": [
     "/gpt -img -p @me @this desenhe nós dois como piratas",
     "/gpt -p @this quem é essa pessoa?"

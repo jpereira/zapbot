@@ -1356,7 +1356,7 @@ describe('the address the bot tells you at start', () => {
             assert.match(webUrl(), /^http:\/\/(\d{1,3}\.){3}\d{1,3}:3201$|^http:\/\/localhost:3201$/);
 
             process.env.ZAPBOT_WEB_URL = 'http://192.168.1.253:3200/';
-            assert.equal(webUrl(), 'http://192.168.1.253:3200', 'the env (docker/.env), without the final slash');
+            assert.equal(webUrl(), 'http://192.168.1.253:3200', 'the env (docker/default.env), without the final slash');
             await bot.setSetting('zapbot.web.url', 'https://zap.example.com/');
             assert.equal(webUrl(), 'https://zap.example.com', 'the setting wins');
             await assert.rejects(bot.setSetting('zapbot.web.url', 'zap.example.com'), /invalid|inválida|URL/i);
@@ -1819,7 +1819,7 @@ describe('opening the login page warns the owner (with flood limits)', () => {
             try {
                 await notifyWeb('access', { address: '10.1.1.2', agent: '' });
                 assert.deepEqual([bot.client.sent.length, out.emails, out.pushes], [0, 0, 0], 'the env wins over the setting');
-                assert.match(logOnlyNotice(), /Para receber: ZAPBOT_WEB_ALERTS_LOG_ONLY=false \(config\/\.env\)$/);
+                assert.match(logOnlyNotice(), /Para receber: ZAPBOT_WEB_ALERTS_LOG_ONLY=false \(config\/default\.env\)$/);
             } finally {
                 delete process.env.ZAPBOT_WEB_ALERTS_LOG_ONLY;
             }
