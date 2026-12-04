@@ -30,18 +30,18 @@ mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em
 ## 🆕 Funcionalidades
 
 - 🖥️ **Interface web**: o seu histórico numa página no estilo do WhatsApp Web, com as mensagens apagadas e editadas,
-  notas, alertas, monitor, mídias, sons, saúde e o registro dos comandos. [Interface web](docs/web.md)
-- 🕵️ **Mensagens apagadas e editadas**, status e reações removidas, reexibidos com a mídia. [`/show`](docs/commands/show.md)
-- 🤖 **ChatGPT**: perguntas, fotos e PDFs, resumos, desenhos, voz e texto em imagens. [`/gpt`](docs/commands/gpt.md) · [`/draw`](docs/commands/draw.md)
-- 🎙️ **Fala em texto** de qualquer link, vídeo ou áudio de voz, no seu próprio servidor. [`/stt`](docs/commands/stt.md)
-- 🔊 **Figurinhas com som**, de um texto falado, do som do próprio vídeo ou de um som salvo. [`/sticker`](docs/commands/sticker.md) · [`/sound`](docs/commands/sound.md)
-- 🔁 **Loops e condições como no bash**: `for`, `if`/`else`, regex e `-skip`, um comando para cada pessoa de um grupo ou de uma lista. [`/for`](docs/commands/for.md)
-- 🔔 **Alertas** de palavras, preços, posições DeFi e contatos online. [`/watch`](docs/commands/watch.md) · [`/stocks`](docs/commands/stocks.md) · [`/monitor`](docs/commands/monitor.md)
-- 📅 **De uma mensagem para a agenda**, como `.ics` e um link do Google Agenda. [`/calendar`](docs/commands/calendar.md)
-- 🔐 **Notas criptografadas** com senha, abertas só no seu privado. [`/notes`](docs/commands/notes.md#tags-protegidas--lock)
-- 🛡️ **Moderação de grupo**: avisos, links, marcação em massa e palavras proibidas. [`/warn`](docs/commands/warn.md) · [`/antilink`](docs/commands/antilink.md)
-- ⭐ **Limites por pessoa** para dividir o `/gpt` e outros comandos. [`/usage`](docs/commands/usage.md)
-- 🔌 **API e MCP** (experimental). [API e MCP](docs/api.md)
+  notas, alertas, monitor, mídias, sons, saúde e o registro dos comandos. [Interface web](docs/web.pt-BR.md)
+- 🕵️ **Mensagens apagadas e editadas**, status e reações removidas, reexibidos com a mídia. [`/show`](docs/commands/show.pt-BR.md)
+- 🤖 **ChatGPT**: perguntas, fotos e PDFs, resumos, desenhos, voz e texto em imagens. [`/gpt`](docs/commands/gpt.pt-BR.md) · [`/draw`](docs/commands/draw.pt-BR.md)
+- 🎙️ **Fala em texto** de qualquer link, vídeo ou áudio de voz, no seu próprio servidor. [`/stt`](docs/commands/stt.pt-BR.md)
+- 🔊 **Figurinhas com som**, de um texto falado, do som do próprio vídeo ou de um som salvo. [`/sticker`](docs/commands/sticker.pt-BR.md) · [`/sound`](docs/commands/sound.pt-BR.md)
+- 🔁 **Loops e condições como no bash**: `for`, `if`/`else`, regex e `-skip`, um comando para cada pessoa de um grupo ou de uma lista. [`/for`](docs/commands/for.pt-BR.md)
+- 🔔 **Alertas** de palavras, preços, posições DeFi e contatos online. [`/watch`](docs/commands/watch.pt-BR.md) · [`/stocks`](docs/commands/stocks.pt-BR.md) · [`/monitor`](docs/commands/monitor.pt-BR.md)
+- 📅 **De uma mensagem para a agenda**, como `.ics` e um link do Google Agenda. [`/calendar`](docs/commands/calendar.pt-BR.md)
+- 🔐 **Notas criptografadas** com senha, abertas só no seu privado. [`/notes`](docs/commands/notes.pt-BR.md#tags-protegidas--lock)
+- 🛡️ **Moderação de grupo**: avisos, links, marcação em massa e palavras proibidas. [`/warn`](docs/commands/warn.pt-BR.md) · [`/antilink`](docs/commands/antilink.pt-BR.md)
+- ⭐ **Limites por pessoa** para dividir o `/gpt` e outros comandos. [`/usage`](docs/commands/usage.pt-BR.md)
+- 🔌 **API e MCP** (experimental). [API e MCP](docs/api.pt-BR.md)
 
 ```text
 /stt -sum https://youtu.be/XXXXXXXXXXX
@@ -55,26 +55,26 @@ mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em
 
 | | Habilidade | O que faz | Experimente |
 |---|---|---|---|
-| 🕵️ | **Recuperar o que foi apagado** | Reexibe as mensagens apagadas e editadas (e os status, e as reações removidas), com a mídia original | [`/show`](docs/commands/show.md) · `/show -e` · `/show -s` |
-| 🤖 | **Conversar com o ChatGPT** | Responde perguntas, lê fotos e PDFs, transcreve notas de voz, resume conversas, desenha imagens e GIFs, transforma texto em voz e lê o texto de figuras | [`/gpt`](docs/commands/gpt.md) · [`/tldr`](docs/commands/tldr.md) · [`/draw`](docs/commands/draw.md) · [`/tts`](docs/commands/tts.md) · [`/ocr`](docs/commands/ocr.md) |
-| 📱 | **QR Codes** | Gera um QR Code de qualquer texto e lê um quando você responde a foto dele | [`/qr`](docs/commands/qr.md) |
-| 📅 | **Agenda** | Transforma uma mensagem de "agendamento realizado" num arquivo `.ics` e num link do Google Agenda; com `-gpt`, o ChatGPT responde o evento no JSON do Google Calendar | [`/calendar`](docs/commands/calendar.md) |
-| 🎞️ | **Mídia e figurinhas** | Baixa vídeos e áudios de redes sociais, cria figurinhas (de imagens, vídeos ou texto), memes, GIFs, imagens de código e arte ASCII | [`/get`](docs/commands/get.md) · [`/sticker`](docs/commands/sticker.md) · [`/meme`](docs/commands/meme.md) · [`/giphy`](docs/commands/giphy.md) · [`/carbon`](docs/commands/carbon.md) · [`/ascii`](docs/commands/ascii.md) |
-| 🎙️ | **Transcrição de fala** | Transforma a fala de qualquer link, vídeo, áudio ou nota de voz em texto, no seu próprio servidor (sem API, sem custo por minuto); `-ss` e `-es` escolhem um trecho | [`/stt`](docs/commands/stt.md) · [`/get -t`](docs/commands/get.md#transcrever-a-fala--stt) |
-| 🔔 | **Vigiar e avisar** | Vigia mensagens por texto ou regex, avisa de cotações de moedas e cripto, de posições DeFi fora da faixa e de contatos que ficaram online, no seu privado, num grupo ou por e-mail | [`/watch`](docs/commands/watch.md) · [`/stocks`](docs/commands/stocks.md) · [`/crypto`](docs/commands/crypto.md) · [`/defi`](docs/commands/defi.md) · [`/monitor`](docs/commands/monitor.md) |
-| 📅 | **Agendar e automatizar** | Mensagens avulsas e recorrentes, lembretes, atalhos seus, vários comandos numa mensagem só, anotações com `#tags` e alertas, listas de destinatários | [`/cron`](docs/commands/cron.md) · [`/alias`](docs/commands/alias.md) · [`/batch`](docs/commands/batch.md) · [`/notes`](docs/commands/notes.md) · [`/forward`](docs/commands/forward.md) |
-| 👥 | **Gerir grupos** | Marca todo mundo, promove e rebaixa, links de convite, enquetes, boas-vindas e despedidas, silencia e bloqueia | [`/everybody`](docs/commands/everybody.md) · [`/promote`](docs/commands/promote.md) · [`/invite`](docs/commands/invite.md) · [`/poll`](docs/commands/poll.md) · [`/welcome`](docs/commands/welcome.md) · [`/mute`](docs/commands/mute.md) · [`/warn`](docs/commands/warn.md) · [`/antilink`](docs/commands/antilink.md) |
-| 📈 | **Mercados** | Dólar e euro contra o real, cripto (BTC, ETH, o ouro como **XAUT**) e **ações e índices** (MSTR, NVDA, PETR4.SA, o S&P 500), com alertas quando o preço cruza o valor que você definir | [`/crypto`](docs/commands/crypto.md) · [`/stocks`](docs/commands/stocks.md) |
-| 🌎 | **Informação do dia a dia** | Tempo conferido em mais de uma fonte, notícias, CVEs, versões do kernel Linux, tradução e estatísticas do chat | [`/weather`](docs/commands/weather.md) · [`/news`](docs/commands/news.md) · [`/cve`](docs/commands/cve.md) · [`/kernel`](docs/commands/kernel.md) · [`/translate`](docs/commands/translate.md) · [`/stats`](docs/commands/stats.md) |
-| 🎲 | **Diversão e jogos** | Bola 8 mágica, verdade, desafio e trivia para o grupo (dá para jogar só respondendo), piadas e os seus amigos desenhados em imagens | [`/games`](docs/commands/games.md) · [`/joke`](docs/commands/joke.md) · [`/draw`](docs/commands/draw.md) |
-| 📣 | **Seu perfil e Status** | Posta no seu Status do WhatsApp (e agenda), mostra o recado de qualquer pessoa e troca o seu, exporta seus contatos com fotos | [`/status`](docs/commands/status.md) · [`/profile`](docs/commands/profile.md) · [`/contacts`](docs/commands/contacts.md) |
-| 🔌 | **API e MCP (experimental)** | Uma API HTTP local (desligada por padrão) para mandar mensagens e ler as suas notas por scripts, e um servidor MCP experimental para clientes de IA | [API e MCP](docs/api.md) |
-| 🖥️ | **Interface web** | Ligada por padrão, configurada em poucos cliques: o seu histórico numa página no estilo do WhatsApp Web (as mensagens apagadas e editadas em destaque), as notas, alertas, monitor, mídias, saúde e o QR Code para parear o WhatsApp, atrás de um login | [Interface web](docs/web.md) |
-| ⭐ | **Pro: limites por pessoa** | Divida o `/gpt` e outros comandos com amigos e grupos, com um limite de chamadas bem-sucedidas por pessoa, por dia, semana ou mês, e o `/usage` para ver o que resta | [`/usage`](docs/commands/usage.md) |
-| 🔐 | **Notas privadas** | Anotações com `#tags` e **tags protegidas**: texto e arquivos cifrados com senha, abertos só no seu próprio privado, travados de novo sozinhos e nunca enviados a outros | [`/notes`](docs/commands/notes.md#tags-protegidas--lock) · [`/notes -lock`](docs/commands/notes.md#senha-no-comando) |
-| 🛡️ | **Seu, e seguro** | Papéis de dono, admin e usuário por comando, proteção contra flood, anti-SSRF nos downloads, backups, **notas cifradas**, login do QR Code por e-mail, em inglês ou português do Brasil | [`/bot`](docs/commands/bot.md) · [`/backup`](docs/commands/backup.md) · [`/set`](docs/commands/set.md) |
+| 🕵️ | **Recuperar o que foi apagado** | Reexibe as mensagens apagadas e editadas (e os status, e as reações removidas), com a mídia original | [`/show`](docs/commands/show.pt-BR.md) · `/show -e` · `/show -s` |
+| 🤖 | **Conversar com o ChatGPT** | Responde perguntas, lê fotos e PDFs, transcreve notas de voz, resume conversas, desenha imagens e GIFs, transforma texto em voz e lê o texto de figuras | [`/gpt`](docs/commands/gpt.pt-BR.md) · [`/tldr`](docs/commands/tldr.pt-BR.md) · [`/draw`](docs/commands/draw.pt-BR.md) · [`/tts`](docs/commands/tts.pt-BR.md) · [`/ocr`](docs/commands/ocr.pt-BR.md) |
+| 📱 | **QR Codes** | Gera um QR Code de qualquer texto e lê um quando você responde a foto dele | [`/qr`](docs/commands/qr.pt-BR.md) |
+| 📅 | **Agenda** | Transforma uma mensagem de "agendamento realizado" num arquivo `.ics` e num link do Google Agenda; com `-gpt`, o ChatGPT responde o evento no JSON do Google Calendar | [`/calendar`](docs/commands/calendar.pt-BR.md) |
+| 🎞️ | **Mídia e figurinhas** | Baixa vídeos e áudios de redes sociais, cria figurinhas (de imagens, vídeos ou texto), memes, GIFs, imagens de código e arte ASCII | [`/get`](docs/commands/get.pt-BR.md) · [`/sticker`](docs/commands/sticker.pt-BR.md) · [`/meme`](docs/commands/meme.pt-BR.md) · [`/giphy`](docs/commands/giphy.pt-BR.md) · [`/carbon`](docs/commands/carbon.pt-BR.md) · [`/ascii`](docs/commands/ascii.pt-BR.md) |
+| 🎙️ | **Transcrição de fala** | Transforma a fala de qualquer link, vídeo, áudio ou nota de voz em texto, no seu próprio servidor (sem API, sem custo por minuto); `-ss` e `-es` escolhem um trecho | [`/stt`](docs/commands/stt.pt-BR.md) · [`/get -t`](docs/commands/get.pt-BR.md#transcrever-a-fala--stt) |
+| 🔔 | **Vigiar e avisar** | Vigia mensagens por texto ou regex, avisa de cotações de moedas e cripto, de posições DeFi fora da faixa e de contatos que ficaram online, no seu privado, num grupo ou por e-mail | [`/watch`](docs/commands/watch.pt-BR.md) · [`/stocks`](docs/commands/stocks.pt-BR.md) · [`/crypto`](docs/commands/crypto.pt-BR.md) · [`/defi`](docs/commands/defi.pt-BR.md) · [`/monitor`](docs/commands/monitor.pt-BR.md) |
+| 📅 | **Agendar e automatizar** | Mensagens avulsas e recorrentes, lembretes, atalhos seus, vários comandos numa mensagem só, anotações com `#tags` e alertas, listas de destinatários | [`/cron`](docs/commands/cron.pt-BR.md) · [`/alias`](docs/commands/alias.pt-BR.md) · [`/batch`](docs/commands/batch.pt-BR.md) · [`/notes`](docs/commands/notes.pt-BR.md) · [`/forward`](docs/commands/forward.pt-BR.md) |
+| 👥 | **Gerir grupos** | Marca todo mundo, promove e rebaixa, links de convite, enquetes, boas-vindas e despedidas, silencia e bloqueia | [`/everybody`](docs/commands/everybody.pt-BR.md) · [`/promote`](docs/commands/promote.pt-BR.md) · [`/invite`](docs/commands/invite.pt-BR.md) · [`/poll`](docs/commands/poll.pt-BR.md) · [`/welcome`](docs/commands/welcome.pt-BR.md) · [`/mute`](docs/commands/mute.pt-BR.md) · [`/warn`](docs/commands/warn.pt-BR.md) · [`/antilink`](docs/commands/antilink.pt-BR.md) |
+| 📈 | **Mercados** | Dólar e euro contra o real, cripto (BTC, ETH, o ouro como **XAUT**) e **ações e índices** (MSTR, NVDA, PETR4.SA, o S&P 500), com alertas quando o preço cruza o valor que você definir | [`/crypto`](docs/commands/crypto.pt-BR.md) · [`/stocks`](docs/commands/stocks.pt-BR.md) |
+| 🌎 | **Informação do dia a dia** | Tempo conferido em mais de uma fonte, notícias, CVEs, versões do kernel Linux, tradução e estatísticas do chat | [`/weather`](docs/commands/weather.pt-BR.md) · [`/news`](docs/commands/news.pt-BR.md) · [`/cve`](docs/commands/cve.pt-BR.md) · [`/kernel`](docs/commands/kernel.pt-BR.md) · [`/translate`](docs/commands/translate.pt-BR.md) · [`/stats`](docs/commands/stats.pt-BR.md) |
+| 🎲 | **Diversão e jogos** | Bola 8 mágica, verdade, desafio e trivia para o grupo (dá para jogar só respondendo), piadas e os seus amigos desenhados em imagens | [`/games`](docs/commands/games.pt-BR.md) · [`/joke`](docs/commands/joke.pt-BR.md) · [`/draw`](docs/commands/draw.pt-BR.md) |
+| 📣 | **Seu perfil e Status** | Posta no seu Status do WhatsApp (e agenda), mostra o recado de qualquer pessoa e troca o seu, exporta seus contatos com fotos | [`/status`](docs/commands/status.pt-BR.md) · [`/profile`](docs/commands/profile.pt-BR.md) · [`/contacts`](docs/commands/contacts.pt-BR.md) |
+| 🔌 | **API e MCP (experimental)** | Uma API HTTP local (desligada por padrão) para mandar mensagens e ler as suas notas por scripts, e um servidor MCP experimental para clientes de IA | [API e MCP](docs/api.pt-BR.md) |
+| 🖥️ | **Interface web** | Ligada por padrão, configurada em poucos cliques: o seu histórico numa página no estilo do WhatsApp Web (as mensagens apagadas e editadas em destaque), as notas, alertas, monitor, mídias, saúde e o QR Code para parear o WhatsApp, atrás de um login | [Interface web](docs/web.pt-BR.md) |
+| ⭐ | **Pro: limites por pessoa** | Divida o `/gpt` e outros comandos com amigos e grupos, com um limite de chamadas bem-sucedidas por pessoa, por dia, semana ou mês, e o `/usage` para ver o que resta | [`/usage`](docs/commands/usage.pt-BR.md) |
+| 🔐 | **Notas privadas** | Anotações com `#tags` e **tags protegidas**: texto e arquivos cifrados com senha, abertos só no seu próprio privado, travados de novo sozinhos e nunca enviados a outros | [`/notes`](docs/commands/notes.pt-BR.md#tags-protegidas--lock) · [`/notes -lock`](docs/commands/notes.pt-BR.md#senha-no-comando) |
+| 🛡️ | **Seu, e seguro** | Papéis de dono, admin e usuário por comando, proteção contra flood, anti-SSRF nos downloads, backups, **notas cifradas**, login do QR Code por e-mail, em inglês ou português do Brasil | [`/bot`](docs/commands/bot.pt-BR.md) · [`/backup`](docs/commands/backup.pt-BR.md) · [`/set`](docs/commands/set.pt-BR.md) |
 
-Todos os comandos, com as opções e os exemplos, estão em [Comandos](docs/commands/index.md).
+Todos os comandos, com as opções e os exemplos, estão em [Comandos](docs/commands/index.pt-BR.md).
 
 ## ⭐ Pro: deixe os amigos usarem o `/gpt` sem esvaziar o seu crédito
 
@@ -99,7 +99,7 @@ tem, por dia, semana ou mês. Quando acaba, o comando nem roda:
 ```
 
 Ajuda, uso e erros nunca contam, você e os admins não têm limite, e o histórico está a um
-`/usage -l` de distância. Tudo no [`/usage`](docs/commands/usage.md) e no [`/bot`](docs/commands/bot.md#limite-de-uso-por-usuário-limit).
+`/usage -l` de distância. Tudo no [`/usage`](docs/commands/usage.pt-BR.md) e no [`/bot`](docs/commands/bot.pt-BR.md#limite-de-uso-por-usuário-limit).
 
 ## 👀 Veja funcionando
 
@@ -259,7 +259,7 @@ $ curl -s -X POST http://127.0.0.1:3100/send \
 {"ok":true,"to":"5521999999999@c.us"}
 ```
 
-Veja [API e MCP](docs/api.md).
+Veja [API e MCP](docs/api.pt-BR.md).
 
 A ideia vem dos velhos tempos do IRC: o ZapBot é inspirado nas antigas
 [eggdrops](https://www.eggheads.org/), os bots que ficavam de plantão nos canais, respondendo a
@@ -270,7 +270,7 @@ comandos começam com `/`.
 
 - O ZapBot **não tem vínculo com o WhatsApp nem com a Meta**. Ele usa um cliente não oficial (`whatsapp-web.js`), então o
   WhatsApp pode bloquear contas que automatizam demais: use com cuidado (veja as notas sobre o risco no
-  [`/monitor`](docs/commands/monitor.md)).
+  [`/monitor`](docs/commands/monitor.pt-BR.md)).
 - **Dados locais:** o banco, as mídias e os backups ficam em `cache/`. Dependendo da função usada,
   o bot pode enviar conteúdo ao WhatsApp, a destinatários de e-mail ou a serviços como a OpenAI.
 - O bot responde em **inglês por padrão**; `/set zapbot.lang pt_BR` troca as respostas para português do Brasil.
@@ -278,8 +278,8 @@ comandos começam com `/`.
 ## 🖥️ A interface web
 
 Ela sobe junto com o bot: o primeiro início mostra no log um link de uso único para escolher seu login e senha, e os
-**Primeiros passos** levam você pelo resto ([primeira configuração](docs/web.md#primeira-configuração-em-poucos-cliques)).
-Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.md)
+**Primeiros passos** levam você pelo resto ([primeira configuração](docs/web.pt-BR.md#primeira-configuração-em-poucos-cliques)).
+Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.pt-BR.md)
 
 | | |
 |---|---|
@@ -302,10 +302,10 @@ Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.md)
 </p>
 
 `/ping`, `/show`, `/monitor`, `/sticker -txt`, `/crypto` e `/watch`. Todas as cenas em
-[Demonstração](docs/demo.md).
+[Demonstração](docs/demo.pt-BR.md).
 
 📖 **Documentação completa: [jpereira.github.io/zapbot](https://jpereira.github.io/zapbot/pt-BR/)** (da
-última release; a do `main` fica em [`docs/`](docs/index.md)).
+última release; a do `main` fica em [`docs/`](docs/index.pt-BR.md)).
 
 ## Como funciona
 
@@ -511,7 +511,7 @@ e deixe o bot do seu jeito:
 | [Configuração](https://jpereira.github.io/zapbot/pt-BR/configuration/) | `config/default.env`, serviços externos e chaves de API |
 | [E-mails](https://jpereira.github.io/zapbot/pt-BR/emails/) | QR Code por e-mail, código anti-phishing e alertas por e-mail |
 | [Comandos](https://jpereira.github.io/zapbot/pt-BR/commands/) | Uma página por comando, com opções e exemplos |
-| [Demonstração](docs/demo.md) | O bot em ação, em GIFs |
+| [Demonstração](docs/demo.pt-BR.md) | O bot em ação, em GIFs |
 | [Settings](https://jpereira.github.io/zapbot/pt-BR/settings/) | Configurações alteráveis pelo `/set` |
 | [API e MCP](https://jpereira.github.io/zapbot/pt-BR/api/) | A API HTTP local opcional e o servidor MCP experimental para clientes de IA |
 | [Operação](https://jpereira.github.io/zapbot/pt-BR/operation/) | Dia a dia, saúde do container (heartbeat) e solução de problemas |

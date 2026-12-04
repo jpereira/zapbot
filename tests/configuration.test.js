@@ -268,9 +268,10 @@ describe('documentação', () => {
         assert.deepEqual(titles(README), titles(README_PT), 'os READMEs têm seções diferentes');
 
         // The same links to the documentation and the same code blocks (commands and .env are not translated)
-        // (without the anchor, which follows the title of each language, and without the site's /pt-BR/ in Portuguese)
+        // (without the anchor, which follows the title of each language, and without the site's /pt-BR/ in Portuguese;
+        // the Portuguese one points to the .pt-BR.md pages, read on GitHub)
         const links = (md) => [...withoutCode(md).matchAll(/\]\(((?!https?:\/\/github\.com|README)[^)\s#]+)(?:#[^)\s]*)?\)/g)]
-            .map(m => m[1].replace('/zapbot/pt-BR/', '/zapbot/').replace('assets/web/pt-BR/', 'assets/web/'));
+            .map(m => m[1].replace('/zapbot/pt-BR/', '/zapbot/').replace('assets/web/pt-BR/', 'assets/web/').replace(/\.pt-BR\.md$/, '.md'));
         assert.deepEqual(links(README), links(README_PT), 'os READMEs apontam para páginas diferentes');
         const blocks = (md) => [...md.matchAll(/^```(\w*)/gm)].map(m => m[1]);
         assert.deepEqual(blocks(README), blocks(README_PT), 'os READMEs têm blocos de código diferentes');
