@@ -504,8 +504,10 @@ each setting shown by `/set`.
 
 - `src/i18n.js` loads, for each language, `src/locales/<lang>.js` (the help) and merges over it every
   `src/locales/<lang>/*.js`, one file per subject (`core`, `adm`, `ai`, `data`, `grp`, `info`,
-  `notes`): plain modules of key → text. A key repeated in two files of the same language fails at
-  load. A new subject is just a new file, with the same name in both languages.
+  `notes`, `settings`): plain modules of key → text. A key repeated in two files of the same language
+  fails at load. A new subject is just a new file, with the same name in both languages.
+- What a setting does (`/set <key>` and the Settings of the web) is `setting.desc.<key>` in
+  `src/locales/<lang>/settings.js`, not in `SETTINGS_SCHEMA`: a new setting needs the two (a test checks).
 - `t('key', { vars })` looks the key up in the catalog of the current language, replaces the
   `{placeholders}` and returns the text. A key missing in the language falls back to `en_US` and,
   failing that, to the key itself. A third argument forces the language (`t('key', {}, 'pt_BR')`).

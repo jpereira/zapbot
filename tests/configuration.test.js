@@ -9,7 +9,7 @@ const path = require('path');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { SETTINGS_SCHEMA, envOuSetting, getSetting, setSetting, loadSettings } = bot.src('settings');
+const { SETTINGS_SCHEMA, envOuSetting, getSetting, setSetting, loadSettings, settingDesc } = bot.src('settings');
 const { GetOptFromCommand } = bot.src('options');
 const { findCommand, formatCommandHelp, getCommandSyntax, activeCommands } = bot.src('commands/base');
 const { HANDLERS } = bot.src('commands/index');
@@ -456,7 +456,8 @@ describe('SETTINGS_SCHEMA', () => {
 
     test('todo padrão passa na própria validação', async () => {
         for (const [key, s] of Object.entries(SETTINGS_SCHEMA)) {
-            assert.ok(s.desc, `${key} sem desc`);
+            assert.ok(!('desc' in s), `${key}: o texto vai em src/locales/*/settings.js`);
+            assert.notEqual(settingDesc(key), `setting.desc.${key}`, `${key} sem descrição`);
             assert.deepEqual(await setSetting(key, s.default), s.default, key);
         }
     });
