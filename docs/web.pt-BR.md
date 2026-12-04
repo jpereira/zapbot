@@ -346,7 +346,9 @@ protegida não pode ser renomeada aqui (o `/notes -move` no WhatsApp faz isso).
 ## Alertas
 
 Duas tabelas: os alertas de preço e as regras do `/watch` (os contatos monitorados têm a própria página,
-[Monitor](#monitor)). Cada uma tem **＋ Adicionar** e, em cada linha, ✏️ editar e 🗑️ apagar.
+[Monitor](#monitor)). Cada uma tem **＋ Adicionar** e, em cada linha, ✏️ editar,
+⧉ duplicar (o formulário de adicionar, já preenchido com a linha: mude o que for diferente e salve) e
+🗑️ apagar. Atalhos e Agenda também têm o ⧉.
 
 ![As duas tabelas da página de Alertas](assets/web/pt-BR/alerts.png)
 

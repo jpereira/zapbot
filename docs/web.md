@@ -344,7 +344,8 @@ tag stays out until you unlock it. A protected tag cannot be renamed here (`/not
 ## Alerts
 
 Two tables: the price alerts and the `/watch` rules (the monitored contacts have their own page, [Monitor](#monitor)).
-Each one has **＋ Add** and, in each row, ✏️ edit and 🗑️ delete.
+Each one has **＋ Add** and, in each row, ✏️ edit, ⧉ duplicate (the add form, filled with the row:
+change what differs and save) and 🗑️ delete. Shortcuts and Schedule have ⧉ too.
 
 ![The two tables of the Alerts page](assets/web/alerts.png)
 
