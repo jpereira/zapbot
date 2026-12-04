@@ -4,7 +4,6 @@
   mini /stats dos grupos e o /defi.
 * Transcricao automatica de notas de voz (transcribe.autoChats): chats escolhidos, so ate N minutos, um por vez.
 * /group -ephemeral 24h|7d|off: o whatsapp-web.js nao tem chamada; precisaria de page.evaluate no WhatsApp Web.
-* Agrupar o /help por categoria (Grupos, Admin, GPT, Chats...) e /g<comando> como atalho (proposta em aberto).
 * /get de carrossel misto (fotos e videos no mesmo post): hoje so o post so de fotos manda as fotos.
 * /lembrete em linguagem natural pelo /gpt ("me lembra amanha as 9h de ligar pro banco").
 * Alertas de preco: -sempre (repete em vez de sair ao disparar) e por variacao
@@ -28,17 +27,13 @@ autoreact, chatbot em todo chat) e o que mais derruba conta.
   group_join/group_leave -> tabela; /members -log ou /stats.
 
 --- Midia, figurinhas e imagens --------------------------------------------------------------------
-* [M] /sticker: -crop (recorte quadrado), -pack "nome" (por figurinha, alem dos settings
-  sticker.name/author), e o caminho inverso /sticker -img e -video (figurinha -> imagem/video).
-  Como: sharp e ffmpeg, que ja usamos.
+* [M] /sticker -img e -video: o caminho inverso (figurinha -> imagem/video). Como: sharp e ffmpeg,
+  que ja usamos. O -pack "nome" esta feito, em teste no telefone (sem commit).
 * [B] emojimix (junta dois emojis numa figurinha) e attp (texto animado
   como figurinha). Como: API publica de mistura de emojis; attp via SVG animado + ffmpeg. Diversao, sem
   pressa.
 * [B] Importar pack de figurinhas do Telegram por link. Como: API de bots do Telegram (exige token);
   so se alguem pedir.
-* [M] /ss <url>: print de site. Como: o Puppeteer ja vem com o whatsapp-web.js; abrir aba nova,
-  screenshot e fechar. Risco: SSRF (bloquear localhost/IP privado/ esquema que nao seja http/https),
-  timeout curto, so dono/admin.
 * [B] /removebg, /remini (aumentar resolucao), blur. Como: ja ha edicao de foto no /draw (OpenAI);
   "tirar o fundo" pode ser um prompt pronto. Upscale pede servico externo.
 * [B] Filtros de avatar (wasted, jail, triggered, circle...). Como: overlays com sharp em cima da
@@ -84,11 +79,17 @@ autoreact, chatbot em todo chat) e o que mais derruba conta.
 * [A] Heartbeat externo: GET periodico numa URL de push de um servico de monitoramento para
   saber que o bot caiu mesmo sem o e-mail. Como: setting heartbeat.url; ja existe src/heartbeat.js,
   e so ligar o GET.
-* [M] API HTTP local: o miolo ja existe (docs/api.md); falta o dashboard so de leitura (status,
-  agenda, ultimos alertas) e, quem sabe, mais rotas (/cron, /show).
+* [B] API HTTP local: mais rotas (/cron, /show). O painel ja e a interface web (docs/web.md).
 * [B] Metricas Prometheus (mensagens, comandos, erros, latencia do /get). Como: endpoint /metrics na
   mesma API; contadores em memoria.
-* [B] Aviso de versao nova (GitHub releases) no /bot -status em vez do /update por git pull. Como: o
-  deploy aqui e por Docker, entao so avisar.
+* [B] Aviso de versao nova do proprio ZapBot (GitHub releases) no /bot -status. Como: o deploy aqui
+  e por Docker, entao so avisar; o /bot -info ja compara o yt-dlp e o whatsapp-web.js.
 * [B] Sessao: reassumir quando o WhatsApp Web abre em outro lugar (useHere) e mostrar a bateria do
   celular no /bot -status. Como: conferir o que o whatsapp-web.js ainda expoe.
+
+FEITO
+====================================================================================================
+* /help por categoria (/help media, /help groups...) e /g.<acao> como atalho dos comandos de grupo.
+* /ss <url>: e o /screenshot (alias /ss), com o bloqueio de endereco interno (SSRF).
+* Dashboard so de leitura: a interface web (saude, agenda, alertas, historico, estatisticas).
+* /sticker: o recorte quadrado (padrao, com -pos para mover); o -pack "nome" esta em teste.
