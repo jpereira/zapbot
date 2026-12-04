@@ -114,7 +114,7 @@ async function httpGetSafe(urlInitial, { maxRedirects = 3, ...options } = {}) {
         return resp;
     }
 
-    throw new Error('redirects demais');
+    throw new Error('too many redirects');
 }
 
 module.exports = {
