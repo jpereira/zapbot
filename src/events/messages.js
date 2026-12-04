@@ -348,9 +348,21 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         }
 
         /*
+         * The automatic service (src/flows/engine.js): a message that is not a command may belong to a flow (a
+         * menu answer, a bridge, a trigger). The admins only through their own flows (includeAdmins)
+         */
+        if (!caller) {
+            const isAdmin = !msg.fromMe && answer(levelOf({ fromMe: false, number: senderNumber, permission: permissionHere({ number: senderNumber, chatId, isGroup }) }), ROLES.ADMIN);
+            await require('../flows/engine').handleMessage({
+                msg, body, chatId, isGroup: Boolean(isGroup), isChannel, isBroadcast, fromMe: Boolean(msg.fromMe), type: msgType,
+                senderJid, senderNumber, senderName, isAdmin, isMyContact: Boolean(contact?.isMyContact)
+            }).catch(err => printError('/flow: error handling a message:', err.message));
+            return;
+        }
+
+        /*
          * Comandos
          */
-        if (!caller) return;
 
         let args = resolved?.args ?? body.slice(caller.length).trim();
 

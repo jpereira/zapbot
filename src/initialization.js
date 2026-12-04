@@ -227,6 +227,9 @@ async function initializeDb() {
     // The media cleanup (cache.messageMediaRetentionDays): only the messages that still have a file
     await dbRun('CREATE INDEX IF NOT EXISTS idx_messages_media_ts ON messages (timestamp) WHERE media_path IS NOT NULL');
 
+    // The automatic service (/flow, the Flows of the web): src/flows/store.js
+    await require('./flows/store').createTables();
+
     /*
      * Edited messages (for /show -e): one row per edit, with the text of
      * before and the after. UNIQUE(message_id, edited_at): WhatsApp Web notifies

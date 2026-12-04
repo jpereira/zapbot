@@ -478,6 +478,37 @@ const SETTINGS_SCHEMA = {
         default: true,
         type: 'boolean',
     },
+    'flows.enabled': {
+        default: true,
+        type: 'boolean',
+    },
+    'flows.expireMinutes': {
+        default: 30,
+        type: 'number', min: 1, max: 1440,
+    },
+    'flows.humanHours': {
+        default: 4,
+        type: 'number', min: 1, max: 168,
+    },
+    'flows.maxPerMinute': {
+        default: 12,
+        type: 'number', min: 1, max: 60,
+    },
+    'flows.optOutWords': {
+        default: ['parar', 'stop', 'descadastrar', 'unsubscribe'],
+        type: 'list',
+        item: (v) => v.toLowerCase()
+    },
+    'flows.typingMs': {
+        default: 800,
+        type: 'number', min: 0, max: 5000,
+    },
+    'flows.webhookSecret': {
+        default: '',
+        type: 'string',
+        allowEmpty: true,
+        secret: true,
+    },
     'for.maxPeople': {
         default: 50,
         type: 'number', min: 1, max: 500,

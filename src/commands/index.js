@@ -71,6 +71,7 @@ const { cmdEverybody } = require('./everybody');
 const { cmdStt } = require('./stt');
 const { cmdTranslate } = require('./translate');
 const { cmdUptime } = require('./uptime');
+const { cmdFlow } = require('./flow');
 const { cmdWalissu } = require('./walissu');
 const { cmdWarn } = require('./warn');
 const { cmdWatch } = require('./watch');
@@ -103,6 +104,7 @@ const HANDLERS = {
     '/demote': cmdDemote,
     '/draw': cmdDraw,
     '/everybody': cmdEverybody,
+    '/flow': cmdFlow,
     '/for': cmdFor,
     '/forward': cmdForward,
     '/games': cmdGames,

@@ -125,6 +125,7 @@ priceStartAlerts();
 startNotes();
 startAlertsDefi();
 startSchedule();
+require('./src/flows/engine').startFlows();
 startBackup();
 startPricesAutomatic();
 startMonitor();

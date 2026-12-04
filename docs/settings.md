@@ -71,6 +71,13 @@ shows are in Portuguese; the ones here are in English).
 | `defi.morpho.wallet` | text (can be empty) | *(empty)* | Wallet for [`/defi morpho`](commands/defi.md#morpho) when no wallet is registered, used when `MORPHO_WALLET_ADDRESS` is not in `config/default.env` |
 | `defi.solana.rpc` | URL | `https://api.mainnet-beta.solana.com` | Solana RPC used by [`/defi`](commands/defi.md#solana-rpc). Shown masked (the URL usually carries the key) |
 | `draw.footer` | on/off | `on` | Adds the tip "💡 Drawn by ChatGPT" to the "image generated below" notice of /draw and /gpt -img and -gif. -quiet (-q) hides it on the call. |
+| `flows.enabled` | on/off | `on` | The [automatic service](flows.md) ([`/flow`](commands/flow.md)): off, no flow starts nor answers (the open conversations wait) |
+| `flows.expireMinutes` | 1–1440 | `30` | Minutes without an answer to close a conversation of a flow (each flow can have its own) |
+| `flows.humanHours` | 1–168 | `4` | Hours the bot stays quiet in a conversation handed to a human (each new reply of the agent counts again) |
+| `flows.maxPerMinute` | 1–60 | `12` | At most this many messages of a flow per chat each minute (against a loop and a WhatsApp block) |
+| `flows.optOutWords` | list | `parar, stop, descadastrar, unsubscribe` | Words that, typed in a conversation of a flow, opt the contact out for good (`/flow -reset` undoes it) |
+| `flows.typingMs` | 0–5000 | `800` | "Typing..." before each message of a flow, in milliseconds (`0`: none) |
+| `flows.webhookSecret` | text (can be empty) | *(empty)* | The secret of the HMAC-SHA256 signature of the webhooks of `/flow` (the `X-ZapBot-Signature` header) |
 | `for.maxPeople` | 1–500 | `50` | Most people in a [`/for`](commands/for.md) (the command runs once for each one) |
 | `for.pauseSeconds` | 0–60 | `2` | Pause (seconds) between the rounds of [`/for`](commands/for.md), so WhatsApp isn't flooded |
 | `forward.delayMs` | 0–10000 | `1000` | Pause (ms) between messages when [`/forward`](commands/forward.md) forwards several, so WhatsApp isn't flooded |

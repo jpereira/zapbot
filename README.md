@@ -449,6 +449,7 @@ and make the bot your own:
 | [`/demote`](https://jpereira.github.io/zapbot/commands/demote/) | | `admin` · delegable | Removes someone's group admin |
 | [`/draw`](https://jpereira.github.io/zapbot/commands/draw/) | | `admin` · delegable | Draws an image or an animated GIF (`-gif`) with ChatGPT (GPT Image); on a photo, edits or animates it |
 | [`/everybody`](https://jpereira.github.io/zapbot/commands/everybody/) | | `admin` · delegable | Mentions everyone in the group |
+| [`/flow`](https://jpereira.github.io/zapbot/commands/flow/) | | `owner` | The automatic service: menus ("Type 1 for Sales"), questions, a human with the conversation mirrored, forwards, statistics; made in the web, turned on, tested and followed here |
 | [`/for`](https://jpereira.github.io/zapbot/commands/for/) | | `admin` · delegable | Runs one command for each person of a list (`$MEMBERS`, `$ADMINS`, @mentions, `/name/`, +numbers); each command answers as if typed, and `-status` shows the plan and a ✅/❌ per person |
 | [`/forward`](https://jpereira.github.io/zapbot/commands/forward/) | | `admin` | Forwards the replied message to people, groups and emails (`-to`), only if every recipient is found |
 | [`/games`](https://jpereira.github.io/zapbot/commands/games/) | | `user` | Group games: magic 8 ball, truth, dare and trivia |
