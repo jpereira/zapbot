@@ -23,7 +23,7 @@ const { replyGame } = require('../commands/games');
 const { replyChoice } = require('../choices');
 const { checkFlood } = require('../flood');
 const { hideInDb, loginPassword, tryLogin } = require('../login');
-const { ALWAYS_RELEASED, limitNotice, levelAlt, permissionHere } = require('../permissions');
+const { ALWAYS_RELEASED, limitNotice, level: levelOf, permissionHere } = require('../permissions');
 const { ROLES, answer } = require('../roles');
 const { botConfig } = require('../botConfig');
 const { printCall, printCommandUnknown, printDebug, printError, printInfo } = require('../log');
@@ -41,7 +41,7 @@ const { printDebugLevel } = require('../log');
 const { instrumentObject } = require('../debugInstrumentation');
 const { resolveChannelName } = require('../contacts');
 const { mentionsForRecord } = require('../mentions');
-const { isChannelAlt, channelId } = require('../util/origin');
+const { isChannel: isChannelId, channelId } = require('../util/origin');
 const { withLimit } = require('../usageLimit');
 const { notifyWithoutPermission } = require('../noPermission');
 const { withTyping, optionsError, readOptions, assembleContext, denial, askedMask } = require('../execute');
@@ -89,7 +89,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         const chatId = channelId(msg?.from, msg?.id?.remote, msg?.to) ||
             msg?.id?.remote || msg?.from || msg?.to || 'UNKNOWN';
         const isGroup = chatId.endsWith('@g.us') ? 1 : 0;
-        const isChannel = isChannelAlt(chatId);
+        const isChannel = isChannelId(chatId);
         const isBroadcast = !isChannel && (chatId.endsWith('@broadcast') || Boolean(msg.isStatus));
         const isStatus = chatId === 'status@broadcast' || Boolean(msg.isStatus);
         const messageAt = isStatus ? (toMillis(msg.timestamp) || timestamp) : timestamp;
@@ -213,14 +213,14 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
                 if (media?.data) {
                     const extension = nameSafe(media.mimetype?.split('/')[1]?.split(';')[0], 'bin');
-                    const fileAlt = path.join(getFolderMedia(), `${nameSafe(msgIdPure, `fallback_${timestamp}`)}.${extension}`);
+                    const file = path.join(getFolderMedia(), `${nameSafe(msgIdPure, `fallback_${timestamp}`)}.${extension}`);
 
-                    if (!mediaIsPath(fileAlt)) throw new Error(`caminho de mídia inválido: ${fileAlt}`);
+                    if (!mediaIsPath(file)) throw new Error(`caminho de mídia inválido: ${file}`);
 
-                    fs.writeFileSync(fileAlt, Buffer.from(media.data, 'base64'));
-                    localMediaPath = fileAlt;
+                    fs.writeFileSync(file, Buffer.from(media.data, 'base64'));
+                    localMediaPath = file;
                     // a sound sticker: its audio too, beside it (it is another media of the message)
-                    if (msgType === 'sticker') await require('../soundSticker').saveStickerSound(msg, fileAlt).catch(() => false);
+                    if (msgType === 'sticker') await require('../soundSticker').saveStickerSound(msg, file).catch(() => false);
                 }
             } catch (error) {
                 printError('Failed to download media:', error.message);
@@ -307,7 +307,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
         // /antilink: a link from someone who is not a group admin is deleted (according to the group mode)
         if (isGroup && !msg.fromMe) {
-            const dismissed = answer(levelAlt({ fromMe: msg.fromMe, number: senderNumber, permission: permissionHere({ number: senderNumber, chatId, isGroup }) }), ROLES.ADMIN);
+            const dismissed = answer(levelOf({ fromMe: msg.fromMe, number: senderNumber, permission: permissionHere({ number: senderNumber, chatId, isGroup }) }), ROLES.ADMIN);
             if (await checkAntilink({ msg, chatId, body, dismissed, senderName }).catch((err) => {
                 printError('/antilink: error checking:', err.message);
                 return false;
@@ -375,7 +375,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
                 printCommandUnknown(who, body.length > 100 ? `${body.slice(0, 100)}…` : body, { ofOwner: msg.fromMe });
             }
             const permission = permissionHere({ number: senderNumber, chatId, isGroup });
-            const level = levelAlt({ fromMe: msg.fromMe, number: senderNumber, permission });
+            const level = levelOf({ fromMe: msg.fromMe, number: senderNumber, permission });
             if (!level) return;
 
             // The start of more than one command (e.g.: /un): lists the ones the person can use
@@ -421,7 +421,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         const permission = permissionHere({ number: senderNumber, chatId, isGroup });
 
         // The typist's level: owner (you, the bot account), admin (bot.admins, by phone), user or none
-        const level = levelAlt({ fromMe: msg.fromMe, number: senderNumber, permission });
+        const level = levelOf({ fromMe: msg.fromMe, number: senderNumber, permission });
         const admin = answer(level, ROLES.ADMIN); // the owner or an admin
         // The log of the commands (the web: Health → Commands): each outcome below records itself
         const startedAt = Date.now();
@@ -589,10 +589,10 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
          */
         // The last text the command replied: a ❌/⚠️ (the same test of the usage limit) is an error in the log
         let lastReply = null;
-        const replyAlt = msg.reply.bind(msg);
+        const reply = msg.reply.bind(msg);
         msg.reply = (content, ...rest) => {
             if (typeof content === 'string') lastReply = content;
-            return replyAlt(content, ...rest);
+            return reply(content, ...rest);
         };
         try {
             let ran = true;

@@ -15,7 +15,7 @@ const { getSetting } = require('./settings');
 const TIMEOUT_MS = 15000;
 const MAX_BYTES = 10 * 1024 * 1024;
 
-const fileAlt = (phoneAlt, ext) => path.join(CONTACTS_DIR, `${phoneAlt}.${ext}`);
+const file = (phone, ext) => path.join(CONTACTS_DIR, `${phone}.${ext}`);
 
 const expired = async (f) => {
     const st = await fs.stat(f).catch(() => null);
@@ -34,15 +34,15 @@ async function inJpeg(buffer, mime) {
  * @param {{refresh?: boolean, cache?: boolean}} [o]  cache: false neither reads nor writes
  * @returns {Promise<{photo: Buffer|null, doCache: boolean}>}
  */
-async function contactPhoto(contactAlt, phoneAlt, { refresh = false, cache = getSetting('contacts.cache') } = {}) {
+async function contactPhoto(contact, phone, { refresh = false, cache = getSetting('contacts.cache') } = {}) {
     if (cache && !refresh) {
-        if (!(await expired(fileAlt(phoneAlt, 'jpg')))) return { photo: await fs.readFile(fileAlt(phoneAlt, 'jpg')), doCache: true };
-        if (!(await expired(fileAlt(phoneAlt, 'none')))) return { photo: null, doCache: true };
+        if (!(await expired(file(phone, 'jpg')))) return { photo: await fs.readFile(file(phone, 'jpg')), doCache: true };
+        if (!(await expired(file(phone, 'none')))) return { photo: null, doCache: true };
     }
 
     let photo = null;
     try {
-        const url = await contactAlt.getProfilePicUrl();
+        const url = await contact.getProfilePicUrl();
         if (url) {
             const { data, headers } = await axios.get(url, {
                 responseType: 'arraybuffer', timeout: TIMEOUT_MS, maxContentLength: MAX_BYTES
@@ -50,15 +50,15 @@ async function contactPhoto(contactAlt, phoneAlt, { refresh = false, cache = get
             photo = await inJpeg(Buffer.from(data), String(headers?.['content-type'] ?? ''));
         }
     } catch (err) {
-        printError(`/contacts: could not download the photo of ${phoneAlt}:`, err.message);
+        printError(`/contacts: could not download the photo of ${phone}:`, err.message);
         return { photo: null, doCache: false }; // a network failure does not become "no photo" in the cache
     }
 
     if (cache) {
         await fs.ensureDir(CONTACTS_DIR);
-        await fs.remove(fileAlt(phoneAlt, photo ? 'none' : 'jpg'));
-        if (photo) await fs.writeFile(fileAlt(phoneAlt, 'jpg'), photo);
-        else await fs.writeFile(fileAlt(phoneAlt, 'none'), '');
+        await fs.remove(file(phone, photo ? 'none' : 'jpg'));
+        if (photo) await fs.writeFile(file(phone, 'jpg'), photo);
+        else await fs.writeFile(file(phone, 'none'), '');
     }
     return { photo, doCache: false };
 }

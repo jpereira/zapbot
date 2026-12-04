@@ -18,73 +18,73 @@ function configureDebug() {
     };
 }
 
-function cleanTextDebug(textAlt) {
+function cleanTextDebug(text) {
     const values = Object.entries(process.env)
-        .filter(([nameAlt, valueAlt]) => SENSITIVE.test(nameAlt) && valueAlt?.length >= 4)
-        .map(([, valueAlt]) => valueAlt);
+        .filter(([name, value]) => SENSITIVE.test(name) && value?.length >= 4)
+        .map(([, value]) => value);
     const s = settingsLoaded();
     if (s) {
-        for (const [keyAlt, schema] of Object.entries(s.SETTINGS_SCHEMA)) {
+        for (const [key, schema] of Object.entries(s.SETTINGS_SCHEMA)) {
             if (!schema.secret) continue;
-            const valueAlt = s.getSetting(keyAlt);
-            if (typeof valueAlt === 'string' && valueAlt.length >= 4) values.push(valueAlt);
+            const value = s.getSetting(key);
+            if (typeof value === 'string' && value.length >= 4) values.push(value);
         }
     }
-    let safe = String(textAlt);
-    for (const valueAlt of values) safe = safe.split(valueAlt).join('[oculto]');
+    let safe = String(text);
+    for (const value of values) safe = safe.split(value).join('[oculto]');
     return safe
         .replace(/([?&](?:api[_-]?key|key|token|secret|password)=)[^&\s]+/gi, '$1[oculto]')
         .replace(/(Bearer\s+)\S+/gi, '$1[oculto]')
         .replace(/(\/set\s+\S*(?:key|pass|secret|token)\S*\s+)[^\n]+/gi, '$1[oculto]');
 }
 
-function dataDebug(valueAlt, seen = new WeakSet(), depth = 0) {
-    if (typeof valueAlt === 'string') {
-        const safe = cleanTextDebug(valueAlt);
+function dataDebug(value, seen = new WeakSet(), depth = 0) {
+    if (typeof value === 'string') {
+        const safe = cleanTextDebug(value);
         return safe.length > 3000
             ? safe.slice(0, 3000) + `… [${safe.length} caracteres]` : safe;
     }
-    if (typeof valueAlt === 'function') return `[função ${valueAlt.name || 'anônima'}]`;
-    if (!valueAlt || typeof valueAlt !== 'object') return valueAlt;
-    if (Buffer.isBuffer(valueAlt)) return `[Buffer ${valueAlt.length} bytes]`;
-    if (valueAlt instanceof Error) return { name: valueAlt.name, message: cleanTextDebug(valueAlt.message),
-        stack: cleanTextDebug(valueAlt.stack ?? ''), code: valueAlt.code };
-    if (seen.has(valueAlt)) return '[circular]';
+    if (typeof value === 'function') return `[função ${value.name || 'anônima'}]`;
+    if (!value || typeof value !== 'object') return value;
+    if (Buffer.isBuffer(value)) return `[Buffer ${value.length} bytes]`;
+    if (value instanceof Error) return { name: value.name, message: cleanTextDebug(value.message),
+        stack: cleanTextDebug(value.stack ?? ''), code: value.code };
+    if (seen.has(value)) return '[circular]';
     if (depth >= 4) return '[objeto]';
-    seen.add(valueAlt);
+    seen.add(value);
     try {
-        if (valueAlt instanceof Date) {
-            return Number.isNaN(valueAlt.getTime()) ? 'Invalid Date' : valueAlt.toISOString();
+        if (value instanceof Date) {
+            return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
         }
-        if (valueAlt instanceof RegExp) return valueAlt;
-        if (valueAlt instanceof Set) {
-            return new Set([...valueAlt].slice(0, 40)
+        if (value instanceof RegExp) return value;
+        if (value instanceof Set) {
+            return new Set([...value].slice(0, 40)
                 .map(v => dataDebug(v, seen, depth + 1)));
         }
-        if (valueAlt instanceof Map) {
-            return new Map([...valueAlt].slice(0, 40).map(([keyAlt, v]) => [
-                dataDebug(keyAlt, seen, depth + 1),
-                typeof keyAlt === 'string' && SENSITIVE.test(keyAlt) ? '[oculto]'
+        if (value instanceof Map) {
+            return new Map([...value].slice(0, 40).map(([key, v]) => [
+                dataDebug(key, seen, depth + 1),
+                typeof key === 'string' && SENSITIVE.test(key) ? '[oculto]'
                     : dataDebug(v, seen, depth + 1)
             ]));
         }
-        if (Array.isArray(valueAlt)) {
-            if (typeof valueAlt[0] === 'string' && SENSITIVE.test(valueAlt[0]) &&
-                !/\s/.test(valueAlt[0]) && valueAlt.length > 1) {
-                return [valueAlt[0], '[oculto]'];
+        if (Array.isArray(value)) {
+            if (typeof value[0] === 'string' && SENSITIVE.test(value[0]) &&
+                !/\s/.test(value[0]) && value.length > 1) {
+                return [value[0], '[oculto]'];
             }
-            return valueAlt.slice(0, 40).map(v => dataDebug(v, seen, depth + 1));
+            return value.slice(0, 40).map(v => dataDebug(v, seen, depth + 1));
         }
         const safe = {};
-        for (const keyAlt of Object.keys(valueAlt).slice(0, 40)) {
-            const d = Object.getOwnPropertyDescriptor(valueAlt, keyAlt);
-            safe[keyAlt] = SENSITIVE.test(keyAlt) ? '[oculto]'
+        for (const key of Object.keys(value).slice(0, 40)) {
+            const d = Object.getOwnPropertyDescriptor(value, key);
+            safe[key] = SENSITIVE.test(key) ? '[oculto]'
                 : d?.get ? '[getter]' : dataDebug(d?.value, seen, depth + 1);
         }
         return safe;
     } finally {
         // A shared reference is not a cycle: only the ancestors are on this trail.
-        seen.delete(valueAlt);
+        seen.delete(value);
     }
 }
 

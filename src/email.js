@@ -116,18 +116,18 @@ async function alertPerEmail(event, details = '', { force = false } = {}) {
         // Before the database loads, getSetting returns the default (on)
         if (!getSetting('zapbot.email.alerts') || !smtpConfigured()) return;
 
-        const nowAlt = Date.now();
-        if (!force && nowAlt - (lastAlertEmail.get(event) ?? 0) < ALERT_EMAIL_INTERVAL_MS) {
+        const now = Date.now();
+        if (!force && now - (lastAlertEmail.get(event) ?? 0) < ALERT_EMAIL_INTERVAL_MS) {
             printInfo(`E-mail alert '${event}' not sent: repeated in less than 5 minutes.`);
             return;
         }
-        lastAlertEmail.set(event, nowAlt);
+        lastAlertEmail.set(event, now);
 
         const when = new Date().toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', { timeZone: 'America/Sao_Paulo' });
-        const phoneAlt = String(process.env.PHONE_NUMBER ?? '').split('@')[0].replace(/(\d{4})\d+(\d{4})$/, '$1XXXX$2');
-        const linesAlt = [
+        const phone = String(process.env.PHONE_NUMBER ?? '').split('@')[0].replace(/(\d{4})\d+(\d{4})$/, '$1XXXX$2');
+        const lines = [
             [t('email.quando'), when],
-            [t('email.numero'), phoneAlt || '-'],
+            [t('email.numero'), phone || '-'],
             [t('email.versao'), versionWithCommit()],
             ['🖥️ Host', os.hostname()],
             [t('email.noAr'), getBotUptime(BOT_START_TIME)],
@@ -138,12 +138,12 @@ async function alertPerEmail(event, details = '', { force = false } = {}) {
             from: process.env.QRCODE_EMAIL_SMTP_FROM,
             to: process.env.QRCODE_EMAIL_SMTP_TO,
             subject: `[ZapBot] ${event}`,
-            text: `${event}\n\n${details}\n\n${linesAlt.map(([k, v]) => `${k}: ${v}`).join('\n')}`,
+            text: `${event}\n\n${details}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}`,
             html: `
                 <h3>${escapeHtml(event)}</h3>
                 ${details ? `<pre style="background:#f8f8f8;border:1px solid #ddd;padding:12px;white-space:pre-wrap;">${escapeHtml(details)}</pre>` : ''}
                 <table style="border-collapse:collapse;">
-                    ${linesAlt.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;"><strong>${escapeHtml(k)}</strong></td><td>${escapeHtml(v)}</td></tr>`).join('')}
+                    ${lines.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;"><strong>${escapeHtml(k)}</strong></td><td>${escapeHtml(v)}</td></tr>`).join('')}
                 </table>
             `
         });
@@ -164,7 +164,7 @@ const smtpForSend = () => ['QRCODE_EMAIL_SMTP_HOST', 'QRCODE_EMAIL_SMTP_USER'].e
  * @param {string[]} o.to
  * @param {Array<{filename: string, path: string}>} [o.attachments]
  */
-async function sendEmail({ to: recipients, subject, text: textAlt, attachments = [] }) {
+async function sendEmail({ to: recipients, subject, text, attachments = [] }) {
     if (!smtpForSend()) throw new Error(t('email.naoConfigurado'));
 
     const antiPhishing = process.env.QRCODE_EMAIL_SMTP_ANTIPHISHING || '-';
@@ -172,28 +172,28 @@ async function sendEmail({ to: recipients, subject, text: textAlt, attachments =
         from: mailFrom(),
         to: recipients.join(', '),
         subject: `[ZapBot] ${subject}`,
-        text: `${textAlt}\n\n🛡️ ${t('email.antiPhishing')}: ${antiPhishing}`,
-        ...(attachments.length ? { attachments: attachments } : {})
+        text: `${text}\n\n🛡️ ${t('email.antiPhishing')}: ${antiPhishing}`,
+        ...(attachments.length ? { attachments } : {})
     });
 
     printInfo(`E-mail '${subject}' sent to ${recipients.join(', ')}`);
 }
 
 // A file as an attachment (e.g.: /backup -send)
-const sendFilePerEmail = ({ to, subject, text: textAlt, file: fileAlt, fileName: nameFile }) =>
-    sendEmail({ to, subject, text: textAlt, attachments: [{ filename: nameFile, path: fileAlt }] });
+const sendFilePerEmail = ({ to, subject, text, file, fileName: nameFile }) =>
+    sendEmail({ to, subject, text, attachments: [{ filename: nameFile, path: file }] });
 
 // Waits for the email to go out, but does not block shutdown if SMTP does not respond
 async function leaveAlertBefore(event, details, ms) {
-    let limitAlt;
+    let limit;
 
     try {
         await Promise.race([
             alertPerEmail(event, details, { force: true }),
-            new Promise(r => { limitAlt = setTimeout(r, ms); })
+            new Promise(r => { limit = setTimeout(r, ms); })
         ]);
     } finally {
-        clearTimeout(limitAlt);
+        clearTimeout(limit);
     }
 }
 

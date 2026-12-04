@@ -16,16 +16,16 @@ beforeEach(async () => {
     });
 });
 
-function publication(textAlt = 'Defesa Civil informa: alerta de chuva', optionsAlt = {}) {
+function publication(text = 'Defesa Civil informa: alerta de chuva', options = {}) {
     return bot.createMessage({
-        text: textAlt, chat: CHANNEL, de: bot.OTHERAlt.jid,
-        extras: { _data: { notifyName: 'Fátima', chat: { name: 'Fátima' } }, ...optionsAlt }
+        text, chat: CHANNEL, de: bot.OTHER.jid,
+        extras: { _data: { notifyName: 'Fátima', chat: { name: 'Fátima' } }, ...options }
     });
 }
 
-const originCorrect = (textAlt) => {
-    assert.match(textAlt, /📰 \*Canal:\* Defesa Civil de Niterói/);
-    assert.doesNotMatch(textAlt, /👤 \*Nome:|📱 \*Número:|Fátima/);
+const originCorrect = (text) => {
+    assert.match(text, /📰 \*Canal:\* Defesa Civil de Niterói/);
+    assert.doesNotMatch(text, /👤 \*Nome:|📱 \*Número:|Fátima/);
 };
 
 describe('canais @newsletter', () => {
@@ -43,7 +43,7 @@ describe('canais @newsletter', () => {
         assert.equal(row.sender_name, NAME);
         assert.equal(row.sender_number, null);
         assert.equal(row.is_group, 0);
-        const [history] = await bot.replyAlt('/watch -show');
+        const [history] = await bot.reply('/watch -show');
         assert.match(history, /📰 Defesa Civil de Niterói/);
         assert.doesNotMatch(history, /👤|Fátima/);
     });
@@ -51,7 +51,7 @@ describe('canais @newsletter', () => {
     test('from @newsletter identifica canal mesmo com remote divergente', async () => {
         await bot.setSetting('watch.rules', 'chuva');
         const msg = publication();
-        msg.id.remote = bot.OTHERAlt.jid;
+        msg.id.remote = bot.OTHER.jid;
         originCorrect((await bot.deliver(msg))[0].text);
         const row = await bot.dbGet('SELECT chat_id FROM messages WHERE id = ?', [msg.id.id]);
         assert.equal(row.chat_id, CHANNEL);
@@ -68,16 +68,16 @@ describe('canais @newsletter', () => {
     test('autor de uma publicação não vira contato ou número do canal', async () => {
         await bot.setSetting('watch.rules', 'chuva');
         originCorrect((await bot.deliver(publication(undefined,
-            { author: bot.OTHERAlt.jid })))[0].text);
+            { author: bot.OTHER.jid })))[0].text);
     });
 
     test('apagada: aviso, /show por nome e /show -l identificam o canal', async () => {
         const msg = publication();
         await bot.deliver(msg);
         originCorrect((await bot.erase(msg))[0].text);
-        const [list] = await bot.replyAlt('/show -l');
+        const [list] = await bot.reply('/show -l');
         assert.match(list, /📰 Defesa Civil de Niterói/);
-        const [summary, item] = await bot.replyAlt('/show Defesa Civil');
+        const [summary, item] = await bot.reply('/show Defesa Civil');
         originCorrect(summary);
         originCorrect(item);
         assert.match(item, /MENSAGEM APAGADA/);
@@ -88,7 +88,7 @@ describe('canais @newsletter', () => {
         const msg = publication('alerta amarelo');
         await bot.deliver(msg);
         originCorrect((await bot.edit(msg, 'alerta vermelho'))[0].text);
-        const [, item] = await bot.replyAlt('/show -e Defesa Civil');
+        const [, item] = await bot.reply('/show -e Defesa Civil');
         originCorrect(item);
         assert.match(item, /Antes:\* "alerta amarelo"/);
         assert.match(item, /Depois:\* "alerta vermelho"/);
@@ -100,17 +100,17 @@ describe('canais @newsletter', () => {
         await bot.deliver(msg);
         await bot.erase(msg);
         bot.client.chats.delete(CHANNEL);
-        originCorrect((await bot.replyAlt('/show Defesa Civil'))[1]);
-        assert.match((await bot.replyAlt('/watch -s'))[0], /📰 Defesa Civil de Niterói/);
+        originCorrect((await bot.reply('/show Defesa Civil'))[1]);
+        assert.match((await bot.reply('/watch -s'))[0], /📰 Defesa Civil de Niterói/);
     });
 
     test('mídia apagada também identifica o canal na legenda', async () => {
         const msg = bot.createMessage({
-            text: 'mapa da chuva', chat: CHANNEL, de: bot.OTHERAlt.jid, type: 'image',
+            text: 'mapa da chuva', chat: CHANNEL, de: bot.OTHER.jid, type: 'image',
             media: { mimetype: 'image/png', data: Buffer.from('png').toString('base64') }
         });
         await bot.deliver(msg);
         originCorrect((await bot.erase(msg))[0].text);
-        originCorrect((await bot.replyAlt('/show Defesa Civil'))[1]);
+        originCorrect((await bot.reply('/show Defesa Civil'))[1]);
     });
 });

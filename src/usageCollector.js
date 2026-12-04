@@ -11,8 +11,8 @@ const storage = new AsyncLocalStorage();
 // Runs `fn` collecting what it replies; returns { result, replies }
 async function collect(fn) {
     const replies = [];
-    const resultAlt = await storage.run(replies, fn);
-    return { result: resultAlt, answers: replies };
+    const result = await storage.run(replies, fn);
+    return { result, answers: replies };
 }
 
 // Called by whoever sends (client.sendMessage, completeNotice, msg.reply): outside a collector, it does nothing

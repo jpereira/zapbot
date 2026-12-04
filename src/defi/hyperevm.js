@@ -11,7 +11,7 @@ const { getSetting } = require('../settings');
 const RPC_TIMEOUT_MS = 15000;
 const BATCH = 10;   // calls per request: the public RPC refuses large batches
 
-const isAddressEvm = (textAlt) => /^0x[0-9a-fA-F]{40}$/.test(String(textAlt ?? ''));
+const isAddressEvm = (text) => /^0x[0-9a-fA-F]{40}$/.test(String(text ?? ''));
 
 // Argument encoding: each one takes 32 bytes
 const word = (hex) => hex.replace(/^0x/, '').padStart(64, '0');
@@ -25,7 +25,7 @@ function intFrom(hex, i = 0) {
     const n = uintFrom(hex, i);
     return n >= 1n << 255n ? n - (1n << 256n) : n;
 }
-const addressAlt = (hex, i = 0) => `0x${wordIn(hex, i).slice(24)}`;
+const address = (hex, i = 0) => `0x${wordIn(hex, i).slice(24)}`;
 
 // ABI string (offset, size, bytes); a raw bytes32 (old tokens) also works
 function text(hex) {
@@ -63,7 +63,7 @@ async function batch(calls) {
 
 module.exports = {
     addressAbi,
-    addressAlt,
+    address,
     ethCall,
     intFrom,
     isAddressEvm,

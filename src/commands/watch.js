@@ -12,9 +12,9 @@ const {
 const { printInfo } = require('../log');
 const { t } = require('../i18n');
 const { getSetting, setSetting } = require('../settings');
-const { countAlt } = require('../util/count');
+const { count: countText } = require('../util/count');
 const { formatData, summarizeText, withoutAccents } = require('../util/format');
-const { isChannelAlt } = require('../util/origin');
+const { isChannel } = require('../util/origin');
 const { maskPhones } = require('../util/phone');
 const { matchingRows } = require('../util/regexRunner');
 const { RULE_REGEX, compileSearch, compileRuleWatch } = require('../watch/rules');
@@ -31,8 +31,8 @@ const lineDestinations = (r) => destinationsSaved(r.recipients, lineDestination(
 
 // rule → the destinations of its notices (only those with -to)
 async function rulesDestinations() {
-    const linesAlt = await dbAll('SELECT * FROM watch_destinations');
-    return new Map(linesAlt.map(r => [r.rule, lineDestinations(r)]));
+    const lines = await dbAll('SELECT * FROM watch_destinations');
+    return new Map(lines.map(r => [r.rule, lineDestinations(r)]));
 }
 
 // Without destinations ([]): the row goes away, and the notices go back to your private chat
@@ -123,10 +123,10 @@ async function listRules(rules) {
  * that match: text, case and accent insensitive, or /regex/flags
  * (filtered here: SQLite neither ignores accents nor has regex).
  */
-async function listOccurrences(rule, rules, limitAlt, complete = false, search = null) {
+async function listOccurrences(rule, rules, limit, complete = false, search = null) {
     const filter = rule === null ? '' : 'WHERE rule = ?';
     const params = rule === null ? [] : [rule];
-    const max = Math.min(limitAlt ?? getSetting('watch.showMax'), getSetting('watch.showMax'));
+    const max = Math.min(limit ?? getSetting('watch.showMax'), getSetting('watch.showMax'));
     let total;
     let rows;
     if (search === null) {
@@ -135,33 +135,33 @@ async function listOccurrences(rule, rules, limitAlt, complete = false, search =
             `SELECT * FROM watch_hits ${filter} ORDER BY timestamp DESC, id DESC LIMIT ?`, [...params, max]);
     } else {
         const home = compileSearch(search);
-        const allAlt = await dbAll(`SELECT * FROM watch_hits ${filter} ORDER BY timestamp DESC, id DESC`, params);
-        const match = await matchingRows(home, allAlt, h => [h.body]);
+        const all = await dbAll(`SELECT * FROM watch_hits ${filter} ORDER BY timestamp DESC, id DESC`, params);
+        const match = await matchingRows(home, all, h => [h.body]);
         total = match.length;
         rows = match.slice(0, max);
     }
     const locked = await rulesLocked();
-    let textAlt = t('watch.hitsTitle') + (rule === null ? t('watch.rulesAll')
-        : t('watch.ruleLine', { n: rules.indexOf(rule) + 1, rule: rule }));
-    if (search !== null) textAlt += t('watch.searchLine', { query: search });
-    textAlt += t('watch.total', { total, shown: total > rows.length ? t('watch.showingLatest', { count: rows.length }) : '' });
+    let text = t('watch.hitsTitle') + (rule === null ? t('watch.rulesAll')
+        : t('watch.ruleLine', { n: rules.indexOf(rule) + 1, rule }));
+    if (search !== null) text += t('watch.searchLine', { query: search });
+    text += t('watch.total', { total, shown: total > rows.length ? t('watch.showingLatest', { count: rows.length }) : '' });
     if (!rows.length) {
-        textAlt += search === null ? t('watch.noneYet') : t('watch.noneWith', { query: search });
+        text += search === null ? t('watch.noneYet') : t('watch.noneWith', { query: search });
     }
     for (const [i, h] of rows.entries()) {
         const group = h.is_group ? (await resolveGroupName(h.chat_id)) || h.chat_name : null;
-        const channel = isChannelAlt(h.chat_id)
+        const channel = isChannel(h.chat_id)
             ? (await resolveChannelName(h.chat_id)) || h.chat_name : null;
-        const whereAlt = channel ? `📰 ${channel}`
+        const where = channel ? `📰 ${channel}`
             : h.is_group ? `👥 ${group} · 👤 ${h.sender_name}` : `👤 ${h.sender_name}`;
         const n = rules.indexOf(h.rule) + 1;
         const which = rule === null ? ` · 🔎 ${n ? `#${n}` : t('watch.removed')}` : '';
         const resolved = await resolveMentions(h.body);
         const body = locked.has(h.rule) ? maskPhones(resolved) : resolved;
-        textAlt += t('watch.hitLine', { i: i + 1, date: formatData(h.timestamp), which: which, where: whereAlt,
+        text += t('watch.hitLine', { i: i + 1, date: formatData(h.timestamp), which, where,
             body: complete ? body : summarizeText(body) });
     }
-    return { total, text: textAlt };
+    return { total, text };
 }
 
 async function cmdWatch({ msg, args }) {
@@ -179,7 +179,7 @@ async function cmdWatch({ msg, args }) {
         const { n, turnOn } = o.lock;
         const target = rules[n - 1];
         if (!target) {
-            await msg.reply(t('watch.ruleMissing', { n, rules: countAlt('watch.rules', rules.length) }));
+            await msg.reply(t('watch.ruleMissing', { n, rules: countText('watch.rules', rules.length) }));
             return;
         }
         if (turnOn) await dbRun('INSERT OR IGNORE INTO watch_masks (rule) VALUES (?)', [target]);
@@ -245,7 +245,7 @@ async function cmdWatch({ msg, args }) {
     const n = o.n ?? (o.destinations.length ? o.limit : null);
     const rule = n === null ? null : rules[n - 1];
     if (n !== null && !rule) {
-        await msg.reply(t('watch.ruleMissing', { n, rules: countAlt('watch.rules', rules.length) }));
+        await msg.reply(t('watch.ruleMissing', { n, rules: countText('watch.rules', rules.length) }));
         return;
     }
     if (o.destinations.length) {
@@ -256,7 +256,7 @@ async function cmdWatch({ msg, args }) {
         const wasRead = await toReadDestinations(msg, o.destinations);
         if (!wasRead) return;
         await recordDestinations(rule, wasRead.destinations);
-        await msg.reply(t('watch.toSet', { n, rule: rule, where: whereWarn(wasRead.destinations) }));
+        await msg.reply(t('watch.toSet', { n, rule, where: whereWarn(wasRead.destinations) }));
         return;
     }
     if (o.action === 'rm') {
@@ -266,7 +266,7 @@ async function cmdWatch({ msg, args }) {
         await recordDestinations(rule, []);
         await dbRun('DELETE FROM watch_sources WHERE rule = ?', [rule]);
         await dbRun('DELETE FROM watch_masks WHERE rule = ?', [rule]);
-        await msg.reply(t('watch.removedRule', { n, rule: rule }) +
+        await msg.reply(t('watch.removedRule', { n, rule }) +
             t('watch.deletedHits', { count: res.changes }) +
             (n < rules.length ? t('watch.renumbered') : ''));
         return;
@@ -274,7 +274,7 @@ async function cmdWatch({ msg, args }) {
     if (o.action === 'flush') {
         const res = rule === null ? await dbRun('DELETE FROM watch_hits')
             : await dbRun('DELETE FROM watch_hits WHERE rule = ?', [rule]);
-        await msg.reply((rule === null ? t('watch.flushAll') : t('watch.flushOne', { n, rule: rule })) +
+        await msg.reply((rule === null ? t('watch.flushAll') : t('watch.flushOne', { n, rule })) +
             t('watch.deletedHits', { count: res.changes }) + '\n' +
             t('watch.flushFooter'));
         return;
@@ -283,12 +283,12 @@ async function cmdWatch({ msg, args }) {
         await msg.reply((await listOccurrences(rule, rules, o.limit, true, o.search)).text + tips());
         return;
     }
-    let textAlt = await listRules(rules);
+    let text = await listRules(rules);
     if (o.action !== 'list') {
         const occurrences = await listOccurrences(null, rules, o.limit, false, o.search);
-        if (occurrences.total || o.search !== null) textAlt += '\n\n' + occurrences.text;
+        if (occurrences.total || o.search !== null) text += '\n\n' + occurrences.text;
     }
-    await msg.reply(textAlt + tips());
+    await msg.reply(text + tips());
 }
 
 module.exports = { cmdWatch };

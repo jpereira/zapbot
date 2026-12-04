@@ -19,7 +19,7 @@ const copies = () => bot.client.sent.filter(e =>
     typeof e.content === 'string' && e.content.startsWith('🪲 [ZapBot log]\n'));
 
 async function configure(args) {
-    const replies = await bot.replyAlt(`/debug ${args}`);
+    const replies = await bot.reply(`/debug ${args}`);
     cleanCopiesDebug();
     bot.logs.length = 0;
     return replies;
@@ -29,21 +29,21 @@ describe('/debug', () => {
     test('DEBUG0 mostra a regra, todos os destinos e a mensagem do alerta', async () => {
         await configure('-on -lvl 0');
         bot.createContact('5521922222222@c.us', 'Jorge Pereira');
-        bot.createContact(bot.OTHERAlt.jid, 'Lourival Neto');
+        bot.createContact(bot.OTHER.jid, 'Lourival Neto');
         bot.network.responder('get', 'api.binance.com/api/v3/ticker/price', [
             { symbol: 'BTCUSDT', price: '80000' }
         ]);
-        const messageAlt = '⏰ Bitcoin to the moon! 🚀';
-        const commandAlt = '/crypto -alert BTC > 90000 ' +
-            `-to /Jorge Pereira/ -to /Lourival Neto/ -msg "${messageAlt}"`;
-        const [reply] = await bot.replyAlt(commandAlt);
+        const message = '⏰ Bitcoin to the moon! 🚀';
+        const command = '/crypto -alert BTC > 90000 ' +
+            `-to /Jorge Pereira/ -to /Lourival Neto/ -msg "${message}"`;
+        const [reply] = await bot.reply(command);
         assert.match(reply, /Alerta criado/);
         const parser = bot.logs.find(l => l.includes('Command parser: /crypto'));
         assert.match(parser, /DEBUG0/);
         assert.match(parser, /argv: \[ 'BTC', '>', '90000' \]/);
         assert.equal((parser.match(/\bargv:/g) ?? []).length, 1);
         assert.match(parser, /to: \[ 'Jorge Pereira', 'Lourival Neto' \]/);
-        assert.ok(parser.includes(messageAlt));
+        assert.ok(parser.includes(message));
         assert.match(parser, /given: Set\(3\) \{ 'alert', 'to', 'msg' \}/);
         assert.doesNotMatch(parser, /circular|Pereira\/|Neto\/|DEBUG[123]/);
         const alert = await bot.dbGet('SELECT * FROM price_alerts');
@@ -53,7 +53,7 @@ describe('/debug', () => {
 
     test('DEBUG0 usa o parser do watch para regex, flags, origem, destinos e máscara', async () => {
         await configure('-on -lvl 0');
-        await bot.replyAlt('/watch /sapato -h azul/gi -in /Família/ -to /Fulano/ -m');
+        await bot.reply('/watch /sapato -h azul/gi -in /Família/ -to /Fulano/ -m');
         const parser = bot.logs.find(l => l.includes('Command parser: /watch'));
         assert.match(parser, /rule: '\/sapato -h azul\/gi'/);
         assert.match(parser, /origin: 'Família'/);
@@ -64,7 +64,7 @@ describe('/debug', () => {
     test('DEBUG0 usa o parser do debug para aliases, regex com espaços e opção sem valor',
         async () => {
             await configure('-on -lvl 0');
-            await bot.replyAlt('/debug -lvl 0 -filter /azul claro/i -copy-to');
+            await bot.reply('/debug -lvl 0 -filter /azul claro/i -copy-to');
             const parser = bot.logs.find(l => l.includes('Command parser: /debug'));
             assert.match(parser, /level: '0'/);
             assert.match(parser, /filter: '\/azul claro\/i'/);
@@ -74,7 +74,7 @@ describe('/debug', () => {
 
     test('DEBUG0 mostra aliases, booleanos, valores agrupados e argumentos numéricos', async () => {
         await configure('-on -lvl 0');
-        await bot.replyAlt('/show -q "Jorge Pereira" -3 -m');
+        await bot.reply('/show -q "Jorge Pereira" -3 -m');
         const parser = bot.logs.find(l => l.includes('Command parser: /show'));
         assert.match(parser, /query: 'Jorge Pereira'/);
         assert.match(parser, /mask: true/);
@@ -84,7 +84,7 @@ describe('/debug', () => {
 
     test('DEBUG0 mostra a agenda com texto livre e destinos repetidos', async () => {
         await configure('-on -lvl 0');
-        await bot.replyAlt('/cron 10m -r daily -to /Fulano/ -to /Família/ Bom dia, pessoal!');
+        await bot.reply('/cron 10m -r daily -to /Fulano/ -to /Família/ Bom dia, pessoal!');
         const parser = bot.logs.find(l => l.includes('Command parser: /cron'));
         assert.match(parser, /repeat: 'daily'/);
         assert.match(parser, /text: 'Bom dia, pessoal!'/);
@@ -96,7 +96,7 @@ describe('/debug', () => {
         bot.network.responder('get', 'api.binance.com/api/v3/ticker/price', [
             { symbol: 'BTCUSDT', price: '80000' }
         ]);
-        await bot.replyAlt('/crypto BTC -alert > 90000 -msg Bitcoin subiu! 🚀 -to "Fulano"');
+        await bot.reply('/crypto BTC -alert > 90000 -msg Bitcoin subiu! 🚀 -to "Fulano"');
         const parser = bot.logs.find(l => l.includes('Command parser: /crypto'));
         assert.match(parser, /argv: \[ 'BTC', '>', '90000' \]/);
         assert.match(parser, /msg: 'Bitcoin subiu! 🚀'/);
@@ -106,10 +106,10 @@ describe('/debug', () => {
     test('referências compartilhadas, Set e Map aparecem sem esconder seus valores', async () => {
         await configure('-on -lvl 0');
         const argv = ['BTC', '>', '90000'];
-        const dataAlt = { opt: { argv }, argv, given: new Set(['alert', 'to', 'msg']),
+        const data = { opt: { argv }, argv, given: new Set(['alert', 'to', 'msg']),
             values: new Map([['destino', 'Jorge Pereira'], ['token', 'segredo-mapa']]) };
-        dataAlt.circular = dataAlt;
-        printDebug('dados do parser', dataAlt);
+        data.circular = data;
+        printDebug('dados do parser', data);
         const log = textLogs();
         assert.equal((log.match(/argv: \[ 'BTC', '>', '90000' \]/g) ?? []).length, 2);
         assert.match(log, /given: Set\(3\) \{ 'alert', 'to', 'msg' \}/);
@@ -161,9 +161,9 @@ describe('/debug', () => {
                 await new Promise(r => setImmediate(r));
                 assert.match(textLogs(), /Alerta por e-mail enviado:.*Bot iniciado|Reconectado/);
             } finally {
-                for (const [k, valueAlt] of Object.entries(previous)) {
-                    if (valueAlt === undefined) delete process.env[k];
-                    else process.env[k] = valueAlt;
+                for (const [k, value] of Object.entries(previous)) {
+                    if (value === undefined) delete process.env[k];
+                    else process.env[k] = value;
                 }
             }
         });
@@ -196,12 +196,12 @@ describe('/debug', () => {
 
     test('padrão e nível exigem ativação; aceita aliases quando ligado', async () => {
         assert.equal(bot.getSetting('debug.level'), 0);
-        assert.match((await bot.replyAlt('/debug -lvl 2'))[0], /Ligue.*\/debug -on -lvl 2/);
+        assert.match((await bot.reply('/debug -lvl 2'))[0], /Ligue.*\/debug -on -lvl 2/);
         assert.equal(bot.getSetting('debug.level'), 0);
         assert.match((await configure('-on'))[0], /DEBUG0/);
         assert.match((await configure('-lvl 2'))[0], /DEBUG2/);
         assert.equal(bot.getSetting('debug.level'), 2);
-        assert.match((await bot.replyAlt('/debug'))[0], /DEBUG2/);
+        assert.match((await bot.reply('/debug'))[0], /DEBUG2/);
     });
 
     test('opções inválidas não ativam nem alteram configurações', async () => {
@@ -209,7 +209,7 @@ describe('/debug', () => {
             '-on -level 1.5', '-on -level 2 -filter /[/i', '-on -f /abc/z',
             '-on -off', '-off -lvl 3', '-on -on', '-foo', '-on argumento',
             '-on -filter /sem fim', '-on -filter abc']) {
-            assert.match((await bot.replyAlt(`/debug ${args}`))[0], /^❌/, args);
+            assert.match((await bot.reply(`/debug ${args}`))[0], /^❌/, args);
             assert.equal(bot.getSetting('debug.enabled'), false, args);
             assert.equal(bot.getSetting('debug.level'), 0, args);
         }
@@ -243,7 +243,7 @@ describe('/debug', () => {
             await configure(`-on -lvl ${level}`);
             for (let n = 0; n <= 3; n++) printDebugLevel(n, `marcador${n}`);
             assert.equal(bot.logs.length, level + 1);
-            await bot.replyAlt('/ping');
+            await bot.reply('/ping');
             if (level >= 1) {
                 // level 1: the message, the command, the database: one line each, with the duration
                 assert.match(textLogs(), /DEBUG1.*message_create start/);
@@ -266,7 +266,7 @@ describe('/debug', () => {
             bot.network.responder('get', 'kernel.org/releases.json', {
                 latest_stable: { version: '6.1' }, releases: []
             });
-            await bot.replyAlt('/kernel');
+            await bot.reply('/kernel');
             if (level === 1) assert.match(textLogs(), /DEBUG1.*request GET https:\/\/[^ ]*kernel\.org\/releases\.json → 200 \+\d+ms/);
             if (level >= 2) {
                 assert.match(textLogs(), /DEBUG2.*axios.get start/);
@@ -282,7 +282,7 @@ describe('/debug', () => {
         for (const level of [1, 2, 3]) {
             await configure(`-on -lvl ${level}`);
             const before = bot.logs.length;
-            await bot.replyAlt('/ping');
+            await bot.reply('/ping');
             counts.push(bot.logs.length - before);
         }
         assert.ok(counts[0] > 0);
@@ -294,8 +294,8 @@ describe('/debug', () => {
         await configure('-on -lvl 1 -filter /chatName.*Jorge/');
         bot.createGroup('120363000000000099@g.us', 'Jorge', [bot.OWNER.jid]);
         await Promise.all([
-            bot.replyAlt('/ping'),
-            bot.replyAlt('/ping', { chat: '120363000000000099@g.us' })
+            bot.reply('/ping'),
+            bot.reply('/ping', { chat: '120363000000000099@g.us' })
         ]);
         assert.ok(bot.logs.length > 0);
         assert.ok(bot.logs.every(l => /chatName=Jorge/.test(l)));
@@ -315,10 +315,10 @@ describe('/debug', () => {
         assert.equal(copies()[0].chatId, bot.GROUP);
         assert.match(copies()[0].content, /sapato 1[\s\S]*sapato 2/);
         assert.doesNotMatch(copies()[0].content, /ignorado|sendMessage/);
-        const beforeAlt = bot.logs.length;
+        const before = bot.logs.length;
         await bot.deliver(bot.createMessage({ text: copies()[0].content }));
         await flushCopiesDebug();
-        assert.equal(bot.logs.length, beforeAlt);
+        assert.equal(bot.logs.length, before);
         assert.equal(copies().length, 1, 'a própria cópia não gera cópias');
         assert.equal(bot.src('client').botConsumeSending(bot.GROUP), false,
             'a cópia não deixa marca que afete a contagem da próxima mensagem');
@@ -328,15 +328,15 @@ describe('/debug', () => {
 
     test('contato, grupo com espaços, número, menção e privado como destino', async () => {
         bot.createContact('5521999999999@c.us', 'Jorge Pereira');
-        for (const [args, optionsAlt, destination] of [
+        for (const [args, options, destination] of [
             ['-copy-to /Jorge Pereira/', {}, '5521999999999@c.us'],
             ['-copy-to "Família"', {}, bot.GROUP],
             ['-copy-to +5521999999999', {}, '5521999999999@c.us'],
             ['-copy-to @5521999999999', { mentions: ['5521999999999@c.us'] },
                 '5521999999999@c.us'],
-            ['-copy-to', { chat: bot.OTHERAlt.jid }, bot.OTHERAlt.jid]
+            ['-copy-to', { chat: bot.OTHER.jid }, bot.OTHER.jid]
         ]) {
-            const [r] = await bot.replyAlt(`/debug -on ${args}`, optionsAlt);
+            const [r] = await bot.reply(`/debug -on ${args}`, options);
             assert.match(r, /Cópia:/);
             assert.equal(bot.getSetting('debug.copyTo'), destination);
         }
@@ -347,7 +347,7 @@ describe('/debug', () => {
         bot.createContact('5521999999992@c.us', 'Jorge B');
         await bot.replyChoosing('/debug -on -copy-to Jorge', 2);
         assert.equal(bot.getSetting('debug.copyTo'), '5521999999992@c.us');
-        const [r] = await bot.replyAlt('/debug -on -lvl 3 -copy-to jorge@exemplo.com');
+        const [r] = await bot.reply('/debug -on -lvl 3 -copy-to jorge@exemplo.com');
         assert.match(r, /não e-mail/);
         assert.equal(bot.getSetting('debug.level'), 0);
         assert.equal(bot.getSetting('debug.copyTo'), '5521999999992@c.us');
@@ -356,7 +356,7 @@ describe('/debug', () => {
     test('desligar limpa filtro, destino e fila; reativar mantém nível sem cópia', async () => {
         await configure('-on -lvl 3 -filter /sapato/ -copy-to');
         printDebug('sapato pendente');
-        assert.deepEqual(await bot.replyAlt('/debug -off'), ['🪲 Debug Desativado.']);
+        assert.deepEqual(await bot.reply('/debug -off'), ['🪲 Debug Desativado.']);
         await flushCopiesDebug();
         assert.equal(copies().length, 0);
         assert.equal(bot.getSetting('debug.filter'), '');
@@ -393,10 +393,10 @@ describe('/debug', () => {
         await configure('-on -copy-to -filter /marcador/');
         for (let i = 0; i < 510; i++) printDebug(`marcador ${i}`);
         await flushCopiesDebug();
-        const textAlt = copies().map(e => e.content).join('\n');
-        assert.match(textAlt, /10 blocos descartados/);
-        assert.doesNotMatch(textAlt, /marcador 0\n/);
-        assert.match(textAlt, /marcador 509/);
+        const text = copies().map(e => e.content).join('\n');
+        assert.match(text, /10 blocos descartados/);
+        assert.doesNotMatch(text, /marcador 0\n/);
+        assert.match(text, /marcador 509/);
         assert.ok(copies().every(e => e.content.length < 3200));
     });
 
@@ -422,13 +422,13 @@ describe('/debug', () => {
         printDebug('marcador antigo');
         const pending = flushCopiesDebug();
         cleanCopiesDebug();
-        await bot.setSetting('debug.copyTo', bot.OTHERAlt.jid);
+        await bot.setSetting('debug.copyTo', bot.OTHER.jid);
         printDebug('marcador novo');
         release();
         await pending;
         t.mock.restoreAll();
         await flushCopiesDebug();
-        assert.equal(copies().at(-1).chatId, bot.OTHERAlt.jid);
+        assert.equal(copies().at(-1).chatId, bot.OTHER.jid);
         assert.match(copies().at(-1).content, /marcador novo/);
         assert.doesNotMatch(copies().at(-1).content, /marcador antigo/);
     });
@@ -437,13 +437,13 @@ describe('/debug', () => {
 describe('instrumentação', () => {
     test('preserva this, retorno síncrono, promises e erros; rastreia uma vez', async () => {
         await configure('-on -lvl 3');
-        const errorAlt = new Error('falhou');
+        const error = new Error('falhou');
         const object = {
             number: 7,
             sum(n) { return this.number + n; },
             async wait() { return this.number; },
-            fail() { throw errorAlt; },
-            async reject() { throw errorAlt; },
+            fail() { throw error; },
+            async reject() { throw error; },
             failWithoutError() { throw 0; },
             async rejectWithoutError() { throw undefined; }
         };
@@ -451,8 +451,8 @@ describe('instrumentação', () => {
         instrumentObject(object, 'exemplo', 1);
         assert.equal(object.sum(2), 9);
         assert.equal(await object.wait(), 7);
-        assert.throws(() => object.fail(), e => e === errorAlt);
-        await assert.rejects(object.reject(), e => e === errorAlt);
+        assert.throws(() => object.fail(), e => e === error);
+        await assert.rejects(object.reject(), e => e === error);
         assert.throws(() => object.failWithoutError(), e => e === 0);
         await assert.rejects(object.rejectWithoutError(), e => e === undefined);
         assert.equal(bot.logs.filter(l => /exemplo.fail error/.test(l)).length, 1);
@@ -464,10 +464,10 @@ describe('instrumentação', () => {
         process.env.DEBUG_TEST_TOKEN = 'segredo-do-ambiente';
         try {
             await bot.setSetting('gpt.api.key', 'segredo-da-setting');
-            const dataAlt = { password: 'novo-segredo', value: Buffer.alloc(100),
+            const data = { password: 'novo-segredo', value: Buffer.alloc(100),
                 get heavy() { throw new Error('getter não pode executar'); } };
-            dataAlt.circular = dataAlt;
-            printDebugLevel(3, 'marcador', dataAlt, 'segredo-do-ambiente', 'segredo-da-setting',
+            data.circular = data;
+            printDebugLevel(3, 'marcador', data, 'segredo-do-ambiente', 'segredo-da-setting',
                 'https://api.test/?token=segredo-query&pagina=2',
                 { headers: { Authorization: 'Bearer segredo-header' } });
             printDebug('marcador /set giphy.api.key segredo-novo');
@@ -479,7 +479,7 @@ describe('instrumentação', () => {
             assert.match(textLogs(), /getter/);
             assert.ok(copies().length > 0);
             assert.doesNotMatch(copies().map(e => e.content).join('\n'), /segredo-/);
-            assert.equal(dataAlt.password, 'novo-segredo');
+            assert.equal(data.password, 'novo-segredo');
         } finally {
             delete process.env.DEBUG_TEST_TOKEN;
         }

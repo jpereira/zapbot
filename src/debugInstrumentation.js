@@ -20,7 +20,7 @@ const ROOT = __dirname + path.sep;
 // The logger reads settings, so these must not log themselves (getSetting expands the user agent via version.js)
 const IGNORE = new Set(['log.js', 'settings.js', 'botConfig.js', 'version.js']);
 const wrappers = new WeakMap();
-const trackedAlt = new WeakSet();
+const trackedObjects = new WeakSet();
 let installed = false;
 let sequence = 0;
 
@@ -47,13 +47,13 @@ const SUMMARIES = {
 
 /**
  * @param {Function} fn
- * @param {string} nameAlt
+ * @param {string} name
  * @param {number} level   the lowest level that traces it
  * @param {Function} [summarize]  one of SUMMARIES: at exactly `level` it prints one line when it finishes; from the next
  * level on, the full start/end with the arguments (and, at 3, the result)
  * @param {boolean} [onlyLine]  only the level 1 line: from level 2 on the function already shows up on its own (the commands)
  */
-function wrap(fn, nameAlt, level, summarize = null, onlyLine = false) {
+function wrap(fn, name, level, summarize = null, onlyLine = false) {
     if (!onlyLine && wrappers.has(fn)) return wrappers.get(fn);
     function tracked(...args) {
         const cfg = configureDebug();
@@ -64,7 +64,7 @@ function wrap(fn, nameAlt, level, summarize = null, onlyLine = false) {
         if (summarize && cfg.level === level) {
             const start = Date.now();
             const line = (result, error) => printDebugLevel(level,
-                `${summarize(args, result, error, nameAlt)} ${error ? `error ${short(error?.message ?? error, 100)} ` : ''}+${Date.now() - start}ms`);
+                `${summarize(args, result, error, name)} ${error ? `error ${short(error?.message ?? error, 100)} ` : ''}+${Date.now() - start}ms`);
             let compactResult;
             try {
                 compactResult = fn.apply(this, args);
@@ -83,27 +83,27 @@ function wrap(fn, nameAlt, level, summarize = null, onlyLine = false) {
         const id = ++sequence;
         const start = Date.now();
         return withContextDebug({ depth: (parent.depth ?? 0) + 1 }, () => {
-            const prefix = `${'  '.repeat(Math.min(parent.depth ?? 0, 12))}#${id} ${nameAlt}`;
+            const prefix = `${'  '.repeat(Math.min(parent.depth ?? 0, 12))}#${id} ${name}`;
             printDebugLevel(printLevel, `${prefix} start`, args);
-            const end = (errorAlt, valueAlt, failed = false) => {
+            const end = (error, value, failed = false) => {
                 const duration = Date.now() - start;
                 printDebugLevel(printLevel, `${prefix} ${failed ? 'error' : 'end'} +${duration}ms`,
-                    failed ? { message: errorAlt?.message ?? errorAlt } : '');
+                    failed ? { message: error?.message ?? error } : '');
                 if (cfg.level >= 3) {
-                    printDebugLevel(3, `${prefix} result`, failed ? errorAlt : valueAlt);
+                    printDebugLevel(3, `${prefix} result`, failed ? error : value);
                 }
-                if (failed) throw errorAlt;
-                return valueAlt;
+                if (failed) throw error;
+                return value;
             };
-            let resultAlt;
+            let result;
             try {
-                resultAlt = fn.apply(this, args);
+                result = fn.apply(this, args);
             } catch (err) {
                 return end(err, undefined, true);
             }
-            return typeof resultAlt?.then === 'function'
-                ? resultAlt.then(v => end(null, v), e => end(e, undefined, true))
-                : end(null, resultAlt);
+            return typeof result?.then === 'function'
+                ? result.then(v => end(null, v), e => end(e, undefined, true))
+                : end(null, result);
         });
     }
     if (!onlyLine) {
@@ -113,20 +113,20 @@ function wrap(fn, nameAlt, level, summarize = null, onlyLine = false) {
     return tracked;
 }
 
-function instrumentObject(object, nameAlt, level, methods = Object.keys(object ?? {}), summarize = null, again = false, onlyLine = false) {
-    if (!object || (!again && trackedAlt.has(object))) return;
-    trackedAlt.add(object);
-    for (const keyAlt of methods) {
-        const fn = object[keyAlt];
+function instrumentObject(object, name, level, methods = Object.keys(object ?? {}), summarize = null, again = false, onlyLine = false) {
+    if (!object || (!again && trackedObjects.has(object))) return;
+    trackedObjects.add(object);
+    for (const key of methods) {
+        const fn = object[key];
         if (typeof fn !== 'function' || /^class\s/.test(Function.prototype.toString.call(fn))) {
             continue;
         }
-        object[keyAlt] = wrap(fn, `${nameAlt}.${keyAlt}`, level, summarize, onlyLine);
+        object[key] = wrap(fn, `${name}.${key}`, level, summarize, onlyLine);
     }
 }
 
 function instrumentClient(client) {
-    if (trackedAlt.has(client)) return;
+    if (trackedObjects.has(client)) return;
     instrumentObject(client, 'WhatsApp', 1, [
         'sendMessage', 'getChats', 'getContacts', 'getContactById', 'getChatById',
         'getNumberId', 'getContactLidAndPhone', 'getState', 'initialize', 'destroy'
@@ -141,38 +141,38 @@ function installDebug() {
     installed = true;
     const load = Module._load;
     Module._load = function (request, ...rest) {
-        const resultAlt = load.call(this, request, ...rest);
+        const result = load.call(this, request, ...rest);
         if (request === 'axios') {
-            instrumentObject(resultAlt, 'axios', 1,
+            instrumentObject(result, 'axios', 1,
                 ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'request'], SUMMARIES.http);
-        } else if (request === 'nodemailer' && !trackedAlt.has(resultAlt)) {
-            trackedAlt.add(resultAlt);
-            const create = resultAlt.createTransport;
-            resultAlt.createTransport = function (...args) {
+        } else if (request === 'nodemailer' && !trackedObjects.has(result)) {
+            trackedObjects.add(result);
+            const create = result.createTransport;
+            result.createTransport = function (...args) {
                 const transport = create.apply(this, args);
                 instrumentObject(transport, 'SMTP', 1, ['sendMail'], SUMMARIES.email);
                 return transport;
             };
         } else if (request === 'child_process') {
-            instrumentObject(resultAlt, 'process', 1, ['spawn', 'execFile'], SUMMARIES.process);
+            instrumentObject(result, 'process', 1, ['spawn', 'execFile'], SUMMARIES.process);
         } else {
-            let fileAlt;
-            try { fileAlt = Module._resolveFilename(request, ...rest); } catch { return resultAlt; }
-            if (typeof fileAlt !== 'string' || !fileAlt.startsWith(ROOT)) return resultAlt;
-            const nameAlt = fileAlt.slice(ROOT.length);
-            if (nameAlt.startsWith('debug') || IGNORE.has(nameAlt)) return resultAlt;
-            if (require.cache[fileAlt] && !require.cache[fileAlt].loaded) return resultAlt;
-            if (nameAlt === 'db.js') {
+            let file;
+            try { file = Module._resolveFilename(request, ...rest); } catch { return result; }
+            if (typeof file !== 'string' || !file.startsWith(ROOT)) return result;
+            const name = file.slice(ROOT.length);
+            if (name.startsWith('debug') || IGNORE.has(name)) return result;
+            if (require.cache[file] && !require.cache[file].loaded) return result;
+            if (name === 'db.js') {
                 // The queries are level 1 (one line with the SQL); the rest of the module, level 2 like any other
-                instrumentObject(resultAlt, nameAlt, 1, ['dbAll', 'dbGet', 'dbRun'], SUMMARIES.sql);
-                instrumentObject(resultAlt, nameAlt, 2, Object.keys(resultAlt).filter(k => !['dbAll', 'dbGet', 'dbRun'].includes(k)), null, true);
+                instrumentObject(result, name, 1, ['dbAll', 'dbGet', 'dbRun'], SUMMARIES.sql);
+                instrumentObject(result, name, 2, Object.keys(result).filter(k => !['dbAll', 'dbGet', 'dbRun'].includes(k)), null, true);
             } else {
-                instrumentObject(resultAlt, nameAlt, 2);
+                instrumentObject(result, name, 2);
             }
-            if (nameAlt === 'commands/index.js') instrumentObject(resultAlt.HANDLERS, 'handler', 1, undefined, SUMMARIES.command, false, true);
-            if (nameAlt === 'client.js') instrumentClient(resultAlt.client);
+            if (name === 'commands/index.js') instrumentObject(result.HANDLERS, 'handler', 1, undefined, SUMMARIES.command, false, true);
+            if (name === 'client.js') instrumentClient(result.client);
         }
-        return resultAlt;
+        return result;
     };
 }
 

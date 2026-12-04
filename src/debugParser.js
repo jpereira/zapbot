@@ -26,18 +26,18 @@ function dataParserCommand(args, command, opts) {
         if (!hasDestination && !alert) return opts;
         const destinations = hasDestination ? extractDestinations(args) : null;
         let rest = destinations?.rest ?? args;
-        const messageAlt = alert ? extractMessage(rest) : null;
-        rest = messageAlt?.rest ?? rest;
-        const resultAlt = GetOptFromCommand(rest, command);
+        const message = alert ? extractMessage(rest) : null;
+        rest = message?.rest ?? rest;
+        const result = GetOptFromCommand(rest, command);
         if (destinations?.given) {
-            resultAlt.opt.to = destinations.destinations;
-            resultAlt.given.add('to');
+            result.opt.to = destinations.destinations;
+            result.given.add('to');
         }
-        if (messageAlt?.given) {
-            resultAlt.opt.msg = messageAlt.message;
-            resultAlt.given.add('msg');
+        if (message?.given) {
+            result.opt.msg = message.message;
+            result.given.add('msg');
         }
-        return resultAlt;
+        return result;
     } catch (err) {
         return { input: args, error: err.message };
     }

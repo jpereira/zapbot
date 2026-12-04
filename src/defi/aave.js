@@ -29,7 +29,7 @@
  */
 
 const { ErrorEvm, addressesAbiList, uintList, multicall, textInWord } = require('./evm');
-const { addressAbi, addressAlt, isAddressEvm, uintAbi, uintFrom } = require('./hyperevm');
+const { addressAbi, address, isAddressEvm, uintAbi, uintFrom } = require('./hyperevm');
 const { t } = require('../i18n');
 const { printError, printInfo } = require('../log');
 const { envOuSetting, getSetting } = require('../settings');
@@ -114,7 +114,7 @@ function decodeReserves(hex) {
 
     return Array.from({ length: n }, (_, i) => {
         const tuple = h.slice(base + Number(uintFrom(h.slice(base), i)) * 2);
-        return { symbol: textInWord(tuple, 0), address: addressAlt(tuple, 1) };
+        return { symbol: textInWord(tuple, 0), address: address(tuple, 1) };
     });
 }
 
@@ -127,16 +127,16 @@ async function networkContracts(id, url, label) {
 
     const { provider } = NETWORKS[id];
     const selectors = [SEL.getPool, SEL.getPriceOracle, SEL.getPoolDataProvider];
-    const [pool, oracle, dataAlt] = await multicall(url, selectors.map(data => ({ to: provider, data })), label);
-    if (![pool, oracle, dataAlt].every(r => r.ok && r.data.length >= 66)) {
+    const [pool, oracle, data] = await multicall(url, selectors.map(data => ({ to: provider, data })), label);
+    if (![pool, oracle, data].every(r => r.ok && r.data.length >= 66)) {
         throw new ErrorEvm(t('defi.err.aaveNoContracts'),
             `PoolAddressesProvider ${provider}: resposta inválida`);
     }
 
     const r = {
-        pool: addressAlt(pool.data),
-        oracle: addressAlt(oracle.data),
-        data: addressAlt(dataAlt.data)
+        pool: address(pool.data),
+        oracle: address(oracle.data),
+        data: address(data.data)
     };
     contracts.set(id, r);
     return r;
@@ -325,7 +325,7 @@ const cleanCacheAave = () => {
  */
 async function positionsAave(wallet) {
     if (!isAddressEvm(wallet)) {
-        throw new ErrorEvm(t('defi.err.notEvm', { wallet: wallet }));
+        throw new ErrorEvm(t('defi.err.notEvm', { wallet }));
     }
 
     const ids = getSetting('defi.aave.chains').map(Number);
@@ -334,23 +334,23 @@ async function positionsAave(wallet) {
 
     const results = await Promise.all(ids.map(async (id) => {
         if (!NETWORKS[id]) {
-            const reasonAlt = t('defi.err.aaveNoChain', { id });
-            return { failure: { network: `chain ${id}`, reason: reasonAlt } };
+            const reason = t('defi.err.aaveNoChain', { id });
+            return { failure: { network: `chain ${id}`, reason } };
         }
 
-        const keyAlt = `${wallet.toLowerCase()}|${id}`;
-        const saved = cache.get(keyAlt);
+        const key = `${wallet.toLowerCase()}|${id}`;
+        const saved = cache.get(key);
         if (saved && Date.now() - saved.when < CACHE_MS) return saved;
 
         try {
             const position = await readNetwork(id, wallet);
-            cache.set(keyAlt, { position, when: Date.now() });
+            cache.set(key, { position, when: Date.now() });
             return { position, when: Date.now() };
         } catch (err) {
             const type = /timeout/i.test(err.message) ? 'Timeout' : 'RPC error';
             printError(`[AAVE] ${type} ${NETWORKS[id].name}: ${err.message}`);
-            const reasonAlt = err.reason ?? t('defi.noData');
-            return { failure: { network: NETWORKS[id].name, reason: reasonAlt } };
+            const reason = err.reason ?? t('defi.noData');
+            return { failure: { network: NETWORKS[id].name, reason } };
         }
     }));
 

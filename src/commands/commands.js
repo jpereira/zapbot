@@ -22,8 +22,8 @@ const DIR = path.join(__dirname, 'definitions');
 
 // Files starting with "_" are support (the repeated options), not commands
 const commands = fs.readdirSync(DIR)
-    .filter(fileAlt => fileAlt.endsWith('.js') && !fileAlt.startsWith('_'))
+    .filter(file => file.endsWith('.js') && !file.startsWith('_'))
     .sort()
-    .map(fileAlt => require(path.join(DIR, fileAlt)));
+    .map(file => require(path.join(DIR, file)));
 
 module.exports = { commands };

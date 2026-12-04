@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { MessageMedia, network, OTHERAlt } = bot;
+const { MessageMedia, network, OTHER } = bot;
 const cal = bot.src('calendar');
 const popup = (minutes) => ({ minutes, method: 'popup' });
 
@@ -221,7 +221,7 @@ describe('/calendar', () => {
     });
 
     test('replying to a confirmation: the notice becomes "event below", then the .ics as a document with the summary and the link', async () => {
-        const quoted = bot.createMessage({ text: CLINIC, de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: CLINIC, de: OTHER.jid });
         const r = await bot.execute('/calendar', { quoted });
         assert.equal(r.length, 2);
         assert.equal(r[0].text, '📅 Evento abaixo.');
@@ -237,11 +237,11 @@ describe('/calendar', () => {
 
     test('reply output is private for the caller and only the command is deleted', async () => {
         const quoted = bot.createMessage({ text: CLINIC, de: bot.OWNER.jid });
-        const cmd = bot.createMessage({ text: '/cal', de: OTHERAlt.jid, quoted });
+        const cmd = bot.createMessage({ text: '/cal', de: OTHER.jid, quoted });
         const result = await bot.deliver(cmd);
         assert.equal(result.length, 2);
         for (const item of result) {
-            assert.equal(item.chatId, OTHERAlt.jid);
+            assert.equal(item.chatId, OTHER.jid);
             assert.equal(item.options.quotedMessageId, undefined);
         }
         assert.equal(cmd.deletedFor, 'everyone');
@@ -264,7 +264,7 @@ describe('/calendar', () => {
     });
 
     test('typed text wins over the reply; /cal is the same; -q sends only the file; -json adds the Google JSON', async () => {
-        const quoted = bot.createMessage({ text: HOSPITAL, de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: HOSPITAL, de: OTHER.jid });
         const typed = media(await bot.execute('/cal Dentista 03/12/2026 às 14h', { quoted }));
         assert.match(icsOf(typed), /SUMMARY:🦷 Dentista/);
 
@@ -299,14 +299,14 @@ describe('/calendar', () => {
     });
 
     test('without text, without a date, or too long', async () => {
-        assert.match((await bot.replyAlt('/calendar'))[0], /^\*Uso\*\n`\/calendar /);
+        assert.match((await bot.reply('/calendar'))[0], /^\*Uso\*\n`\/calendar /);
         assert.equal((await bot.execute('/calendar nada de data aqui')).at(-1).text, '❌ Não achei uma data no texto. Mande com uma data (25/11/2026, "25 de novembro") ou tente o -gpt.');
-        assert.match((await bot.replyAlt(`/calendar ${'a'.repeat(6001)}`))[0], /6001 caracteres: o limite é 6000/);
+        assert.match((await bot.reply(`/calendar ${'a'.repeat(6001)}`))[0], /6001 caracteres: o limite é 6000/);
     });
 
     test('-gpt: only the owner or a user with a limit; it needs the key; ChatGPT answers the Google Calendar JSON; the usage is told with -s', async () => {
-        assert.match((await bot.replyAlt('/calendar -gpt Dentista amanhã', { de: OTHERAlt.jid }))[0], /gasta a chave da OpenAI/);
-        assert.match((await bot.replyAlt('/calendar -gpt Dentista dia 03/12/2026 14h'))[0], /API key da OpenAI não encontrada/);
+        assert.match((await bot.reply('/calendar -gpt Dentista amanhã', { de: OTHER.jid }))[0], /gasta a chave da OpenAI/);
+        assert.match((await bot.reply('/calendar -gpt Dentista dia 03/12/2026 14h'))[0], /API key da OpenAI não encontrada/);
 
         await bot.setSetting('gpt.api.key', 'sk-teste');
         await bot.setSetting('gpt.status', false);

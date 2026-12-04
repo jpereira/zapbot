@@ -30,21 +30,21 @@ async function cmdCrypto(ctx) {
             .map(([sym, icon]) => `${active.includes(sym) ? '*' : ' '} ${icon} ${sym}`)
             .join('\n');
 
-        await msg.reply(t('crypto.supported', { list: list }));
+        await msg.reply(t('crypto.supported', { list }));
         return;
     }
 
     // given: "-a" without a currency counts too (otherwise it would fall into the quote)
     if (opts.given.has('add') || opts.given.has('del')) {
-        const addAlt = opts.given.has('add');
-        const sym = token(addAlt ? opts.opt.add : opts.opt.del);
+        const add = opts.given.has('add');
+        const sym = token(add ? opts.opt.add : opts.opt.del);
 
         if (!sym) {
             await msg.reply(commandUsage('/crypto'));
             return;
         }
 
-        if (addAlt) {
+        if (add) {
             if (!CRYPTO_SUPPORTED[sym]) {
                 await msg.reply(t('crypto.unsupported', { sym }));
                 return;
@@ -68,10 +68,10 @@ async function cmdCrypto(ctx) {
     }
 
     // Without arguments: the enabled currencies; with arguments (BTC, "btc eth", "BTC,ETH"): only the requested ones, enabled or not
-    const requestedAlt = opts.argv.length
+    const requested = opts.argv.length
         ? [...new Set(opts.argv.join(' ').split(/[\s,]+/).filter(Boolean).map(token))]
         : active;
-    const invalid = requestedAlt.filter(sym => !CRYPTO_SUPPORTED[sym]);
+    const invalid = requested.filter(sym => !CRYPTO_SUPPORTED[sym]);
 
     if (invalid.length) {
         await msg.reply(t(invalid.length === 1 ? 'crypto.unsupportedOne' : 'crypto.unsupportedMany', {
@@ -81,13 +81,13 @@ async function cmdCrypto(ctx) {
         return;
     }
 
-    if (!requestedAlt.length) {
+    if (!requested.length) {
         await msg.reply(t('crypto.noneEnabled'));
         return;
     }
 
     try {
-        const symbols = requestedAlt.map(c => `${c}USDT`);
+        const symbols = requested.map(c => `${c}USDT`);
 
         const { data } = await axios.get('https://api.binance.com/api/v3/ticker/24hr', {
             params: { symbols: JSON.stringify(symbols) },
@@ -118,7 +118,7 @@ async function cmdCrypto(ctx) {
             high: Number(item.highPrice),
             low: Number(item.lowPrice),
             volume: Number(item.quoteVolume)
-        })).sort((a, b) => requestedAlt.indexOf(a.symbol) - requestedAlt.indexOf(b.symbol));
+        })).sort((a, b) => requested.indexOf(a.symbol) - requested.indexOf(b.symbol));
 
         const topGainer = [...coins].sort((a, b) => b.change - a.change)[0];
 

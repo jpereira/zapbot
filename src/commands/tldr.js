@@ -45,8 +45,8 @@ const AUDIO_EXTENSIONS = new Set(['ogg', 'oga', 'opus', 'mpeg', 'mp3', 'mp4', 'm
  * in front is optional) or "300" (number of messages).
  * @returns {{ ms?: number, n?: number } | null} null if the text is not a period
  */
-function readPeriod(textAlt) {
-    const t = String(textAlt).trim().toLowerCase().replace(/^-/, '').replace(/\s+/g, '');
+function readPeriod(text) {
+    const t = String(text).trim().toLowerCase().replace(/^-/, '').replace(/\s+/g, '');
     if (/^\d+$/.test(t)) return Number(t) >= 1 ? { n: Number(t) } : null;
 
     const ms = readDuration(t);
@@ -56,12 +56,12 @@ function readPeriod(textAlt) {
 // "2 hours", "1 day e 12 hours", "30 minutos"
 function byLong(ms) {
     const minutes = Math.round(ms / 60_000);
-    const partsAlt = [
+    const parts = [
         [Math.floor(minutes / 1440), 'tldr.days'],
         [Math.floor((minutes % 1440) / 60), 'tldr.hours'],
         [minutes % 60, 'tldr.minutes']
-    ].filter(([n]) => n).map(([n, keyAlt]) => t(keyAlt, { n }));
-    return partsAlt.length > 1 ? `${partsAlt.slice(0, -1).join(', ')}${t('tldr.and')}${partsAlt.at(-1)}` : partsAlt[0];
+    ].filter(([n]) => n).map(([n, key]) => t(key, { n }));
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')}${t('tldr.and')}${parts.at(-1)}` : parts[0];
 }
 
 const hour = (ms) => new Date(ms).toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', {
@@ -80,7 +80,7 @@ async function audioTranscription(r) {
     if (fs.statSync(r.media_path).size > AUDIO_MAX_BYTES) return null;
 
     try {
-        const textAlt = await transcribeAudio({
+        const text = await transcribeAudio({
             cmd: '/tldr',
             audio: {
                 file: `audio.${extension === 'oga' || extension === 'opus' ? 'ogg' : extension}`,
@@ -88,8 +88,8 @@ async function audioTranscription(r) {
                 data: fs.readFileSync(r.media_path).toString('base64')
             }
         });
-        await dbRun('UPDATE messages SET transcription = ? WHERE id = ?', [textAlt, r.id]).catch(() => {});
-        return textAlt || null;
+        await dbRun('UPDATE messages SET transcription = ? WHERE id = ?', [text, r.id]).catch(() => {});
+        return text || null;
     } catch {
         return null;
     }
@@ -135,7 +135,7 @@ async function summarize({ msg, opts, chatId, chatName, quotedMsg }) {
 
     // -c <name>: another chat (by the name saved in the database)
     let ids = await chatCurrentIds(chatId);
-    let nameAlt = chatName;
+    let name = chatName;
 
     if (opts.opt.chat) {
         // Like /show: /regex/, @contact, no. from /show -l or the name; several: lists and waits for the no.
@@ -146,7 +146,7 @@ async function summarize({ msg, opts, chatId, chatName, quotedMsg }) {
         const target = await resolveTarget(msg, String(opts.opt.chat).trim(), { chats });
         if (!target) return;
         ids = target.ids;
-        nameAlt = target.name;
+        name = target.name;
     }
 
     const params = [...ids];
@@ -183,44 +183,44 @@ async function summarize({ msg, opts, chatId, chatName, quotedMsg }) {
     }
 
     if (rows.length < SUMMARY_MIN) {
-        await msg.reply(t('tldr.few', { total: rows.length, name: nameAlt, days: getSetting('cache.messageRetentionDays') }));
+        await msg.reply(t('tldr.few', { total: rows.length, name, days: getSetting('cache.messageRetentionDays') }));
         return;
     }
 
     // One line per message; above the limit, the oldest leave. Yours go with your profile name.
     const myName = client.info.pushname || t('tldr.me');
     const author = (r) => (r.from_me ? myName : r.sender_name || t('tldr.unknown'));
-    const linesAlt = rows.map(r => `[${hour(r.timestamp)}] ${author(r)}: ${r.body.replace(/\s+/g, ' ').slice(0, SUMMARY_MAX_CHARS_MSG)}`);
-    let size = linesAlt.reduce((s, l) => s + l.length + 1, 0);
-    while (size > SUMMARY_MAX_CHARS && linesAlt.length > SUMMARY_MIN) size -= linesAlt.shift().length + 1;
+    const lines = rows.map(r => `[${hour(r.timestamp)}] ${author(r)}: ${r.body.replace(/\s+/g, ' ').slice(0, SUMMARY_MAX_CHARS_MSG)}`);
+    let size = lines.reduce((s, l) => s + l.length + 1, 0);
+    while (size > SUMMARY_MAX_CHARS && lines.length > SUMMARY_MIN) size -= lines.shift().length + 1;
 
-    const first = rows[rows.length - linesAlt.length].timestamp;
+    const first = rows[rows.length - lines.length].timestamp;
     const last = rows[rows.length - 1].timestamp;
 
     // What is being summarized: the amount, the time window or "since the replied message"
-    const messages = t('tldr.messages', { n: linesAlt.length });
+    const messages = t('tldr.messages', { n: lines.length });
     const scope = sinceAReply
-        ? t('tldr.scopeReply', { messages, name: nameAlt, time: byLong(period.ms) })
+        ? t('tldr.scopeReply', { messages, name, time: byLong(period.ms) })
         : period.ms
-            ? t('tldr.scopePeriod', { messages, name: nameAlt, time: byLong(period.ms) })
-            : t('tldr.scopeLast', { messages, name: nameAlt });
+            ? t('tldr.scopePeriod', { messages, name, time: byLong(period.ms) })
+            : t('tldr.scopeLast', { messages, name });
     const notice = await msg.reply(engineProcessing('tldr', CHATGPT, { scope }), null, { linkPreview: false });
     try {
         const summary = await askOnChat({
             cmd: '/tldr',
             system: SUMMARY_INSTRUCTIONS(),
-            text: t('tldr.prompt', { name: nameAlt, total: linesAlt.length, lines: linesAlt.join('\n') })
+            text: t('tldr.prompt', { name, total: lines.length, lines: lines.join('\n') })
         });
 
-        const textAlt = t('tldr.header', { name: nameAlt, messages, start: hour(first), end: hour(last) }) +
+        const text = t('tldr.header', { name, messages, start: hour(first), end: hour(last) }) +
             (notices.length ? `\n_(${notices.join('; ')})_` : '') +
             `${withEngineTip(`\n\n${summary}`, 'tldr', CHATGPT, { sep: '\n\n', quiet: opts.opt.quiet })}${await consumptionFooter()}`;
 
         if (opts.opt.private) {
             await completeNotice(msg, notice, t('tldr.sentPrivate'));
-            await client.sendMessage(client.info.wid._serialized, textAlt);
+            await client.sendMessage(client.info.wid._serialized, text);
         } else {
-            await completeNotice(msg, notice, textAlt);
+            await completeNotice(msg, notice, text);
         }
     } catch (err) {
         await completeNotice(msg, notice, errorOpenAi(err, '/tldr'));

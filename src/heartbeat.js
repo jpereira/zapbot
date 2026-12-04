@@ -27,7 +27,7 @@ const packageJson = require('../package.json');
 const { client } = require('./client');
 const { restartClient } = require('./connection');
 const { alertPerEmail } = require('./email');
-const { state: stateAlt } = require('./state');
+const { state } = require('./state');
 const { t } = require('./i18n');
 const { printError, printInfo } = require('./log');
 
@@ -42,15 +42,15 @@ let restartingSince = null;
 
 // getState() of a stuck Chromium never resolves: gives up after `ms`
 async function getStateWithTimeout(ms) {
-    let limitAlt;
+    let limit;
 
     try {
         return await Promise.race([
             client.getState(),
-            new Promise((_, reject) => { limitAlt = setTimeout(() => reject(new Error(`sem resposta em ${ms / 1000}s`)), ms); })
+            new Promise((_, reject) => { limit = setTimeout(() => reject(new Error(`sem resposta em ${ms / 1000}s`)), ms); })
         ]);
     } finally {
-        clearTimeout(limitAlt);
+        clearTimeout(limit);
     }
 }
 
@@ -59,7 +59,7 @@ async function getStateWithTimeout(ms) {
  * @returns {Promise<{healthy: boolean, state: string}>}
  */
 async function evaluateHealth() {
-    if (stateAlt.restarting) {
+    if (state.restarting) {
         restartingSince ??= Date.now();
         const locked = Date.now() - restartingSince > RESTART_MAX_MS;
         return { healthy: !locked, state: locked ? 'reinício travado' : 'reiniciando' };
@@ -67,11 +67,11 @@ async function evaluateHealth() {
 
     restartingSince = null;
 
-    if (!stateAlt.ready) {
-        const statusAlt = stateAlt.attempts
-            ? `reconectando (${stateAlt.attempts} falhas seguidas)`
+    if (!state.ready) {
+        const status = state.attempts
+            ? `reconectando (${state.attempts} falhas seguidas)`
             : 'aguardando conexão';
-        return { healthy: true, state: statusAlt };
+        return { healthy: true, state: status };
     }
 
     try {
@@ -83,13 +83,13 @@ async function evaluateHealth() {
 }
 
 // Atomic write: the healthcheck never reads a half-written file
-function recordHeartbeat(statusAlt) {
+function recordHeartbeat(status) {
     const temporary = `${HEARTBEAT_FILE}.tmp`;
 
     fs.writeFileSync(temporary, JSON.stringify({
         epoch: Date.now(),
         em: new Date().toISOString(),
-        state: statusAlt,
+        state: status,
         pid: process.pid,
         version: packageJson.version
     }));
@@ -97,31 +97,31 @@ function recordHeartbeat(statusAlt) {
 }
 
 async function matchHeart() {
-    const statusAlt = await evaluateHealth();
+    const status = await evaluateHealth();
 
-    if (statusAlt.healthy) {
+    if (status.healthy) {
         failuresConsecutive = 0;
 
         try {
-            recordHeartbeat(statusAlt.state);
+            recordHeartbeat(status.state);
         } catch (err) {
             printError(`Heartbeat: could not write ${HEARTBEAT_FILE}:`, err.message);
         }
-        return statusAlt;
+        return status;
     }
 
-    printError(`Heartbeat: no beat (${statusAlt.state}).`);
+    printError(`Heartbeat: no beat (${status.state}).`);
 
     // Only the connection that does not respond is restarted here; a stuck restart is left to Docker
-    if (stateAlt.ready && !stateAlt.restarting && ++failuresConsecutive >= FAILURES_FOR_RESTART) {
+    if (state.ready && !state.restarting && ++failuresConsecutive >= FAILURES_FOR_RESTART) {
         failuresConsecutive = 0;
         printInfo('Heartbeat: WhatsApp did not respond in 3 checks in a row, restarting the client.');
         alertPerEmail(t('heartbeat.semRespostaTitulo'),
-            t('heartbeat.semRespostaCorpo', { n: FAILURES_FOR_RESTART, state: statusAlt.state }));
-        await restartClient(`heartbeat: ${statusAlt.state}`);
+            t('heartbeat.semRespostaCorpo', { n: FAILURES_FOR_RESTART, state: status.state }));
+        await restartClient(`heartbeat: ${status.state}`);
     }
 
-    return statusAlt;
+    return status;
 }
 
 // Called in app.js: a beat right at boot and then every 30 s

@@ -14,7 +14,7 @@ const CHOICE_MS = 2 * 60_000;
 const pending = new Map();
 
 // Who sent the message: you ("owner") or the person's jid (a bot.admins admin)
-const authorAlt = (msg) => (msg.fromMe ? 'dono' : (msg.author || msg.from || null));
+const authorOf = (msg) => (msg.fromMe ? 'dono' : (msg.author || msg.from || null));
 
 function close(chatId, chosen) {
     const p = pending.get(chatId);
@@ -31,10 +31,10 @@ function close(chatId, chosen) {
  * @param {Array} options
  * @param {object} [o]
  * @param {() => Promise<void>} [o.onExpire]  notifies the chat that the time is up
- * @param {string} [o.author]  who can reply (the command message's authorAlt; default: you)
+ * @param {string} [o.author]  who can reply (the command message's author; default: you)
  * @returns {Promise<any|null>} the chosen option; null if the time ran out or if another choice started in the chat
  */
-function waitChoice(chatId, optionsAlt, { onExpire, author = 'dono' } = {}) {
+function waitChoice(chatId, options, { onExpire, author = 'dono' } = {}) {
     // A new choice in the same chat cancels the previous one
     close(chatId, null);
 
@@ -45,7 +45,7 @@ function waitChoice(chatId, optionsAlt, { onExpire, author = 'dono' } = {}) {
         }, CHOICE_MS);
         timer.unref?.();
 
-        pending.set(chatId, { options: optionsAlt, resolver, timer, author });
+        pending.set(chatId, { options, resolver, timer, author });
     });
 }
 
@@ -77,29 +77,29 @@ function waitConfirmation(chatId, { ms = 10_000, onExpire, author = 'dono' } = {
  * or "sim"/"não" (confirmation). Any other message follows the normal path.
  * @returns {Promise<boolean>} true = it was the reply (it is not a message for anything else)
  */
-async function replyChoice(msg, chatId, textAlt) {
+async function replyChoice(msg, chatId, text) {
     const p = pending.get(chatId);
-    if (!p || authorAlt(msg) !== p.author) return false;
+    if (!p || authorOf(msg) !== p.author) return false;
 
     if (p.confirmation) {
-        const reply = /^(sim|yes)$/i.test(textAlt) ? true : /^(n[aã]o|no|cancelar|cancel)$/i.test(textAlt) ? false : null;
+        const reply = /^(sim|yes)$/i.test(text) ? true : /^(n[aã]o|no|cancelar|cancel)$/i.test(text) ? false : null;
         if (reply === null) return false;
-        printInfo(`Confirmation in ${chatId}: ${textAlt}`);
+        printInfo(`Confirmation in ${chatId}: ${text}`);
         close(chatId, reply);
         return true;
     }
 
     // 0 or "cancelar": gives up without waiting for the deadline
-    if (/^(0|cancelar|cancel)$/i.test(textAlt)) {
+    if (/^(0|cancelar|cancel)$/i.test(text)) {
         printInfo(`Choice canceled in ${chatId}`);
         close(chatId, null);
         await msg.reply(t('escolhas.cancelada'));
         return true;
     }
 
-    if (!/^\d{1,2}$/.test(textAlt)) return false;
+    if (!/^\d{1,2}$/.test(text)) return false;
 
-    const n = Number(textAlt);
+    const n = Number(text);
     if (n < 1 || n > p.options.length) {
         await msg.reply(t('escolhas.invalida', { max: p.options.length }));
         return true;
@@ -114,6 +114,6 @@ module.exports = {
     CHOICE_MS,
     waitConfirmation,
     waitChoice,
-    authorAlt,
+    authorOf,
     replyChoice
 };

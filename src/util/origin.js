@@ -3,12 +3,12 @@
  */
 const { t } = require('../i18n');
 
-const isChannelAlt = (id) => typeof id === 'string' && id.endsWith('@newsletter');
-const channelId = (...ids) => ids.find(isChannelAlt) || null;
+const isChannel = (id) => typeof id === 'string' && id.endsWith('@newsletter');
+const channelId = (...ids) => ids.find(isChannel) || null;
 
 // mention: the author's id in the destination group (contacts.authorMention): "@Name" (the blue link), with no number
 function headerOrigin({ chatId, chatName, isGroup, senderName, senderNumber, mention = null }) {
-    if (isChannelAlt(chatId)) return t('origem.canal', { name: chatName });
+    if (isChannel(chatId)) return t('origem.canal', { name: chatName });
     const group = isGroup ? t('origem.grupo', { name: chatName }) : '';
     if (mention) return group + t('origem.nome', { name: `@${mention.split('@')[0]}` });
     return group +
@@ -16,4 +16,4 @@ function headerOrigin({ chatId, chatName, isGroup, senderName, senderNumber, men
         t('origem.numero', { number: senderNumber ? `+${senderNumber}` : t('origem.indisponivel') });
 }
 
-module.exports = { headerOrigin, isChannelAlt, channelId };
+module.exports = { headerOrigin, isChannel, channelId };

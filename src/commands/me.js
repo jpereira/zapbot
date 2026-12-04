@@ -19,26 +19,26 @@ async function cmdMe({ msg, args, chatId, chatName, isGroup, level, admin, canUs
     }));
     const max = getSetting('me.maxRepeat');
     if (times < 1 || times > max) {
-        return msg.reply(t('me.invalidRepeat', { max: max }));
+        return msg.reply(t('me.invalidRepeat', { max }));
     }
 
-    const textAlt = breakLines(rest);
-    if (!textAlt) return msg.reply(commandUsage('/me'));
+    const text = breakLines(rest);
+    if (!text) return msg.reply(commandUsage('/me'));
 
-    const errorAlt = await commandsError(textAlt, '/me');
-    if (errorAlt) return msg.reply(errorAlt);
+    const error = await commandsError(text, '/me');
+    if (error) return msg.reply(error);
 
-    const { text: final, mediaItems: mediaAltAlt } = await assembleText(textAlt,
+    const { text: final, mediaItems: mediaList } = await assembleText(text,
         { chat_id: chatId, chat_name: chatName, is_group: isGroup },
         { where: '/me', origin: msg.body, who: { level, admin, canUse, senderContact, senderName, senderNumber } });
 
     // assembleText only trims with {/command}: it normalizes and returns the trailing space/line break, so "Haha!\n" repeats as "Haha!\nHaha!\n"
-    const buf = (final.trimEnd() + textAlt.match(/\s*$/)[0]).repeat(times);
+    const buf = (final.trimEnd() + text.match(/\s*$/)[0]).repeat(times);
     // "@5521..." of the text that the message mentions (typed in WhatsApp, or a /for $g) goes as a mention: the link
     const ids = (msg.mentionedIds ?? []).map(id => String(id?._serialized ?? id));
     const mentions = ids.filter(id => buf.includes(`@${id.split('@')[0]}`));
     if (final) await client.sendMessage(chatId, buf, mentions.length ? { mentions } : undefined);
-    await sendMedia(chatId, mediaAltAlt);
+    await sendMedia(chatId, mediaList);
 }
 
 module.exports = { cmdMe };

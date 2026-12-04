@@ -26,8 +26,8 @@ function currencyCode(currency) {
     return encodeURIComponent(currency);
 }
 
-async function quoteYahoo(currencyAlt) {
-    const currency = currencyCode(currencyAlt);
+async function quoteYahoo(symbol) {
+    const currency = currencyCode(symbol);
     const { data } = await axios.get(`https://query1.finance.yahoo.com/v8/finance/chart/${currency}BRL=X`, {
         params: { interval: '1d', range: '5d' },
         timeout: QUOTE_TIMEOUT_MS
@@ -41,13 +41,13 @@ async function quoteYahoo(currencyAlt) {
     const valid = (v) => (Number.isFinite(v) ? v : null);
 
     // Previous close: last valid close before today's candle
-    let closingAlt = null;
-    for (let i = n - 2; i >= 0 && closingAlt === null; i--) closingAlt = valid(q.close[i]);
+    let closing = null;
+    for (let i = n - 2; i >= 0 && closing === null; i--) closing = valid(q.close[i]);
 
     return {
         current: r.meta.regularMarketPrice,
         opening: valid(q.open[n - 1]),
-        closing: closingAlt,
+        closing,
         max: valid(r.meta.regularMarketDayHigh) ?? valid(q.high[n - 1]),
         min: valid(r.meta.regularMarketDayLow) ?? valid(q.low[n - 1]),
         source: 'Yahoo Finance'
@@ -55,8 +55,8 @@ async function quoteYahoo(currencyAlt) {
 }
 
 // Yahoo fallback: no open; the previous close comes from bid - varBid
-async function quoteAwesome(currencyAlt) {
-    const currency = currencyCode(currencyAlt);
+async function quoteAwesome(symbol) {
+    const currency = currencyCode(symbol);
     const { data } = await axios.get(`https://economia.awesomeapi.com.br/json/last/${currency}-BRL`, { timeout: QUOTE_TIMEOUT_MS });
     const d = data?.[`${currency}BRL`];
     if (!d?.bid) throw new Error('resposta sem cotação');
@@ -111,15 +111,15 @@ async function searchQuote(currency) {
 const STATUS_BRL_TTL_MS = 6 * 60 * 60 * 1000;
 let statusBrl = { em: 0, pairs: null };
 
-async function pairsInBrlTradable(nowAlt = Date.now()) {
-    if (statusBrl.pairs && nowAlt - statusBrl.em < STATUS_BRL_TTL_MS) return statusBrl.pairs;
+async function pairsInBrlTradable(now = Date.now()) {
+    if (statusBrl.pairs && now - statusBrl.em < STATUS_BRL_TTL_MS) return statusBrl.pairs;
     try {
         const { data } = await axios.get('https://api.binance.com/api/v3/exchangeInfo', {
             params: { symbols: JSON.stringify(CRYPTO_BRL_DIRECT.map((s) => `${s}BRL`)) },
             timeout: QUOTE_TIMEOUT_MS
         });
         const pairs = data.symbols.filter((s) => s.status === 'TRADING').map((s) => s.baseAsset);
-        statusBrl = { em: nowAlt, pairs };
+        statusBrl = { em: now, pairs };
         return pairs;
     } catch (err) {
         printError('/crypto: status of the BRL pairs failed, using the fixed list:', err.message);
@@ -139,7 +139,7 @@ const zeroStatusBrl = () => { statusBrl = { em: 0, pairs: null }; };
 async function pricesInBrl(inDollar) {
     const syms = Object.keys(inDollar);
     const tradable = await pairsInBrlTradable();
-    const directAlt = syms.filter((s) => tradable.includes(s));
+    const tradableSyms = syms.filter((s) => tradable.includes(s));
     const search = async (pairs) => {
         const { data } = await axios.get('https://api.binance.com/api/v3/ticker/price', {
             params: { symbols: JSON.stringify(pairs) },
@@ -150,7 +150,7 @@ async function pricesInBrl(inDollar) {
 
     let table;
     try {
-        table = await search([...directAlt.map((s) => `${s}BRL`), 'USDTBRL']);
+        table = await search([...tradableSyms.map((s) => `${s}BRL`), 'USDTBRL']);
     } catch (err) {
         printError('/crypto: direct BRL prices failed, using only USDTBRL:', err.message);
         try {
@@ -164,7 +164,7 @@ async function pricesInBrl(inDollar) {
     const dollar = table.USDT;
     const brl = {};
     for (const sym of syms) {
-        const direct = directAlt.includes(sym) ? table[sym] : undefined;
+        const direct = tradableSyms.includes(sym) ? table[sym] : undefined;
         const v = Number.isFinite(direct) ? direct : (Number.isFinite(dollar) ? inDollar[sym] * dollar : NaN);
         if (Number.isFinite(v)) brl[sym] = v;
     }
@@ -181,9 +181,9 @@ const fmtReal = (v) => `R$ ${Number(v).toLocaleString(localeNumbers(), { minimum
 function fmtChange(current, base) {
     if (!base) return null;
     const pct = ((current - base) / base) * 100;
-    const signalAlt = pct > 0 ? '+' : '';
-    const iconAlt = pct > 0 ? '🟢' : pct < 0 ? '🔴' : '⚪';
-    return `${iconAlt} ${signalAlt}${pct.toLocaleString(localeNumbers(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+    const signal = pct > 0 ? '+' : '';
+    const icon = pct > 0 ? '🟢' : pct < 0 ? '🔴' : '⚪';
+    return `${icon} ${signal}${pct.toLocaleString(localeNumbers(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
 
 module.exports = {

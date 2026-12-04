@@ -58,7 +58,7 @@ describe('carga dos exemplos', () => {
         assert.deepEqual(await names(), ['/ex1', '/ex2']);
         assert.deepEqual(bot.getSetting('alias.examples'), ['um']);
 
-        await bot.replyAlt('/alias -rm /ex1');
+        await bot.reply('/alias -rm /ex1');
         assert.deepEqual(await loadNewExamples(), [], 'o arquivo já foi carregado');
         assert.deepEqual(await names(), ['/ex2']);
 
@@ -69,11 +69,11 @@ describe('carga dos exemplos', () => {
 
     test('/alias -examples <arquivo>: só mostra o que criaria (nada é carregado); com -yes carrega, trocando os que já existem', async () => {
         write('um', '/alias /ex1 -desc "novo" /uptime\n/alias /ex2 /ping');
-        await bot.replyAlt('/alias /ex1 /ping');
+        await bot.reply('/alias /ex1 /ping');
         const row = () => bot.dbGet("SELECT command, description FROM command_aliases WHERE name = '/ex1'");
 
         // Without -yes: the blocks, as in the /alias list, and what already exists; nothing changes
-        const [shown] = await bot.replyAlt('/alias -examples um');
+        const [shown] = await bot.reply('/alias -examples um');
         assert.match(shown, /^👀 \*um\.zb\*: 2 alias\(es\) a criar \(1 novo\(s\), 1 já existe\(m\)\)\. Nada foi carregado ainda\./);
         assert.match(shown, /\n\n\*\/ex1\*\n📝 novo\n→ \/uptime\n♻️ Já existe: carregar substitui\.\n\n\*\/ex2\*\n→ \/ping\n\n💡 _Para criá-los: \/alias -yes -examples um_$/);
         assert.deepEqual(await row(), { command: '/ping', description: '' }, 'nada mudou');
@@ -81,18 +81,18 @@ describe('carga dos exemplos', () => {
         assert.deepEqual(bot.getSetting('alias.examples'), [], 'não vira "carregado"');
 
         // With -yes: loads and replaces (the flag may come before the -examples or anywhere after it)
-        const [loaded] = await bot.replyAlt('/alias -yes -examples um');
+        const [loaded] = await bot.reply('/alias -yes -examples um');
         assert.match(loaded, /✅ \*um\*: 1 alias carregado\(s\): \/ex2/);
         assert.match(loaded, /🔄 1 trocados pelos do arquivo: \/ex1/);
         assert.deepEqual(await row(), { command: '/uptime', description: 'novo' });
         assert.deepEqual(bot.getSetting('alias.examples'), ['um']);
         for (const typed of ['/alias -y -ex um', '/alias -ex -y um', '/alias -y -ex um -yes', '/alias -ex um -y']) {
-            await bot.replyAlt('/alias /ex1 /ping');
-            assert.match((await bot.replyAlt(typed))[0], /🔄 2 trocados/, typed);
+            await bot.reply('/alias /ex1 /ping');
+            assert.match((await bot.reply(typed))[0], /🔄 2 trocados/, typed);
             assert.equal((await row()).command, '/uptime', typed);
         }
         // -yes without a file only lists
-        assert.match((await bot.replyAlt('/alias -y -ex'))[0], /📂 \*Arquivos de exemplos\*/);
+        assert.match((await bot.reply('/alias -y -ex'))[0], /📂 \*Arquivos de exemplos\*/);
     });
 
     test('"# @manual" no começo: não carrega no boot, aparece como "só na mão" e carrega com /alias -yes -examples', async () => {
@@ -100,15 +100,15 @@ describe('carga dos exemplos', () => {
         write('manual', '# a file\n# @manual\n/alias /ex2 /uptime');
         assert.deepEqual(await loadNewExamples(), ['auto']);
         assert.deepEqual(await names(), ['/ex1']);
-        assert.match((await bot.replyAlt('/alias -examples'))[0], /⬜ manual \(só na mão\)/);
-        assert.match((await bot.replyAlt('/alias -examples manual'))[0], /👀 \*manual\.zb\*: 1 alias\(es\) a criar/);
+        assert.match((await bot.reply('/alias -examples'))[0], /⬜ manual \(só na mão\)/);
+        assert.match((await bot.reply('/alias -examples manual'))[0], /👀 \*manual\.zb\*: 1 alias\(es\) a criar/);
         assert.deepEqual(await names(), ['/ex1'], 'só mostrou');
-        assert.match((await bot.replyAlt('/alias -yes -examples manual'))[0], /✅ \*manual\*: 1 alias/);
+        assert.match((await bot.reply('/alias -yes -examples manual'))[0], /✅ \*manual\*: 1 alias/);
         assert.deepEqual(await names(), ['/ex1', '/ex2']);
     });
 
     test('alias que já existe não é sobrescrito; bloco que não é /alias não roda', async () => {
-        await bot.replyAlt('/alias /ex1 /uptime');
+        await bot.reply('/alias /ex1 /uptime');
         write('um', '/alias /ex1 /ping\n/ping\n/alias /ex2 /naoexiste');
         await loadNewExamples();
         assert.equal((await bot.dbGet("SELECT command FROM command_aliases WHERE name = '/ex1'")).command, '/uptime');
@@ -117,18 +117,18 @@ describe('carga dos exemplos', () => {
 
     test('/alias -examples lista (✅/⬜), com o nome mostra e com -yes carrega; o rodapé da lista explica os dois', async () => {
         write('um', '/alias /ex1 /ping\n/alias /ex2 /uptime');
-        const [list] = await bot.replyAlt('/alias -examples');
+        const [list] = await bot.reply('/alias -examples');
         assert.match(list, /⬜ um/);
         assert.match(list, /💡 _\/alias -examples <nome> mostra os aliases que um arquivo cria, sem carregar\n\/alias -yes -examples <nome> carrega \(substitui os que já existem\)_$/);
-        assert.match((await bot.replyAlt('/alias -examples um'))[0], /👀 \*um\.zb\*: 2 alias\(es\) a criar \(2 novo\(s\), 0 já existe\(m\)\)/);
-        assert.match((await bot.replyAlt('/alias -ex'))[0], /⬜ um/, 'ver não marca como carregado');
-        const [loaded] = await bot.replyAlt('/alias -yes -examples um');
+        assert.match((await bot.reply('/alias -examples um'))[0], /👀 \*um\.zb\*: 2 alias\(es\) a criar \(2 novo\(s\), 0 já existe\(m\)\)/);
+        assert.match((await bot.reply('/alias -ex'))[0], /⬜ um/, 'ver não marca como carregado');
+        const [loaded] = await bot.reply('/alias -yes -examples um');
         assert.match(loaded, /✅ \*um\*: 2 alias carregado\(s\): \/ex1, \/ex2/);
-        assert.match((await bot.replyAlt('/alias -ex'))[0], /✅ um/);
-        const [again] = await bot.replyAlt('/alias -y -examples um.zb');
+        assert.match((await bot.reply('/alias -ex'))[0], /✅ um/);
+        const [again] = await bot.reply('/alias -y -examples um.zb');
         assert.match(again, /0 alias carregado/);
         assert.match(again, /2 trocados/);
-        assert.match((await bot.replyAlt('/alias -examples nada'))[0], /❌ Não existe o arquivo de exemplos "nada"\. Disponíveis: um/);
+        assert.match((await bot.reply('/alias -examples nada'))[0], /❌ Não existe o arquivo de exemplos "nada"\. Disponíveis: um/);
     });
 });
 
@@ -155,8 +155,8 @@ describe('segurança: um .zb só registra atalhos', () => {
     });
 
     test('um arquivo malicioso não apaga nem renomeia os atalhos que você já tem', async () => {
-        await bot.replyAlt('/alias /dolar /stocks USD');
-        await bot.replyAlt('/alias /btc /crypto BTC');
+        await bot.reply('/alias /dolar /stocks USD');
+        await bot.reply('/alias /btc /crypto BTC');
         fs.writeFileSync(path.join(dir, 'evil.zb'), '/alias -m /dolar /pwned\n/alias -rm all\n/alias /dolar -d "pwned"\n/alias /ok /ping\n');
         const r = await loadExample(listExampleFiles()[0]);
         assert.deepEqual(await names(), ['/btc', '/dolar', '/ok']);
@@ -171,7 +171,7 @@ describe('segurança: um .zb só registra atalhos', () => {
         fs.symlinkSync(path.join(dir, 'secret.txt'), path.join(dir, 'leak.zb'));
         fs.writeFileSync(path.join(dir, 'big.zb'), `/alias /a /ping\n${'# x\n'.repeat(MAX_FILE_BYTES / 4)}`);
         assert.deepEqual(listExampleFiles(), []);
-        assert.match((await bot.replyAlt('/alias -examples leak'))[0], /Não existe o arquivo de exemplos/);
+        assert.match((await bot.reply('/alias -examples leak'))[0], /Não existe o arquivo de exemplos/);
         assert.deepEqual(await loadNewExamples(), []);
         // and if the file becomes a link after it was listed
         fs.writeFileSync(path.join(dir, 'ok.zb'), '/alias /ok /ping');
@@ -218,7 +218,7 @@ describe('os exemplos que acompanham o bot', () => {
 
     test('a prévia do secret-notes.zb mostra os três com 🔇 e 🔒 e não cria nada', async () => {
         const { OWNER } = bot;
-        const [r] = await bot.replyAlt('/alias -examples secret-notes', { chat: OWNER.jid });
+        const [r] = await bot.reply('/alias -examples secret-notes', { chat: OWNER.jid });
         assert.match(r, /^👀 \*secret-notes\.zb\*: 3 alias\(es\) a criar \(3 novo\(s\), 0 já existe\(m\)\)\. Nada foi carregado ainda\./);
         for (const name of ['stash.add', 'stash.lock', 'stash.view']) assert.match(r, new RegExp(`\\*\\/${name.replace('.', '\\.')}\\* 🔇 🔒\\n📝 `));
         assert.match(r, /\n→ \/notes -v -lock \$1 #stash\n\n💡 _Para criá-los: \/alias -yes -examples secret-notes_$/);

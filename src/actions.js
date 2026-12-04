@@ -11,8 +11,8 @@ const TICKER = /^[A-Z0-9.^=-]{1,15}$/;
 const QUOTE_TIMEOUT_MS = 10000;
 
 // "mstr", " petr4.sa " → "MSTR", "PETR4.SA"; invalid ticker: null
-function normalizeTicker(textAlt) {
-    const t = String(textAlt ?? '').trim().toUpperCase();
+function normalizeTicker(text) {
+    const t = String(text ?? '').trim().toUpperCase();
     return TICKER.test(t) ? t : null;
 }
 
@@ -40,9 +40,9 @@ async function quoteAction(ticker) {
 
     const n = q.close.length;
     // Previous close: the last valid close before today's candle
-    let closingAlt = null;
-    for (let i = n - 2; i >= 0 && closingAlt === null; i--) closingAlt = valid(q.close[i]);
-    closingAlt ??= valid(r.meta.chartPreviousClose);
+    let closing = null;
+    for (let i = n - 2; i >= 0 && closing === null; i--) closing = valid(q.close[i]);
+    closing ??= valid(r.meta.chartPreviousClose);
 
     return {
         ticker: r.meta.symbol ?? ticker,
@@ -51,7 +51,7 @@ async function quoteAction(ticker) {
         currency: r.meta.currency ?? 'USD',
         current: r.meta.regularMarketPrice,
         opening: valid(q.open[n - 1]),
-        closing: closingAlt,
+        closing,
         max: valid(r.meta.regularMarketDayHigh) ?? valid(q.high[n - 1]),
         min: valid(r.meta.regularMarketDayLow) ?? valid(q.low[n - 1]),
         volume: valid(r.meta.regularMarketVolume),
@@ -64,16 +64,16 @@ async function quoteAction(ticker) {
 const locale = () => (language() === 'pt_BR' ? 'pt-BR' : 'en-US');
 
 // "$97.11", "US$ 97,11" (pt), "R$ 38,50", "EUR 12.30": the ticker currency
-function fmtPrice(valueAlt, currency = 'USD') {
-    const numberAlt = Number(valueAlt).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: Number(valueAlt) < 1 ? 6 : 2 });
-    if (currency === 'USD') return language() === 'pt_BR' ? `US$ ${numberAlt}` : `$${numberAlt}`;
-    if (currency === 'BRL') return `R$ ${numberAlt}`;
-    return `${currency} ${numberAlt}`;
+function fmtPrice(value, currency = 'USD') {
+    const number = Number(value).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: Number(value) < 1 ? 6 : 2 });
+    if (currency === 'USD') return language() === 'pt_BR' ? `US$ ${number}` : `$${number}`;
+    if (currency === 'BRL') return `R$ ${number}`;
+    return `${currency} ${number}`;
 }
 
 // 14793718 → "14.79M" (en) / "14,79 mi" (pt)
-function fmtVolume(valueAlt) {
-    const n = Number(valueAlt);
+function fmtVolume(value) {
+    const n = Number(value);
     const pt = language() === 'pt_BR';
     const two = (x) => x.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (n >= 1e9) return pt ? `${two(n / 1e9)} bi` : `${two(n / 1e9)}B`;

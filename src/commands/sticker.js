@@ -28,8 +28,8 @@ const isAudioMsg = (quoted) => Boolean(quoted?.hasMedia) && (['audio', 'ptt'].in
  */
 function readText(args) {
     let rest = String(args ?? '');
-    const remove = (nameAlt) => {
-        const m = rest.match(new RegExp(`(^|\\s)-${nameAlt}\\s+("[^"]*"|'[^']*'|\\S+)`, 'i'));
+    const remove = (name) => {
+        const m = rest.match(new RegExp(`(^|\\s)-${name}\\s+("[^"]*"|'[^']*'|\\S+)`, 'i'));
         if (!m) return undefined;
         rest = rest.replace(m[0], ' ');
         return m[2].replace(/^(["'])(.*)\1$/s, '$2');
@@ -39,11 +39,11 @@ function readText(args) {
     const m = rest.match(/(^|\s)-txt(?:\s+([\s\S]*))?$/i);
 
     // Before -txt (after it is the text): options and the video URL do not go with it
-    const beforeAlt = m ? rest.slice(0, m.index) : '';
+    const before = m ? rest.slice(0, m.index) : '';
 
     return {
         withText: Boolean(m),
-        withVideo: /(^|\s)(-(ss|es|startSec|endSec|photo|ph|v|vv|v2|verbose)(\s|$)|https?:\/\/)/i.test(beforeAlt),
+        withVideo: /(^|\s)(-(ss|es|startSec|endSec|photo|ph|v|vv|v2|verbose)(\s|$)|https?:\/\/)/i.test(before),
         text: (m?.[2] ?? '').trim().replace(/^(["'])(.*)\1$/s, '$2').trim(),
         bg: bg ?? '#FFFFFF',
         fg: fg ?? '#000000',
@@ -51,21 +51,21 @@ function readText(args) {
     };
 }
 
-async function stickerWithText(msg, { text: textAlt, bg: bgTyped, fg: fgTyped }, audio = null, senderName = '?') {
+async function stickerWithText(msg, { text, bg: bgTyped, fg: fgTyped }, audio = null, senderName = '?') {
     const [bg, fg] = [readColor(bgTyped), readColor(fgTyped)];
-    const errorAlt = !textAlt ? t('sticker.needText')
-        : textAlt.length > MAX_CHARACTERS ? t('sticker.tooLong', { max: MAX_CHARACTERS })
+    const error = !text ? t('sticker.needText')
+        : text.length > MAX_CHARACTERS ? t('sticker.tooLong', { max: MAX_CHARACTERS })
             : !bg ? t('sticker.badBg', { color: bgTyped })
                 : !fg ? t('sticker.badFg', { color: fgTyped })
                     : bg === fg ? t('sticker.sameColor')
                         : null;
-    if (errorAlt) {
-        await msg.reply(errorAlt);
+    if (error) {
+        await msg.reply(error);
         return;
     }
 
     try {
-        const webp = await textSticker(textAlt, { fg, bg });
+        const webp = await textSticker(text, { fg, bg });
         const sticker = new MessageMedia('image/webp', webp, 'sticker.webp');
         const options = { sendMediaAsSticker: true, ...stickerMeta() };
         printInfo(`> Sending the text sticker${audio ? ' with audio' : ''} to '${senderName}'`);

@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt, GROUP } = bot;
+const { OTHER, GROUP } = bot;
 const STATUS = 'status@broadcast';
 
 beforeEach(async () => {
@@ -15,7 +15,7 @@ beforeEach(async () => {
 });
 
 // Only what the bot replied in the chat (what went to the Status stays out)
-const resp = async (line, optionsAlt) => (await bot.execute(line, optionsAlt)).filter(e => e.chatId !== STATUS).map(e => e.text);
+const resp = async (line, options) => (await bot.execute(line, options)).filter(e => e.chatId !== STATUS).map(e => e.text);
 const inStatus = () => bot.client.sent.filter(e => e.chatId === STATUS);
 
 test('texto: vai para status@broadcast e confirma', async () => {
@@ -58,7 +58,7 @@ test('a partir de status.warnAfter postagens em 24 h, o aviso de banimento (e n�
 });
 
 test('só admin e dono: os outros são ignorados', async () => {
-    assert.deepEqual(await resp('/status oi', { de: OTHERAlt.jid, chat: GROUP }), []);
+    assert.deepEqual(await resp('/status oi', { de: OTHER.jid, chat: GROUP }), []);
     assert.equal(inStatus().length, 0);
 });
 

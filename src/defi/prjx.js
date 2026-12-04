@@ -3,7 +3,7 @@
  * NonfungiblePositionManager NFTs; the bot registers the wallet and reads its own.
  */
 
-const { addressAbi, addressAlt, ethCall, intFrom, text, uintAbi, uintFrom } = require('./hyperevm');
+const { addressAbi, address: addressFrom, ethCall, intFrom, text, uintAbi, uintFrom } = require('./hyperevm');
 
 const FACTORY = '0xFf7B3e8C00e57ea31477c32A5B52a58Eea47b072';
 const POSITIONS = '0xeaD19AE861c29bBb2101E834922B2FEee69B9091'; // its factory() is FACTORY
@@ -25,7 +25,7 @@ const MAX_POSITIONS = 20;   // open mostradas
 const UINT128_MAX = (1n << 128n) - 1n;
 
 // Dollar: the stable side of the pair (USD₮0, USDC, USDe, USDH...); without it, only the amounts
-const isStable = (symbolAlt) => /USD/i.test(symbolAlt);
+const isStable = (symbol) => /USD/i.test(symbol);
 
 /*
  * Position amounts from the liquidity and the price roots
@@ -55,8 +55,8 @@ async function walletPositions(address) {
     const raw = (await ethCall(ids.map(id => ({ to: POSITIONS, data: SEL.positions + uintAbi(id) }))))
         .map((h, i) => ({
             id: ids[i],
-            token0: addressAlt(h, 2),
-            token1: addressAlt(h, 3),
+            token0: addressFrom(h, 2),
+            token1: addressFrom(h, 3),
             rate: Number(uintFrom(h, 4)),
             tickInferior: Number(intFrom(h, 5)),
             tickSuperior: Number(intFrom(h, 6)),
@@ -82,7 +82,7 @@ async function walletPositions(address) {
     ]);
 
     const infoToken = new Map(tokens.map((t, i) => [t, { symbol: text(r[2 * i]), decimals: Number(uintFrom(r[2 * i + 1])) }]));
-    const addressPool = new Map(pools.map((p, i) => [keyPool(p), addressAlt(r[2 * tokens.length + i])]));
+    const addressPool = new Map(pools.map((p, i) => [keyPool(p), addressFrom(r[2 * tokens.length + i])]));
     const collections = r.slice(2 * tokens.length + pools.length);
 
     const addresses = [...new Set(addressPool.values())];

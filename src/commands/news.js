@@ -28,10 +28,10 @@ const ENTITIES_XML = { amp: '&', lt: '<', gt: '>', quot: '"', after: "'", nbsp: 
 // A single pass: "&amp;lt;" becomes "&lt;" (and not "<"), as it should
 const decodeEntities = (s) => String(s ?? '')
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (ent, dec, hex, nameAlt) => {
-        if (nameAlt) return ENTITIES_XML[nameAlt.toLowerCase()] ?? ent;
-        const codeAlt = dec ? Number(dec) : parseInt(hex, 16);
-        return codeAlt <= 0x10FFFF ? String.fromCodePoint(codeAlt) : ent;
+    .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (ent, dec, hex, name) => {
+        if (name) return ENTITIES_XML[name.toLowerCase()] ?? ent;
+        const code = dec ? Number(dec) : parseInt(hex, 16);
+        return code <= 0x10FFFF ? String.fromCodePoint(code) : ent;
     })
     .trim();
 
@@ -40,11 +40,11 @@ const tagXml = (xml, tag) => decodeEntities(xml.match(new RegExp(`<${tag}>([\\s\
 
 async function readFeed(url) {
     const { data: xml } = await axios.get(url, { responseType: 'text', timeout: 15000 });
-    const sourceAlt = tagXml(xml.match(/<channel>[\s\S]*?<\/title>/)?.[0] ?? '', 'title') || new URL(url).hostname;
+    const source = tagXml(xml.match(/<channel>[\s\S]*?<\/title>/)?.[0] ?? '', 'title') || new URL(url).hostname;
 
     return [...xml.matchAll(/<item\b[\s\S]*?<\/item>/g)]
         .map(([item]) => ({
-            source: sourceAlt,
+            source,
             title: tagXml(item, 'title'),
             link: tagXml(item, 'link'),
             data: Date.parse(tagXml(item, 'pubDate')) || 0
@@ -61,12 +61,12 @@ async function cmdNews({ msg, opts }) {
         return;
     }
 
-    const { max: limitAlt } = SETTINGS_SCHEMA['news.max'];
-    const valueAlt = opts.argv[0] ?? getSetting('news.max');
-    const max = Number(valueAlt);
+    const { max: limit } = SETTINGS_SCHEMA['news.max'];
+    const value = opts.argv[0] ?? getSetting('news.max');
+    const max = Number(value);
 
-    if (!Number.isInteger(max) || max < 1 || max > limitAlt) {
-        await msg.reply(t('news.invalidCount', { value: valueAlt, max: limitAlt }));
+    if (!Number.isInteger(max) || max < 1 || max > limit) {
+        await msg.reply(t('news.invalidCount', { value, max: limit }));
         return;
     }
 
@@ -97,12 +97,12 @@ async function cmdNews({ msg, opts }) {
         return;
     }
 
-    const linesAlt = items.map((i, n) =>
+    const lines = items.map((i, n) =>
         `${n + 1}. *${i.title}*\n_${i.source}${i.data ? ` · ${formatData(i.data)}` : ''}_${i.link ? `\n${i.link}` : ''}`);
 
     const title = categories.length === 1 ? NEWS_CATEGORIES[categories[0]] : t('news.title');
 
-    await msg.reply(`${title}\n\n${linesAlt.join('\n\n')}`, null, { linkPreview: false });
+    await msg.reply(`${title}\n\n${lines.join('\n\n')}`, null, { linkPreview: false });
 }
 
 module.exports = {

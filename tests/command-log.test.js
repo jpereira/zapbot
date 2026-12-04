@@ -8,7 +8,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createServer, resetWeb } = bot.src('web/server');
-const { OTHERAlt } = bot;
+const { OTHER } = bot;
 
 let server;
 let base;
@@ -26,13 +26,13 @@ beforeEach(async () => {
 const rows = () => bot.dbAll('SELECT cmd, text, status, reason, ms, is_group AS isGroup, from_me AS fromMe, sender_name AS senderName FROM command_log ORDER BY id');
 
 test('each outcome is recorded: ran (with its time), failed, help, invalid option, denied, outside bot.users', async () => {
-    await bot.replyAlt('/ping');
-    await bot.replyAlt('/sound -show nada');
-    await bot.replyAlt('/ping -h');
-    await bot.setSetting('bot.users', [OTHERAlt.user]);
-    await bot.replyAlt('/backup', { de: OTHERAlt.jid });
+    await bot.reply('/ping');
+    await bot.reply('/sound -show nada');
+    await bot.reply('/ping -h');
+    await bot.setSetting('bot.users', [OTHER.user]);
+    await bot.reply('/backup', { de: OTHER.jid });
     await bot.setSetting('bot.users', []);
-    await bot.replyAlt('/ping', { de: OTHERAlt.jid });
+    await bot.reply('/ping', { de: OTHER.jid });
 
     const log = await rows();
     assert.deepEqual(log.map(r => [r.cmd, r.status]), [['/ping', 'ok'], ['/sound', 'error'], ['/ping', 'help'], ['/backup', 'denied'], ['/ping', 'ignored']]);
@@ -44,8 +44,8 @@ test('each outcome is recorded: ran (with its time), failed, help, invalid optio
 });
 
 test('a secret never goes to the log', async () => {
-    await bot.replyAlt('/bot -login segredo123', { de: OTHERAlt.jid, chat: OTHERAlt.jid });
-    await bot.replyAlt('/set zapbot.web.password outra-senha-bem-longa');
+    await bot.reply('/bot -login segredo123', { de: OTHER.jid, chat: OTHER.jid });
+    await bot.reply('/set zapbot.web.password outra-senha-bem-longa');
     const texts = (await rows()).map(r => r.text).join('\n');
     assert.doesNotMatch(texts, /segredo123|outra-senha-bem-longa/);
 });
@@ -55,9 +55,9 @@ test('the report of the web: the rows, the filters and the statistics', async ()
     await bot.setSetting('zapbot.web.password', 'uma-senha-bem-longa');
     const login = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ login: 'jorge.admin', password: 'uma-senha-bem-longa' }) });
     const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0];
-    await bot.replyAlt('/ping');
-    await bot.replyAlt('/ping');
-    await bot.replyAlt('/sound -show nada');
+    await bot.reply('/ping');
+    await bot.reply('/ping');
+    await bot.reply('/sound -show nada');
     const get = async (query = '') => (await fetch(`${base}/api/commands?from=0${query}`, { headers: { cookie } })).json();
 
     const all = await get();

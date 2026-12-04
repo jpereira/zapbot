@@ -9,7 +9,7 @@ const { getSetting } = require('./settings');
 
 const MAX_TRACKED = 4096;
 const uses = new Map();         // who → { commands, last }
-const blockedAlt = new Map();   // who → until when the bot ignores them
+const blocked = new Map();   // who → until when the bot ignores them
 
 /**
  * @param {string} who     the phone (or id) of who sent it
@@ -17,47 +17,47 @@ const blockedAlt = new Map();   // who → until when the bot ignores them
  * @returns {{ allowed: boolean, notify?: boolean, seconds?: number }}
  * notify: just went over the limit (the notice goes out only once)
  */
-function checkFlood(who, commandAlt, nowAlt = Date.now()) {
+function checkFlood(who, command, now = Date.now()) {
     const max = getSetting('bot.flood.maxCommandRepeated');
     if (!max || !who) return { allowed: true };
 
     const seconds = getSetting('bot.flood.intervalCommand');
     const window = seconds * 1000;
 
-    const until = blockedAlt.get(who);
-    if (until && nowAlt < until) return { allowed: false };
-    blockedAlt.delete(who);
+    const until = blocked.get(who);
+    if (until && now < until) return { allowed: false };
+    blocked.delete(who);
 
-    if (!uses.has(who) && uses.size + blockedAlt.size >= MAX_TRACKED) {
+    if (!uses.has(who) && uses.size + blocked.size >= MAX_TRACKED) {
         for (const [id, entry] of uses) {
-            if (nowAlt - entry.last >= window) uses.delete(id);
+            if (now - entry.last >= window) uses.delete(id);
         }
-        for (const [id, expiry] of blockedAlt) {
-            if (expiry <= nowAlt) blockedAlt.delete(id);
+        for (const [id, expiry] of blocked) {
+            if (expiry <= now) blocked.delete(id);
         }
-        if (uses.size + blockedAlt.size >= MAX_TRACKED) return { allowed: false };
+        if (uses.size + blocked.size >= MAX_TRACKED) return { allowed: false };
     }
-    const entry = uses.get(who) ?? { commands: new Map(), last: nowAlt };
-    entry.last = nowAlt;
+    const entry = uses.get(who) ?? { commands: new Map(), last: now };
+    entry.last = now;
     uses.set(who, entry);
-    const whoAlt = entry.commands;
-    const recent = (whoAlt.get(commandAlt) ?? []).filter(t => nowAlt - t < window);
+    const commandTimes = entry.commands;
+    const recent = (commandTimes.get(command) ?? []).filter(t => now - t < window);
 
     if (recent.length >= max) {
-        blockedAlt.set(who, nowAlt + window);
+        blocked.set(who, now + window);
         uses.delete(who);
         return { allowed: false, notify: true, seconds };
     }
 
-    recent.push(nowAlt);
-    whoAlt.set(commandAlt, recent);
+    recent.push(now);
+    commandTimes.set(command, recent);
     return { allowed: true };
 }
 
 // Forgets everything (the tests start from zero)
 function cleanFlood() {
     uses.clear();
-    blockedAlt.clear();
+    blocked.clear();
 }
 
 module.exports = {

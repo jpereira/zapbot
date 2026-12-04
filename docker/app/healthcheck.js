@@ -14,11 +14,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const fileAlt = process.env.ZAPBOT_HEARTBEAT_FILE || path.join(os.tmpdir(), 'zapbot-heartbeat.json');
+const file = process.env.ZAPBOT_HEARTBEAT_FILE || path.join(os.tmpdir(), 'zapbot-heartbeat.json');
 const maxAge = Number(process.env.ZAPBOT_HEARTBEAT_MAX_AGE_S || 90);
 
 try {
-    const heartbeat = JSON.parse(fs.readFileSync(fileAlt, 'utf8'));
+    const heartbeat = JSON.parse(fs.readFileSync(file, 'utf8'));
     const age = Math.round((Date.now() - heartbeat.epoch) / 1000);
 
     if (!(age <= maxAge)) {
@@ -28,6 +28,6 @@ try {
 
     console.log(`healthy: ${heartbeat.state}, heartbeat ${age}s ago`);
 } catch (err) {
-    console.log(`unhealthy: no heartbeat at ${fileAlt} (${err.code || err.message})`);
+    console.log(`unhealthy: no heartbeat at ${file} (${err.code || err.message})`);
     process.exit(1);
 }

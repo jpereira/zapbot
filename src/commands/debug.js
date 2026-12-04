@@ -55,17 +55,17 @@ async function cmdDebug({ msg, args, chatId, chatName }) {
         await msg.reply(t('adm.debug.disabled'));
         return;
     }
-    let textAlt = t('adm.debug.enabled', { level: getSetting('debug.level') });
-    if (getSetting('debug.filter')) textAlt += t('adm.debug.filter', { filter: getSetting('debug.filter') });
+    let text = t('adm.debug.enabled', { level: getSetting('debug.level') });
+    if (getSetting('debug.filter')) text += t('adm.debug.filter', { filter: getSetting('debug.filter') });
     const id = getSetting('debug.copyTo');
     if (id) {
         if (!destination) {
             const chat = await client.getChatById(id).catch(() => null);
             destination = { id, name: chat?.name ?? id, group: id.endsWith('@g.us') };
         }
-        textAlt += t('adm.debug.copy', { destination: describeDestination(destination) });
+        text += t('adm.debug.copy', { destination: describeDestination(destination) });
     }
-    await msg.reply(textAlt);
+    await msg.reply(text);
 }
 
 module.exports = {

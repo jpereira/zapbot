@@ -52,15 +52,15 @@ async function queryCptec(local, today) {
     const uf = UF[local.admin1];
     if (local.country_code !== 'BR' || !uf) return null;
 
-    const keyAlt = `${withoutAccents(local.name).toLowerCase()}|${uf}`;
-    if (!citiesCptec.has(keyAlt)) {
+    const key = `${withoutAccents(local.name).toLowerCase()}|${uf}`;
+    if (!citiesCptec.has(key)) {
         const { data } = await axios.get(`${BRASILAPI_CPTEC}/cidade/${encodeURIComponent(local.name)}`, { timeout: TIMEOUT_MS });
         const city = (Array.isArray(data) ? data : []).find(c => c.state === uf && withoutAccents(c.name).toLowerCase() === withoutAccents(local.name).toLowerCase());
         if (!city) return null; // never guesses another city
-        citiesCptec.set(keyAlt, city.id);
+        citiesCptec.set(key, city.id);
     }
 
-    const { data } = await axios.get(`${BRASILAPI_CPTEC}/clima/previsao/${citiesCptec.get(keyAlt)}/1`, { timeout: TIMEOUT_MS });
+    const { data } = await axios.get(`${BRASILAPI_CPTEC}/clima/previsao/${citiesCptec.get(key)}/1`, { timeout: TIMEOUT_MS });
     const todayDate = await today;
     const day = data?.clima?.find(c => c.data === todayDate);
     if (!day) return null;

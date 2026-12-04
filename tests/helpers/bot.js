@@ -23,12 +23,12 @@ src('greetings');
 const { dbAll, dbGet, dbRun, markDbReady } = src('db');
 const { initializeDb } = src('initialization');
 const { loadSettings, getSetting, setSetting } = src('settings');
-const { state: stateAlt } = src('state');
+const { state } = src('state');
 
 const { OWNER, emails, logs, processes, network } = environment;
 
 const GROUP = '120363000000000001@g.us';
-const OTHERAlt = { jid: '5521911111111@c.us', user: '5521911111111', name: 'Fulano' };
+const OTHER = { jid: '5521911111111@c.us', user: '5521911111111', name: 'Fulano' };
 
 let db = null;
 const prepare = () => (db ??= initializeDb().then(markDbReady));
@@ -60,7 +60,7 @@ async function restart() {
 
     // The /get downloads cache does not leak from one test to the next
     const tmp = src('constants').TMP_DIR;
-    for (const fileAlt of fs.existsSync(tmp) ? fs.readdirSync(tmp) : []) fs.rmSync(path.join(tmp, fileAlt), { recursive: true, force: true });
+    for (const file of fs.existsSync(tmp) ? fs.readdirSync(tmp) : []) fs.rmSync(path.join(tmp, file), { recursive: true, force: true });
 
     client.sent.length = 0;
     client.reacted.length = 0;
@@ -75,29 +75,29 @@ async function restart() {
     emails.length = 0;
     logs.length = 0;
     Object.assign(processes, { calls: [], fail: null, failSnippet: false, duration: 100, siteWithoutDuration: false, skipDownload: false, outputSize: 1024, speech: 'olá mundo, isto é um teste', spoken: null, spokenAll: [], ocr: 'texto da imagem', errorOutput: null, post: null });
-    stateAlt.ready = true;
+    state.ready = true;
     // One test's reconnection does not leak into the next
-    Object.assign(stateAlt, { attempts: 0, outSince: null, waitingQr: false });
-    stateAlt.restarting = false;
+    Object.assign(state, { attempts: 0, outSince: null, waitingQr: false });
+    state.restarting = false;
     src('connection').stopReconnection();
     src('email').cleanAlertsSent();
     src('flood').cleanFlood();
 
-    createContact(OTHERAlt.jid, OTHERAlt.name);
-    createGroup(GROUP, 'Família', [OWNER.jid, OTHERAlt.jid]);
+    createContact(OTHER.jid, OTHER.name);
+    createGroup(GROUP, 'Família', [OWNER.jid, OTHER.jid]);
 }
 
 // A contact saved in your address book (isMyContact), with its name; block()/unblock() change isBlocked
-function createContact(jid, nameAlt) {
+function createContact(jid, name) {
     const [user] = jid.split('@');
-    const contactAlt = {
-        id: { _serialized: jid, user }, number: user, name: nameAlt, pushname: nameAlt, isMyContact: true, isGroup: false,
+    const contact = {
+        id: { _serialized: jid, user }, number: user, name, pushname: name, isMyContact: true, isGroup: false,
         isBlocked: false,
         async block() { this.isBlocked = true; return true; },
         async unblock() { this.isBlocked = false; return true; }
     };
-    client.contacts.set(jid, contactAlt);
-    return contactAlt;
+    client.contacts.set(jid, contact);
+    return contact;
 }
 
 /**
@@ -105,12 +105,12 @@ function createContact(jid, nameAlt) {
  * @param {string} name
  * @param {Array<string|{jid:string, isAdmin?:boolean, isSuperAdmin?:boolean}>} members
  */
-function createGroup(id, nameAlt, members = []) {
+function createGroup(id, name, members = []) {
     const chat = {
         id: { _serialized: id, user: id.split('@')[0] },
         isGroup: true,
-        name: nameAlt,
-        groupMetadata: { subject: nameAlt },
+        name,
+        groupMetadata: { subject: name },
         participants: members.map((m) => {
             const { jid, isAdmin = false, isSuperAdmin = false } = typeof m === 'string' ? { jid: m } : m;
             return { id: { _serialized: jid, user: jid.split('@')[0] }, isAdmin, isSuperAdmin };
@@ -136,8 +136,8 @@ let sequence = 0;
  * @param {object} [o.quoted]    message respondida (outra criarMensagem)
  * @param {object} [o.media]     { mimetype, data } returned by downloadMedia()
  */
-function createMessage({ text: textAlt = '', chat = GROUP, de = OWNER.jid, id, type = 'chat', quoted = null,
-    media: mediaAlt = null, links, mentions = [], timestamp, extras = {} } = {}) {
+function createMessage({ text = '', chat = GROUP, de = OWNER.jid, id, type = 'chat', quoted = null,
+    media = null, links, mentions = [], timestamp, extras = {} } = {}) {
     const fromMe = de === OWNER.jid;
     const group = chat.endsWith('@g.us');
     const broadcast = chat.endsWith('@broadcast');
@@ -151,12 +151,12 @@ function createMessage({ text: textAlt = '', chat = GROUP, de = OWNER.jid, id, t
         author: group || broadcast ? de : undefined,
         isStatus: chat === 'status@broadcast',
         fromMe,
-        body: textAlt,
-        type: type,
+        body: text,
+        type,
         timestamp: timestamp ?? Math.floor(Date.now() / 1000),
-        hasMedia: Boolean(mediaAlt),
+        hasMedia: Boolean(media),
         hasQuotedMsg: Boolean(quoted),
-        links: links ?? [...String(textAlt).matchAll(/https?:\/\/\S+/g)].map(([link]) => ({ link })),
+        links: links ?? [...String(text).matchAll(/https?:\/\/\S+/g)].map(([link]) => ({ link })),
         mentionedIds: mentions,
         _data: { notifyName: client.contacts.get(de)?.pushname },
 
@@ -172,7 +172,7 @@ function createMessage({ text: textAlt = '', chat = GROUP, de = OWNER.jid, id, t
         async getQuotedMessage() { return quoted; },
         async delete(forEveryone) { this.deletedFor = forEveryone ? 'everyone' : 'me'; },
         async react(emoji) { client.reacted.push({ id: this.id._serialized, emoji }); },
-        async downloadMedia() { return mediaAlt; },
+        async downloadMedia() { return media; },
         ...extras
     };
 
@@ -216,14 +216,14 @@ function text(content, options = {}) {
  * Shortcut: the owner (or `de`) types `line` in `chat`.
  * @returns what the bot sent
  */
-function run(line, optionsAlt = {}) {
-    const { expectedError: errorExpected, ...rest } = optionsAlt;
+function run(line, options = {}) {
+    const { expectedError: errorExpected, ...rest } = options;
     return deliver(createMessage({ text: line, ...rest }), { expectedError: errorExpected });
 }
 
 // Only the texts (the most common in asserts)
-async function replyAlt(line, optionsAlt) {
-    return (await run(line, optionsAlt)).map(e => e.text);
+async function reply(line, options) {
+    return (await run(line, options)).map(e => e.text);
 }
 
 /**
@@ -232,22 +232,22 @@ async function replyAlt(line, optionsAlt) {
  * command terminar.
  * @returns the texts of everything the bot sent, from the list onward
  */
-async function replyChoosing(line, choice, optionsAlt = {}) {
-    const beforeAlt = client.sent.length;
-    const commandAlt = run(line, optionsAlt);
-    const listed = () => client.sent.slice(beforeAlt).some(e => text(e.content).startsWith('🔎 '));
+async function replyChoosing(line, choice, options = {}) {
+    const before = client.sent.length;
+    const command = run(line, options);
+    const listed = () => client.sent.slice(before).some(e => text(e.content).startsWith('🔎 '));
 
     for (let i = 0; i < 200 && !listed(); i++) await new Promise(setImmediate);
     if (!listed()) throw new Error(`${line}: o bot não listou opções para escolher`);
 
-    for (const n of [].concat(choice)) await run(String(n), { chat: optionsAlt.chat });
-    return (await commandAlt).map(e => e.text);
+    for (const n of [].concat(choice)) await run(String(n), { chat: options.chat });
+    return (await command).map(e => e.text);
 }
 
 /*
  * Delete and edit events, in whatsapp-web.js format
  */
-async function removeAlt(original, { byMe: byMim = original.fromMe } = {}) {
+async function remove(original, { byMe: byMim = original.fromMe } = {}) {
     const after = {
         fromMe: byMim,
         id: { id: `REVOKE_${original.id.id}` },
@@ -255,12 +255,12 @@ async function removeAlt(original, { byMe: byMim = original.fromMe } = {}) {
         getChat: original.getChat
     };
 
-    const beforeAlt = client.sent.length;
+    const before = client.sent.length;
     for (const h of client.listeners('message_revoke_everyone')) await h(after, original);
-    return client.sent.slice(beforeAlt).map(withText);
+    return client.sent.slice(before).map(withText);
 }
 
-async function edit(original, newText, { old: oldAlt2 = original.body, editedAt: editedIn = Date.now(), really = true } = {}) {
+async function edit(original, newText, { old: previous = original.body, editedAt: editedIn = Date.now(), really = true } = {}) {
     const msg = {
         ...original,
         latestEditSenderTimestampMs: really ? editedIn : undefined,
@@ -268,9 +268,9 @@ async function edit(original, newText, { old: oldAlt2 = original.body, editedAt:
         body: newText
     };
 
-    const beforeAlt = client.sent.length;
-    for (const h of client.listeners('message_edit')) await h(msg, newText, oldAlt2);
-    return client.sent.slice(beforeAlt).map(withText);
+    const before = client.sent.length;
+    for (const h of client.listeners('message_edit')) await h(msg, newText, previous);
+    return client.sent.slice(before).map(withText);
 }
 
 /**
@@ -278,14 +278,14 @@ async function edit(original, newText, { old: oldAlt2 = original.body, editedAt:
  * empty = withdrew the vote) in the `enquete` poll (the /poll send or a
  * message with pollName/pollOptions/id).
  */
-async function voteAlt(pollAlt, voter, optionsAlt, { when = Date.now() } = {}) {
-    const poll = pollAlt.content ?? pollAlt;
+async function castVote(pollMsg, voter, options, { when = Date.now() } = {}) {
+    const poll = pollMsg.content ?? pollMsg;
     const vote = {
         voter,
-        selectedOptions: optionsAlt.map(name => ({ name, localId: poll.pollOptions.findIndex(o => o.name === name) })),
+        selectedOptions: options.map(name => ({ name, localId: poll.pollOptions.findIndex(o => o.name === name) })),
         interractedAtTs: when,
         parentMessage: {
-            id: pollAlt.id,
+            id: pollMsg.id,
             pollName: poll.pollName,
             pollOptions: poll.pollOptions,
             allowMultipleAnswers: poll.options?.allowMultipleAnswers ?? poll.allowMultipleAnswers ?? false,
@@ -302,18 +302,18 @@ async function voteAlt(pollAlt, voter, optionsAlt, { when = Date.now() } = {}) {
  * @returns what the bot sent
  */
 async function react(original, de, emoji, { when = Date.now(), byMe: byMim = de === OWNER.jid } = {}) {
-    const keyAlt = original.id;
+    const key = original.id;
     const reaction = {
-        id: { fromMe: byMim, remote: keyAlt.remote, id: `REACAO_${keyAlt.id}_${de}` },
-        msgId: { fromMe: keyAlt.fromMe, remote: keyAlt.remote, id: keyAlt.id, _serialized: keyAlt._serialized },
+        id: { fromMe: byMim, remote: key.remote, id: `REACAO_${key.id}_${de}` },
+        msgId: { fromMe: key.fromMe, remote: key.remote, id: key.id, _serialized: key._serialized },
         senderId: de,
         reaction: emoji,
         timestamp: when / 1000
     };
 
-    const beforeAlt = client.sent.length;
+    const before = client.sent.length;
     for (const h of client.listeners('message_reaction')) await h(reaction);
-    return client.sent.slice(beforeAlt).map(withText);
+    return client.sent.slice(before).map(withText);
 }
 
 /*
@@ -334,8 +334,8 @@ async function waitWithClock(t, promise, stepMs = 1000, maxSteps = 60) {
 module.exports = {
     ...environment,
     GROUP,
-    OTHERAlt,
-    erase: removeAlt,
+    OTHER,
+    erase: remove,
     client,
     createContact,
     createGroup,
@@ -347,16 +347,16 @@ module.exports = {
     deliver,
     waitWithClock,
     errorsInLog,
-    state: stateAlt,
+    state,
     execute: run,
     getSetting,
     prepare,
     react,
     restart,
-    replyAlt,
+    reply,
     replyChoosing,
     setSetting,
     src,
     text,
-    voteAlt
+    castVote
 };

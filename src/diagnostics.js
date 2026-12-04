@@ -13,7 +13,7 @@ const { client } = require('./client');
 const { BIN_FFMPEG, BIN_PYTHON, BIN_YT, CACHE_DIR } = require('./constants');
 const { dbGet, dbReady } = require('./db');
 const { smtpForSend, checkSmtp } = require('./email');
-const { state: stateAlt } = require('./state');
+const { state } = require('./state');
 const { boxConfigured, check: checkImap } = require('./imap');
 const { notFound, output, chromiumVersion } = require('./system');
 const { t } = require('./i18n');
@@ -31,17 +31,17 @@ const mbps = (bytes, start) => (bytes * 8) / 1e6 / ((performance.now() - start) 
 
 // Each test returns { ok, detail }; ok null = not configured (does not count as a failure)
 async function testCache() {
-    const fileAlt = path.join(CACHE_DIR, `.teste-${process.pid}-${Date.now()}`);
-    const dataAlt = crypto.randomBytes(256 * 1024);
+    const file = path.join(CACHE_DIR, `.teste-${process.pid}-${Date.now()}`);
+    const data = crypto.randomBytes(256 * 1024);
     const start = performance.now();
 
     try {
-        await fs.promises.writeFile(fileAlt, dataAlt);
-        const wasRead = await fs.promises.readFile(fileAlt);
-        if (!wasRead.equals(dataAlt)) return { ok: false, detail: t('diag.leituraDifere') };
-        return { ok: true, detail: t('diag.escritaLeitura', { tam: humanSize(dataAlt.length), ms: ms(start) }) };
+        await fs.promises.writeFile(file, data);
+        const wasRead = await fs.promises.readFile(file);
+        if (!wasRead.equals(data)) return { ok: false, detail: t('diag.leituraDifere') };
+        return { ok: true, detail: t('diag.escritaLeitura', { tam: humanSize(data.length), ms: ms(start) }) };
     } finally {
-        await fs.promises.rm(fileAlt, { force: true });
+        await fs.promises.rm(file, { force: true });
     }
 }
 
@@ -56,17 +56,17 @@ async function testDb() {
     await dbReady;
     const start = performance.now();
     const r = await dbGet('PRAGMA quick_check');
-    const resultAlt = Object.values(r ?? {})[0];
-    return { ok: resultAlt === 'ok', detail: resultAlt === 'ok' ? t('diag.integro', { ms: ms(start) }) : String(resultAlt) };
+    const result = Object.values(r ?? {})[0];
+    return { ok: result === 'ok', detail: result === 'ok' ? t('diag.integro', { ms: ms(start) }) : String(result) };
 }
 
 async function testWhatsApp() {
-    if (stateAlt.restarting) return { ok: false, detail: t('diag.reiniciando') };
-    if (!stateAlt.ready) return { ok: false, detail: t('diag.semConexao') };
+    if (state.restarting) return { ok: false, detail: t('diag.reiniciando') };
+    if (!state.ready) return { ok: false, detail: t('diag.semConexao') };
 
     const start = performance.now();
-    const statusAlt = await client.getState();
-    return { ok: statusAlt === 'CONNECTED', detail: `${statusAlt} (${ms(start)})` };
+    const status = await client.getState();
+    return { ok: status === 'CONNECTED', detail: `${status} (${ms(start)})` };
 }
 
 async function testDns() {
@@ -97,9 +97,9 @@ async function testImap() {
     return { ok: true, detail: t('diag.loginOk', { ms: ms(start) }) };
 }
 
-const testProgram = (nameAlt, bin, args, extract = (l) => l) => async () => {
+const testProgram = (name, bin, args, extract = (l) => l) => async () => {
     const line = await output(bin, args);
-    return line ? { ok: true, detail: extract(line) } : { ok: false, detail: t('diag.naoRodou', { name: nameAlt }) };
+    return line ? { ok: true, detail: extract(line) } : { ok: false, detail: t('diag.naoRodou', { name }) };
 };
 
 async function testChromium() {
@@ -144,23 +144,23 @@ const TESTS = () => [
 const TEST_FINAL = () => [t('diag.nomeVelocidade'), testSpeed];
 
 // A test that hangs or throws becomes ❌ with the reason, without taking the others down
-async function run([nameAlt, test]) {
-    let limitAlt;
+async function run([name, test]) {
+    let limit;
 
     try {
         const r = await Promise.race([
             test(),
-            new Promise((_, reject) => { limitAlt = setTimeout(() => reject(new Error(t('diag.semResposta', { s: TEST_TIMEOUT_MS / 1000 }))), TEST_TIMEOUT_MS); })
+            new Promise((_, reject) => { limit = setTimeout(() => reject(new Error(t('diag.semResposta', { s: TEST_TIMEOUT_MS / 1000 }))), TEST_TIMEOUT_MS); })
         ]);
-        return { name: nameAlt, ...r };
+        return { name, ...r };
     } catch (err) {
-        return { name: nameAlt, ok: false, detail: err.message };
+        return { name, ok: false, detail: err.message };
     } finally {
-        clearTimeout(limitAlt);
+        clearTimeout(limit);
     }
 }
 
-const line = ({ name: nameAlt, ok, detail }) => `${ok === null ? '➖' : ok ? '✅' : '❌'} *${nameAlt}* — ${detail}`;
+const line = ({ name, ok, detail }) => `${ok === null ? '➖' : ok ? '✅' : '❌'} *${name}* — ${detail}`;
 
 /**
  * Runs all the tests and builds the /bot -test text.

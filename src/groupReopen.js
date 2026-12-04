@@ -10,11 +10,11 @@ const { printError, printInfo } = require('./log');
 
 const CHECK_A_EACH_MS = 30 * 1000;
 
-async function scheduleReopening(chatId, ms, nowAlt = Date.now()) {
+async function scheduleReopening(chatId, ms, now = Date.now()) {
     await dbReady;
     await dbRun(
         'INSERT INTO group_reopen (chat_id, reopen_at) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET reopen_at = excluded.reopen_at',
-        [chatId, nowAlt + ms]
+        [chatId, now + ms]
     );
 }
 
@@ -27,11 +27,11 @@ async function cancelReopening(chatId) {
  * Reopens the groups whose deadline has passed. Without a WhatsApp connection it does nothing (tries again on the next cycle).
  * @returns {Promise<number>} quantos reabriu
  */
-async function reopenExpired(nowAlt = Date.now()) {
+async function reopenExpired(now = Date.now()) {
     if (!client.info?.wid) return 0;
     await dbReady;
 
-    const expiredAlt3 = await dbAll('SELECT chat_id FROM group_reopen WHERE reopen_at <= ?', [nowAlt]);
+    const expiredAlt3 = await dbAll('SELECT chat_id FROM group_reopen WHERE reopen_at <= ?', [now]);
     let reopened = 0;
 
     for (const { chat_id: chatId } of expiredAlt3) {

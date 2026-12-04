@@ -22,9 +22,9 @@ function load(lang) {
     const dir = path.join(__dirname, 'locales', lang);
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
     for (const f of files) {
-        for (const [keyAlt, textAlt] of Object.entries(require(path.join(dir, f)))) {
-            if (keyAlt in catalog) throw new Error(`i18n: chave repetida em ${lang}/${f}: ${keyAlt}`);
-            catalog[keyAlt] = textAlt;
+        for (const [key, text] of Object.entries(require(path.join(dir, f)))) {
+            if (key in catalog) throw new Error(`i18n: chave repetida em ${lang}/${f}: ${key}`);
+            catalog[key] = text;
         }
     }
     return catalog;
@@ -46,15 +46,15 @@ function language() {
  * @param {Record<string, string|number>} [vars]  values of the {placeholders}; `n` picks the plural form
  * @param {string} [lang]  forces the language (default: the setting's)
  */
-function t(keyAlt, vars = {}, lang = language()) {
-    let textAlt = catalogs[lang]?.[keyAlt] ?? catalogs[DEFAULT][keyAlt] ?? keyAlt;
-    if (textAlt && typeof textAlt === 'object') {
+function t(key, vars = {}, lang = language()) {
+    let text = catalogs[lang]?.[key] ?? catalogs[DEFAULT][key] ?? key;
+    if (text && typeof text === 'object') {
         const n = Number(vars.n);
         // pt: Intl treats 0 as singular ("0 voto"); here 0 is plural ("0 votos"), as in English
         const form = n === 1 ? 'one' : n === 0 ? 'other' : new Intl.PluralRules(lang.replace('_', '-')).select(n);
-        textAlt = textAlt[form] ?? textAlt.other;
+        text = text[form] ?? text.other;
     }
-    return String(textAlt).replace(/\{(\w+)\}/g, (integer, nameAlt) => (nameAlt in vars ? String(vars[nameAlt]) : integer));
+    return String(text).replace(/\{(\w+)\}/g, (integer, name) => (name in vars ? String(vars[name]) : integer));
 }
 
 module.exports = {

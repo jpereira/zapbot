@@ -25,13 +25,13 @@ const { getSetting } = require('../settings');
  */
 
 // Someone's level in this chat, from highest to lowest
-async function levelAlt(numberAlt, { chatId, isGroup }) {
+async function level(number, { chatId, isGroup }) {
     const users = getSetting('bot.users');
-    const soInGroups = users.filter(u => u.startsWith(`${numberAlt}:`))
+    const soInGroups = users.filter(u => u.startsWith(`${number}:`))
         .map(u => u.slice(u.indexOf(':') + 1));
-    if (isOOwner(numberAlt)) return `${ROLES.owner} ${t('whois.owner')}`;
-    if (getSetting('bot.admins').includes(numberAlt)) return `${ROLES.admin} ${t('whois.admin')}`;
-    if (users.includes(numberAlt)) return `${ROLES.user} ${t('whois.user')}`;
+    if (isOOwner(number)) return `${ROLES.owner} ${t('whois.owner')}`;
+    if (getSetting('bot.admins').includes(number)) return `${ROLES.admin} ${t('whois.admin')}`;
+    if (users.includes(number)) return `${ROLES.user} ${t('whois.user')}`;
     if (users.includes('all')) return `${ROLES.user} ${t('whois.everyone')}`;
     if (isGroup && users.includes(chatId)) return `${ROLES.user} ${t('whois.userByGroup')}`;
     if (isGroup && soInGroups.includes(chatId)) return `${ROLES.user} ${t('whois.userInThisGroup')}`;
@@ -46,8 +46,8 @@ async function levelAlt(numberAlt, { chatId, isGroup }) {
 
 // The phone of an id (the LID becomes the phone, if WhatsApp knows); null: I do not know
 async function phoneAlt3(id) {
-    const phoneAlt = id?.endsWith('@lid') ? await resolveLidToPhone(id) : id;
-    return phoneAlt?.endsWith('@c.us') ? phoneAlt.split('@')[0] : null;
+    const phone = id?.endsWith('@lid') ? await resolveLidToPhone(id) : id;
+    return phone?.endsWith('@c.us') ? phone.split('@')[0] : null;
 }
 
 /**
@@ -55,10 +55,10 @@ async function phoneAlt3(id) {
  * looked up in the contacts). Group and email are refused.
  * @returns {Promise<string[]|null>} null: already replied the error
  */
-async function textPhones(msg, textAlt) {
+async function textPhones(msg, text) {
     const numbers = [];
 
-    for (const item of textItems(textAlt)) {
+    for (const item of textItems(text)) {
         if (/^\+?[\d\s().-]+$/.test(item)) {
             numbers.push(item.replace(/\D/g, ''));
             continue;
@@ -74,20 +74,20 @@ async function textPhones(msg, textAlt) {
             return null;
         }
 
-        const phoneAlt = await phoneAlt3(person.id);
-        if (!phoneAlt) {
+        const phone = await phoneAlt3(person.id);
+        if (!phone) {
             await msg.reply(t('whois.unknownPhoneOf', { name: person.name }));
             return null;
         }
-        numbers.push(phoneAlt);
+        numbers.push(phone);
     }
 
     return [...new Set(numbers)];
 }
 
 async function cmdWhois({ msg, opts, quotedMsg, senderNumber, chatId, isGroup, admin }) {
-    const textAlt = opts.argv.join(' ').trim();
-    const other = Boolean(textAlt || quotedMsg);
+    const text = opts.argv.join(' ').trim();
+    const other = Boolean(text || quotedMsg);
 
     // The others, only the owner and the admins: whoever uses the bot does not need to know everyone's level
     if (other && !admin) {
@@ -97,20 +97,20 @@ async function cmdWhois({ msg, opts, quotedMsg, senderNumber, chatId, isGroup, a
 
     let numbers;
     let raw = null;   // the id as WhatsApp sent it (may be the @lid), of whoever typed or was replied to
-    if (textAlt) {
-        numbers = await textPhones(msg, textAlt);
+    if (text) {
+        numbers = await textPhones(msg, text);
         if (!numbers) return;
     } else if (quotedMsg) {
         const author = quotedMsg.fromMe
             ? client.info.wid._serialized
             : (quotedMsg.author || quotedMsg.from);
         raw = author;
-        const phoneAlt = await phoneAlt3(author);
-        if (!phoneAlt) {
+        const phone = await phoneAlt3(author);
+        if (!phone) {
             await msg.reply(t('whois.unknownPhoneAuthor'));
             return;
         }
-        numbers = [phoneAlt];
+        numbers = [phone];
     } else {
         // Yourself: the owner through the bot account; the others, by the sender's phone
         const eu = msg.fromMe ? client.info.wid.user : senderNumber;
@@ -130,9 +130,9 @@ async function cmdWhois({ msg, opts, quotedMsg, senderNumber, chatId, isGroup, a
 
     const chat = { chatId, isGroup };
     const scope = await chatScope(chat);
-    const levels = await Promise.all(numbers.map(n => levelAlt(n, chat)));
+    const levels = await Promise.all(numbers.map(n => level(n, chat)));
     // User with a rule (/bot +cmd|-cmd): their commands here, below
-    const linesAlt = await Promise.all(numbers.map(async (n, i) => {
+    const lines = await Promise.all(numbers.map(async (n, i) => {
         const { rules, can: canUse } = permissionHere({ number: n, chatId, isGroup });
         const user = levels[i].startsWith(ROLES.user);
         const commands = activeCommands().filter(c => c.role !== LEVEL.OWNER).map(c => c.cmd).sort();
@@ -148,7 +148,7 @@ async function cmdWhois({ msg, opts, quotedMsg, senderNumber, chatId, isGroup, a
             (limits.length ? `\n ⏱️ ${limits.map(usageLine).join('; ')}` : '');
     }));
 
-    await msg.reply(`${t('whois.title', { n: numbers.length })}\n${linesAlt.join('\n')}\n\n` +
+    await msg.reply(`${t('whois.title', { n: numbers.length })}\n${lines.join('\n')}\n\n` +
         permissions({
             owner: numbers.some(isOOwner),
             noPermission: levels.some(n => n.startsWith(ROLES.none))

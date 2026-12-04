@@ -454,11 +454,11 @@ describe('encerramento', () => {
      * and come back at the end.
      */
     function install(t) {
-        const originalAlt = Object.fromEntries(EVENTS.map(ev => [ev, process.listeners(ev)]));
+        const original = Object.fromEntries(EVENTS.map(ev => [ev, process.listeners(ev)]));
         for (const ev of EVENTS) process.removeAllListeners(ev);
 
         const outputs = [];
-        t.mock.method(process, 'exit', (codeAlt) => { outputs.push(codeAlt); });
+        t.mock.method(process, 'exit', (code) => { outputs.push(code); });
 
         delete require.cache[require.resolve('../src/process')];
         require('../src/process').installClosing();
@@ -466,7 +466,7 @@ describe('encerramento', () => {
         t.after(() => {
             for (const ev of EVENTS) {
                 process.removeAllListeners(ev);
-                for (const l of originalAlt[ev]) process.on(ev, l);
+                for (const l of original[ev]) process.on(ev, l);
             }
         });
         return outputs;

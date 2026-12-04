@@ -29,7 +29,7 @@ const commandsInText = parseMarks;
  * WhatsApp it is easier to type "Orca {/defi orca}\n Prjx {/defi prjx}" than
  * breaking the line in the middle of the command.
  */
-const breakLines = (textAlt) => String(textAlt ?? '').replace(/[ \t]*\\n[ \t]*/g, '\n');
+const breakLines = (text) => String(text ?? '').replace(/[ \t]*\\n[ \t]*/g, '\n');
 
 /*
  * Finds the command in a "/name args" line: the command itself or an alias of
@@ -37,7 +37,7 @@ const breakLines = (textAlt) => String(textAlt ?? '').replace(/[ \t]*\\n[ \t]*/g
  * (an {/alias} inside the text itself could call itself).
  * @returns {Promise<{command, args, alias?}|{aliasText: string}|null>}
  */
-async function findCommandAlt(line) {
+async function findLineCommand(line) {
     const group = resolveGroupInput(line);
     if (group) return group.command ? group : null;
     const caller = line.split(/\s+/, 1)[0].toLowerCase();
@@ -51,11 +51,11 @@ async function findCommandAlt(line) {
     if (!alias.command.startsWith('/')) return { aliasText: caller, ownerOnly: Boolean(alias.owner_only) };
 
     const { applyParams } = require('./aliases'); // in here: aliases imports this file
-    const { command: commandAlt, leftovers } = applyParams(alias.command, rest);
-    const destination = commandAlt.split(/\s+/, 1)[0];
+    const { command, leftovers } = applyParams(alias.command, rest);
+    const destination = command.split(/\s+/, 1)[0];
     const target = findCommand(destination);
     if (!target) return null;
-    const args = [commandAlt.slice(destination.length).trim(), leftovers].filter(Boolean).join(' ');
+    const args = [command.slice(destination.length).trim(), leftovers].filter(Boolean).join(' ');
     return { command: target, args, alias: caller, ownerOnly: Boolean(alias.owner_only) };
 }
 
@@ -63,9 +63,9 @@ async function findCommandAlt(line) {
  * /me is a regular command, but it runs the {/command}s of what was typed: the permissions
  * (and the role) are its own and each one's (targets), checked before running.
  */
-async function withTargets(command, textAlt) {
+async function withTargets(command, text) {
     if (command?.cmd !== '/me' && !command?.expandCommands) return command;
-    const foundAlt4 = await Promise.all(commandsInText(textAlt).map(c => findCommandAlt(c.line)));
+    const foundAlt4 = await Promise.all(commandsInText(text).map(c => findLineCommand(c.line)));
     const targets = foundAlt4.map(a => a?.command).filter(Boolean);
     return { ...command, role: roleMoreRestricted([command.role, ...targets.map(c => c.role)]),
         targets: [command.cmd, ...targets.map(c => c.cmd)] };
@@ -74,26 +74,26 @@ async function withTargets(command, textAlt) {
 const allowed = () => activeCommands().filter(c => c.cron).map(c => c.cmd);
 
 // "/crypto BTC" → { command, args, opts }, or { error }
-async function readCommand(line, whereAlt = '/cron', owner = false, privateOk = false) {
+async function readCommand(line, where = '/cron', owner = false, privateOk = false) {
     const caller = line.split(/\s+/, 1)[0].toLowerCase();
-    const foundAlt2 = await findCommandAlt(line);
+    const match = await findLineCommand(line);
 
     // A private alias (/alias -private) is the owner's: for anyone else it does not exist
-    if (!foundAlt2 || (foundAlt2.ownerOnly && !privateOk)) return { error: t('cnt.naoExiste', { line, caller }) };
-    if (foundAlt2.aliasText) return { error: t('cnt.aliasTexto', { line, caller, where: whereAlt }) };
+    if (!match || (match.ownerOnly && !privateOk)) return { error: t('cnt.naoExiste', { line, caller }) };
+    if (match.aliasText) return { error: t('cnt.aliasTexto', { line, caller, where }) };
 
-    const { command, args } = foundAlt2;
+    const { command, args } = match;
     if (!command.cron || (command.cron === 'dono' && !owner)) {
-        return { error: t('cnt.naoRoda', { line, cmd: command.cmd, where: whereAlt, list: allowed().join(', ') }) };
+        return { error: t('cnt.naoRoda', { line, cmd: command.cmd, where, list: allowed().join(', ') }) };
     }
 
     const opts = readOptions(command, args);
     const prohibited = (command.cmd_opts ?? []).find(o => (o.cron === false || (o.cron === 'dono' && !owner)) &&
-        o.opts?.some(nameAlt => opts.given.has(nameAlt)));
-    if (prohibited) return { error: t('cnt.opcaoNaoRoda', { line, opt: prohibited.opts[0], cmd: command.cmd, where: whereAlt }) };
+        o.opts?.some(name => opts.given.has(name)));
+    if (prohibited) return { error: t('cnt.opcaoNaoRoda', { line, opt: prohibited.opts[0], cmd: command.cmd, where }) };
     // What the options alone do not say (the /tts with tts.engine gpt): the definition tells why it does not run
     const refused = command.cronRefuses?.(opts);
-    if (refused) return { error: t(refused, { line, cmd: command.cmd, where: whereAlt }) };
+    if (refused) return { error: t(refused, { line, cmd: command.cmd, where }) };
 
     return { command, args, opts };
 }
@@ -102,10 +102,10 @@ async function readCommand(line, whereAlt = '/cron', owner = false, privateOk = 
  * Checks the text's {/command}s when creating or editing (the /cron item).
  * @returns {Promise<string|null>} the error (of the first invalid one) or null
  */
-async function commandsError(textAlt, whereAlt = '/cron', owner = false) {
-    for (const { line } of commandsInText(textAlt)) {
-        const { error: errorAlt } = await readCommand(line, whereAlt, owner, true); // at the time of saving; running is what counts
-        if (errorAlt) return errorAlt;
+async function commandsError(text, where = '/cron', owner = false) {
+    for (const { line } of commandsInText(text)) {
+        const { error } = await readCommand(line, where, owner, true); // at the time of saving; running is what counts
+        if (error) return error;
     }
     return null;
 }
@@ -153,10 +153,10 @@ const FAILURE_MARK = /^\s*(?:❌|⚠️|🚫)/u;
  * Runs a {/command}: the reply text and the media. Without `who`, it runs as
  * you (admin); with it, with the admin and the permissions of whoever runs.
  */
-async function runCommand(chatId, line, { chatName, isGroup, where: whereAlt = '/cron', who = null, origin = null }) {
+async function runCommand(chatId, line, { chatName, isGroup, where = '/cron', who = null, origin = null }) {
     // without `who`: runs as the owner; a private alias only runs for the owner
-    const { error: errorAlt, command, args, opts } = await readCommand(line, whereAlt, !who, !who || who.level === ROLES.OWNER);
-    if (errorAlt) return { text: t('cnt.naoRodaNo', { cmd: line.split(/\s+/, 1)[0], where: whereAlt }), mediaItems: [], failed: true };
+    const { error, command, args, opts } = await readCommand(line, where, !who, !who || who.level === ROLES.OWNER);
+    if (error) return { text: t('cnt.naoRodaNo', { cmd: line.split(/\s+/, 1)[0], where }), mediaItems: [], failed: true };
 
     printExpand(who?.senderName ?? client.info?.pushname ?? '-', origin ?? line, line);
 
@@ -174,15 +174,15 @@ async function runCommand(chatId, line, { chatName, isGroup, where: whereAlt = '
             msg, args, opts, chat: { chatId, chatName, isGroup }, who: { ...owner, ...who }
         }));
     } catch (err) {
-        printError(`${whereAlt}: ${line} failed:`, err.message);
+        printError(`${where}: ${line} failed:`, err.message);
         return { text: `⚠️ ${command.cmd} falhou`, mediaItems: [], failed: true };
     }
 
     const texts = replies.filter(r => typeof r.content === 'string').map(r => r.content.trim());
-    const mediaAltAlt = replies.filter(r => typeof r.content !== 'string');
+    const mediaList = replies.filter(r => typeof r.content !== 'string');
     // Several replies (/defi sends one per position): separated by a blank line.
     // failed: the command answered with a warning or an error (❌, ⚠️, 🚫), not with what it was asked for
-    return { text: texts.join('\n\n'), mediaItems: mediaAltAlt, failed: texts.some(x => FAILURE_MARK.test(x)) };
+    return { text: texts.join('\n\n'), mediaItems: mediaList, failed: texts.some(x => FAILURE_MARK.test(x)) };
 }
 
 /*
@@ -190,18 +190,18 @@ async function runCommand(chatId, line, { chatName, isGroup, where: whereAlt = '
  * becomes a paragraph: a blank line before and after it, so it does not stick to the
  * surrounding text. A single-line one stays in the middle of the sentence, as it came.
  */
-function fit(textAlt, mark, reply) {
-    const i = textAlt.indexOf(mark);
-    let beforeAlt = textAlt.slice(0, i);
-    let afterAlt = textAlt.slice(i + mark.length);
+function fit(text, mark, reply) {
+    const i = text.indexOf(mark);
+    let before = text.slice(0, i);
+    let after = text.slice(i + mark.length);
 
     if (reply.includes('\n')) {
-        beforeAlt = beforeAlt.replace(/[ \t]+$/, '');
-        if (beforeAlt && !beforeAlt.endsWith('\n\n')) beforeAlt += beforeAlt.endsWith('\n') ? '\n' : '\n\n';
-        afterAlt = afterAlt.replace(/^[ \t]+/, '');
-        if (afterAlt && !afterAlt.startsWith('\n\n')) afterAlt = (afterAlt.startsWith('\n') ? '\n' : '\n\n') + afterAlt;
+        before = before.replace(/[ \t]+$/, '');
+        if (before && !before.endsWith('\n\n')) before += before.endsWith('\n') ? '\n' : '\n\n';
+        after = after.replace(/^[ \t]+/, '');
+        if (after && !after.startsWith('\n\n')) after = (after.startsWith('\n') ? '\n' : '\n\n') + after;
     }
-    return beforeAlt + reply + afterAlt;
+    return before + reply + after;
 }
 
 /**
@@ -214,39 +214,39 @@ function fit(textAlt, mark, reply) {
  * @param {string} [o.origin]  the text that had the marks, for the log (the typed command; by default, the text)
  * @param {Function} [o.transform]  what to do with each reply before it goes in (the /tts cleans it to be spoken)
  */
-async function assembleText(textAlt, s, { where: whereAlt, who, transform = null, origin = textAlt } = {}) {
-    const commands = commandsInText(textAlt);
+async function assembleText(text, s, { where, who, transform = null, origin = text } = {}) {
+    const commands = commandsInText(text);
     // \-foo becomes -foo in the sent text; a text that is a command (starts with /) stays as it is
     const literal = (s) => (String(s).trimStart().startsWith('/') ? s : unescape(s).replace(/\\\{/g, '{'));
-    if (!commands.length) return { text: literal(textAlt), mediaItems: [], commands: [], failures: [] };
+    if (!commands.length) return { text: literal(text), mediaItems: [], commands: [], failures: [] };
 
-    const ctx = { chatName: s.chat_name, isGroup: Boolean(s.is_group), where: whereAlt, who, origin };
-    const mediaAltAlt = [];
+    const ctx = { chatName: s.chat_name, isGroup: Boolean(s.is_group), where, who, origin };
+    const mediaList = [];
     const failures = [];
-    let final = textAlt;
+    let final = text;
 
     for (const { mark, line } of commands) {
         const r = await runCommand(s.chat_id, line, ctx);
         if (r.failed) failures.push(r.text);
         final = fit(final, mark, transform ? transform(r.text) : r.text);
-        mediaAltAlt.push(...r.mediaItems);
+        mediaList.push(...r.mediaItems);
     }
 
-    return { text: literal(final.trim()), mediaItems: mediaAltAlt, commands: commands.map(c => c.line), failures };
+    return { text: literal(final.trim()), mediaItems: mediaList, commands: commands.map(c => c.line), failures };
 }
 
 // Sends the stored media, in order, to the chat
-async function sendMedia(chatId, mediaAltAlt) {
-    for (const { content, options } of mediaAltAlt) {
+async function sendMedia(chatId, mediaList) {
+    for (const { content, options } of mediaList) {
         // Without quoting: the command's synthetic message does not exist on WhatsApp
-        const optionsAlt = { ...options };
-        delete optionsAlt.quotedMessageId;
-        await client.sendMessage(chatId, content, optionsAlt);
+        const sendOptions = { ...options };
+        delete sendOptions.quotedMessageId;
+        await client.sendMessage(chatId, content, sendOptions);
     }
 }
 
 module.exports = {
-    findCommandAlt,
+    findLineCommand,
     withTargets,
     commandsInText,
     sendMedia,

@@ -55,22 +55,22 @@ describe('/tts with several lines', () => {
 
     test('-gpt with several lines is refused; a wrong option in any line fails before speaking', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.match((await bot.replyAlt('/tts -gpt\nUm\nDois'))[0], /só funcionam com a voz local/);
+        assert.match((await bot.reply('/tts -gpt\nUm\nDois'))[0], /só funcionam com a voz local/);
 
-        assert.match((await bot.replyAlt('/tts -local\nUm\n-speed 500 Dois'))[0], /-speed: "500" não vale/);
-        assert.match((await bot.replyAlt('/tts -local -pause 99999\nUm\nDois'))[0], /-pause: "99999" não vale/);
+        assert.match((await bot.reply('/tts -local\nUm\n-speed 500 Dois'))[0], /-speed: "500" não vale/);
+        assert.match((await bot.reply('/tts -local -pause 99999\nUm\nDois'))[0], /-pause: "99999" não vale/);
         assert.equal(piper().length, 0);
     });
 
     test('more than 60 lines is refused', async () => {
         const lines = Array.from({ length: 61 }, (_, i) => `linha ${i}`).join('\n');
-        assert.match((await bot.replyAlt(`/tts -local\n${lines}`))[0], /61 linhas para falar: o limite é 60/);
+        assert.match((await bot.reply(`/tts -local\n${lines}`))[0], /61 linhas para falar: o limite é 60/);
         assert.equal(piper().length, 0);
     });
 
     test('the total text respects tts.maxChars', async () => {
         await bot.setSetting('tts.maxChars', 100);
-        assert.match((await bot.replyAlt(`/tts -local\n${'a'.repeat(60)}\n${'b'.repeat(60)}`))[0], /120 caracteres/);
+        assert.match((await bot.reply(`/tts -local\n${'a'.repeat(60)}\n${'b'.repeat(60)}`))[0], /120 caracteres/);
         assert.equal(piper().length, 0);
     });
 
@@ -99,8 +99,8 @@ describe('/tts -beat', () => {
     });
 
     test('bpm and volume have limits', async () => {
-        assert.match((await bot.replyAlt('/tts -local -beat 300 oi'))[0], /-beat: "300" não vale\. Use um número de 60 a 180/);
-        assert.match((await bot.replyAlt('/tts -local -beat 90 -beatvol 0 oi'))[0], /-beatvol: "0" não vale/);
+        assert.match((await bot.reply('/tts -local -beat 300 oi'))[0], /-beat: "300" não vale\. Use um número de 60 a 180/);
+        assert.match((await bot.reply('/tts -local -beat 90 -beatvol 0 oi'))[0], /-beatvol: "0" não vale/);
         assert.equal(piper().length, 0);
     });
 
@@ -116,7 +116,7 @@ describe('/tts -beat', () => {
 describe('examples/tts-hip-hop.zb', () => {
     test('/tts.hiphop: the whole song in one voice note, a voice per section, with its beat; what is typed goes in the first line', async () => {
         const OWNER_CHAT = { chat: bot.OWNER.jid };
-        assert.match((await bot.replyAlt('/alias -yes -examples tts-hip-hop', OWNER_CHAT)).join('\n'), /tts\.hiphop/);
+        assert.match((await bot.reply('/alias -yes -examples tts-hip-hop', OWNER_CHAT)).join('\n'), /tts\.hiphop/);
 
         const r = await bot.execute('/tts.hiphop -beat 110 -beatvol 55 -q');
         assert.equal(voiceNotes(r).length, 1);
@@ -137,14 +137,14 @@ describe('examples/tts-hip-hop.zb', () => {
     });
 
     test('without anything typed, the beat is the 95 bpm of the song', async () => {
-        await bot.replyAlt('/alias -yes -examples tts-hip-hop', { chat: bot.OWNER.jid });
+        await bot.reply('/alias -yes -examples tts-hip-hop', { chat: bot.OWNER.jid });
         await bot.execute('/tts.hiphop -q');
         assert.match(ffmpegGraphs().at(-1), /adelay=2526:all=1/); // 95 bpm: one bar is 2.526 s
     });
 
     test('/tuga.rap: replying to any text speaks it with the beat; what is typed after it wins', async () => {
-        await bot.replyAlt('/alias -yes -examples tts-hip-hop', { chat: bot.OWNER.jid });
-        const quoted = bot.createMessage({ text: 'Qualquer texto que eu quiser', de: bot.OTHERAlt.jid });
+        await bot.reply('/alias -yes -examples tts-hip-hop', { chat: bot.OWNER.jid });
+        const quoted = bot.createMessage({ text: 'Qualquer texto que eu quiser', de: bot.OTHER.jid });
 
         const r = await bot.execute('/tuga.rap -q', { quoted });
         assert.equal(voiceNotes(r).length, 1);
@@ -161,7 +161,7 @@ describe('examples/tts-hip-hop.zb', () => {
 
 describe('examples/tts-lourival.zb', () => {
     test('/tts.lourival: the rap about Lourival in one voice note, with the 98 bpm beat; what is typed goes in the first line', async () => {
-        assert.match((await bot.replyAlt('/alias -yes -examples tts-lourival', { chat: bot.OWNER.jid })).join('\n'), /tts\.lourival/);
+        assert.match((await bot.reply('/alias -yes -examples tts-lourival', { chat: bot.OWNER.jid })).join('\n'), /tts\.lourival/);
 
         const r = await bot.execute('/tts.lourival -q');
         assert.equal(voiceNotes(r).length, 1);

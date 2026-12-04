@@ -86,16 +86,16 @@ class ClientFake extends EventEmitter {
         // Editing swaps the text in place (as it appears in the chat) and, like WhatsApp Web,
         // fires 'message_edit' with your message
         Object.defineProperty(sent, 'edit', {
-            value: async (textAlt) => {
+            value: async (text) => {
                 if (this.refuseEdit) return null;
-                const oldAlt2 = sent.content;
-                Object.assign(sent, { content: textAlt, editada: true });
+                const previous = sent.content;
+                Object.assign(sent, { content: text, editada: true });
                 const edited = {
-                    id: sent.id, fromMe: true, from: OWNER.jid, to: chatId, type: 'chat', body: textAlt,
+                    id: sent.id, fromMe: true, from: OWNER.jid, to: chatId, type: 'chat', body: text,
                     timestamp: Math.floor(Date.now() / 1000),
                     latestEditSenderTimestampMs: Date.now(), latestEditMsgKey: { id: `EDIT_${id}` }
                 };
-                for (const h of this.listeners('message_edit')) await h(edited, textAlt, oldAlt2);
+                for (const h of this.listeners('message_edit')) await h(edited, text, previous);
                 return sent;
             }
         });
@@ -104,15 +104,15 @@ class ClientFake extends EventEmitter {
     }
 
     // Group invites: code -> { id, subject, size, desc }; acceptInvite notes what joined
-    async getInviteInfo(codeAlt) {
-        if (!this.invites.has(codeAlt)) throw new Error('Invite code not found');
-        return this.invites.get(codeAlt);
+    async getInviteInfo(code) {
+        if (!this.invites.has(code)) throw new Error('Invite code not found');
+        return this.invites.get(code);
     }
 
-    async acceptInvite(codeAlt) {
-        const info = await this.getInviteInfo(codeAlt);
+    async acceptInvite(code) {
+        const info = await this.getInviteInfo(code);
         if (info.refuse) throw new Error(info.refuse);
-        this.inputs.push(codeAlt);
+        this.inputs.push(code);
         return info.id;
     }
 
@@ -153,9 +153,9 @@ class ClientFake extends EventEmitter {
     }
 
     // As in whatsapp-web.js: the number's id on WhatsApp, or null if it has no account
-    async getNumberId(numberAlt) {
-        const jid = `${numberAlt}@c.us`;
-        return this.contacts.has(jid) ? { user: numberAlt, server: 'c.us', _serialized: jid } : null;
+    async getNumberId(number) {
+        const jid = `${number}@c.us`;
+        return this.contacts.has(jid) ? { user: number, server: 'c.us', _serialized: jid } : null;
     }
 
     // As in whatsapp-web.js: the @lid/phone pair of each id (a @lid or a phone)
@@ -172,11 +172,11 @@ class MessageMedia {
     }
 
     // The type comes from the extension, as in whatsapp-web.js (which uses mime-types)
-    static fromFilePath(fileAlt) {
+    static fromFilePath(file) {
         const TYPES = { jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4',
             mp3: 'audio/mpeg', webp: 'image/webp', ogg: 'audio/ogg', pdf: 'application/pdf' };
-        const type = TYPES[path.extname(fileAlt).slice(1)] ?? 'application/octet-stream';
-        return new MessageMedia(type, fs.readFileSync(fileAlt).toString('base64'), path.basename(fileAlt));
+        const type = TYPES[path.extname(file).slice(1)] ?? 'application/octet-stream';
+        return new MessageMedia(type, fs.readFileSync(file).toString('base64'), path.basename(file));
     }
 
     static async fromUrl(url) {
@@ -204,7 +204,7 @@ class Poll {
  * sqlite3 → in-memory node:sqlite (same callback API the bot uses)
  */
 class DbFake {
-    constructor(fileAlt, cb) {
+    constructor(file, cb) {
         this.db = new DatabaseSync(':memory:');
         if (cb) setImmediate(() => cb(null));
     }
@@ -311,8 +311,8 @@ const axiosFake = {
 };
 
 // Error in axios' format (err.response.status, err.code)
-function errorHttp(status, messageAlt = `HTTP ${status}`, extra = {}) {
-    const err = new Error(messageAlt);
+function errorHttp(status, message = `HTTP ${status}`, extra = {}) {
+    const err = new Error(message);
     err.response = { status, data: extra.data };
     if (extra.code) err.code = extra.code;
     return err;
@@ -324,8 +324,8 @@ function errorHttp(status, messageAlt = `HTTP ${status}`, extra = {}) {
  * text and the options (to...) stay in network.calls.at(-1).cfg.body.
  */
 const googleTranslateFake = {
-    translate: async (textAlt, optionsAlt = {}) => (await network.dispatch('post', 'google-translate-api-x',
-        { body: { text: textAlt, ...optionsAlt } })).data,
+    translate: async (text, options = {}) => (await network.dispatch('post', 'google-translate-api-x',
+        { body: { text, ...options } })).data,
     languages: { auto: 'Automatic', en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese', 'zh-CN': 'Chinese (Simplified)' }
 };
 
@@ -362,39 +362,39 @@ const processes = {
     spokenAll: [] // every text the local voice was asked to speak (processes.spoken is the last one)
 };
 
-function spawnFake(bin, args, optionsAlt) {
+function spawnFake(bin, args, options) {
     const child = new EventEmitter();
     child.kill = () => {};
     child.stdout = new EventEmitter();
     processes.calls.push({ bin, args });
 
     setImmediate(() => {
-        const nameAlt = path.basename(bin);
+        const name = path.basename(bin);
 
         // yt-dlp -J (the post data): processos.post's JSON
-        if (nameAlt === 'yt-dlp' && args.includes('-J')) {
+        if (name === 'yt-dlp' && args.includes('-J')) {
             if (!processes.post) { child.emit('close', 1, null); return; }
             child.stdout.emit('data', `${JSON.stringify(processes.post)}\n`);
             child.emit('close', 0, null);
             return;
         }
 
-        if (processes.fail === nameAlt || (processes.failSnippet && args.includes('--download-sections'))) {
+        if (processes.fail === name || (processes.failSnippet && args.includes('--download-sections'))) {
             // The program output goes to the log file (stdio[1]), as in the real one
-            if (processes.errorOutput && typeof optionsAlt?.stdio?.[1] === 'number') fs.writeSync(optionsAlt.stdio[1], processes.errorOutput);
+            if (processes.errorOutput && typeof options?.stdio?.[1] === 'number') fs.writeSync(options.stdio[1], processes.errorOutput);
             child.emit('close', 1, null);
             return;
         }
 
         // tesseract: the text on the output
-        if (nameAlt === 'tesseract') {
+        if (name === 'tesseract') {
             child.stdout.emit('data', `${processes.ocr}\n`);
             child.emit('close', 0, null);
             return;
         }
 
         // stt.py: the JSON on the last line of the output
-        if (nameAlt === 'python') {
+        if (name === 'python') {
             // tts.py: the text it was asked to speak (the file goes away after the call)
             if (/tts\.py$/.test(args[0]) && args.includes('--input')) {
                 processes.spoken = fs.readFileSync(args[args.indexOf('--input') + 1], 'utf8');
@@ -405,18 +405,18 @@ function spawnFake(bin, args, optionsAlt) {
             return;
         }
 
-        if (nameAlt === 'ffprobe' || args.includes('--print')) {
-            const without = processes.duration === null || (processes.siteWithoutDuration && nameAlt === 'yt-dlp');
+        if (name === 'ffprobe' || args.includes('--print')) {
+            const without = processes.duration === null || (processes.siteWithoutDuration && name === 'yt-dlp');
             child.stdout.emit('data', `${without ? 'NA' : processes.duration}\n`);
             child.emit('close', 0, null);
             return;
         }
 
-        if (nameAlt === 'yt-dlp' && !processes.skipDownload) {
+        if (name === 'yt-dlp' && !processes.skipDownload) {
             fs.writeFileSync(args[args.indexOf('-o') + 1], 'video');
         }
 
-        if (nameAlt === 'ffmpeg') {
+        if (name === 'ffmpeg') {
             fs.writeFileSync(args[args.length - 1], Buffer.alloc(processes.outputSize));
         }
 
@@ -432,48 +432,48 @@ function spawnFake(bin, args, optionsAlt) {
  * (after the resize/extract). The inputs (including { text } and { create } of the
  * /sticker -txt) stay in sharpFake.inputs.
  */
-const sharpFake = (inputAlt) => {
-    sharpFake.inputs.push(inputAlt);
-    const [, w, h] = String(inputAlt).match(/^png:(\d+)x(\d+)$/) ?? [];
+const sharpFake = (input) => {
+    sharpFake.inputs.push(input);
+    const [, w, h] = String(input).match(/^png:(\d+)x(\d+)$/) ?? [];
     let dim = { width: Number(w), height: Number(h) };
     let format = 'webp';
-    const chainAlt = {
-        rotate: () => chainAlt,
-        resize: (width, height, optionsAlt) => {
-            sharpFake.resizes.push(optionsAlt);
+    const chain = {
+        rotate: () => chain,
+        resize: (width, height, options) => {
+            sharpFake.resizes.push(options);
             if (height) dim = { width, height };
-            return chainAlt;
+            return chain;
         },
-        extract: ({ width, height }) => { dim = { width, height }; return chainAlt; },
-        webp: () => chainAlt,
+        extract: ({ width, height }) => { dim = { width, height }; return chain; },
+        webp: () => chain,
         // /qr -d: the RGBA pixels that the test puts in sharpFake.pixels ({ data, width, height })
-        ensureAlpha: () => chainAlt,
-        raw: () => { format = 'raw'; return chainAlt; },
-        composite: () => chainAlt,
-        extend: () => chainAlt,
-        png: () => { format = 'png'; return chainAlt; },
+        ensureAlpha: () => chain,
+        raw: () => { format = 'raw'; return chain; },
+        composite: () => chain,
+        extend: () => chain,
+        png: () => { format = 'png'; return chain; },
         // /notes -export: the file that starts with "nao e image" fails; the rest becomes a 40x20 "jpeg"
-        flatten: () => chainAlt,
-        toColourspace: () => chainAlt,
-        jpeg: () => { format = 'jpeg'; return chainAlt; },
+        flatten: () => chain,
+        toColourspace: () => chain,
+        jpeg: () => { format = 'jpeg'; return chain; },
         metadata: async () => dim,
-        toBuffer: async (optionsAlt) => {
+        toBuffer: async (options) => {
             if (format === 'raw') {
                 const { data, width, height } = sharpFake.pixels;
-                return optionsAlt?.resolveWithObject ? { data, info: { width, height, channels: 4 } } : data;
+                return options?.resolveWithObject ? { data, info: { width, height, channels: 4 } } : data;
             }
             if (format !== 'jpeg') {
                 const data = Buffer.from(format === 'png' ? `png:${dim.width}x${dim.height}` : 'webp-enquadrado');
-                return optionsAlt?.resolveWithObject ? { data, info: dim } : data;
+                return options?.resolveWithObject ? { data, info: dim } : data;
             }
-            if (typeof inputAlt === 'string' && require('fs').readFileSync(inputAlt, 'latin1').startsWith('nao e imagem')) {
+            if (typeof input === 'string' && require('fs').readFileSync(input, 'latin1').startsWith('nao e imagem')) {
                 throw new Error('Input file contains unsupported image format');
             }
             const data = Buffer.from('\xff\xd8jpeg-falso\xff\xd9', 'latin1');
-            return optionsAlt?.resolveWithObject ? { data, info: { width: 40, height: 20 } } : data;
+            return options?.resolveWithObject ? { data, info: { width: 40, height: 20 } } : data;
         }
     };
-    return chainAlt;
+    return chain;
 };
 sharpFake.inputs = [];
 sharpFake.pixels = null;   // what raw() returns (see /qr -d)

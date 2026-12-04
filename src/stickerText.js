@@ -19,26 +19,26 @@ const MAX_CHARACTERS = 200;
 const FRAMES_PER_SECOND = 2;   // blinks every half second
 
 // "#fff", "FFFFFF" or "#ffffff" → "#FFFFFF"; invalid → null
-function readColor(valueAlt) {
-    const m = String(valueAlt ?? '').trim().replace(/^#/, '').match(/^([0-9a-f]{3}|[0-9a-f]{6})$/i);
+function readColor(value) {
+    const m = String(value ?? '').trim().replace(/^#/, '').match(/^([0-9a-f]{3}|[0-9a-f]{6})$/i);
     if (!m) return null;
     const hex = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1];
     return `#${hex.toUpperCase()}`;
 }
 
 // Pango reads markup (<b>, &...): the user's text goes escaped
-const escape = (textAlt) => textAlt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
  * The two frames: fg letter on the bg background, and the reverse.
  * @returns {Promise<Buffer[]>} PNGs 512x512
  */
-async function textFrames(textAlt, { fg, bg }) {
+async function textFrames(text, { fg, bg }) {
     const frame = async (letter, background) => {
         const area = SIZE - 2 * MARGIN;
         const written = await sharp({
             text: {
-                text: `<span foreground="${letter}">${escape(textAlt)}</span>`,
+                text: `<span foreground="${letter}">${escape(text)}</span>`,
                 font: 'sans bold',
                 width: area,
                 height: area,
@@ -48,7 +48,7 @@ async function textFrames(textAlt, { fg, bg }) {
             }
         }).png().toBuffer();
 
-        return sharp({ create: { width: SIZE, height: SIZE, channels: 4, background: background } })
+        return sharp({ create: { width: SIZE, height: SIZE, channels: 4, background } })
             .composite([{ input: written, gravity: 'centre' }])
             .png()
             .toBuffer();
@@ -60,25 +60,25 @@ async function textFrames(textAlt, { fg, bg }) {
 /**
  * The animated WEBP (base64) of the text, ready to go as a sticker.
  */
-async function textSticker(textAlt, colors) {
+async function textSticker(text, colors) {
     const folder = path.join(TMP_DIR, `sticker-${crypto.randomBytes(6).toString('hex')}`);
     fs.mkdirSync(folder, { recursive: true });
 
     try {
-        const frames = await textFrames(textAlt, colors);
+        const frames = await textFrames(text, colors);
         frames.forEach((png, i) => fs.writeFileSync(path.join(folder, `quadro_${i}.png`), png));
 
-        const outputAlt = path.join(folder, 'sticker.webp');
+        const output = path.join(folder, 'sticker.webp');
         await runCommand(BIN_FFMPEG, [
             '-y', '-loglevel', 'error',
             '-framerate', String(FRAMES_PER_SECOND),
             '-i', path.join(folder, 'quadro_%d.png'),
             '-c:v', 'libwebp', '-lossless', '0', '-q:v', '75',
             '-loop', '0', '-an',
-            outputAlt
+            output
         ], 'ignore', 30_000);
 
-        return fs.readFileSync(outputAlt).toString('base64');
+        return fs.readFileSync(output).toString('base64');
     } finally {
         fs.rmSync(folder, { recursive: true, force: true });
     }

@@ -2,7 +2,7 @@ const { MessageMedia } = require('whatsapp-web.js');
 const { resolveOrChoose } = require('../destinations');
 const { resolveLidToPhone } = require('../contacts');
 const { getSetting } = require('../settings');
-const { state: stateAlt } = require('../state');
+const { state } = require('../state');
 const { withoutAccents } = require('../util/format');
 const { language, t } = require('../i18n');
 const {
@@ -13,26 +13,26 @@ const {
 const risk = () => t('monitor.risk');
 const when = at => at ? new Date(at).toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US',
     { timeZone: 'America/Sao_Paulo' }) : t('monitor.notChecked');
-const withoutDelimiters = textAlt => String(textAlt ?? '').trim()
+const withoutDelimiters = text => String(text ?? '').trim()
     .replace(/^(?:\/([^/]*)\/|"([^"]*)"|'([^']*)')$/, '$1$2$3');
 
-async function resolvePerson(msg, textAlt) {
-    const contactAlt = await resolveOrChoose(msg, withoutDelimiters(textAlt), { type: 'contato' });
-    if (contactAlt?.id.endsWith('@lid')) {
-        contactAlt.id = await resolveLidToPhone(contactAlt.id) ?? contactAlt.id;
+async function resolvePerson(msg, text) {
+    const contact = await resolveOrChoose(msg, withoutDelimiters(text), { type: 'contato' });
+    if (contact?.id.endsWith('@lid')) {
+        contact.id = await resolveLidToPhone(contact.id) ?? contact.id;
     }
-    return contactAlt;
+    return contact;
 }
 
-async function searchMonitored(msg, valueAlt) {
+async function searchMonitored(msg, value) {
     const contacts = await listMonitored();
-    if (/^#?\d{1,9}$/.test(valueAlt)) {
-        const id = Number(valueAlt.replace(/^#/, ''));
-        const contactAlt = contacts.find(c => c.id === id);
-        if (!contactAlt) await msg.reply(t('monitor.idNotFound', { id }));
-        return contactAlt;
+    if (/^#?\d{1,9}$/.test(value)) {
+        const id = Number(value.replace(/^#/, ''));
+        const contact = contacts.find(c => c.id === id);
+        if (!contact) await msg.reply(t('monitor.idNotFound', { id }));
+        return contact;
     }
-    const person = await resolvePerson(msg, valueAlt);
+    const person = await resolvePerson(msg, value);
     if (!person) return null;
     for (const c of contacts) {
         const phone = c.contact_id.endsWith('@lid')
@@ -43,18 +43,18 @@ async function searchMonitored(msg, valueAlt) {
     return null;
 }
 
-function filterMonitored(contacts, msg, valueAlt) {
-    if (/^#?\d{1,9}$/.test(valueAlt)) {
-        return contacts.filter(c => c.id === Number(valueAlt.replace(/^#/, '')));
+function filterMonitored(contacts, msg, value) {
+    if (/^#?\d{1,9}$/.test(value)) {
+        return contacts.filter(c => c.id === Number(value.replace(/^#/, '')));
     }
-    if (valueAlt.startsWith('@')) {
+    if (value.startsWith('@')) {
         return contacts.filter(c => (msg.mentionedIds ?? []).includes(c.contact_id));
     }
-    if (/^\+?[\d\s().-]+$/.test(valueAlt)) {
-        const numberAlt = valueAlt.replace(/\D/g, '');
-        return contacts.filter(c => c.contact_id.split('@')[0].split(':')[0] === numberAlt);
+    if (/^\+?[\d\s().-]+$/.test(value)) {
+        const number = value.replace(/\D/g, '');
+        return contacts.filter(c => c.contact_id.split('@')[0].split(':')[0] === number);
     }
-    const words = withoutAccents(valueAlt).split(/\s+/).filter(Boolean);
+    const words = withoutAccents(value).split(/\s+/).filter(Boolean);
     return contacts.filter(c => words.every(p => withoutAccents(c.contact_name).includes(p)));
 }
 
@@ -63,46 +63,46 @@ function intervalMonitor() {
     return s % 60 === 0 ? `${s / 60} min (${s} s)` : `${s} s`;
 }
 
-async function replyList(msg, valueAlt = null) {
-    const allAlt2 = await listMonitored();
-    const contacts = valueAlt ? filterMonitored(allAlt2, msg, valueAlt) : allAlt2;
-    if (valueAlt && !contacts.length) {
-        await msg.reply(t('monitor.noneFound', { value: valueAlt }));
+async function replyList(msg, value = null) {
+    const everyValue = await listMonitored();
+    const contacts = value ? filterMonitored(everyValue, msg, value) : everyValue;
+    if (value && !contacts.length) {
+        await msg.reply(t('monitor.noneFound', { value }));
         return;
     }
-    const statusAlt = !getSetting('monitor.enabled') || getSetting('bot.paused') ? t('monitor.state.paused')
-        : !stateAlt.ready || stateAlt.restarting ? t('monitor.state.waiting') : t('monitor.state.active');
-    const linesAlt = [
-        t('monitor.list.title', { state: statusAlt }),
+    const status = !getSetting('monitor.enabled') || getSetting('bot.paused') ? t('monitor.state.paused')
+        : !state.ready || state.restarting ? t('monitor.state.waiting') : t('monitor.state.active');
+    const lines = [
+        t('monitor.list.title', { state: status }),
         t('monitor.list.interval', { interval: intervalMonitor() }),
-        t('monitor.list.contacts', { count: allAlt2.length, max: getSetting('monitor.max') }), ''
+        t('monitor.list.contacts', { count: everyValue.length, max: getSetting('monitor.max') }), ''
     ];
-    if (!contacts.length) linesAlt.push(t('monitor.list.empty'),
+    if (!contacts.length) lines.push(t('monitor.list.empty'),
         t('monitor.list.addHint'));
     for (const c of contacts) {
-        linesAlt.push(`📹 #${c.id} · ${c.contact_name}`,
+        lines.push(`📹 #${c.id} · ${c.contact_name}`,
             `   ${c.last_status ?? t('monitor.list.waitingFirst')}`,
             t('monitor.list.checked', { when: when(c.last_checked_at) }),
             t('monitor.list.lastSeen', { when: c.last_seen ? when(c.last_seen * 1000) : t('monitor.list.lastSeenNone') }));
-        linesAlt.push(t(c.alert_enabled ? 'monitor.list.alertOn' : 'monitor.list.alertOff'));
-        if (c.last_error) linesAlt.push(`   ⚠️ ${c.last_error}`);
+        lines.push(t(c.alert_enabled ? 'monitor.list.alertOn' : 'monitor.list.alertOff'));
+        if (c.last_error) lines.push(`   ⚠️ ${c.last_error}`);
         {
             const records = await historyMonitored(c.id);
-            linesAlt.push(t('monitor.list.history', { count: records.length, max: getSetting('monitor.maxRecords') }));
+            lines.push(t('monitor.list.history', { count: records.length, max: getSetting('monitor.maxRecords') }));
             for (const h of records) {
-                linesAlt.push(t('monitor.list.entry', { seen: when(h.last_seen * 1000), observed: when(h.observed_at) }),
+                lines.push(t('monitor.list.entry', { seen: when(h.last_seen * 1000), observed: when(h.observed_at) }),
                     t('monitor.list.source'));
             }
-            if (!records.length) linesAlt.push(t('monitor.list.noHistory'));
+            if (!records.length) lines.push(t('monitor.list.noHistory'));
         }
-        linesAlt.push('');
+        lines.push('');
     }
-    linesAlt.push(risk());
-    const textAlt = linesAlt.join('\n');
-    if (textAlt.length <= 7000) {
-        await msg.reply(textAlt, undefined, { linkPreview: false });
+    lines.push(risk());
+    const text = lines.join('\n');
+    if (text.length <= 7000) {
+        await msg.reply(text, undefined, { linkPreview: false });
     } else {
-        const media = new MessageMedia('text/plain', Buffer.from(textAlt).toString('base64'),
+        const media = new MessageMedia('text/plain', Buffer.from(text).toString('base64'),
             'monitor-historico.txt');
         await msg.reply(media, undefined, {
             sendMediaAsDocument: true, caption: t('monitor.list.fileCaption', { interval: intervalMonitor() })
@@ -111,38 +111,38 @@ async function replyList(msg, valueAlt = null) {
 }
 
 async function cmdMonitor({ msg, args }) {
-    const textAlt = String(args ?? '').trim();
-    const listAlt = textAlt.match(/^-(?:list|l)(?:\s+([\s\S]+))?$/);
-    if (!textAlt || listAlt) {
-        const valueAlt = withoutDelimiters(listAlt?.[1]);
-        await replyList(msg, valueAlt || null);
+    const text = String(args ?? '').trim();
+    const list = text.match(/^-(?:list|l)(?:\s+([\s\S]+))?$/);
+    if (!text || list) {
+        const value = withoutDelimiters(list?.[1]);
+        await replyList(msg, value || null);
         return;
     }
-    const alert = textAlt.match(/^-alert(?:\s+([\s\S]+))?$/);
+    const alert = text.match(/^-alert(?:\s+([\s\S]+))?$/);
     if (alert) {
-        const valueAlt = withoutDelimiters(alert[1]);
-        if (!valueAlt) {
+        const value = withoutDelimiters(alert[1]);
+        if (!value) {
             await msg.reply(t('monitor.alert.usage'));
             return;
         }
-        const contactAlt = await searchMonitored(msg, valueAlt);
-        if (!contactAlt) return;
-        await enableAlertMonitor(contactAlt.id);
-        await msg.reply(t('monitor.alert.enabled', { name: contactAlt.contact_name }));
+        const contact = await searchMonitored(msg, value);
+        if (!contact) return;
+        await enableAlertMonitor(contact.id);
+        await msg.reply(t('monitor.alert.enabled', { name: contact.contact_name }));
         return;
     }
-    const addAlt = textAlt.match(/^-(?:add|a)(?:\s+([\s\S]+))?$/);
-    if (addAlt) {
-        const withAlert = /\s+-alert$/.test(addAlt[1] ?? '');
-        const valueAlt = withoutDelimiters(withAlert
-            ? addAlt[1].replace(/\s+-alert$/, '') : addAlt[1]);
-        if (!valueAlt) {
+    const add = text.match(/^-(?:add|a)(?:\s+([\s\S]+))?$/);
+    if (add) {
+        const withAlert = /\s+-alert$/.test(add[1] ?? '');
+        const value = withoutDelimiters(withAlert
+            ? add[1].replace(/\s+-alert$/, '') : add[1]);
+        if (!value) {
             await msg.reply(t('monitor.add.usage'));
             return;
         }
-        const contactAlt = await resolvePerson(msg, valueAlt);
-        if (!contactAlt) return;
-        const r = await registerMonitored(contactAlt);
+        const contact = await resolvePerson(msg, value);
+        if (!contact) return;
+        const r = await registerMonitored(contact);
         const registered = r.contact ?? r.existing;
         if (withAlert && registered) await enableAlertMonitor(registered.id);
         if (r.existing) {
@@ -161,21 +161,21 @@ async function cmdMonitor({ msg, args }) {
         }
         return;
     }
-    const removeAlt2 = textAlt.match(/^-(?:rm|r)(?:\s+([\s\S]+))?$/);
-    if (removeAlt2) {
-        const valueAlt = withoutDelimiters(removeAlt2[1]);
-        if (!valueAlt) {
+    const removal = text.match(/^-(?:rm|r)(?:\s+([\s\S]+))?$/);
+    if (removal) {
+        const value = withoutDelimiters(removal[1]);
+        if (!value) {
             await msg.reply(t('monitor.rm.usage'));
             return;
         }
-        if (valueAlt.toLowerCase() === 'all') {
+        if (value.toLowerCase() === 'all') {
             const total = await removeAllMonitored();
             await msg.reply(t('monitor.rm.all', { count: total }));
             return;
         }
-        const contactAlt = await searchMonitored(msg, valueAlt);
-        if (!contactAlt) return;
-        const id = contactAlt.id;
+        const contact = await searchMonitored(msg, value);
+        if (!contact) return;
+        const id = contact.id;
         const c = await removeMonitored(id);
         await msg.reply(c ? t('monitor.rm.done', { id: c.id, name: c.contact_name })
             : t('monitor.idNotFound', { id }));

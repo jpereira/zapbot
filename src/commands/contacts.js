@@ -35,9 +35,9 @@ const { wait: pause } = require('../util/format'); // with its ceiling
  * The filter: several /Compound Name/ (with slashes) and/or loose words, which count together (one OR another).
  * Each one matches part of the name or, if it has digits, part of the number.
  */
-function textFilters(textAlt) {
-    const items = [...textAlt.matchAll(/\/([^/]+)\//g)].map(m => m[1].trim());
-    const rest = textAlt.replace(/\/[^/]+\//g, ' ').trim();
+function textFilters(text) {
+    const items = [...text.matchAll(/\/([^/]+)\//g)].map(m => m[1].trim());
+    const rest = text.replace(/\/[^/]+\//g, ' ').trim();
     if (rest) items.push(rest);
     return items.filter(Boolean).map(i => ({ text: i.toLowerCase(), digits: i.replace(/\D/g, '') }));
 }
@@ -46,22 +46,22 @@ function textFilters(textAlt) {
 // WhatsApp lists the same person twice (the @c.us, with or without an internal `number`, and the @lid):
 // the @lid only enters if its phone is not on the list.
 async function scheduleContacts(filter) {
-    const allAlt2 = (await client.getContacts()).filter(c => c.isMyContact && !c.isGroup);
+    const everyValue = (await client.getContacts()).filter(c => c.isMyContact && !c.isGroup);
     const byNumber = new Map();
 
     // The phone is the id.user: the `number` of one of the two copies comes with an internal number (15 digits)
-    for (const c of allAlt2.filter(c => c.id?._serialized?.endsWith('@c.us') && c.id.user)) {
+    for (const c of everyValue.filter(c => c.id?._serialized?.endsWith('@c.us') && c.id.user)) {
         if (!byNumber.has(c.id.user)) byNumber.set(c.id.user, Object.assign(Object.create(c), { number: c.id.user }));
     }
-    for (const c of allAlt2.filter(c => c.id?._serialized?.endsWith('@lid'))) {
-        const phoneAlt = await resolveLidToPhone(c.id._serialized).catch(() => null);
-        const numberAlt = phoneAlt?.endsWith('@c.us') ? phoneAlt.split('@')[0] : null;
-        if (numberAlt && !byNumber.has(numberAlt)) byNumber.set(numberAlt, Object.assign(Object.create(c), { number: numberAlt }));
+    for (const c of everyValue.filter(c => c.id?._serialized?.endsWith('@lid'))) {
+        const phone = await resolveLidToPhone(c.id._serialized).catch(() => null);
+        const number = phone?.endsWith('@c.us') ? phone.split('@')[0] : null;
+        if (number && !byNumber.has(number)) byNumber.set(number, Object.assign(Object.create(c), { number }));
     }
 
     const filters = textFilters(filter);
-    const home = (c) => !filters.length || filters.some(({ text: textAlt, digits }) =>
-        (scheduleName(c) ?? '').toLowerCase().includes(textAlt) || (digits && c.number.includes(digits)));
+    const home = (c) => !filters.length || filters.some(({ text, digits }) =>
+        (scheduleName(c) ?? '').toLowerCase().includes(text) || (digits && c.number.includes(digits)));
     return [...byNumber.values()]
         .filter(home)
         .sort((a, b) => (scheduleName(a) ?? a.number).localeCompare(scheduleName(b) ?? b.number));
@@ -71,24 +71,24 @@ async function scheduleContacts(filter) {
  * Sends the file as a document. WhatsApp Web sometimes refuses the upload ("media-fault: sendToChat
  * filehash undefined"): tries again and, if it persists, with the generic type (the name keeps the extension).
  */
-async function sendFile(msg, buffer, nameAlt, mime, caption) {
+async function sendFile(msg, buffer, name, mime, caption) {
     const attempts = [mime, mime, 'application/octet-stream'];
     let last;
     for (const [i, type] of attempts.entries()) {
         try {
-            await msg.reply(new MessageMedia(type, buffer.toString('base64'), nameAlt), undefined,
+            await msg.reply(new MessageMedia(type, buffer.toString('base64'), name), undefined,
                 { sendMediaAsDocument: true, caption });
             return;
         } catch (err) {
             last = err;
-            printError(`/contacts: sending ${nameAlt} failed (${i + 1}/${attempts.length}):`, err.message.split('\n')[0]);
+            printError(`/contacts: sending ${name} failed (${i + 1}/${attempts.length}):`, err.message.split('\n')[0]);
             await pause(1500);
         }
     }
     throw last;
 }
 
-const nameAltAlt = (c) => scheduleName(c) || c.pushname || `+${c.number}`;
+const displayName = (c) => scheduleName(c) || c.pushname || `+${c.number}`;
 
 async function exportNotes(msg, notice, contacts, { photos, refresh, cache }) {
 
@@ -105,7 +105,7 @@ async function exportNotes(msg, notice, contacts, { photos, refresh, cache }) {
             if (cacheCame) doCache++;
             const message = await c.getAbout().catch(() => null);
             cards.push(assembleVcard({
-                phone: c.number, name: nameAltAlt(c), note: message,
+                phone: c.number, name: displayName(c), note: message,
                 company: c.isBusiness ? c.verifiedName || c.name : null, photo
             }));
             if (photos && !cacheCame && delay) await pause(delay);
@@ -172,13 +172,13 @@ async function cmdContacts({ msg, opts, chatId, isGroup }) {
             await completeNotice(msg, notice, t('contacts.exporting', { count: contacts.length }));
             await exportNotes(msg, notice, contacts, { photos: Boolean(o.photos), refresh: Boolean(o.refresh), cache: o.nocache ? false : getSetting('contacts.cache') });
         } else {
-            const linesAlt = contacts.map(c => `• ${nameAltAlt(c)} · +${c.number}`).join('\n');
+            const lines = contacts.map(c => `• ${displayName(c)} · +${c.number}`).join('\n');
             const title = t('contacts.listTitle', { count: contacts.length });
             if (contacts.length <= MAX_LINES_IN_CHAT) {
-                await completeNotice(msg, notice, `${title}\n\n${linesAlt}`);
+                await completeNotice(msg, notice, `${title}\n\n${lines}`);
             } else {
                 // The WhatsApp message truncates the big list: it goes in a .txt
-                await sendFile(msg, Buffer.from(`${title}\n\n${linesAlt}\n`, 'utf8'), `contacts-${today()}.txt`,
+                await sendFile(msg, Buffer.from(`${title}\n\n${lines}\n`, 'utf8'), `contacts-${today()}.txt`,
                     'text/plain', title);
                 await notice?.delete?.(true).catch(() => {});
             }

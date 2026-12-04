@@ -4,8 +4,8 @@
  */
 
 const { loopGuard } = require('../util/loopGuard');
-const { state: stateAlt } = require('../state');
-const { describe, alertDescribeDestination, alertDestinations, addressAlt2, fmtUsd, readRegistration } = require('../commands/defi');
+const { state } = require('../state');
+const { describe, alertDescribeDestination, alertDestinations, walletAddress, fmtUsd, readRegistration } = require('../commands/defi');
 const { dbAll, dbReady, dbRun } = require('../db');
 const { sendToDestinations } = require('../destinations');
 const { t } = require('../i18n');
@@ -21,10 +21,10 @@ const { getSetting } = require('../settings');
  * In a Project X wallet, "in range" means all the open positions in range.
  */
 async function notify(p, n, emoji, title, texts) {
-    const textAlt = `${emoji} *${title}*\n\n${texts.join('\n\n')}\n\n${t('defi.alertTip', { n })}`;
-    await sendToDestinations(alertDestinations(p), textAlt, { subject: title })
+    const text = `${emoji} *${title}*\n\n${texts.join('\n\n')}\n\n${t('defi.alertTip', { n })}`;
+    await sendToDestinations(alertDestinations(p), text, { subject: title })
         .then(() => printInfo(`/defi -alert: ${title} → ${alertDescribeDestination(p)}`))
-        .catch(err => printError(`/defi -alert: failed to notify (${addressAlt2(p)}):`, err.message));
+        .catch(err => printError(`/defi -alert: failed to notify (${walletAddress(p)}):`, err.message));
 }
 
 // Saves BEFORE notifying: if the send fails, it does not repeat on every check
@@ -55,7 +55,7 @@ let lastCheck = 0;
 const guard = loopGuard('/defi alerts');
 
 async function checkAlertsDefi({ force = false } = {}) {
-    if (guard.busy() || !stateAlt.ready) return;
+    if (guard.busy() || !state.ready) return;
     if (!force && Date.now() - lastCheck < getSetting('defi.alert.intervalMin') * 60 * 1000) return;
 
     guard.start();
@@ -73,7 +73,7 @@ async function checkAlertsDefi({ force = false } = {}) {
             try {
                 wasRead = await readRegistration(p);
             } catch (err) {
-                printError(`/defi -alert: could not read ${addressAlt2(p)}:`, err.message);
+                printError(`/defi -alert: could not read ${walletAddress(p)}:`, err.message);
                 continue;
             }
 

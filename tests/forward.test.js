@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OWNER, GROUP, OTHERAlt, emails } = bot;
+const { OWNER, GROUP, OTHER, emails } = bot;
 const CICLANO = { jid: '5521922222222@c.us', name: 'Ciclano' };
 const MARIA = { jid: '5521933333333@c.us', name: 'Maria' };
 const HEADER = '🤖 Mensagem encaminhada pelo ZapBot!';
@@ -37,7 +37,7 @@ test('encaminha o texto com o cabeçalho para vários destinatários e lista o s
     const sendings = await bot.execute('/forward /Fulano/ @5521933333333 +5521922222222', { quoted: quoted(), chat: OWNER.jid,
         extras: { mentionedIds: [MARIA.jid] } });
 
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, `${HEADER}\n\nReunião às 10h`);
+    assert.equal(para(sendings, OTHER.jid)[0].content, `${HEADER}\n\nReunião às 10h`);
     assert.equal(para(sendings, MARIA.jid)[0].content, `${HEADER}\n\nReunião às 10h`);
     assert.equal(para(sendings, CICLANO.jid)[0].content, `${HEADER}\n\nReunião às 10h`);
     assert.equal(status(sendings).text, '✉️ Mensagem encaminhada com sucesso!\n\n👤 Fulano\n👤 Maria\n👤 Ciclano');
@@ -47,13 +47,13 @@ test('encaminha o texto com o cabeçalho para vários destinatários e lista o s
 test('o setting forward.header=false manda só a mensagem', async () => {
     await bot.setSetting('forward.header', false);
     const sendings = await bot.execute('/forward /Fulano/', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, 'Reunião às 10h');
+    assert.equal(para(sendings, OTHER.jid)[0].content, 'Reunião às 10h');
     assert.equal(status(sendings).text, '✉️ Mensagem encaminhada com sucesso!\n\n👤 Fulano', 'sem o cabeçalho, mas o status (com a lista) continua');
 });
 
 test('só envia se todos os destinatários forem encontrados', async () => {
     const sendings = await bot.execute('/forward /Fulano/ /Naoexiste/', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid).length, 0, 'o Fulano não recebeu nada');
+    assert.equal(para(sendings, OTHER.jid).length, 0, 'o Fulano não recebeu nada');
     assert.equal(sendings.length, 1);
     assert.match(sendings[0].text, /Naoexiste/);
 });
@@ -61,7 +61,7 @@ test('só envia se todos os destinatários forem encontrados', async () => {
 test('-to por e-mail (vários, antes e depois dos contatos), com o cabeçalho; o status lista cada um', async () => {
     const sendings = await bot.execute('/forward -to fulano@gmail.com /Fulano/ /Maria/ -to root@brasnet.org', { quoted: quoted() });
 
-    assert.equal(para(sendings, OTHERAlt.jid).length, 1);
+    assert.equal(para(sendings, OTHER.jid).length, 1);
     assert.equal(para(sendings, MARIA.jid).length, 1);
     assert.deepEqual(emails.map(e => e.to), ['fulano@gmail.com', 'root@brasnet.org']);
     assert.match(emails[0].subject, /Mensagem encaminhada/);
@@ -73,7 +73,7 @@ test('-to por e-mail (vários, antes e depois dos contatos), com o cabeçalho; o
 test('mídia: foto vai com o cabeçalho e o texto na legenda; áudio, o texto antes; e-mail, em anexo', async () => {
     const photo = quoted({ text: 'olha isso', type: 'image', media: { mimetype: 'image/jpeg', data: 'QUJD', filename: 'a.jpg' } });
     let sendings = await bot.execute('/forward /Fulano/ -to a@b.com', { quoted: photo });
-    const f = para(sendings, OTHERAlt.jid)[0];
+    const f = para(sendings, OTHER.jid)[0];
     assert.equal(f.content.data, 'QUJD');
     assert.equal(f.options.caption, `${HEADER}\n\nolha isso`);
     assert.equal(emails[0].attachments[0].filename, 'a.jpg');
@@ -82,7 +82,7 @@ test('mídia: foto vai com o cabeçalho e o texto na legenda; áudio, o texto an
     bot.client.sent.length = 0;
     const ptt = quoted({ text: '', type: 'ptt', media: { mimetype: 'audio/ogg; codecs=opus', data: 'QUJD' } });
     sendings = await bot.execute('/forward /Fulano/', { quoted: ptt });
-    const someone = para(sendings, OTHERAlt.jid);
+    const someone = para(sendings, OTHER.jid);
     assert.equal(someone[0].content, HEADER);
     assert.equal(someone[1].content.data, 'QUJD');
     assert.equal(someone[1].options.sendAudioAsVoice, true);
@@ -90,24 +90,24 @@ test('mídia: foto vai com o cabeçalho e o texto na legenda; áudio, o texto an
     // Without a header and without text, the audio goes alone
     await bot.setSetting('forward.header', false);
     sendings = await bot.execute('/forward /Fulano/', { quoted: ptt });
-    assert.equal(para(sendings, OTHERAlt.jid).length, 1);
+    assert.equal(para(sendings, OTHER.jid).length, 1);
 });
 
 test('localização vira texto com o link do mapa', async () => {
     const local = quoted({ text: '', type: 'location', extras: { location: { latitude: -22.9, longitude: -43.2, description: 'Cristo' } } });
     const sendings = await bot.execute('/forward /Fulano/', { quoted: local });
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, `${HEADER}\n\nCristo\nhttps://maps.google.com/?q=-22.9,-43.2`);
+    assert.equal(para(sendings, OTHER.jid)[0].content, `${HEADER}\n\nCristo\nhttps://maps.google.com/?q=-22.9,-43.2`);
 });
 
 test('sem a mensagem respondida, sem destinatários e sem nada para encaminhar', async () => {
-    assert.deepEqual(await bot.replyAlt('/forward /Fulano/'), ['Responda a mensagem que você quer encaminhar, ou diga a posição dela (ex.: /forward -1 /Fulano/).\n💡 _/forward -h para ajuda_']);
+    assert.deepEqual(await bot.reply('/forward /Fulano/'), ['Responda a mensagem que você quer encaminhar, ou diga a posição dela (ex.: /forward -1 /Fulano/).\n💡 _/forward -h para ajuda_']);
     // The usage of the definition (the -add|-a|... pipes made the old regex an alternation that matched anything)
     const usage = bot.src('commands/localize').locate(bot.src('commands/commands').commands.find(c => c.cmd === '/forward')).usage;
     const [first, second] = usage.split(/\s{2}ou\s{2}/);
-    const [reply] = await bot.replyAlt('/forward', { quoted: quoted() });
+    const [reply] = await bot.reply('/forward', { quoted: quoted() });
     assert.ok(reply.startsWith(`*Uso*\n\`${first}\`\n`), reply);
     assert.ok(reply.includes(`\`${second}\`\n💡`), reply);
-    assert.deepEqual(await bot.replyAlt('/forward /Fulano/', { quoted: quoted({ text: '' }) }), ['❌ Essa mensagem não tem nada que eu possa encaminhar.']);
+    assert.deepEqual(await bot.reply('/forward /Fulano/', { quoted: quoted({ text: '' }) }), ['❌ Essa mensagem não tem nada que eu possa encaminhar.']);
 });
 
 test('uma falha no envio não segura os outros: o status mostra ✅ e ❌', async () => {
@@ -130,7 +130,7 @@ test('um destinatário só: uma linha; todos falhando: o título de erro', async
 
     const original = bot.client.sendMessage;
     bot.client.sendMessage = async (chatId, ...rest) => {
-        if (chatId === OTHERAlt.jid) throw new Error('chat bloqueado');
+        if (chatId === OTHER.jid) throw new Error('chat bloqueado');
         return original.call(bot.client, chatId, ...rest);
     };
     try {
@@ -145,7 +145,7 @@ test('avisa na hora para quem vai e, depois de enviar, edita o aviso com o statu
     const original = bot.client.sendMessage;
     let noticeBefore = null;
     bot.client.sendMessage = async (chatId, ...rest) => {
-        if (chatId === OTHERAlt.jid) noticeBefore = bot.client.sent.at(-1).content;
+        if (chatId === OTHER.jid) noticeBefore = bot.client.sent.at(-1).content;
         return original.call(bot.client, chatId, ...rest);
     };
     try {
@@ -162,14 +162,14 @@ test('-nohdr tira só o cabeçalho (o status fica); -q tira os dois; -s força o
     // -q: no header and no status
     let sendings = await bot.execute('/forward -q /Fulano/', { quoted: quoted() });
     assert.equal(sendings.length, 1);
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, 'Reunião às 10h');
+    assert.equal(para(sendings, OTHER.jid)[0].content, 'Reunião às 10h');
 
     // -nohdr (in any position): without the header, with the status and the list
     sendings = await bot.execute('/forward -nohdr /Fulano/', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, 'Reunião às 10h');
+    assert.equal(para(sendings, OTHER.jid)[0].content, 'Reunião às 10h');
     assert.equal(status(sendings).text, '✉️ Mensagem encaminhada com sucesso!\n\n👤 Fulano');
     sendings = await bot.execute('/forward /Fulano/ -nohdr', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, 'Reunião às 10h');
+    assert.equal(para(sendings, OTHER.jid)[0].content, 'Reunião às 10h');
 
     // And by email too
     emails.length = 0;
@@ -181,9 +181,9 @@ test('-nohdr tira só o cabeçalho (o status fica); -q tira os dois; -s força o
     await bot.setSetting('forward.status', false);
     sendings = await bot.execute('/forward /Fulano/', { quoted: quoted() });
     assert.equal(sendings.length, 1, 'settings desligados: só a mensagem, sem status');
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, 'Reunião às 10h');
+    assert.equal(para(sendings, OTHER.jid)[0].content, 'Reunião às 10h');
     sendings = await bot.execute('/forward -s /Fulano/', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, `${HEADER}\n\nReunião às 10h`);
+    assert.equal(para(sendings, OTHER.jid)[0].content, `${HEADER}\n\nReunião às 10h`);
     assert.equal(status(sendings).text, '✉️ Mensagem encaminhada com sucesso!\n\n👤 Fulano');
     sendings = await bot.execute('/forward -status /Fulano/', { quoted: quoted() });
     assert.ok(sendings.some(e => /encaminhada com sucesso/.test(e.text)));
@@ -199,22 +199,22 @@ test('forward.status=false: sem o aviso e sem a lista; as falhas continuam apare
 test('texto depois dos destinatários: vai no começo, a mensagem respondida embaixo, depois do cabeçalho', async () => {
     const sendings = await bot.execute('/forward /Fulano/ /Maria/ Essa mensagem vai para todos!', { quoted: quoted() });
     const expected = `${HEADER}\n\nEssa mensagem vai para todos!\n\nReunião às 10h`;
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, expected);
+    assert.equal(para(sendings, OTHER.jid)[0].content, expected);
     assert.equal(para(sendings, MARIA.jid)[0].content, expected);
 
     // With -q: no header and no status
     const quiet = await bot.execute('/forward -q /Fulano/ Essa mensagem vai para todos!', { quoted: quoted() });
     assert.equal(quiet.length, 1);
-    assert.equal(para(quiet, OTHERAlt.jid)[0].content, 'Essa mensagem vai para todos!\n\nReunião às 10h');
+    assert.equal(para(quiet, OTHER.jid)[0].content, 'Essa mensagem vai para todos!\n\nReunião às 10h');
 
     // Without a reply: only the typed text (without asking for the reply)
     const alone = await bot.execute('/forward /Fulano/ Bom dia, pessoal!');
-    assert.equal(para(alone, OTHERAlt.jid)[0].content, `${HEADER}\n\nBom dia, pessoal!`);
+    assert.equal(para(alone, OTHER.jid)[0].content, `${HEADER}\n\nBom dia, pessoal!`);
     assert.ok(alone.some(e => /encaminhada com sucesso/.test(e.text)));
 
     // Loose words only, with no explicit recipient, remain a name (as always)
     const withoutExplicit = await bot.execute('/forward Fulano', { quoted: quoted() });
-    assert.equal(para(withoutExplicit, OTHERAlt.jid).length, 1);
+    assert.equal(para(withoutExplicit, OTHER.jid).length, 1);
 });
 
 test('o exemplo dos docs: lista + alias -q; "/nopt" respondendo manda a mensagem, e "/nopt Olha isso!" põe o texto antes', async () => {
@@ -224,20 +224,20 @@ test('o exemplo dos docs: lista + alias -q; "/nopt" respondendo manda a mensagem
 
     // 3. replying to a message: no header and no status (the alias is silent and -q removes both)
     let sendings = await bot.execute('/nopt', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, 'Reunião às 10h');
+    assert.equal(para(sendings, OTHER.jid)[0].content, 'Reunião às 10h');
     assert.equal(para(sendings, MARIA.jid)[0].content, 'Reunião às 10h');
     assert.equal(sendings.length, 2, 'só as duas mensagens encaminhadas, nada mais');
 
     // with an extra message: the text before, a blank line and the replied message
     sendings = await bot.execute('/nopt Olha isso!', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid)[0].content, 'Olha isso!\n\nReunião às 10h');
+    assert.equal(para(sendings, OTHER.jid)[0].content, 'Olha isso!\n\nReunião às 10h');
     assert.equal(para(sendings, MARIA.jid)[0].content, 'Olha isso!\n\nReunião às 10h');
     assert.equal(sendings.length, 2);
 });
 
 test('-quiet|-q: envia sem aviso e sem status; só as falhas aparecem', async () => {
     let sendings = await bot.execute('/forward -q /Fulano/ -to a@b.com', { quoted: quoted() });
-    assert.equal(para(sendings, OTHERAlt.jid).length, 1, 'enviou');
+    assert.equal(para(sendings, OTHER.jid).length, 1, 'enviou');
     assert.equal(emails.length, 1);
     assert.equal(sendings.length, 1, 'só a mensagem encaminhada: sem o aviso e sem o status');
     assert.equal(sendings[0].content, 'Reunião às 10h', 'o -q tira também o cabeçalho');
@@ -254,7 +254,7 @@ test('-quiet|-q: envia sem aviso e sem status; só as falhas aparecem', async ()
     // Send failure: the bot warns
     const original = bot.client.sendMessage;
     bot.client.sendMessage = async (chatId, ...rest) => {
-        if (chatId === OTHERAlt.jid) throw new Error('chat bloqueado');
+        if (chatId === OTHER.jid) throw new Error('chat bloqueado');
         return original.call(bot.client, chatId, ...rest);
     };
     try {
@@ -267,8 +267,8 @@ test('-quiet|-q: envia sem aviso e sem status; só as falhas aparecem', async ()
 });
 
 test('só o dono e os admins usam (não é delegável); para o grupo também vale', async () => {
-    assert.deepEqual(await bot.replyAlt('/forward /Fulano/', { de: OTHERAlt.jid, quoted: quoted() }), []);
-    bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHERAlt.jid]);
+    assert.deepEqual(await bot.reply('/forward /Fulano/', { de: OTHER.jid, quoted: quoted() }), []);
+    bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHER.jid]);
     const sendings = await bot.execute('/forward /Família/', { quoted: quoted(), chat: OWNER.jid });
     assert.equal(para(sendings, GROUP)[0].content, `${HEADER}\n\nReunião às 10h`);
 });
@@ -280,11 +280,11 @@ describe('várias mensagens: /forward -N', () => {
     beforeEach(() => {
         // m1 (the oldest) ... m6 (right above the command)
         history = [1, 2, 3, 4, 5, 6].map(n => bot.createMessage({ text: `m${n}`, de: CICLANO.jid, id: `H${n}` }));
-        group = bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHERAlt.jid, CICLANO.jid]);
+        group = bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHER.jid, CICLANO.jid]);
         group.fetchMessages = async ({ limit }) => history.slice(-limit);
     });
 
-    const someone = (sendings) => para(sendings, OTHERAlt.jid).map(e => e.content);
+    const someone = (sendings) => para(sendings, OTHER.jid).map(e => e.content);
 
     test('-1: a mensagem logo acima, com o cabeçalho na própria mensagem', async () => {
         const sendings = await bot.execute('/forward -1 /Fulano/');
@@ -318,7 +318,7 @@ describe('várias mensagens: /forward -N', () => {
         const original = bot.client.sendMessage;
         let notice = null;
         bot.client.sendMessage = async (chatId, ...rest) => {
-            if (chatId === OTHERAlt.jid) notice = notice ?? bot.client.sent.at(-1).content;
+            if (chatId === OTHER.jid) notice = notice ?? bot.client.sent.at(-1).content;
             return original.call(bot.client, chatId, ...rest);
         };
         try {
@@ -328,7 +328,7 @@ describe('várias mensagens: /forward -N', () => {
             bot.client.sendMessage = original;
         }
         const sendings = await bot.execute('/forward -q -1,-2 /Fulano/');
-        assert.deepEqual(sendings.map(e => e.chatId), [OTHERAlt.jid, OTHERAlt.jid], '2 mensagens, sem cabeçalho e sem status');
+        assert.deepEqual(sendings.map(e => e.chatId), [OTHER.jid, OTHER.jid], '2 mensagens, sem cabeçalho e sem status');
     });
 
     test('não contam: as mensagens do próprio bot e os avisos do WhatsApp', async () => {
@@ -340,10 +340,10 @@ describe('várias mensagens: /forward -N', () => {
     });
 
     test('o comando em si (no fim do histórico) não conta', async () => {
-        let commandAlt = null;
-        group.fetchMessages = async () => [...history, commandAlt];
+        let command = null;
+        group.fetchMessages = async () => [...history, command];
         const msg = bot.createMessage({ text: '/forward -1 /Fulano/' });
-        commandAlt = msg;
+        command = msg;
         const sendings = await bot.deliver(msg);
         assert.deepEqual(someone(sendings), [`${HEADER}\n\nm6`]);
     });
@@ -355,19 +355,19 @@ describe('várias mensagens: /forward -N', () => {
         assert.match(emails[0].text, new RegExp(`^${HEADER}\\n\\nm5\\n\\nolha\\n\\n`));
         assert.equal(emails[0].attachments.length, 1);
         assert.equal(emails[0].attachments[0].filename, 'f.png');
-        const f = para(sendings, OTHERAlt.jid);
+        const f = para(sendings, OTHER.jid);
         assert.equal(f[2].options.caption, 'olha');
         assert.match(status(sendings).text, /^✉️ 2 mensagens encaminhadas com sucesso!\n\n/);
     });
 
     test('erros: resposta e números juntos, posição 0, mais do que o limite, histórico curto, sem ler o chat', async () => {
-        assert.deepEqual(await bot.replyAlt('/forward -1 /Fulano/', { quoted: quoted() }), ['❌ Use a resposta ou os números (-1, -3..-1), não os dois.']);
-        assert.deepEqual(await bot.replyAlt('/forward -0 /Fulano/'), ['❌ As posições começam em -1 (a mensagem logo acima).']);
-        assert.deepEqual(await bot.replyAlt('/forward -9 /Fulano/'), ['❌ Só encontrei 6 mensagens acima, e você pediu a -9.']);
+        assert.deepEqual(await bot.reply('/forward -1 /Fulano/', { quoted: quoted() }), ['❌ Use a resposta ou os números (-1, -3..-1), não os dois.']);
+        assert.deepEqual(await bot.reply('/forward -0 /Fulano/'), ['❌ As posições começam em -1 (a mensagem logo acima).']);
+        assert.deepEqual(await bot.reply('/forward -9 /Fulano/'), ['❌ Só encontrei 6 mensagens acima, e você pediu a -9.']);
 
         await bot.setSetting('forward.max', 2);
-        assert.deepEqual(await bot.replyAlt('/forward -1 -2 -3 /Fulano/'), ['❌ Encaminho até 2 mensagens por vez (você pediu 3). O limite é o setting forward.max.']);
-        assert.deepEqual(await bot.replyAlt('/forward -3..-1 /Fulano/'), ['❌ Encaminho até 2 mensagens por vez (você pediu 3). O limite é o setting forward.max.']);
+        assert.deepEqual(await bot.reply('/forward -1 -2 -3 /Fulano/'), ['❌ Encaminho até 2 mensagens por vez (você pediu 3). O limite é o setting forward.max.']);
+        assert.deepEqual(await bot.reply('/forward -3..-1 /Fulano/'), ['❌ Encaminho até 2 mensagens por vez (você pediu 3). O limite é o setting forward.max.']);
 
         group.fetchMessages = async () => { throw new Error('sem acesso'); };
         const [r] = await bot.execute('/forward -1 /Fulano/', { expectedError: true });
@@ -403,7 +403,7 @@ test('-dry|-d: só valida os destinatários, sem enviar e sem precisar de respos
     // With a reply, it does not send either; -d works in any position
     sendings = await bot.execute('/forward /Fulano/ -d', { quoted: quoted() });
     assert.equal(sendings.length, 1);
-    assert.equal(para(sendings, OTHERAlt.jid).length, 0);
+    assert.equal(para(sendings, OTHER.jid).length, 0);
 
     // Recipient that does not exist: the usual error
     sendings = await bot.execute('/forward -d /Naoexiste/');
@@ -442,17 +442,17 @@ describe('listas de destinatários (#lista)', () => {
         await bot.execute('/forward -add #amigos /Fulano/ -to a@b.com');
 
         let sendings = await bot.execute('/forward #amigos', { quoted: quoted() });
-        assert.equal(para(sendings, OTHERAlt.jid).length, 1);
+        assert.equal(para(sendings, OTHER.jid).length, 1);
         assert.equal(emails.length, 1);
 
         sendings = await bot.execute('/forward #amigos /Fulano/ +5521922222222', { quoted: quoted() });
-        assert.equal(para(sendings, OTHERAlt.jid).length, 1, 'Fulano só uma vez');
+        assert.equal(para(sendings, OTHER.jid).length, 1, 'Fulano só uma vez');
         assert.equal(para(sendings, CICLANO.jid).length, 1);
 
         sendings = await bot.execute('/forward #naoexiste', { quoted: quoted() });
         assert.equal(sendings.length, 1);
         assert.match(sendings[0].text, /A lista #naoexiste não existe/);
-        assert.equal(await bot.execute('/forward #ami', { quoted: quoted() }).then(e => para(e, OTHERAlt.jid).length), 0, 'parcial não envia');
+        assert.equal(await bot.execute('/forward #ami', { quoted: quoted() }).then(e => para(e, OTHER.jid).length), 0, 'parcial não envia');
     });
 
     test('quem da lista é o chat do comando fica de fora (avulso digitado vale)', async () => {
@@ -461,17 +461,17 @@ describe('listas de destinatários (#lista)', () => {
         // The bot also replies (notice and status) in the command chat: only the forwarded message counts
         const forwarded = (sendings, chatId) => para(sendings, chatId).filter(e => String(e.content).includes('Reunião às 10h'));
 
-        let sendings = await bot.execute('/forward #amigos', { quoted: quoted(), chat: OTHERAlt.jid });
-        assert.equal(forwarded(sendings, OTHERAlt.jid).length, 0, 'não manda de volta para a conversa de origem');
+        let sendings = await bot.execute('/forward #amigos', { quoted: quoted(), chat: OTHER.jid });
+        assert.equal(forwarded(sendings, OTHER.jid).length, 0, 'não manda de volta para a conversa de origem');
         assert.equal(forwarded(sendings, CICLANO.jid).length, 1);
 
-        sendings = await bot.execute('/forward #amigos /Fulano/', { quoted: quoted(), chat: OTHERAlt.jid });
-        assert.equal(forwarded(sendings, OTHERAlt.jid).length, 1, 'digitado de propósito, vai');
+        sendings = await bot.execute('/forward #amigos /Fulano/', { quoted: quoted(), chat: OTHER.jid });
+        assert.equal(forwarded(sendings, OTHER.jid).length, 1, 'digitado de propósito, vai');
 
-        assert.match(list(await bot.execute('/forward -d #amigos', { chat: OTHERAlt.jid })), /Ficou de fora, por ser este chat: 👤 Fulano/);
+        assert.match(list(await bot.execute('/forward -d #amigos', { chat: OTHER.jid })), /Ficou de fora, por ser este chat: 👤 Fulano/);
 
         await bot.execute('/forward -add #so /Fulano/');
-        sendings = await bot.execute('/forward #so', { quoted: quoted(), chat: OTHERAlt.jid });
+        sendings = await bot.execute('/forward #so', { quoted: quoted(), chat: OTHER.jid });
         assert.equal(sendings.length, 1);
         assert.match(sendings[0].text, /Ninguém para encaminhar: 👤 Fulano é este mesmo chat/);
     });

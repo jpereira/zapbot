@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const packageJson = require('../package.json');
 
-const { state: stateAlt } = require('./state');
+const { state } = require('./state');
 const { client } = require('./client');
 const { BIN_CHROMIUM, BIN_FFMPEG, BIN_PYTHON, BIN_YT, BOT_START_TIME, BIN_FFPROBE, BIN_TESSERACT, SCRIPT_STT, SCRIPT_TTS } = require('./constants');
 const { dbGet, dbReady } = require('./db');
@@ -71,8 +71,8 @@ const fetchIt = (url) => axios.get(url, { timeout: VERSION_TIMEOUT_MS })
     .then(r => r.data)
     .catch(() => null);
 
-async function searchNews(nowAlt = Date.now()) {
-    if (news.data && nowAlt - news.em < NEWS_TTL_MS) return news.data;
+async function searchNews(now = Date.now()) {
+    if (news.data && now - news.em < NEWS_TTL_MS) return news.data;
 
     const commit = wwebjsCommitComplete();
     const [pypi, release, comparison] = await Promise.all([
@@ -81,13 +81,13 @@ async function searchNews(nowAlt = Date.now()) {
         commit ? fetchIt(`https://api.github.com/repos/${WWEBJS_REPO}/compare/${commit}...main`) : null
     ]);
 
-    const dataAlt = {
+    const data = {
         ytDlp: pypi?.info?.version ?? null,
         wwebjs: release?.tag_name?.replace(/^v/, '') ?? null,
         commitsNoMain: Number.isInteger(comparison?.ahead_by) ? comparison.ahead_by : null
     };
-    news = { em: nowAlt, data: dataAlt };
-    return dataAlt;
+    news = { em: now, data };
+    return data;
 }
 
 const cleanNews = () => { news = { em: 0, data: null }; };
@@ -122,20 +122,20 @@ async function chromiumVersion() {
 }
 
 // The output of "stt.py --version" ({"wrapper":"1.0.0","faster_whisper":"1.2.0"}) as text; null if it failed
-function describeWhisper(outputAlt, modelAlt) {
+function describeWhisper(output, model) {
     try {
-        const v = JSON.parse(outputAlt);
+        const v = JSON.parse(output);
         return v.faster_whisper && v.wrapper
-            ? t('sistema.whisper', { fw: v.faster_whisper, wrapper: v.wrapper, model: modelAlt }) : null;
+            ? t('sistema.whisper', { fw: v.faster_whisper, wrapper: v.wrapper, model }) : null;
     } catch {
         return null;
     }
 }
 
 // The output of "tts.py --version" ({"wrapper":"2.0.0","piper":"1.8.0"}) as text, with the default voices; null if it failed
-function describePiper(outputAlt, voices) {
+function describePiper(output, voices) {
     try {
-        const v = JSON.parse(outputAlt);
+        const v = JSON.parse(output);
         return v.piper && v.wrapper
             ? t('sistema.piper', { piper: v.piper, pt: voices.pt, en: voices.en, wrapper: v.wrapper }) : null;
     } catch {
@@ -151,7 +151,7 @@ const inDocker = () => fs.existsSync('/.dockerenv');
 async function infoText() {
     await dbReady;
 
-    const [chromium, ytDlp, ffmpeg, ffprobe, python, whisper, piper, tesseract, pdftotext, uname, sqlite, whatsappWeb, freshAlt2] = await Promise.all([
+    const [chromium, ytDlp, ffmpeg, ffprobe, python, whisper, piper, tesseract, pdftotext, uname, sqlite, whatsappWeb, latest] = await Promise.all([
         chromiumVersion(),
         output(BIN_YT, ['--version']),
         output(BIN_FFMPEG, ['-version']).then(ffmpegVersion),
@@ -178,11 +178,11 @@ async function infoText() {
         zapbot: versionWithCommit(),
         node: process.version,
         v8: process.versions.v8,
-        wwebjs: `${wwebjsVersion()}${wwebjsNote(freshAlt2)}`,
-        whatsappWeb: whatsappWeb ?? (stateAlt.ready ? notFound() : t('sistema.naoConectado')),
+        wwebjs: `${wwebjsVersion()}${wwebjsNote(latest)}`,
+        whatsappWeb: whatsappWeb ?? (state.ready ? notFound() : t('sistema.naoConectado')),
         sqlite: sqlite ?? notFound(),
         chromium,
-        ytDlp: `${ytDlp ?? notFound()}${versionNote(ytDlp, freshAlt2.ytDlp)}`,
+        ytDlp: `${ytDlp ?? notFound()}${versionNote(ytDlp, latest.ytDlp)}`,
         ffmpeg: ffmpeg ?? notFound(),
         ffprobe: ffprobe ?? notFound(),
         python: python ?? notFound(),

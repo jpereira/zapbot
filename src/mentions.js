@@ -25,9 +25,9 @@ async function mentionsRecorded(messageId) {
 }
 
 /** Swaps a text's raw mentions for the name, using the message's stored ids. */
-async function resolveMessageMentions(textAlt, messageId) {
-    if (!/@\d{6,}/.test(String(textAlt ?? ''))) return String(textAlt ?? '');
-    return resolveMentions(textAlt, await mentionsRecorded(messageId));
+async function resolveMessageMentions(text, messageId) {
+    if (!/@\d{6,}/.test(String(text ?? ''))) return String(text ?? '');
+    return resolveMentions(text, await mentionsRecorded(messageId));
 }
 
 // The mention ids of a WhatsApp message, as JSON for the column (null: none)
@@ -44,10 +44,10 @@ function mentionsForRecord(mentionedIds) {
  * @param {Array<string|{_serialized: string}>} mentionedIds  the mentionedIds of the edited message
  */
 async function appendMentions(messageId, mentionedIds) {
-    const freshAlt2 = mentionsForRecord(mentionedIds);
-    if (!freshAlt2) return;
-    const allAlt = mentionsForRecord([...await mentionsRecorded(messageId), ...JSON.parse(freshAlt2)]);
-    await dbRun('UPDATE messages SET mentions = ? WHERE id = ?', [allAlt, messageId]);
+    const freshJson = mentionsForRecord(mentionedIds);
+    if (!freshJson) return;
+    const all = mentionsForRecord([...await mentionsRecorded(messageId), ...JSON.parse(freshJson)]);
+    await dbRun('UPDATE messages SET mentions = ? WHERE id = ?', [all, messageId]);
 }
 
 /**
@@ -57,10 +57,10 @@ async function appendMentions(messageId, mentionedIds) {
  * @param {number} [o.limit]  how many messages at a time (the newest first)
  * @returns {Promise<{ read: number, filled: number }>}
  */
-async function fillMentionsOld({ limit: limitAlt = 5000 } = {}) {
-    const linesAlt = await dbAll(
+async function fillMentionsOld({ limit = 5000 } = {}) {
+    const lines = await dbAll(
         "SELECT id, chat_id, body FROM messages WHERE mentions IS NULL AND body LIKE '%@%' ORDER BY timestamp DESC LIMIT ?",
-        [limitAlt]
+        [limit]
     );
 
     const participants = new Map(); // chatId -> Map(number -> full id)
@@ -79,7 +79,7 @@ async function fillMentionsOld({ limit: limitAlt = 5000 } = {}) {
 
     let read = 0;
     let filled = 0;
-    for (const { id, chat_id: chatId, body } of linesAlt) {
+    for (const { id, chat_id: chatId, body } of lines) {
         const numbers = [...new Set([...String(body).matchAll(/@(\d{6,})/g)].map(m => m[1]))];
         if (!numbers.length) continue;
 

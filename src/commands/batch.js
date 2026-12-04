@@ -28,13 +28,13 @@ const MAX_REPLY = 300;
 const WITHOUT_PREVIEW = { linkPreview: false };
 
 // The text becomes { line } blocks; whatever comes before the first command is ignored (left over)
-async function separateBlocks(textAlt) {
+async function separateBlocks(text) {
     const blocks = [];
     let leftOver = false;
 
-    for (const line of textAlt.split('\n')) {
-        const nameAlt = line.trimStart().startsWith('/') ? line.trim().split(/\s+/, 1)[0] : null;
-        if (nameAlt && await isCommandOrAlias(nameAlt)) {
+    for (const line of text.split('\n')) {
+        const name = line.trimStart().startsWith('/') ? line.trim().split(/\s+/, 1)[0] : null;
+        if (name && await isCommandOrAlias(name)) {
             blocks.push(line.trim());
         } else if (blocks.length) {
             blocks[blocks.length - 1] += `\n${line}`;
@@ -48,14 +48,14 @@ async function separateBlocks(textAlt) {
 
 // Reads -stop (-s) / -dry (-d) / -quiet (-q) only from the 1st line, before the commands (the rest belongs to the blocks)
 function readOptions(args) {
-    const optionsAlt = { stop: false, dry: false, quiet: false };
+    const options = { stop: false, dry: false, quiet: false };
     let rest = args.trim();
     for (let m; (m = rest.match(/^-(stop|s|dry|d|quiet|q)(?=\s|$)\s*/i));) {
-        const nameAlt = m[1].toLowerCase();
-        optionsAlt[nameAlt === 'stop' || nameAlt === 's' ? 'stop' : nameAlt === 'quiet' || nameAlt === 'q' ? 'quiet' : 'dry'] = true;
+        const name = m[1].toLowerCase();
+        options[name === 'stop' || name === 's' ? 'stop' : name === 'quiet' || name === 'q' ? 'quiet' : 'dry'] = true;
         rest = rest.slice(m[0].length);
     }
-    return { options: optionsAlt, text: rest };
+    return { options, text: rest };
 }
 
 // The block's msg: the same, but the texts the command replies are stored for the summary. A text kept is a
@@ -154,15 +154,15 @@ const top = (line) => summarizeText(line.replace(/\s+/g, ' '), 50);
 
 async function cmdBatch(context) {
     const { msg, args, quotedMsg } = context;
-    const { options: optionsAlt, text: typed } = readOptions(args);
-    const textAlt = typed || (quotedMsg?.body ?? '').trim();
+    const { options, text: typed } = readOptions(args);
+    const text = typed || (quotedMsg?.body ?? '').trim();
 
-    if (!textAlt) {
+    if (!text) {
         await msg.reply(commandUsage('/batch'));
         return;
     }
 
-    const { blocks, leftover: leftOver } = await separateBlocks(textAlt);
+    const { blocks, leftover: leftOver } = await separateBlocks(text);
     if (!blocks.length) {
         await msg.reply(t('adm.batch.noCommand'));
         return;
@@ -174,13 +174,13 @@ async function cmdBatch(context) {
 
     const notice = leftOver ? t('adm.batch.ignored') : '';
 
-    if (optionsAlt.dry) {
-        const linesAlt = blocks.map((b, i) => `${i + 1}. ${top(b)}${b.includes('\n') ? t('adm.batch.extraLines', { n: b.split('\n').length - 1 }) : ''}`);
-        await msg.reply(t('adm.batch.dry', { n: blocks.length, lines: linesAlt.join('\n'), notice }), undefined, WITHOUT_PREVIEW);
+    if (options.dry) {
+        const lines = blocks.map((b, i) => `${i + 1}. ${top(b)}${b.includes('\n') ? t('adm.batch.extraLines', { n: b.split('\n').length - 1 }) : ''}`);
+        await msg.reply(t('adm.batch.dry', { n: blocks.length, lines: lines.join('\n'), notice }), undefined, WITHOUT_PREVIEW);
         return;
     }
 
-    const linesAlt = [];
+    const lines = [];
     const contents = []; // replies with a code block (e.g.: /ascii) come out whole, outside the summary
     let failures = 0;
 
@@ -194,22 +194,22 @@ async function cmdBatch(context) {
         }
 
         if (!r.ok) failures++;
-        if (!r.ok && optionsAlt.quiet) printInfo(`/batch -quiet: block ${i + 1} failed (${top(block)}):`, r.answers.join(' | '));
+        if (!r.ok && options.quiet) printInfo(`/batch -quiet: block ${i + 1} failed (${top(block)}):`, r.answers.join(' | '));
         const reply = r.answers.filter(x => !x.includes('```')).join('\n').trim();
         contents.push(...r.answers.filter(x => x.includes('```')));
         const detail = reply ? `\n   ↳ ${summarizeText(reply.replace(/\n+/g, ' · '), MAX_REPLY)}` : '';
-        linesAlt.push(`${r.ok ? '✅' : '❌'} ${i + 1} · ${top(block)}${detail}`);
+        lines.push(`${r.ok ? '✅' : '❌'} ${i + 1} · ${top(block)}${detail}`);
 
-        if (!r.ok && optionsAlt.stop) {
-            if (i + 1 < blocks.length) linesAlt.push(t('adm.batch.stopped', { i: i + 1, rest: blocks.length - i - 1 }));
+        if (!r.ok && options.stop) {
+            if (i + 1 < blocks.length) lines.push(t('adm.batch.stopped', { i: i + 1, rest: blocks.length - i - 1 }));
             break;
         }
     }
 
     // -quiet: without the summary (what the commands send outside the summary, like media, goes out the same)
-    if (!optionsAlt.quiet) {
+    if (!options.quiet) {
         const ok = blocks.length - failures;
-        await msg.reply(t('adm.batch.summary', { ok, n: blocks.length, lines: linesAlt.join('\n'), notice }), undefined, WITHOUT_PREVIEW);
+        await msg.reply(t('adm.batch.summary', { ok, n: blocks.length, lines: lines.join('\n'), notice }), undefined, WITHOUT_PREVIEW);
     }
     for (const c of contents) await msg.reply(c);
 }

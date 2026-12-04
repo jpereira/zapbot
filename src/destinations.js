@@ -8,13 +8,13 @@
 const { client, completeNotice } = require('./client');
 const { contactName: nameScheduleFirst, resolveLidToPhone } = require('./contacts');
 const { sendEmail, smtpForSend } = require('./email');
-const { waitChoice, authorAlt } = require('./choices');
+const { waitChoice, authorOf: author } = require('./choices');
 const { t } = require('./i18n');
 const { printDebug, printError } = require('./log');
 const { isDebugMode } = require('./settings');
 const { withoutAccents } = require('./util/format');
 const { withoutInvisible } = require('./util/messageBody');
-const { isChannelAlt } = require('./util/origin');
+const { isChannel } = require('./util/origin');
 const { contextDebug } = require('./debugContext');
 const { maskPhones } = require('./util/phone');
 
@@ -51,15 +51,15 @@ const emailsOfSmtpTo = () => String(process.env.QRCODE_EMAIL_SMTP_TO ?? '').spli
  * @returns {{ destination: string|null, given: boolean, rest: string }}
  * given: -to appeared (even without a value, which is an error for the caller)
  */
-function extractDestination(textAlt) {
-    const m = String(textAlt ?? '').match(DESTINATION);
-    if (!m) return { destination: null, given: false, rest: String(textAlt ?? '') };
+function extractDestination(text) {
+    const m = String(text ?? '').match(DESTINATION);
+    if (!m) return { destination: null, given: false, rest: String(text ?? '') };
 
-    const valueAlt = (m[3] ?? m[4] ?? m[5] ?? m[6] ?? '').trim();
+    const value = (m[3] ?? m[4] ?? m[5] ?? m[6] ?? '').trim();
     // Only removes the option snippet: the rest (including line breaks) stays as it came
-    const rest = (textAlt.slice(0, m.index) + m[1] + textAlt.slice(m.index + m[0].length)).trim();
+    const rest = (text.slice(0, m.index) + m[1] + text.slice(m.index + m[0].length)).trim();
 
-    return { destination: valueAlt || null, given: true, rest };
+    return { destination: value || null, given: true, rest };
 }
 
 /**
@@ -67,9 +67,9 @@ function extractDestination(textAlt) {
  * @returns {{ destinations: Array<string|null>, given: boolean, rest: string }}
  * destinations: one per -to, in order (null: -to without a value)
  */
-function extractDestinations(textAlt) {
+function extractDestinations(text) {
     const destinations = [];
-    let rest = String(textAlt ?? '');
+    let rest = String(text ?? '');
 
     for (;;) {
         const r = extractDestination(rest);
@@ -84,9 +84,9 @@ function extractDestinations(textAlt) {
 const normalize = (s) => withoutAccents(withoutInvisible(s)).trim();
 
 // "+5521999999999", "5521 99999-9999" → only the digits; null if it is not a number
-function readNumber(textAlt) {
-    if (!/^\+?[\d\s().-]+$/.test(textAlt)) return null;
-    return textAlt.replace(/\D/g, '');
+function readNumber(text) {
+    if (!/^\+?[\d\s().-]+$/.test(text)) return null;
+    return text.replace(/\D/g, '');
 }
 
 /*
@@ -106,8 +106,8 @@ async function withoutAsCopiesByLid(contacts) {
         const ids = new Set(name.map(c => c.id._serialized));
         for (const c of name) {
             const lid = c.id._serialized.endsWith('@lid') ? c.id._serialized : `${c.id._serialized.split('@')[0]}@lid`;
-            const phoneAlt = await resolveLidToPhone(lid);
-            if (phoneAlt && phoneAlt !== c.id._serialized && ids.has(phoneAlt)) copies.add(c);
+            const phone = await resolveLidToPhone(lid);
+            if (phone && phone !== c.id._serialized && ids.has(phone)) copies.add(c);
         }
 
         // Without the map: the @lid leaves if the same name has a @c.us
@@ -150,22 +150,22 @@ function searchInWhatsApp(words) {
         const getters = attempt(() => window.require('WAWebContactGetters'), {});
         const { getIsMyContact } = attempt(() => window.require('WAWebFrontendContactGetters'), {});
         const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        const home = (nameAlt) => Boolean(nameAlt) && words.every(p => norm(nameAlt).includes(p));
+        const home = (name) => Boolean(name) && words.every(p => norm(name).includes(p));
         const serial = (wid) => wid?._serialized ?? null;
 
         const contacts = Contact.getModelsArray()
             .filter(c => c.id?.server !== 'g.us')
             .map(c => ({ c, name: attempt(() => getters.getName(c), c.name), eu: Boolean(attempt(() => getters.getIsMe(c), c.isMe)) }))
-            .filter(({ c, name: nameAlt, eu }) => home(nameAlt) && (eu || attempt(() => getIsMyContact(c), c.isMyContact)))
-            .map(({ c, name: nameAlt, eu }) => {
+            .filter(({ c, name, eu }) => home(name) && (eu || attempt(() => getIsMyContact(c), c.isMyContact)))
+            .map(({ c, name, eu }) => {
                 // You: whoever calls swaps in their own id (the model's may be the LID)
-                if (eu) return { id: null, name: nameAlt, eu };
+                if (eu) return { id: null, name, eu };
 
                 const id = serial(c.id);
-                const phoneAlt = id?.endsWith('@lid')
+                const phone = id?.endsWith('@lid')
                     ? serial(c.phoneNumber) ?? serial(attempt(() => getAlternateUserWid(c.id)))
                     : null;
-                return { id: phoneAlt ?? id, name: nameAlt };
+                return { id: phone ?? id, name };
             });
 
         const groups = Chat.getModelsArray()
@@ -175,11 +175,11 @@ function searchInWhatsApp(words) {
         return { contacts, groups };
     }, words);
 
-    let limitAlt;
+    let limit;
     const time = new Promise((_, reject) => {
-        limitAlt = setTimeout(() => reject(new Error(t('grp.dest.timeout', { s: SEARCH_TIMEOUT_MS / 1000 }))), SEARCH_TIMEOUT_MS);
+        limit = setTimeout(() => reject(new Error(t('grp.dest.timeout', { s: SEARCH_TIMEOUT_MS / 1000 }))), SEARCH_TIMEOUT_MS);
     });
-    return Promise.race([search, time]).finally(() => clearTimeout(limitAlt));
+    return Promise.race([search, time]).finally(() => clearTimeout(limit));
 }
 
 /*
@@ -197,12 +197,12 @@ function withYou(contacts, home) {
 
 // Same shape as whatsapp-web.js (Contact and Chat), so the rest of the code does not depend on the origin
 async function contactsAndGroups(words) {
-    const home = (nameAlt) => Boolean(nameAlt) && words.every(p => normalize(nameAlt).toLowerCase().includes(p));
+    const home = (name) => Boolean(name) && words.every(p => normalize(name).toLowerCase().includes(p));
 
     if (client.pupPage) {
         const { contacts, groups } = await searchInWhatsApp(words);
-        const allAlt2 = withYou(contacts, home).filter(c => c.id);
-        const unique = [...new Map(allAlt2.map(c => [c.id, c])).values()];
+        const everyValue = withYou(contacts, home).filter(c => c.id);
+        const unique = [...new Map(everyValue.map(c => [c.id, c])).values()];
         return {
             contacts: unique.map(c => ({ id: { _serialized: c.id }, name: c.name, number: c.id.split('@')[0], isMyContact: true })),
             groups: groups.filter(g => g.id).map(g => ({ id: { _serialized: g.id }, name: g.name, isGroup: true }))
@@ -227,11 +227,11 @@ const group = (g) => ({ id: g.id._serialized, name: g.name, group: true });
  * "email" and/or addresses → the email destination; null if the text is not that.
  * @returns {{ email: string, name: string, group: false } | { error: string } | null}
  */
-function readEmails(textAlt) {
-    const partsAlt = textAlt.split(/[\s,;]+/).filter(Boolean);
-    if (!partsAlt.length || !partsAlt.every(p => isWordEmail(p) || EMAIL.test(p))) return null;
+function readEmails(text) {
+    const parts = text.split(/[\s,;]+/).filter(Boolean);
+    if (!parts.length || !parts.every(p => isWordEmail(p) || EMAIL.test(p))) return null;
 
-    const emails = partsAlt.flatMap(p => (isWordEmail(p) ? emailsOfSmtpTo() : [p])).map(e => e.trim());
+    const emails = parts.flatMap(p => (isWordEmail(p) ? emailsOfSmtpTo() : [p])).map(e => e.trim());
 
     if (emails.some(e => !EMAIL.test(e))) {
         return { error: t('grp.dest.emptySmtpTo') };
@@ -258,37 +258,37 @@ function readEmails(textAlt) {
  * | { options: Array<{ id, name, group }>, search: string, more: number }>}
  * options: more than one fit; the caller offers the choice (resolveOrChoose)
  */
-async function resolveDestination(valueAlt, {
+async function resolveDestination(value, {
     acceptsEmail = false, acceptsChannel = false, type,
     noEmail: withoutEmail = t('grp.dest.noEmail'), mentions = []
 } = {}) {
-    const textAlt = String(valueAlt ?? '').trim();
-    if (acceptsChannel && isChannelAlt(textAlt)) {
-        const channel = await client.getChatById(textAlt).catch(() => null);
-        return channel ? { id: textAlt, name: channel.name || textAlt, group: false, channel: true }
-            : { error: t('grp.dest.channelNotFound', { text: textAlt }) };
+    const text = String(value ?? '').trim();
+    if (acceptsChannel && isChannel(text)) {
+        const channel = await client.getChatById(text).catch(() => null);
+        return channel ? { id: text, name: channel.name || text, group: false, channel: true }
+            : { error: t('grp.dest.channelNotFound', { text }) };
     }
 
-    if (!textAlt) {
+    if (!text) {
         return { error: t(acceptsEmail ? 'grp.dest.needDestEmail' : 'grp.dest.needDest', { examples: example() }) };
     }
 
     // Yourself: "me" / "eu" (a contact with exactly this name is reached by its number)
-    if (type !== 'grupo' && isWordMe(textAlt)) return selfDestination();
+    if (type !== 'grupo' && isWordMe(text)) return selfDestination();
 
     // Mention: "@<id>" in the text, with the same id in msg.mentionedIds
-    const mention = type === 'grupo' ? null : textAlt.match(/^@(\d+)$/);
+    const mention = type === 'grupo' ? null : text.match(/^@(\d+)$/);
     if (mention) return personMentioned(mention[1], mentions);
 
     // Email: "email" (the QRCODE_EMAIL_SMTP_TO) and/or addresses
-    const byEmail = type === 'grupo' ? null : readEmails(textAlt);
+    const byEmail = type === 'grupo' ? null : readEmails(text);
     if (byEmail) return acceptsEmail ? byEmail : { error: withoutEmail };
 
     // Number: digits only, with + and separators
-    const digits = type === 'grupo' ? null : readNumber(textAlt);
+    const digits = type === 'grupo' ? null : readNumber(text);
     if (digits !== null) {
         if (digits.length < 10 || digits.length > 15) {
-            return { error: t('grp.dest.badNumber', { text: textAlt }) };
+            return { error: t('grp.dest.badNumber', { text }) };
         }
 
         const wid = await client.getNumberId(digits).catch(() => null);
@@ -298,26 +298,26 @@ async function resolveDestination(valueAlt, {
     }
 
     // Name: all the words, first in the contacts, then in the groups
-    const search = normalize(textAlt);
+    const search = normalize(text);
     const words = search.split(/\s+/);
 
     let foundAlt6;
     try {
         foundAlt6 = await contactsAndGroups(words);
     } catch (err) {
-        printError(`[DESTINATION] lookup for "${textAlt}" failed:`, err.message);
-        return { error: t('grp.dest.searchFailed', { text: textAlt, error: err.message }) };
+        printError(`[DESTINATION] lookup for "${text}" failed:`, err.message);
+        return { error: t('grp.dest.searchFailed', { text, error: err.message }) };
     }
     const contacts = type === 'grupo' ? [] : await withoutAsCopiesByLid(foundAlt6.contacts);
     const groups = type === 'contato' ? [] : foundAlt6.groups;
     const channels = acceptsChannel
         ? (await (client.getChannels ? client.getChannels() : client.getChats()))
-            .filter(c => isChannelAlt(c.id?._serialized) &&
+            .filter(c => isChannel(c.id?._serialized) &&
                 words.every(p => normalize(c.name ?? '').includes(p)))
             .map(c => ({ id: c.id._serialized, name: c.name, group: false, channel: true })) : [];
 
     if (isDebugMode()) {
-        printDebug(`[DESTINATION] "${textAlt}": contacts ${contacts.map(c => `${c.name}=${c.id._serialized}`).join(', ') || '-'}; ` +
+        printDebug(`[DESTINATION] "${text}": contacts ${contacts.map(c => `${c.name}=${c.id._serialized}`).join(', ') || '-'}; ` +
             `groups ${groups.map(g => `${g.name}=${g.id._serialized}`).join(', ') || '-'}`);
     }
 
@@ -334,11 +334,11 @@ async function resolveDestination(valueAlt, {
     if (candidates.length === 1) return candidates[0];
 
     if (!candidates.length) {
-        if (type) return { error: t('grp.dest.noneOfType', { type: t(type === 'grupo' ? 'grp.dest.typeGroup' : 'grp.dest.typeContact'), text: textAlt }) };
-        return { error: t(acceptsChannel ? 'grp.dest.noneWithChannel' : 'grp.dest.none', { text: textAlt, examples: example() }) };
+        if (type) return { error: t('grp.dest.noneOfType', { type: t(type === 'grupo' ? 'grp.dest.typeGroup' : 'grp.dest.typeContact'), text }) };
+        return { error: t(acceptsChannel ? 'grp.dest.noneWithChannel' : 'grp.dest.none', { text, examples: example() }) };
     }
 
-    return { options: candidates.slice(0, LIMIT), search: textAlt, mais: Math.max(0, candidates.length - LIMIT) };
+    return { options: candidates.slice(0, LIMIT), search: text, mais: Math.max(0, candidates.length - LIMIT) };
 }
 
 /**
@@ -350,8 +350,8 @@ async function resolveDestination(valueAlt, {
  * @param {object} [o]  the same as resolveDestination
  * @returns {Promise<{ id: string, name: string, group: boolean } | null>}
  */
-async function resolveOrChoose(msg, valueAlt, o = {}) {
-    const r = await resolveDestination(valueAlt, { mentions: msg.mentionedIds ?? [], ...o });
+async function resolveOrChoose(msg, value, o = {}) {
+    const r = await resolveDestination(value, { mentions: msg.mentionedIds ?? [], ...o });
 
     if (r.error) {
         await msg.reply(r.error);
@@ -360,14 +360,14 @@ async function resolveOrChoose(msg, valueAlt, o = {}) {
     if (!r.options) return r;
 
     const type = t(r.options[0].channel ? 'grp.dest.kindChannels' : r.options[0].group ? 'grp.dest.kindGroups' : 'grp.dest.kindContacts');
-    const linesAlt = r.options.map((d, i) => `${i + 1}. ${describeDestination(d)}${d.number ? ` · +${d.number}` : ''}`);
+    const lines = r.options.map((d, i) => `${i + 1}. ${describeDestination(d)}${d.number ? ` · +${d.number}` : ''}`);
     const more = r.mais ? '\n' + t('grp.dest.more', { n: r.mais, kind: type }) : '';
 
-    const question = await msg.reply(t('grp.dest.matches', { search: r.search, n: r.options.length + r.mais, kind: type, list: linesAlt.join('\n'), more: more }));
+    const question = await msg.reply(t('grp.dest.matches', { search: r.search, n: r.options.length + r.mais, kind: type, list: lines.join('\n'), more }));
 
     const chatId = msg.id?.remote ?? msg.from;
     return waitChoice(chatId, r.options, {
-        author: authorAlt(msg),
+        author: author(msg),
         onExpire: () => completeNotice(msg, question, t('grp.dest.expired', { search: r.search }))
     });
 }
@@ -385,8 +385,8 @@ const destinationKey = (d) => (d.email ? `email:${d.email}` : d.id);
  */
 async function resolveDestinations(msg, texts, o = {}) {
     const destinations = [];
-    for (const textAlt of texts) {
-        const d = await resolveOrChoose(msg, textAlt, o);
+    for (const text of texts) {
+        const d = await resolveOrChoose(msg, text, o);
         if (!d) return null;
         if (!destinations.some(x => destinationKey(x) === destinationKey(d))) destinations.push(d);
     }
@@ -403,25 +403,25 @@ async function resolveDestinations(msg, texts, o = {}) {
  * @param {string} [o.subject]  of the email
  * @param {object} [o.options]   for client.sendMessage (e.g.: { linkPreview: false })
  */
-async function sendOnDestination(destination, textAlt, { subject = t('grp.dest.subject'), options: optionsAlt = {} } = {}) {
+async function sendOnDestination(destination, text, { subject = t('grp.dest.subject'), options = {} } = {}) {
     if (destination?.email) {
-        const withoutFormatting = textAlt.replace(/[*_]/g, '');
+        const withoutFormatting = text.replace(/[*_]/g, '');
         await sendEmail({ to: destination.email.split(/\s*,\s*/), subject,
             text: contextDebug().maskPhones
                 ? maskPhones(withoutFormatting) : withoutFormatting });
         return;
     }
-    await client.sendMessage(destination?.id || client.info.wid._serialized, textAlt, optionsAlt);
+    await client.sendMessage(destination?.id || client.info.wid._serialized, text, options);
 }
 
 /**
  * The same, for each destination (none: your private chat). One that fails does not hold up
  * the others: at the end, throws a single error, with those that failed.
  */
-async function sendToDestinations(destinations, textAlt, o = {}) {
+async function sendToDestinations(destinations, text, o = {}) {
     const failures = [];
     for (const d of destinations.length ? destinations : [null]) {
-        await sendOnDestination(d, textAlt, o)
+        await sendOnDestination(d, text, o)
             .catch(err => failures.push(`${d ? describeDestination(d) : t('grp.dest.yourPrivate')}: ${err.message}`));
     }
     if (failures.length) throw new Error(failures.join('; '));
@@ -466,17 +466,17 @@ const destinationsSaved = (recipients, single) => (recipients ? JSON.parse(recip
 async function personMentioned(digits, mentions) {
     const id = mentions.map(m => (typeof m === 'string' ? m : m?._serialized)).find(m => m?.split('@')[0] === digits);
     if (!id) {
-        return { error: t('grp.dest.notMention', { digits: digits, examples: example() }) };
+        return { error: t('grp.dest.notMention', { digits, examples: example() }) };
     }
 
-    const phoneAlt = id.endsWith('@lid') ? await resolveLidToPhone(id) : id;
-    const final = phoneAlt ?? id;
+    const phone = id.endsWith('@lid') ? await resolveLidToPhone(id) : id;
+    const final = phone ?? id;
     return { id: final, name: await contactName(final, final.split('@')[0]), group: false };
 }
 
 async function contactName(id, digits) {
-    const contactAlt = await client.getContactById(id).catch(() => null);
-    return nameScheduleFirst(contactAlt) || `+${digits}`;
+    const contact = await client.getContactById(id).catch(() => null);
+    return nameScheduleFirst(contact) || `+${digits}`;
 }
 
 // "👥 Grupo sobre L200" / "👤 Fulano" / "📧 voce@example.com"

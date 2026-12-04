@@ -31,24 +31,24 @@ async function cmdGreeting(type, cmd, { msg, args, opts, chatId, isGroup, sender
         return;
     }
 
-    const textAlt = unescape(withoutOptions(args));
+    const text = unescape(withoutOptions(args));
 
     if (opts.given.has('test')) {
-        const current = textAlt ? { text: textAlt } : (await readGreeting(chatId, type)) ?? { text: null };
+        const current = text ? { text } : (await readGreeting(chatId, type)) ?? { text: null };
         const group = (await resolveGroupName(chatId).catch(() => null)) ?? chatId.split('@')[0];
         const who = msg.author || client.info.wid._serialized;
-        const nameAlt = type === 'welcome' ? `@${who.split('@')[0]}` : senderName;
-        await msg.reply(assembleText(type, current, { name: nameAlt, group }), null, type === 'welcome' ? { mentions: [who] } : {});
+        const name = type === 'welcome' ? `@${who.split('@')[0]}` : senderName;
+        await msg.reply(assembleText(type, current, { name, group }), null, type === 'welcome' ? { mentions: [who] } : {});
         return;
     }
 
-    if (textAlt) {
-        if (textAlt.length > MAX_CHARACTERS) {
-            await msg.reply(t('saudacoes.tooLong', { n: textAlt.length, max: MAX_CHARACTERS }));
+    if (text) {
+        if (text.length > MAX_CHARACTERS) {
+            await msg.reply(t('saudacoes.tooLong', { n: text.length, max: MAX_CHARACTERS }));
             return;
         }
-        await recordGreeting(chatId, type, textAlt);
-        await msg.reply(t('saudacoes.set', { kind: typeTxt, text: textAlt }));
+        await recordGreeting(chatId, type, text);
+        await msg.reply(t('saudacoes.set', { kind: typeTxt, text }));
         return;
     }
 

@@ -16,7 +16,7 @@ const { getSetting } = require('../settings');
 const { countStats, myIdStats } = require('../stats');
 const { mediaIsPath } = require('../util/files');
 const { formatData } = require('../util/format');
-const { headerOrigin, isChannelAlt } = require('../util/origin');
+const { headerOrigin, isChannel } = require('../util/origin');
 
 /*
  * Deleted message recovery
@@ -35,10 +35,10 @@ const isStatus = (row) => row.chat_id === 'status@broadcast';
  * without them (/show) uses what was stored in the database.
  */
 async function resolveDeletedAuthor(row, { after, before, protocolKey } = {}) {
-    if (isChannelAlt(row.chat_id)) {
-        const nameAlt = (await resolveChannelName(row.chat_id)) || row.chat_name ||
+    if (isChannel(row.chat_id)) {
+        const name = (await resolveChannelName(row.chat_id)) || row.chat_name ||
             `Canal ${row.chat_id.split('@')[0]}`;
-        return { chatName: nameAlt, senderName: nameAlt, senderNumber: null };
+        return { chatName: name, senderName: name, senderNumber: null };
     }
     let nameChat = row.chat_name || 'Conversa desconhecida';
     let nameSender = row.sender_name || t('core.desconhecido');
@@ -57,17 +57,17 @@ async function resolveDeletedAuthor(row, { after, before, protocolKey } = {}) {
     // Sender from the original message, when available
     if (before) {
         try {
-            const contactAlt = await before.getContact();
+            const contact = await before.getContact();
 
             // The name from your address book comes first; the pushname (what the person chose) only if there is none
-            nameSender = contactName(contactAlt) || nameSender;
+            nameSender = contactName(contact) || nameSender;
 
-            const contactId = contactAlt.id?._serialized || '';
+            const contactId = contact.id?._serialized || '';
 
             if (contactId.endsWith('@c.us')) {
                 numberSender = contactId.split('@')[0];
-            } else if (contactAlt.number) {
-                numberSender = contactAlt.number;
+            } else if (contact.number) {
+                numberSender = contact.number;
             }
         } catch (contactError) {
             printError('[Revoke] Could not retrieve the original contact:', contactError.message);
@@ -83,8 +83,8 @@ async function resolveDeletedAuthor(row, { after, before, protocolKey } = {}) {
         if (phoneId) {
             numberSender = phoneId.replace('@c.us', '').replace(/\D/g, '');
 
-            const contactAlt = await client.getContactById(phoneId).catch(() => null);
-            nameSender = contactName(contactAlt) || nameSender;
+            const contact = await client.getContactById(phoneId).catch(() => null);
+            nameSender = contactName(contact) || nameSender;
         }
     }
 
@@ -155,7 +155,7 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
     if (row.has_media && mediaIsPath(row.media_path) && fs.existsSync(row.media_path)) {
         const mediaAttachment = MessageMedia.fromFilePath(row.media_path);
         const mimetype = mediaAttachment.mimetype || '';
-        const captionAlt = await resolveMessageMentions(row.body, row.id) || t('apagadas.semTexto');
+        const caption = await resolveMessageMentions(row.body, row.id) || t('apagadas.semTexto');
 
         if (row.type === 'audio' || row.type === 'ptt' || mimetype.startsWith('audio/')) {
             alertText += t('apagadas.audio');
@@ -167,14 +167,14 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
 
         if (row.type === 'video' || row.type === 'image' || mimetype.startsWith('image/') || mimetype.startsWith('video/')) {
             alertText +=
-                t('apagadas.midia', { type: String(row.type).toUpperCase(), caption: captionAlt });
+                t('apagadas.midia', { type: String(row.type).toUpperCase(), caption });
 
             await send(destination, mediaAttachment, { caption: alertText });
             return;
         }
 
         alertText +=
-            t('apagadas.documento', { caption: captionAlt });
+            t('apagadas.documento', { caption });
 
         await send(destination, mediaAttachment, { caption: alertText, sendMediaAsDocument: true });
         return;

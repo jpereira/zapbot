@@ -15,20 +15,20 @@ async function cmdMembers({ msg }) {
         return;
     }
 
-    const linesAlt = [];
+    const lines = [];
 
     for (const p of chat.participants) {
         const jid = removeDeviceSuffix(p.id._serialized);
         const phoneJid = jid.endsWith('@lid') ? await resolveLidToPhone(jid) : jid;
-        const contactAlt = await client.getContactById(phoneJid || jid).catch(() => null);
-        const nameAlt = contactName(contactAlt) || t('grp.unknown');
-        const numberAlt = phoneJid?.endsWith('@c.us') ? `+${phoneJid.split('@')[0]}` : t('grp.hiddenNumber');
+        const contact = await client.getContactById(phoneJid || jid).catch(() => null);
+        const name = contactName(contact) || t('grp.unknown');
+        const number = phoneJid?.endsWith('@c.us') ? `+${phoneJid.split('@')[0]}` : t('grp.hiddenNumber');
         const admin = p.isSuperAdmin ? ' 👑' : p.isAdmin ? ' ⭐' : '';
 
-        linesAlt.push(`${numberAlt} - ${nameAlt}${admin}`);
+        lines.push(`${number} - ${name}${admin}`);
     }
 
-    await msg.reply(t('grp.members', { name: chat.name, n: linesAlt.length, list: linesAlt.join('\n') }));
+    await msg.reply(t('grp.members', { name: chat.name, n: lines.length, list: lines.join('\n') }));
 }
 
 module.exports = {

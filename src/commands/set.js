@@ -62,11 +62,11 @@ const inMyPrivate = async (chatId) => (await chatCurrentIds(chatId)).includes(cl
 
 // Block of the .env variables (only in your private chat)
 function envText() {
-    const widthAlt = Math.max(...ENV_VARIABLES.map(v => v.name.length));
-    const linesAlt = ENV_VARIABLES
-        .map(v => `${v.name.padEnd(widthAlt)}  ${formatValueSetting(process.env[v.name] ?? '', ', ', v.secret)}`)
+    const width = Math.max(...ENV_VARIABLES.map(v => v.name.length));
+    const lines = ENV_VARIABLES
+        .map(v => `${v.name.padEnd(width)}  ${formatValueSetting(process.env[v.name] ?? '', ', ', v.secret)}`)
         .join('\n');
-    return t('adm.set.envTitle') + '\n\n```\n' + linesAlt + '\n```';
+    return t('adm.set.envTitle') + '\n\n```\n' + lines + '\n```';
 }
 // "key  value" aligned, in alphabetical order, with a blank line between the keys
 function settingsList(keys) {
@@ -129,7 +129,7 @@ const WORDS = /^(all|todos|true|on|sim|yes|false|off|n[aã]o|no|ningu[eé]m)$/i;
 const keyTextAfter = (args, key) => args.slice(args.indexOf(key) + key.length).trim();
 
 // "/Jorge Pereira/ +5521999999999 Fulano" → ['Jorge Pereira', '+5521999999999', 'Fulano']
-const textItems = (textAlt) => [...textAlt.matchAll(/\/([^/]+)\/|"([^"]*)"|'([^']*)'|([^\s,]+)/g)]
+const textItems = (text) => [...text.matchAll(/\/([^/]+)\/|"([^"]*)"|'([^']*)'|([^\s,]+)/g)]
     .map(m => (m[1] ?? m[2] ?? m[3] ?? m[4]).trim())
     .filter(Boolean);
 
@@ -140,11 +140,11 @@ const textItems = (textAlt) => [...textAlt.matchAll(/\/([^/]+)\/|"([^"]*)"|'([^'
  * group, only in the WITH_GROUPS lists (becomes the id).
  * @returns {Promise<string|null>} the comma-separated items; null: already replied the error
  */
-async function peopleItems(msg, key, textAlt) {
+async function peopleItems(msg, key, text) {
     const items = [];
     const withGroups = WITH_GROUPS.includes(key);
 
-    for (const item of textItems(textAlt)) {
+    for (const item of textItems(text)) {
         if (/^\+?[\d().-]+$/.test(item) || (withGroups && WORDS.test(item))) {
             items.push(item);
             continue;
@@ -167,36 +167,36 @@ async function peopleItems(msg, key, textAlt) {
             return null;
         }
 
-        const phoneAlt = person.id.endsWith('@c.us') ? person.id : await resolveLidToPhone(person.id);
-        if (!phoneAlt?.endsWith('@c.us')) {
+        const phone = person.id.endsWith('@c.us') ? person.id : await resolveLidToPhone(person.id);
+        if (!phone?.endsWith('@c.us')) {
             await msg.reply(t('adm.set.noPhone', { name: person.name }));
             return null;
         }
-        items.push(phoneAlt.split('@')[0]);
+        items.push(phone.split('@')[0]);
     }
 
     return items.join(',');
 }
 
 // Is the number yours (the bot account)?
-const isOOwner = (numberAlt) => numberAlt === client.info?.wid?.user;
+const isOOwner = (number) => number === client.info?.wid?.user;
 
 // "5521999999999 (Jorge Pereira)": the saved contact name, if any; a group, "👥 Família";
 // o all, "true (all)"
-async function withName(numberAlt) {
-    if (numberAlt === 'all') return t('adm.set.allTrue');
+async function withName(number) {
+    if (number === 'all') return t('adm.set.allTrue');
     // The person in a single group: "5521999999999 (Maria) only in 👥 Amigos"
-    const soInGroup = numberAlt.match(/^(\d+):(.+@g\.us)$/);
+    const soInGroup = number.match(/^(\d+):(.+@g\.us)$/);
     if (soInGroup) return `${await withName(soInGroup[1])}${t('adm.set.onlyIn')}${await withName(soInGroup[2])}`;
-    if (numberAlt.endsWith('@g.us')) {
-        return `👥 ${await resolveGroupName(numberAlt).catch(() => null) || numberAlt}`;
+    if (number.endsWith('@g.us')) {
+        return `👥 ${await resolveGroupName(number).catch(() => null) || number}`;
     }
 
     // You are rarely in your own address book: your profile name counts
-    const contactAlt = await client.getContactById(`${numberAlt}@c.us`).catch(() => null);
-    const nameAlt = contactName(contactAlt) ||
-        (isOOwner(numberAlt) ? client.info.pushname : null);
-    return nameAlt ? `${numberAlt} (${nameAlt})` : numberAlt;
+    const contact = await client.getContactById(`${number}@c.us`).catch(() => null);
+    const name = contactName(contact) ||
+        (isOOwner(number) ? client.info.pushname : null);
+    return name ? `${number} (${name})` : number;
 }
 
 const showItems = async (key, items) => (PEOPLE.includes(key) ? Promise.all(items.map(withName)) : items);
@@ -206,22 +206,22 @@ const showItems = async (key, items) => (PEOPLE.includes(key) ? Promise.all(item
  * (change, value) → text) and the way of showing the items in the "already has"/"does not have"
  * (show: items → texts), to hide the phone of whoever is not in the group.
  */
-async function changeList(msg, optionsAlt) {
-    const { key, raw, append, see = `/set ${key}`, answer: reply = null } = optionsAlt;
-    const showAlt = optionsAlt.show ?? ((items) => showItems(key, items));
+async function changeList(msg, options) {
+    const { key, raw, append, see = `/set ${key}`, answer: reply = null } = options;
+    const show = options.show ?? ((items) => showItems(key, items));
     const schema = SETTINGS_SCHEMA[key];
-    const optionAlt = append ? '-append' : '-rm';
+    const option = append ? '-append' : '-rm';
 
     if (!schema) {
         await msg.reply(t('adm.set.unknown', { key: key ?? '' }));
         return;
     }
     if (schema.type !== 'list') {
-        await msg.reply(t('adm.set.notList', { key, option: optionAlt }));
+        await msg.reply(t('adm.set.notList', { key, option }));
         return;
     }
     if (!raw) {
-        await msg.reply(t(append ? 'adm.set.needValueAdd' : 'adm.set.needValueRm', { key, option: optionAlt }));
+        await msg.reply(t(append ? 'adm.set.needValueAdd' : 'adm.set.needValueRm', { key, option }));
         return;
     }
 
@@ -237,17 +237,17 @@ async function changeList(msg, optionsAlt) {
     const change = append ? items.filter(i => !current.includes(i)) : items.filter(i => current.includes(i));
 
     if (!change.length) {
-        const which = (await showAlt(items)).join(', ');
+        const which = (await show(items)).join(', ');
         await msg.reply(append
             ? t('adm.set.alreadyHas', { key, which })
             : t('adm.set.doesNotHave', { key, which, see }));
         return;
     }
 
-    let valueAlt;
+    let value;
     try {
-        const freshAlt = append ? [...current, ...change] : current.filter(i => !change.includes(i));
-        valueAlt = await setSetting(key, freshAlt);
+        const fresh = append ? [...current, ...change] : current.filter(i => !change.includes(i));
+        value = await setSetting(key, fresh);
     } catch (e) {
         await msg.reply(t('adm.set.invalid', { key, error: e.message }));
         return;
@@ -255,14 +255,14 @@ async function changeList(msg, optionsAlt) {
     const sep = schema.separator ? ' | ' : ', ';
     printInfo(`Setting '${key}' ${append ? '+' : '-'} ${schema.secret ? '(secret)' : JSON.stringify(change)}`);
     if (reply) {
-        await msg.reply(await reply(change, valueAlt));
+        await msg.reply(await reply(change, value));
         return;
     }
     await msg.reply(t('adm.set.listChanged', {
         key,
         sign: append ? '+' : '−',
         didChange: formatValueSetting(await showItems(key, change), sep, schema.secret),
-        value: formatValueSetting(await showItems(key, valueAlt), sep, schema.secret)
+        value: formatValueSetting(await showItems(key, value), sep, schema.secret)
     }));
 }
 
@@ -369,11 +369,11 @@ async function cmdSet({ msg, opts, args, chatId }) {
 
     if (!rest.length) {
         const limits = schema.type === 'number' ? ` (${schema.min}..${schema.max})` : '';
-        const valueAlt = getSetting(key);
+        const value = getSetting(key);
         // "One per line" list (and the people one, with the name): one item per line in the display too
-        const valueText = (schema.separator || PEOPLE.includes(key)) && valueAlt.length
-            ? '\n' + (await showItems(key, valueAlt)).map((v, i) => `${i + 1}. ${v}`).join('\n')
-            : formatValueSetting(valueAlt, ', ', schema.secret);
+        const valueText = (schema.separator || PEOPLE.includes(key)) && value.length
+            ? '\n' + (await showItems(key, value)).map((v, i) => `${i + 1}. ${v}`).join('\n')
+            : formatValueSetting(value, ', ', schema.secret);
 
         await msg.reply(t('adm.set.detail', {
             key, desc: schema.desc, value: valueText, fallback: formatValueSetting(schema.default), type: `${schema.type}${limits}`
@@ -395,11 +395,11 @@ async function cmdSet({ msg, opts, args, chatId }) {
     // would still show the quoted /set <key> <value>)
     const say = (text) => schema.secret ? client.sendMessage(chatId, text, { linkPreview: false }) : msg.reply(text);
     try {
-        const valueAlt = await setSetting(key, raw);
-        printInfo(`Setting '${key}' changed to ${schema.secret ? formatValueSetting(valueAlt, ', ', true) : JSON.stringify(valueAlt)}`);
+        const value = await setSetting(key, raw);
+        printInfo(`Setting '${key}' changed to ${schema.secret ? formatValueSetting(value, ', ', true) : JSON.stringify(value)}`);
         const notice = ['monitor.pool', 'monitor.max'].includes(key)
             ? `\n${t('adm.set.pollWarning')}` : '';
-        await say(`✅ *${key}* = ${formatValueSetting(await showItems(key, valueAlt), schema.separator ? ' | ' : ', ', schema.secret)}${notice}`);
+        await say(`✅ *${key}* = ${formatValueSetting(await showItems(key, value), schema.separator ? ' | ' : ', ', schema.secret)}${notice}`);
     } catch (e) {
         await say(t('adm.set.invalid', { key, error: e.message }));
     }
@@ -411,11 +411,11 @@ async function cmdSet({ msg, opts, args, chatId }) {
  * With itemsReady, the text is already the items (the phone or the group id of the
  * current chat): does not go through the search.
  */
-async function peopleChangeList(msg, key, textAlt, append, optionsAlt = {}) {
-    const { readyItems: itemsReady = false, answer: reply, show: showAlt, see = '/bot' } = optionsAlt;
-    const raw = itemsReady ? textAlt : await peopleItems(msg, key, textAlt);
+async function peopleChangeList(msg, key, text, append, options = {}) {
+    const { readyItems: itemsReady = false, answer: reply, show, see = '/bot' } = options;
+    const raw = itemsReady ? text : await peopleItems(msg, key, text);
     if (raw === null) return;
-    await changeList(msg, { key, raw, append, see, answer: reply, show: showAlt });
+    await changeList(msg, { key, raw, append, see, answer: reply, show });
 }
 
 module.exports = {

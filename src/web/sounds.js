@@ -32,8 +32,8 @@ async function listForWeb() {
 }
 
 // The audio file of a sound (the original, before the edits, with original=true): { file, name } or null
-async function soundFile(nameAlt, original = false) {
-    const sound = await sounds.findSound(nameAlt);
+async function soundFile(name, original = false) {
+    const sound = await sounds.findSound(name);
     if (!sound) return null;
     const file = original && await fs.pathExists(sounds.originalOf(sound.file)) ? sounds.originalOf(sound.file) : sound.file;
     return await fs.pathExists(file) ? { file, name: `${sound.name}${original ? '-original' : ''}.ogg` } : null;
@@ -45,8 +45,8 @@ const seconds = (value) => (value == null || value === '' ? null : Number.isFini
  * A new sound (or a replaced one, with replace) from what the page sent: any audio or video, cut at start/end.
  * @param {Buffer} data
  */
-async function addFromUpload(data, { name: nameAlt, desc, start, end, replace }) {
-    const name = sounds.soundName(nameAlt);
+async function addFromUpload(data, { name: soundName, desc, start, end, replace }) {
+    const name = sounds.soundName(soundName);
     if (!name) return fail('name: letters, digits, _ and -, up to 32');
     if (!replace && await sounds.findSound(name)) return fail(`name: there is already a sound "${name}"`);
     const [startSec, endSec] = [seconds(start), seconds(end)];

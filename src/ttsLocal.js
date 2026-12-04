@@ -21,12 +21,12 @@ const WORDS_EN = new Set('the a an and of to in is are was were be been i you he
 /**
  * The language of a text, 'pt' or 'en': the one with more common words (an accent or ç counts as
  * Portuguese). A tie goes to the bot language.
- * @param {string} textAlt
+ * @param {string} text
  * @returns {'pt'|'en'}
  */
-function detectSpeechLanguage(textAlt) {
-    const words = textAlt.toLowerCase().match(/[\p{L}]+/gu) ?? [];
-    let pt = (textAlt.match(/[ãõçáéíóúâêô]/gi) ?? []).length;
+function detectSpeechLanguage(text) {
+    const words = text.toLowerCase().match(/[\p{L}]+/gu) ?? [];
+    let pt = (text.match(/[ãõçáéíóúâêô]/gi) ?? []).length;
     let en = 0;
     for (const w of words) {
         if (WORDS_PT.has(w)) pt++;
@@ -42,17 +42,17 @@ const MS_PER_CHARACTER = 40;   // a long text takes longer (the CPU speaks it a 
 
 /**
  * Speaks a text with the voice of its language (tts.voice.pt or tts.voice.en) or the one asked for.
- * @param {string} textAlt
+ * @param {string} text
  * @param {{ voice?: string|null, speed?: number, pitch?: number, volume?: number }} [voice]  see ttsVoice.js
  * @returns {Promise<Buffer>} the voice note, in Ogg/Opus
  */
-async function speakLocal(textAlt, voice = {}) {
+async function speakLocal(text, voice = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zapbot-tts-'));
     const [file, wav, ogg] = ['text.txt', 'voice.wav', 'voice.ogg'].map(n => path.join(dir, n));
     try {
-        fs.writeFileSync(file, textAlt);
-        const model = voice.voice || getSetting(`tts.voice.${detectSpeechLanguage(textAlt)}`);
-        await captureOutput(BIN_PYTHON, [SCRIPT_TTS, '--input', file, '--voice', model, '--dir', PIPER_DIR, '--output', wav, '--speed', String((voice.speed ?? 100) / 100)], Math.max(TTS_TIMEOUT_MS, textAlt.length * MS_PER_CHARACTER), { log: true });
+        fs.writeFileSync(file, text);
+        const model = voice.voice || getSetting(`tts.voice.${detectSpeechLanguage(text)}`);
+        await captureOutput(BIN_PYTHON, [SCRIPT_TTS, '--input', file, '--voice', model, '--dir', PIPER_DIR, '--output', wav, '--speed', String((voice.speed ?? 100) / 100)], Math.max(TTS_TIMEOUT_MS, text.length * MS_PER_CHARACTER), { log: true });
         await encodeVoice(wav, ogg, voice);
         return fs.readFileSync(ogg);
     } finally {

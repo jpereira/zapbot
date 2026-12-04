@@ -10,45 +10,45 @@
 const ABOUT = /(```[\s\S]*?```)/g;
 
 // Width on screen: an emoji counts as one letter (WhatsApp's monospace draws it wider, but that is the best we can do)
-const widthAlt = (textAlt) => Array.from(textAlt).length;
+const width = (text) => Array.from(text).length;
 
 // "**Nome**" or "`x`" inside a table cell: without the markup, which does not render there
-const cellClean = (textAlt) => textAlt.replace(/\*\*|__|`/g, '').trim();
+const cellClean = (text) => text.replace(/\*\*|__|`/g, '').trim();
 
 const isSeparator = (cells) => cells.length > 0 && cells.every(c => /^:?-+:?$/.test(c));
 
 // A Markdown table (the lines that start with "|") → the aligned code block
-function tableInCode(linesAlt) {
-    const tableLines = linesAlt.map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
-    const dataAlt = tableLines.filter(c => !isSeparator(c)).map(c => c.map(cellClean));
-    const columns = Math.max(...dataAlt.map(c => c.length));
-    const widths = Array.from({ length: columns }, (_, i) => Math.max(...dataAlt.map(c => widthAlt(c[i] ?? ''))));
-    const line = (cel) => cel.map((c, i) => c + ' '.repeat(widths[i] - widthAlt(c))).join('  ').trimEnd();
+function tableInCode(lines) {
+    const tableLines = lines.map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+    const data = tableLines.filter(c => !isSeparator(c)).map(c => c.map(cellClean));
+    const columns = Math.max(...data.map(c => c.length));
+    const widths = Array.from({ length: columns }, (_, i) => Math.max(...data.map(c => width(c[i] ?? ''))));
+    const line = (cel) => cel.map((c, i) => c + ' '.repeat(widths[i] - width(c))).join('  ').trimEnd();
 
-    const [header, ...rest] = dataAlt;
+    const [header, ...rest] = data;
     const dash = widths.map(n => '-'.repeat(n)).join('  ');
     return '```\n' + [line(header), dash, ...rest.map(line)].join('\n') + '\n```';
 }
 
 // The text's tables (outside code blocks) become code blocks
 function tables(prose) {
-    const linesAlt = prose.split('\n');
-    const outputAlt = [];
-    for (let i = 0; i < linesAlt.length;) {
-        if (/^\s*\|.*\|\s*$/.test(linesAlt[i])) {
+    const lines = prose.split('\n');
+    const output = [];
+    for (let i = 0; i < lines.length;) {
+        if (/^\s*\|.*\|\s*$/.test(lines[i])) {
             const start = i;
-            while (i < linesAlt.length && /^\s*\|.*\|\s*$/.test(linesAlt[i])) i++;
-            outputAlt.push(tableInCode(linesAlt.slice(start, i)));
+            while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) i++;
+            output.push(tableInCode(lines.slice(start, i)));
         } else {
-            outputAlt.push(linesAlt[i++]);
+            output.push(lines[i++]);
         }
     }
-    return outputAlt.join('\n');
+    return output.join('\n');
 }
 
 // The running text: headings, bold, strikethrough, links, lists and lines
-function prose(textAlt) {
-    return textAlt
+function prose(text) {
+    return text
         // Title: becomes a bold line
         .replace(/^[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/gm, (_, t) => `*${t.replace(/\*\*|__/g, '').replace(/\*/g, '')}*`)
         // "---", "***" and "___" alone on the line
@@ -72,9 +72,9 @@ function prose(textAlt) {
  * @param {string} text  Markdown
  * @returns {string}  the same text in WhatsApp formatting
  */
-function toWhatsapp(textAlt) {
+function toWhatsapp(text) {
     // 1st the tables (they become code blocks); 2nd the rest, without touching inside the blocks
-    const withTables = String(textAlt ?? '').split(ABOUT)
+    const withTables = String(text ?? '').split(ABOUT)
         .map((part, i) => (i % 2 ? part : tables(part))).join('');
 
     return withTables.split(ABOUT)

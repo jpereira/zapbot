@@ -7,7 +7,7 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OWNER, OTHERAlt } = bot;
+const { OWNER, OTHER } = bot;
 const ANA = { jid: '5521922222222@c.us', name: 'Ana' };
 const BETO = { jid: '5521933333333@c.us', name: 'Beto' };
 const CARLA = { jid: '5521944444444@c.us', name: 'Cárla Silva' };
@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 
 const LIST = '+5521922222222 +5521933333333 +5521944444444';
-const dry = async (body, list = LIST) => (await bot.replyAlt(`/for -dry $p in ${list}; do\n${body}\ndone`, { chat: GROUP }))[0];
+const dry = async (body, list = LIST) => (await bot.reply(`/for -dry $p in ${list}; do\n${body}\ndone`, { chat: GROUP }))[0];
 // "1. /me x @55... (Ana)" → { Ana: '/me x @55...' }
 const plan = (reply) => Object.fromEntries([...reply.matchAll(/^\d+\. (.+?)\s+_\((.+)\)_$/gm)].map(m => [m[2], m[1]]));
 
@@ -85,9 +85,9 @@ describe('the conditions', () => {
 describe('-skip', () => {
     test('in the list (bash and short form) and at the end of a command with no list', async () => {
         assert.deepEqual(Object.keys(plan(await dry('/me $p.name', `${LIST} -skip /carla/ "Beto"`))), ['Ana']);
-        const short = await bot.replyAlt(`/for -d ${LIST} -skip $ADMINS do /me $u.name`, { chat: GROUP });
+        const short = await bot.reply(`/for -d ${LIST} -skip $ADMINS do /me $u.name`, { chat: GROUP });
         assert.deepEqual(Object.keys(plan(short[0])), ['Beto', 'Cárla Silva']);
-        const implicit = await bot.replyAlt('/for -d /me $u.name -skip @5521933333333 +5521922222222', { chat: GROUP });
+        const implicit = await bot.reply('/for -d /me $u.name -skip @5521933333333 +5521922222222', { chat: GROUP });
         assert.deepEqual(Object.keys(plan(implicit[0])), ['Cárla Silva']);
     });
 
@@ -127,10 +127,10 @@ describe('safety: floods, loops and abuse', () => {
     });
 
     test('every branch is checked: a command the user lacks, even in the else nobody takes, stops it all', async () => {
-        await bot.setSetting('bot.users', [OTHERAlt.user]);
-        await bot.setSetting('bot.users.cmds', [`${OTHERAlt.user}=/for,/ascii`]);
-        bot.createGroup(GROUP, 'Turma', [{ jid: OWNER.jid, isAdmin: true }, OTHERAlt.jid, ANA.jid]);
-        const r = await bot.replyAlt('/for $p in +5521922222222; do if $p =~ ana; then /ascii $p.name; else /demote $p; fi; done', { chat: GROUP, de: OTHERAlt.jid });
+        await bot.setSetting('bot.users', [OTHER.user]);
+        await bot.setSetting('bot.users.cmds', [`${OTHER.user}=/for,/ascii`]);
+        bot.createGroup(GROUP, 'Turma', [{ jid: OWNER.jid, isAdmin: true }, OTHER.jid, ANA.jid]);
+        const r = await bot.reply('/for $p in +5521922222222; do if $p =~ ana; then /ascii $p.name; else /demote $p; fi; done', { chat: GROUP, de: OTHER.jid });
         assert.deepEqual(r, ['🔒 Sem permissão para /demote. O /for não rodou para ninguém.']);
     });
 });

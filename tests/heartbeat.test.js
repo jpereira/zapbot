@@ -26,8 +26,8 @@ beforeEach(async () => {
 
 describe('heartbeat', () => {
     test('conectado e respondendo: grava o arquivo com hora, estado e versão', async () => {
-        const statusAlt = await matchHeart();
-        assert.deepEqual(statusAlt, { healthy: true, state: 'CONNECTED' });
+        const status = await matchHeart();
+        assert.deepEqual(status, { healthy: true, state: 'CONNECTED' });
 
         const hb = readHeartbeat();
         assert.ok(Date.now() - hb.epoch < 1000);
@@ -102,17 +102,17 @@ describe('docker/app/healthcheck.js', () => {
     // Runs the real script, as Docker does
     function healthcheck(env = {}) {
         try {
-            const outputAlt = execFileSync(process.execPath, [HEALTHCHECK], {
+            const output = execFileSync(process.execPath, [HEALTHCHECK], {
                 env: { ...process.env, ZAPBOT_HEARTBEAT_FILE: HEARTBEAT_FILE, ...env }, encoding: 'utf8'
             });
-            return { code: 0, output: outputAlt };
+            return { code: 0, output };
         } catch (err) {
             return { code: err.status, output: err.stdout };
         }
     }
 
-    const record = (ageSeconds, stateAlt = 'CONNECTED') =>
-        fs.writeFileSync(HEARTBEAT_FILE, JSON.stringify({ epoch: Date.now() - ageSeconds * 1000, state: stateAlt }));
+    const record = (ageSeconds, state = 'CONNECTED') =>
+        fs.writeFileSync(HEARTBEAT_FILE, JSON.stringify({ epoch: Date.now() - ageSeconds * 1000, state }));
 
     test('heartbeat recente: healthy (exit 0)', () => {
         record(5);
@@ -123,9 +123,9 @@ describe('docker/app/healthcheck.js', () => {
 
     test('heartbeat velho ou ausente: unhealthy (exit 1)', () => {
         record(120, 'aguardando conexão');
-        const oldAlt = healthcheck();
-        assert.equal(oldAlt.code, 1);
-        assert.match(oldAlt.output, /unhealthy: last heartbeat 120s ago \(aguardando conexão\); limit 90s/);
+        const old = healthcheck();
+        assert.equal(old.code, 1);
+        assert.match(old.output, /unhealthy: last heartbeat 120s ago \(aguardando conexão\); limit 90s/);
 
         fs.rmSync(HEARTBEAT_FILE);
         const absent = healthcheck();

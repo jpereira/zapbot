@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt } = bot;
+const { OTHER } = bot;
 const { EVENT_CALL, notified, handleCall } = bot.src('calls');
 const requireIt = require;
 
@@ -18,7 +18,7 @@ beforeEach(async () => {
     rejected = 0;
 });
 
-const call = (de = OTHERAlt.jid) => ({ from: de, fromMe: false, isGroup: false, reject: async () => { rejected++; } });
+const call = (de = OTHER.jid) => ({ from: de, fromMe: false, isGroup: false, reject: async () => { rejected++; } });
 const messagesFor = (jid) => bot.client.sent.filter(e => e.chatId === jid).map(e => e.content);
 
 test('desligado (o padrão): a ligação toca, nada acontece', async () => {
@@ -28,28 +28,28 @@ test('desligado (o padrão): a ligação toca, nada acontece', async () => {
 
 test('call.reject: recusa e avisa uma vez a cada 10 minutos', async () => {
     await bot.setSetting('call.reject', true);
-    const nowAlt = Date.now();
+    const now = Date.now();
 
-    assert.equal(await handleCall(call(), nowAlt), 'recusada');
-    assert.equal(await handleCall(call(), nowAlt + 60 * 1000), 'recusada');
+    assert.equal(await handleCall(call(), now), 'recusada');
+    assert.equal(await handleCall(call(), now + 60 * 1000), 'recusada');
     assert.equal(rejected, 2);
-    assert.equal(messagesFor(OTHERAlt.jid).length, 1, 'a 2ª ligação não repete o aviso');
-    assert.match(messagesFor(OTHERAlt.jid)[0], /Não atendo ligações aqui/);
+    assert.equal(messagesFor(OTHER.jid).length, 1, 'a 2ª ligação não repete o aviso');
+    assert.match(messagesFor(OTHER.jid)[0], /Não atendo ligações aqui/);
 
-    assert.equal(await handleCall(call(), nowAlt + 11 * 60 * 1000), 'recusada');
-    assert.equal(messagesFor(OTHERAlt.jid).length, 2, 'passados 10 min, avisa de novo');
+    assert.equal(await handleCall(call(), now + 11 * 60 * 1000), 'recusada');
+    assert.equal(messagesFor(OTHER.jid).length, 2, 'passados 10 min, avisa de novo');
 });
 
 test('call.allow e bot.admins sempre tocam; call.message off recusa em silêncio', async () => {
     await bot.setSetting('call.reject', true);
-    await bot.setSetting('call.allow', OTHERAlt.jid.split('@')[0]);
+    await bot.setSetting('call.allow', OTHER.jid.split('@')[0]);
     assert.equal(await handleCall(call()), 'ignorada');
     assert.equal(rejected, 0);
 
     await bot.setSetting('call.allow', '');
     await bot.setSetting('call.message', 'off');
     assert.equal(await handleCall(call()), 'recusada');
-    assert.deepEqual(messagesFor(OTHERAlt.jid), []);
+    assert.deepEqual(messagesFor(OTHER.jid), []);
 });
 
 test('o nome do evento é o da biblioteca (um nome inventado nunca dispara)', () => {

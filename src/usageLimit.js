@@ -28,11 +28,11 @@ const withoutAccent = (s) => String(s).toLowerCase().normalize('NFD').replace(/[
 /**
  * "5", "5/day", "5/day", "5/no", "20/mês" → { max, period }; invalid: throws.
  */
-function readLimit(textAlt) {
-    const m = String(textAlt).trim().match(/^(\d+)(?:\/(\S+))?$/);
-    if (!m) throw new Error(t('usage.badFormat', { v: textAlt }));
+function readLimit(text) {
+    const m = String(text).trim().match(/^(\d+)(?:\/(\S+))?$/);
+    if (!m) throw new Error(t('usage.badFormat', { v: text }));
     const max = Number(m[1]);
-    if (max < 1 || max > 100000) throw new Error(t('usage.badMax', { v: textAlt }));
+    if (max < 1 || max > 100000) throw new Error(t('usage.badMax', { v: text }));
     const period = m[2] ? SYNONYMS[withoutAccent(m[2])] : 'total';
     if (!period) throw new Error(t('usage.badPeriod', { v: m[2] }));
     return { max, period };
@@ -55,17 +55,17 @@ function readLine(line) {
     return [line.slice(0, i), byCommand];
 }
 
-const allAlt2 = () => new Map(getSetting('bot.users.limits').map(readLine));
+const allLimits = () => new Map(getSetting('bot.users.limits').map(readLine));
 
 /**
  * Saves (or, with null, deletes) an item's command limit.
  * @returns {Promise<void>}
  */
-async function recordLimitAlt(item, cmd, limitAlt) {
+async function storeLimit(item, cmd, limit) {
     const { setSetting } = require('./settings');
-    const map = allAlt2();
+    const map = allLimits();
     const own = map.get(item) ?? new Map();
-    if (limitAlt) own.set(cmd, limitAlt);
+    if (limit) own.set(cmd, limit);
     else own.delete(cmd);
 
     const other = getSetting('bot.users.limits').filter(l => readLine(l)[0] !== item);
@@ -75,14 +75,14 @@ async function recordLimitAlt(item, cmd, limitAlt) {
     await setSetting('bot.users.limits', [...other, ...line]);
 }
 
-const limitsAlt = (item) => allAlt2().get(item) ?? new Map();
+const limitsOf = (item) => allLimits().get(item) ?? new Map();
 
 /*
  * The items that apply to whoever typed, from the most specific to the broadest: the person only in this group,
  * the person and the whole group (a group limit is collective).
  */
-function itemsAlt({ number: numberAlt, chatId, isGroup }) {
-    return [isGroup && numberAlt && `${numberAlt}:${chatId}`, numberAlt, isGroup && chatId].filter(Boolean);
+function items({ number, chatId, isGroup }) {
+    return [isGroup && number && `${number}:${chatId}`, number, isGroup && chatId].filter(Boolean);
 }
 
 /**
@@ -90,8 +90,8 @@ function itemsAlt({ number: numberAlt, chatId, isGroup }) {
  * @returns {{ item: string, max: number, period: string, cmd: string } | null}
  */
 function limitApplicable(who, cmd) {
-    const map = allAlt2();
-    for (const item of itemsAlt(who)) {
+    const map = allLimits();
+    for (const item of items(who)) {
         const l = map.get(item)?.get(cmd);
         if (l) return { item, cmd, ...l };
     }
@@ -99,26 +99,26 @@ function limitApplicable(who, cmd) {
 }
 
 // Start of the period window (ms); 0 = since forever
-function windowStart(period, nowAlt = Date.now()) {
+function windowStart(period, now = Date.now()) {
     if (period === 'total') return 0;
-    const p = partsInBrasilia(nowAlt);
+    const p = partsInBrasilia(now);
     if (period === 'day') return instantInBrasilia(p.year, p.mes, p.day, 0, 0);
     if (period === 'week') return instantInBrasilia(p.year, p.mes, p.day - ((p.week + 6) % 7), 0, 0); // segunda
     return instantInBrasilia(p.year, p.mes, 1, 0, 0);
 }
 
 // When the current window ends (null: does not renew)
-function windowEnd(period, nowAlt = Date.now()) {
+function windowEnd(period, now = Date.now()) {
     if (period === 'total') return null;
-    const p = partsInBrasilia(nowAlt);
+    const p = partsInBrasilia(now);
     if (period === 'day') return instantInBrasilia(p.year, p.mes, p.day + 1, 0, 0);
     if (period === 'week') return instantInBrasilia(p.year, p.mes, p.day - ((p.week + 6) % 7) + 7, 0, 0);
     return instantInBrasilia(p.year, p.mes + 1, 1, 0, 0);
 }
 
-async function countUses({ item, cmd, period }, nowAlt = Date.now()) {
+async function countUses({ item, cmd, period }, now = Date.now()) {
     const r = await dbGet('SELECT COUNT(*) AS n FROM usage_log WHERE item = ? AND cmd = ? AND used_at >= ?',
-        [item, cmd, windowStart(period, nowAlt)]);
+        [item, cmd, windowStart(period, now)]);
     return r.n;
 }
 
@@ -134,12 +134,12 @@ const serialize = (fn) => {
  * Reserves a use (counts right away) if there is still one; otherwise returns how long is left to wait.
  * @returns {Promise<{ ok: true, id: number, used: number } | { ok: false, used: number, renews: number|null }>}
  */
-function reserve(limitAlt, { chatId, params }, nowAlt = Date.now()) {
+function reserve(limit, { chatId, params }, now = Date.now()) {
     return serialize(async () => {
-        const used = await countUses(limitAlt, nowAlt);
-        if (used >= limitAlt.max) return { ok: false, used, renews: windowEnd(limitAlt.period, nowAlt) };
+        const used = await countUses(limit, now);
+        if (used >= limit.max) return { ok: false, used, renews: windowEnd(limit.period, now) };
         const r = await dbRun('INSERT INTO usage_log (item, cmd, used_at, chat, params) VALUES (?, ?, ?, ?, ?)',
-            [limitAlt.item, limitAlt.cmd, nowAlt, chatId ?? null, String(params ?? '').slice(0, 200)]);
+            [limit.item, limit.cmd, now, chatId ?? null, String(params ?? '').slice(0, 200)]);
         return { ok: true, id: r.lastID, used: used + 1 };
     });
 }
@@ -156,15 +156,15 @@ const lastUses = (items, cmd = null, n = 15) => dbAll(
  * The limits of whoever typed, here, with each one's usage.
  * @returns {Promise<Array<{ item, cmd, max, period, used, renews }>>}
  */
-async function limitsWithUsage(who, nowAlt = Date.now()) {
+async function limitsWithUsage(who, now = Date.now()) {
     const seen = new Set();
     const list = [];
-    for (const item of itemsAlt(who)) {
-        for (const [cmd, l] of limitsAlt(item)) {
+    for (const item of items(who)) {
+        for (const [cmd, l] of limitsOf(item)) {
             if (seen.has(cmd)) continue; // the most specific wins
             seen.add(cmd);
-            const limitAlt = { item, cmd, ...l };
-            list.push({ ...limitAlt, used: await countUses(limitAlt, nowAlt), renews: windowEnd(l.period, nowAlt) });
+            const limit = { item, cmd, ...l };
+            list.push({ ...limit, used: await countUses(limit, now), renews: windowEnd(l.period, now) });
         }
     }
     return list.sort((a, b) => a.cmd.localeCompare(b.cmd));
@@ -245,34 +245,34 @@ async function withLimit({ msg, who, cmds, free = false, params = '' }, run) {
  * (usage.logDays). Only commands with a limit leave a trace in the table.
  * @returns {Promise<{ days: number, total: number, people: Array<{ key: string, group: boolean, total: number, byCmd: Map<string, number> }>, byCmd: Map<string, number> }>}
  */
-async function allConsumption(nowAlt = Date.now()) {
-    const daysAlt = getSetting('usage.logDays');
-    const linesAlt = await dbAll(
+async function allConsumption(now = Date.now()) {
+    const days = getSetting('usage.logDays');
+    const lines = await dbAll(
         'SELECT item, cmd, COUNT(*) AS n FROM usage_log WHERE used_at >= ? GROUP BY item, cmd',
-        [nowAlt - daysAlt * 24 * 60 * 60 * 1000]
+        [now - days * 24 * 60 * 60 * 1000]
     );
 
     const people = new Map();
     const byCmd = new Map();
     let total = 0;
-    for (const { item, cmd, n } of linesAlt) {
+    for (const { item, cmd, n } of lines) {
         // "phone:group" is the person in that group: adds to the person
         const group = item.endsWith('@g.us') && !item.includes(':');
-        const keyAlt = group ? item : item.split(':')[0];
-        const p = people.get(keyAlt) ?? { key: keyAlt, group, total: 0, byCmd: new Map() };
+        const key = group ? item : item.split(':')[0];
+        const p = people.get(key) ?? { key, group, total: 0, byCmd: new Map() };
         p.total += n;
         p.byCmd.set(cmd, (p.byCmd.get(cmd) ?? 0) + n);
-        people.set(keyAlt, p);
+        people.set(key, p);
         byCmd.set(cmd, (byCmd.get(cmd) ?? 0) + n);
         total += n;
     }
 
-    return { days: daysAlt, total, people: [...people.values()].sort((a, b) => b.total - a.total), byCmd };
+    return { days, total, people: [...people.values()].sort((a, b) => b.total - a.total), byCmd };
 }
 
 // Deletes the uses older than 'usage.logDays' (called in the daily cleanup)
-const cleanUsesOld = (nowAlt = Date.now()) =>
-    dbRun('DELETE FROM usage_log WHERE used_at < ?', [nowAlt - getSetting('usage.logDays') * 24 * 60 * 60 * 1000]);
+const cleanUsesOld = (now = Date.now()) =>
+    dbRun('DELETE FROM usage_log WHERE used_at < ?', [now - getSetting('usage.logDays') * 24 * 60 * 60 * 1000]);
 
 module.exports = {
     PERIODS,
@@ -282,17 +282,17 @@ module.exports = {
     describeLimit,
     isFailure,
     reserve,
-    recordLimitAlt,
+    storeLimit,
     windowStart,
     windowEnd,
-    itemsAlt,
+    items,
     readLimit,
     limitApplicable,
     limitsWithUsage,
-    limitsAlt,
+    limitsOf,
     cleanUsesOld,
     usageLine,
     recordLimit,
-    all: allAlt2,
+    all: allLimits,
     lastUses
 };

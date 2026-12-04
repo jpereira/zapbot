@@ -46,14 +46,14 @@ const hideInDb = (id) =>
  * Tries the login of an outsider. Returns the reply text.
  * @param {{ number: string, name: string, password: string, isGroup: boolean }} o
  */
-async function tryLogin({ number: numberAlt, name: nameAlt, password, isGroup }) {
+async function tryLogin({ number, name, password, isGroup }) {
     if (isGroup) return t('login.soPrivado');
     const saved = getSetting('bot.login');
     if (!saved) return t('login.desativado');
-    if (!numberAlt) return t('login.semNumero');
+    if (!number) return t('login.semNumero');
     if (!password) return t('login.uso');
 
-    const tent = attemptFor(attempts, numberAlt, BLOCK_MS);
+    const tent = attemptFor(attempts, number, BLOCK_MS);
     if (!tent || tent.active) return t('login.muitasTentativas', { min: 1 });
     if (tent.until > Date.now()) return t('login.muitasTentativas', { min: Math.ceil((tent.until - Date.now()) / 60000) });
 
@@ -71,17 +71,17 @@ async function tryLogin({ number: numberAlt, name: nameAlt, password, isGroup })
             tent.errors = 0;
             tent.until = Date.now() + BLOCK_MS;
             await notifyOwner(t('login.bloqueadoTitulo'),
-                t('login.bloqueadoCorpo', { name: nameAlt, number: numberAlt, errors: MAX_ERRORS, min: BLOCK_MS / 60000 }));
+                t('login.bloqueadoCorpo', { name, number, errors: MAX_ERRORS, min: BLOCK_MS / 60000 }));
         }
-        printInfo(`/bot -login: wrong password from ${nameAlt} (+${numberAlt})`);
+        printInfo(`/bot -login: wrong password from ${name} (+${number})`);
         return t('login.senhaIncorreta');
     }
 
-    attempts.delete(numberAlt);
+    attempts.delete(number);
     const admins = getSetting('bot.admins');
-    if (admins.includes(numberAlt)) return t('login.jaAdmin');
-    await setSetting('bot.admins', [...admins, numberAlt]);
-    await notifyOwner(t('login.novoAdminTitulo'), t('login.novoAdminCorpo', { name: nameAlt, number: numberAlt }));
+    if (admins.includes(number)) return t('login.jaAdmin');
+    await setSetting('bot.admins', [...admins, number]);
+    await notifyOwner(t('login.novoAdminTitulo'), t('login.novoAdminCorpo', { name, number }));
     return t('login.pronto');
 }
 

@@ -7,7 +7,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createServer, TOOLS, restartSendings, resetApiAttempts } = bot.src('api');
-const { OTHERAlt } = bot;
+const { OTHER } = bot;
 const KEY = 'chave-de-teste-bem-longa-0123456789';
 
 let server;
@@ -31,10 +31,10 @@ beforeEach(async () => {
 });
 
 const auth = { authorization: 'Bearer ' + KEY };
-const post = (pathAlt, body, headers = auth) => fetch(base + pathAlt, {
+const post = (path, body, headers = auth) => fetch(base + path, {
     method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body)
 });
-const get = (pathAlt, headers = auth) => fetch(base + pathAlt, { headers });
+const get = (path, headers = auth) => fetch(base + path, { headers });
 const rpc = async (method, params, id = 1) => (await post('/mcp', { jsonrpc: '2.0', id, method, params })).json();
 
 test('/health: sem chave; o resto exige a chave (Bearer ou X-API-Key), e sem zapbot.api.key ninguém entra', async () => {
@@ -76,8 +76,8 @@ test('/status e rota desconhecida', async () => {
 
 test('/notes: as mais novas primeiro, com limite', async () => {
     await bot.dbRun("INSERT INTO notes (text, created_at) VALUES ('primeira', 1), ('segunda', 2), ('terceira', 3)");
-    const allAlt = await (await get('/notes')).json();
-    assert.deepEqual(allAlt.map(n => n.text), ['terceira', 'segunda', 'primeira']);
+    const all = await (await get('/notes')).json();
+    assert.deepEqual(all.map(n => n.text), ['terceira', 'segunda', 'primeira']);
     assert.equal((await (await get('/notes?limit=1')).json()).length, 1);
 });
 
@@ -88,12 +88,12 @@ test('/send: só para o seu chat e para o zapbot.api.sendTo; erros de entrada', 
     assert.deepEqual(await ok.json(), { ok: true, to: my + '@c.us' });
     assert.equal(bot.client.sent.at(-1).content, 'oi');
 
-    const denied = await post('/send', { to: OTHERAlt.user, text: 'oi' });
+    const denied = await post('/send', { to: OTHER.user, text: 'oi' });
     assert.equal(denied.status, 403);
     assert.match((await denied.json()).error, /zapbot\.api\.sendTo/);
 
-    await bot.setSetting('zapbot.api.sendTo', [OTHERAlt.user]);
-    assert.equal((await post('/send', { to: '+' + OTHERAlt.user, text: 'agora vai' })).status, 200);
+    await bot.setSetting('zapbot.api.sendTo', [OTHER.user]);
+    assert.equal((await post('/send', { to: '+' + OTHER.user, text: 'agora vai' })).status, 200);
 
     await bot.setSetting('zapbot.api.sendTo', ['120363000000000009@g.us']);
     assert.equal((await post('/send', { to: '120363000000000009@g.us', text: 'grupo' })).status, 200);
@@ -106,7 +106,7 @@ test('/send: só para o seu chat e para o zapbot.api.sendTo; erros de entrada', 
 
 test('/send: "all" libera qualquer destino; número fora do WhatsApp dá 404; desconectado dá 503', async () => {
     await bot.setSetting('zapbot.api.sendTo', ['all']);
-    assert.equal((await post('/send', { to: OTHERAlt.user, text: 'x' })).status, 200);
+    assert.equal((await post('/send', { to: OTHER.user, text: 'x' })).status, 200);
 
     bot.client.getNumberId = async () => null;
     assert.equal((await post('/send', { to: '5511900000000', text: 'x' })).status, 404);
@@ -163,21 +163,21 @@ test('/mcp: initialize, tools/list (com a marca EXPERIMENTAL) e ping; sem zapbot
 
 test('/mcp tools/call: send_message (com as mesmas regras), list_notes, get_note, get_status', async () => {
     const call = async (name, args) => (await rpc('tools/call', { name, arguments: args })).result;
-    const textAlt = (r) => JSON.parse(r.content[0].text);
+    const text = (r) => JSON.parse(r.content[0].text);
 
-    const sentAlt = await call('send_message', { to: bot.OWNER.user, text: 'pelo MCP' });
-    assert.equal(sentAlt.isError, undefined);
-    assert.deepEqual(textAlt(sentAlt), { ok: true, to: bot.OWNER.user + '@c.us' });
+    const sent = await call('send_message', { to: bot.OWNER.user, text: 'pelo MCP' });
+    assert.equal(sent.isError, undefined);
+    assert.deepEqual(text(sent), { ok: true, to: bot.OWNER.user + '@c.us' });
 
-    const denied = await call('send_message', { to: OTHERAlt.user, text: 'x' });
+    const denied = await call('send_message', { to: OTHER.user, text: 'x' });
     assert.equal(denied.isError, true);
     assert.match(denied.content[0].text, /zapbot\.api\.sendTo/);
 
     await bot.dbRun("INSERT INTO notes (id, text, created_at) VALUES (7, 'uma nota', 5)");
-    assert.equal(textAlt(await call('list_notes', { limit: 5 }))[0].text, 'uma nota');
-    assert.equal(textAlt(await call('get_note', { id: 7 })).text, 'uma nota');
+    assert.equal(text(await call('list_notes', { limit: 5 }))[0].text, 'uma nota');
+    assert.equal(text(await call('get_note', { id: 7 })).text, 'uma nota');
     assert.equal((await call('get_note', { id: 99 })).isError, true);
-    assert.equal(textAlt(await call('get_status', {})).connected, true);
+    assert.equal(text(await call('get_status', {})).connected, true);
     assert.equal((await call('ferramenta_que_nao_existe', {})).isError, true);
 });
 

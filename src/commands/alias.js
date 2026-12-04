@@ -10,7 +10,7 @@ const { listExampleFiles, loadExample } = require('../zb');
 const { getSetting, setSetting } = require('../settings');
 const { t } = require('../i18n');
 
-const aliasName = nameAlt => '/' + nameAlt.replace(/^\//, '');
+const aliasName = name => '/' + name.replace(/^\//, '');
 const reservedGroupAlias = name => /^\/(?:g(?:\.|$)|group\.)/i.test(name);
 const NAME = /^\/?[\p{L}\p{N}_.-]+$/u;
 const MATCH_MAX = 10;   // aliases shown when /alias <part> finds several
@@ -23,8 +23,8 @@ async function examplesReply(msg, name, yes = false) {
     const done = getSetting('alias.examples');
     if (!name) {
         if (!files.length) return msg.reply(t('adm.alias.examplesNone'));
-        const linesAlt = files.map(f => `${done.includes(f.name) ? '✅' : '⬜'} ${f.name}${f.manual ? t('adm.alias.examplesManual') : ''}`).join('\n');
-        return msg.reply(t('adm.alias.examplesList', { list: linesAlt }));
+        const lines = files.map(f => `${done.includes(f.name) ? '✅' : '⬜'} ${f.name}${f.manual ? t('adm.alias.examplesManual') : ''}`).join('\n');
+        return msg.reply(t('adm.alias.examplesList', { list: lines }));
     }
     const example = files.find(f => f.name === name.replace(/\.zb$/, '').toLowerCase());
     if (!example) return msg.reply(t('adm.alias.examplesMissing', { name, list: files.map(f => f.name).join(', ') }));
@@ -51,49 +51,49 @@ async function examplesReply(msg, name, yes = false) {
 
 async function cmdAlias({ msg, args, collect = null }) {
     await dbReady;
-    const textAlt = args.trim();
-    if (!textAlt || /^-(list|l)$/.test(textAlt)) return listAliases(msg);
+    const text = args.trim();
+    if (!text || /^-(list|l)$/.test(text)) return listAliases(msg);
     // /alias -examples [<file>] [-yes]: lists the files; with a file, shows what it would create; with -yes, loads it
     // (replacing what exists). -yes|-y may come before the -examples or anywhere after it
-    const examples = textAlt.match(/^((?:-(?:yes|y)\s+)*)-(?:examples|ex)((?:\s+\S+)*)$/i);
+    const examples = text.match(/^((?:-(?:yes|y)\s+)*)-(?:examples|ex)((?:\s+\S+)*)$/i);
     if (examples) {
         const words = `${examples[1]} ${examples[2]}`.split(/\s+/).filter(Boolean);
         const isYes = (w) => /^-(?:yes|y)$/i.test(w);
         return examplesReply(msg, words.find(w => !isYes(w)), words.some(isYes));
     }
-    const move = textAlt.match(/^-(?:move|m)\s+(\S+)\s+(\S+)$/);
-    if (/^-(?:move|m)(?:\s|$)/.test(textAlt) && !move) return msg.reply(t('adm.alias.usageMove'));
+    const move = text.match(/^-(?:move|m)\s+(\S+)\s+(\S+)$/);
+    if (/^-(?:move|m)(?:\s|$)/.test(text) && !move) return msg.reply(t('adm.alias.usageMove'));
     if (move) {
-        const [oldAlt2, freshAlt] = [aliasName(move[1]), aliasName(move[2])];
-        if (!NAME.test(move[2])) return msg.reply(t('adm.alias.invalidName', { name: freshAlt }));
-        if (freshAlt === '/all') return msg.reply(t('adm.alias.allReserved'));
-        if (botConfig.commands.some(c => c.cmd === freshAlt || c.aliases?.includes(freshAlt)) || reservedGroupAlias(freshAlt)) {
-            return msg.reply(t('adm.alias.isCommand', { name: freshAlt }));
+        const [previous, fresh] = [aliasName(move[1]), aliasName(move[2])];
+        if (!NAME.test(move[2])) return msg.reply(t('adm.alias.invalidName', { name: fresh }));
+        if (fresh === '/all') return msg.reply(t('adm.alias.allReserved'));
+        if (botConfig.commands.some(c => c.cmd === fresh || c.aliases?.includes(fresh)) || reservedGroupAlias(fresh)) {
+            return msg.reply(t('adm.alias.isCommand', { name: fresh }));
         }
-        if (!(await dbGet(`SELECT 1 FROM command_aliases WHERE name = ?${msg.fromMe ? '' : ' AND owner_only = 0'}`, [oldAlt2]))) {
-            return msg.reply(t('adm.alias.notFound', { name: oldAlt2 }));
+        if (!(await dbGet(`SELECT 1 FROM command_aliases WHERE name = ?${msg.fromMe ? '' : ' AND owner_only = 0'}`, [previous]))) {
+            return msg.reply(t('adm.alias.notFound', { name: previous }));
         }
-        if (oldAlt2 === freshAlt) return msg.reply(t('adm.alias.sameName', { name: freshAlt }));
-        if (await dbGet('SELECT 1 FROM command_aliases WHERE name = ?', [freshAlt])) { // a private one counts: the name is taken
-            return msg.reply(t('adm.alias.exists', { name: freshAlt }));
+        if (previous === fresh) return msg.reply(t('adm.alias.sameName', { name: fresh }));
+        if (await dbGet('SELECT 1 FROM command_aliases WHERE name = ?', [fresh])) { // a private one counts: the name is taken
+            return msg.reply(t('adm.alias.exists', { name: fresh }));
         }
-        await dbRun('UPDATE command_aliases SET name = ? WHERE name = ?', [freshAlt, oldAlt2]);
-        return msg.reply(t('adm.alias.renamed', { old: oldAlt2, fresh: freshAlt }));
+        await dbRun('UPDATE command_aliases SET name = ? WHERE name = ?', [fresh, previous]);
+        return msg.reply(t('adm.alias.renamed', { old: previous, fresh }));
     }
-    const removeAlt2 = textAlt.match(/^-rm\s+(\S[\s\S]*)$/);
+    const removal = text.match(/^-rm\s+(\S[\s\S]*)$/);
     // A private alias is the owner's: whoever else registers or removes does not see it (it "does not exist" for them)
     const hidden = msg.fromMe ? '' : ' AND owner_only = 0';
-    if (removeAlt2) {
-        const names = [...new Set(removeAlt2[1].split(/[\s,]+/).filter(Boolean).map(aliasName))];
+    if (removal) {
+        const names = [...new Set(removal[1].split(/[\s,]+/).filter(Boolean).map(aliasName))];
         if (names.includes('/all')) {
             const r = await dbRun(`DELETE FROM command_aliases WHERE 1 = 1${hidden}`);
             return msg.reply(t('adm.alias.allRemoved', { n: r.changes }));
         }
         const removed = [];
         const missing = [];
-        for (const nameAlt of names) {
-            const r = await dbRun(`DELETE FROM command_aliases WHERE name = ?${hidden}`, [nameAlt]);
-            (r.changes ? removed : missing).push(nameAlt);
+        for (const name of names) {
+            const r = await dbRun(`DELETE FROM command_aliases WHERE name = ?${hidden}`, [name]);
+            (r.changes ? removed : missing).push(name);
         }
         if (names.length === 1) {
             return msg.reply(t(removed.length ? 'adm.alias.removed' : 'adm.alias.notFound', { name: names[0] }));
@@ -104,12 +104,12 @@ async function cmdAlias({ msg, args, collect = null }) {
         ].filter(Boolean).join('\n'));
     }
     // Only the name (/alias /dolar): shows what the alias does; if it is not an alias, the error
-    if (/^\/?[\p{L}\p{N}_.][\p{L}\p{N}_.-]*$/u.test(textAlt)) {
-        const nameAlt = aliasName(textAlt);
-        const alias = await dbGet(`SELECT * FROM command_aliases WHERE name = ?${hidden}`, [nameAlt]);
+    if (/^\/?[\p{L}\p{N}_.][\p{L}\p{N}_.-]*$/u.test(text)) {
+        const name = aliasName(text);
+        const alias = await dbGet(`SELECT * FROM command_aliases WHERE name = ?${hidden}`, [name]);
         if (alias) return msg.reply(aliasBlock(alias), undefined, { linkPreview: false });
         // Not an alias: the ones whose name has the text (/alias foo finds /foo, /foobar and /my.foo)
-        const term = nameAlt.slice(1).toLowerCase();
+        const term = name.slice(1).toLowerCase();
         const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
         const found = await dbAll(`SELECT * FROM command_aliases WHERE lower(name) LIKE ? ESCAPE '\\'${hidden} ORDER BY name`, [like]);
         if (found.length) {
@@ -118,8 +118,8 @@ async function cmdAlias({ msg, args, collect = null }) {
             return msg.reply(`${t('adm.alias.match', { term, n: found.length })}\n\n${shown.map(aliasBlock).join('\n\n')}${more}`,
                 undefined, { linkPreview: false });
         }
-        const isCommand = botConfig.commands.some(c => c.cmd === nameAlt || c.aliases?.includes(nameAlt)) || reservedGroupAlias(nameAlt);
-        return msg.reply(t(isCommand ? 'adm.alias.isCommand' : 'adm.alias.notFound', { name: nameAlt }));
+        const isCommand = botConfig.commands.some(c => c.cmd === name || c.aliases?.includes(name)) || reservedGroupAlias(name);
+        return msg.reply(t(isCommand ? 'adm.alias.isCommand' : 'adm.alias.notFound', { name }));
     }
     // -q|-quiet: without the "🔗 Alias ..." header when running; -p|-private: only the owner sees and runs it (it is not
     // listed, not in /help, and for anyone else it does not exist). They work before the name, after it or after the
@@ -134,7 +134,7 @@ async function cmdAlias({ msg, args, collect = null }) {
         }
         return s;
     };
-    const flagged = removeQuiet(textAlt);
+    const flagged = removeQuiet(text);
     // Only the flag(s) and the name (/alias -p /end.froes): changes the alias that exists
     if (privateFlag !== null && /^\/?[\p{L}\p{N}_.][\p{L}\p{N}_.-]*$/u.test(flagged)) {
         if (!msg.fromMe) return msg.reply(t('adm.alias.ownerOnlyPrivate'));
@@ -148,65 +148,65 @@ async function cmdAlias({ msg, args, collect = null }) {
         return msg.reply(t('adm.alias.usage'));
     }
     if (privateFlag !== null && !msg.fromMe) return msg.reply(t('adm.alias.ownerOnlyPrivate'));
-    const nameAlt = aliasName(registration[1]);
+    const name = aliasName(registration[1]);
     // Overwriting a private alias: only the owner (for anyone else it does not exist, and the name is taken)
-    if (!msg.fromMe && await dbGet('SELECT 1 FROM command_aliases WHERE name = ? AND owner_only = 1', [nameAlt])) {
-        return msg.reply(t('adm.alias.exists', { name: nameAlt }));
+    if (!msg.fromMe && await dbGet('SELECT 1 FROM command_aliases WHERE name = ? AND owner_only = 1', [name])) {
+        return msg.reply(t('adm.alias.exists', { name }));
     }
-    if (nameAlt === '/all') return msg.reply(t('adm.alias.allReserved'));
-    if (botConfig.commands.some(c => c.cmd === nameAlt || c.aliases?.includes(nameAlt)) || reservedGroupAlias(nameAlt)) {
-        return msg.reply(t('adm.alias.isCommand', { name: nameAlt }));
+    if (name === '/all') return msg.reply(t('adm.alias.allReserved'));
+    if (botConfig.commands.some(c => c.cmd === name || c.aliases?.includes(name)) || reservedGroupAlias(name)) {
+        return msg.reply(t('adm.alias.isCommand', { name }));
     }
-    let commandAlt = removeQuiet(registration[2].trim());
+    let command = removeQuiet(registration[2].trim());
     let description = '';
     const QUOTES = /(["“”](?:\\.|[^"“”\\])*["“”]|['‘’](?:\\.|[^'‘’\\])*['‘’])/.source;
     const removeQuotes = q => q.slice(1, -1).replace(/\\(["'\\])/g, '$1');
     // Only the description, with no command: updates that of an alias that already exists
-    const soDescription = commandAlt.match(new RegExp(`^-(?:desc|d)\\s+${QUOTES}$`));
+    const soDescription = command.match(new RegExp(`^-(?:desc|d)\\s+${QUOTES}$`));
     if (soDescription) {
-        const r = await dbRun('UPDATE command_aliases SET description = ? WHERE name = ?', [removeQuotes(soDescription[1]), nameAlt]);
-        if (!r.changes) return msg.reply(t('adm.alias.notFoundDesc', { name: nameAlt }));
-        return msg.reply(t('adm.alias.descUpdated', { name: nameAlt, desc: removeQuotes(soDescription[1]) }), undefined, { linkPreview: false });
+        const r = await dbRun('UPDATE command_aliases SET description = ? WHERE name = ?', [removeQuotes(soDescription[1]), name]);
+        if (!r.changes) return msg.reply(t('adm.alias.notFoundDesc', { name }));
+        return msg.reply(t('adm.alias.descUpdated', { name, desc: removeQuotes(soDescription[1]) }), undefined, { linkPreview: false });
     }
-    if (/^-(desc|d)(?:\s|$)/.test(commandAlt)) {
-        const d = commandAlt.match(new RegExp(`^-(?:desc|d)\\s+${QUOTES}\\s+([\\s\\S]+)$`));
+    if (/^-(desc|d)(?:\s|$)/.test(command)) {
+        const d = command.match(new RegExp(`^-(?:desc|d)\\s+${QUOTES}\\s+([\\s\\S]+)$`));
         if (!d) return msg.reply(t('adm.alias.needDesc'));
         description = removeQuotes(d[1]);
-        commandAlt = removeQuiet(d[2].trim());
+        command = removeQuiet(d[2].trim());
     }
-    if (textIsAlias(commandAlt)) {
+    if (textIsAlias(command)) {
         // Text with {/command}, as in /cron: the typed \n becomes a line break
-        commandAlt = breakLines(commandAlt);
-        if (!commandsInText(commandAlt).length) {
+        command = breakLines(command);
+        if (!commandsInText(command).length) {
             return msg.reply(t('adm.alias.badTarget'));
         }
-        const errorAlt = await commandsError(commandAlt, '/alias');
-        if (errorAlt) return msg.reply(errorAlt);
+        const error = await commandsError(command, '/alias');
+        if (error) return msg.reply(error);
     } else {
-        const destination = commandAlt.split(/\s+/, 1)[0];
-        const grouped = resolveGroupInput(commandAlt, { partial: false });
+        const destination = command.split(/\s+/, 1)[0];
+        const grouped = resolveGroupInput(command, { partial: false });
         const target = grouped ? grouped.command : findCommand(destination);
         if (!target || target.cmd === '/alias') {
             return msg.reply(t('adm.alias.badTargetCmd'));
         }
-        if (grouped) commandAlt = [target.cmd, grouped.args].filter(Boolean).join(' ');
+        if (grouped) command = [target.cmd, grouped.args].filter(Boolean).join(' ');
         if (target.cmd === '/me') {
-            const errorAlt = await commandsError(commandAlt.slice(destination.length), '/alias');
-            if (errorAlt) return msg.reply(errorAlt);
+            const error = await commandsError(command.slice(destination.length), '/alias');
+            if (error) return msg.reply(error);
         }
     }
-    commandAlt = fixDash(commandAlt);
+    command = fixDash(command);
     // collect (the preview of /alias -examples): everything was checked as always; it only hands back what it would save
     if (collect) {
-        collect.push({ name: nameAlt, description, command: commandAlt, quiet: quiet ? 1 : 0, owner_only: privateFlag ? 1 : 0 });
+        collect.push({ name, description, command, quiet: quiet ? 1 : 0, owner_only: privateFlag ? 1 : 0 });
         return;
     }
     await dbRun(`INSERT INTO command_aliases (name, description, command, quiet, owner_only) VALUES (?, ?, ?, ?, ?)
         ON CONFLICT(name) DO UPDATE SET description = excluded.description,
         command = excluded.command, quiet = excluded.quiet, owner_only = excluded.owner_only`,
-    [nameAlt, description, commandAlt, quiet ? 1 : 0, privateFlag ? 1 : 0]);
+    [name, description, command, quiet ? 1 : 0, privateFlag ? 1 : 0]);
     const detail = (description ? `\n📝 ${description}` : '') + (quiet ? '\n🔇 quiet' : '') + (privateFlag ? '\n🔒 private' : '');
-    await msg.reply(t('adm.alias.saved', { name: nameAlt, command: commandAlt, detail }), undefined, { linkPreview: false });
+    await msg.reply(t('adm.alias.saved', { name, command, detail }), undefined, { linkPreview: false });
 }
 
 module.exports = { cmdAlias };

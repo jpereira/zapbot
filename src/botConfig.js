@@ -14,9 +14,9 @@ function validate(commands) {
     for (const c of commands) {
         if (!/^\/[a-z]+$/.test(c.cmd)) throw new Error(`commands.js: cmd inválido: ${c.cmd}`);
         if (!roleValid(c.role)) throw new Error(`commands.js: ${c.cmd} sem role válido (${c.role})`);
-        for (const nameAlt of [c.cmd, ...(c.aliases ?? [])]) {
-            if (seen.has(nameAlt)) throw new Error(`commands.js: duplicate name: ${nameAlt}`);
-            seen.add(nameAlt);
+        for (const name of [c.cmd, ...(c.aliases ?? [])]) {
+            if (seen.has(name)) throw new Error(`commands.js: duplicate name: ${name}`);
+            seen.add(name);
         }
     }
 }

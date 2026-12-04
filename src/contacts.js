@@ -5,7 +5,7 @@
 const { client } = require('./client');
 const { printDebug, printError } = require('./log');
 const { isDebugMode } = require('./settings');
-const { isChannelAlt } = require('./util/origin');
+const { isChannel } = require('./util/origin');
 
 /*
  * A contact's name, always the SAME criterion: the one saved in YOUR address book (name; shortName is the
@@ -123,17 +123,17 @@ async function resolveGroupName(chatId, { maxAge = GROUP_NAME_TTL_MS } = {}) {
 const privateNameCache = new Map();
 
 async function resolvePrivateName(chatId) {
-    if (!chatId || chatId.endsWith('@g.us') || chatId.endsWith('@broadcast') || isChannelAlt(chatId)) {
+    if (!chatId || chatId.endsWith('@g.us') || chatId.endsWith('@broadcast') || isChannel(chatId)) {
         return null;
     }
 
     const cache = privateNameCache.get(chatId);
     if (cache && Date.now() - cache.at < GROUP_NAME_TTL_MS) return cache.name;
 
-    const phoneAlt = chatId.endsWith('@lid') ? await resolveLidToPhone(chatId) : null;
+    const phone = chatId.endsWith('@lid') ? await resolveLidToPhone(chatId) : null;
     // First the address book name in any of the ids (phone and @lid); the profile one only if missing
     const contacts = [];
-    for (const id of [phoneAlt, chatId].filter(Boolean)) {
+    for (const id of [phone, chatId].filter(Boolean)) {
         contacts.push(await client.getContactById(id).catch(() => null));
     }
     const name = contacts.map(scheduleName).find(Boolean) || contacts.map(contactName).find(Boolean) || null;
@@ -143,7 +143,7 @@ async function resolvePrivateName(chatId) {
 }
 
 async function resolveChannelName(chatId) {
-    if (!isChannelAlt(chatId)) return null;
+    if (!isChannel(chatId)) return null;
     const channel = await client.getChatById(chatId).catch(() => null);
     return channel?.name || null;
 }
@@ -180,7 +180,7 @@ async function mentionName(user, mentionedIds = []) {
 
     if (!candidates.length) candidates.push(`${user}@lid`, `${user}@c.us`);
 
-    let nameAlt = null;
+    let name = null;
 
     for (const jid of candidates) {
         // For a @lid, the contact by real phone usually has the name saved in the address book
@@ -190,26 +190,26 @@ async function mentionName(user, mentionedIds = []) {
         for (const id of [phoneJid, jid].filter(Boolean)) {
             contacts.push(await client.getContactById(id).catch(() => null));
         }
-        nameAlt = contacts.map(scheduleName).find(Boolean) || contacts.map(contactName).find(Boolean) || null;
+        name = contacts.map(scheduleName).find(Boolean) || contacts.map(contactName).find(Boolean) || null;
 
-        if (!nameAlt && phoneJid) nameAlt = `+${phoneJid.split('@')[0]}`;
-        if (nameAlt) break;
+        if (!name && phoneJid) name = `+${phoneJid.split('@')[0]}`;
+        if (name) break;
     }
 
-    if (nameAlt) mentionNameCache.set(user, nameAlt);
-    return nameAlt;
+    if (name) mentionNameCache.set(user, name);
+    return name;
 }
 
-async function resolveMentions(textAlt, mentionedIds = []) {
-    textAlt = String(textAlt ?? '');
-    const users = [...new Set([...textAlt.matchAll(/@(\d{6,})/g)].map(m => m[1]))];
+async function resolveMentions(text, mentionedIds = []) {
+    text = String(text ?? '');
+    const users = [...new Set([...text.matchAll(/@(\d{6,})/g)].map(m => m[1]))];
 
     for (const user of users) {
-        const nameAlt = await mentionName(user, mentionedIds);
-        if (nameAlt) textAlt = textAlt.replaceAll(`@${user}`, `@${nameAlt}`);
+        const name = await mentionName(user, mentionedIds);
+        if (name) text = text.replaceAll(`@${user}`, `@${name}`);
     }
 
-    return textAlt;
+    return text;
 }
 
 /**
@@ -217,8 +217,8 @@ async function resolveMentions(textAlt, mentionedIds = []) {
  * (a WhatsApp id, a @lid too) becomes the name in your address book or, without it, the profile one (pushname);
  * with neither, it goes away. Never the id: "explique para @Fulano" → "explique para Fulano".
  */
-async function mentionsAsNames(textAlt, mentionedIds = []) {
-    let text = String(textAlt ?? '');
+async function mentionsAsNames(body, mentionedIds = []) {
+    let text = String(body ?? '');
     const users = [...new Set([...text.matchAll(/@(\d{6,})/g)].map(m => m[1]))];
     for (const user of users) {
         const name = await mentionName(user, mentionedIds).catch(() => null);
@@ -249,8 +249,8 @@ async function chatCurrentIds(chatId) {
     const ids = [chatId];
 
     if (chatId.endsWith('@lid')) {
-        const phoneAlt = await resolveLidToPhone(chatId);
-        if (phoneAlt) ids.push(phoneAlt);
+        const phone = await resolveLidToPhone(chatId);
+        if (phone) ids.push(phone);
     }
 
     return ids;

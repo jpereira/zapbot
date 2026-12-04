@@ -22,7 +22,7 @@ const http = require('http');
 const packageJson = require('../package.json');
 const { client } = require('./client');
 const { dbAll, dbGet, dbReady } = require('./db');
-const { state: stateAlt } = require('./state');
+const { state } = require('./state');
 const { printError, printInfo } = require('./log');
 const { getSetting } = require('./settings');
 const { attemptFor } = require('./util/attempts');
@@ -35,8 +35,8 @@ const KEY_BLOCK_MS = 15 * 60 * 1000;
 const MCP_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 class ErrorApi extends Error {
-    constructor(status, messageAlt) {
-        super(messageAlt);
+    constructor(status, message) {
+        super(message);
         this.status = status;
     }
 }
@@ -52,11 +52,11 @@ const clientAddress = (req) => req.socket.remoteAddress ?? '?';
 
 // The right key? (constant time; with no key configured, nobody gets in)
 function keyMatches(req) {
-    const keyAlt = getSetting('zapbot.api.key');
-    if (!keyAlt) return false;
+    const key = getSetting('zapbot.api.key');
+    if (!key) return false;
     const auth = String(req.headers.authorization ?? '');
     const sent = auth.startsWith('Bearer ') ? auth.slice(7).trim() : String(req.headers['x-api-key'] ?? '');
-    return crypto.timingSafeEqual(hash(sent), hash(keyAlt));
+    return crypto.timingSafeEqual(hash(sent), hash(key));
 }
 
 /**
@@ -88,8 +88,8 @@ function authenticated(req) {
 // Sliding window of the last minute's sends
 let sendings = [];
 let pendingSends = 0;
-const sendingsLimit = (nowAlt = Date.now()) => {
-    sendings = sendings.filter(t => nowAlt - t < 60_000);
+const sendingsLimit = (now = Date.now()) => {
+    sendings = sendings.filter(t => now - t < 60_000);
     return sendings.length + pendingSends >= SENDINGS_PER_MIN;
 };
 
@@ -112,19 +112,19 @@ async function resolveDestination(to) {
     }
 
     const my = client.info?.wid?._serialized;
-    const releasedAlt = getSetting('zapbot.api.sendTo');
+    const released = getSetting('zapbot.api.sendTo');
     const digits = id.endsWith('@c.us') ? id.split('@')[0] : null;
-    if (id !== my && !releasedAlt.includes('all') && !releasedAlt.includes(id) && !(digits && releasedAlt.includes(digits))) {
+    if (id !== my && !released.includes('all') && !released.includes(id) && !(digits && released.includes(digits))) {
         throw new ErrorApi(403, 'destination not allowed: add it to zapbot.api.sendTo');
     }
     return id;
 }
 
 async function send({ to, text }) {
-    const textAlt = String(text ?? '').trim();
-    if (!textAlt) throw new ErrorApi(400, '"text" is required');
-    if (textAlt.length > MAX_TEXT) throw new ErrorApi(400, `"text" has ${textAlt.length} characters; the limit is ${MAX_TEXT}`);
-    if (!stateAlt.ready) throw new ErrorApi(503, 'WhatsApp not connected');
+    const message = String(text ?? '').trim();
+    if (!message) throw new ErrorApi(400, '"text" is required');
+    if (message.length > MAX_TEXT) throw new ErrorApi(400, `"text" has ${message.length} characters; the limit is ${MAX_TEXT}`);
+    if (!state.ready) throw new ErrorApi(503, 'WhatsApp not connected');
     if (sendingsLimit()) throw new ErrorApi(429, `at most ${SENDINGS_PER_MIN} messages per minute`);
 
     pendingSends++;
@@ -135,16 +135,16 @@ async function send({ to, text }) {
     } finally {
         pendingSends--;
     }
-    await client.sendMessage(id, textAlt);
-    printInfo(`API: message sent to ${id} (${textAlt.length} characters)`);
+    await client.sendMessage(id, message);
+    printInfo(`API: message sent to ${id} (${message.length} characters)`);
     return { ok: true, to: id };
 }
 
 async function listNotes(limit = 20) {
     await dbReady;
     const n = Math.min(Math.max(Number(limit) || 20, 1), 100);
-    const linesAlt = await dbAll('SELECT id, text, created_at, alert_at FROM notes ORDER BY id DESC LIMIT ?', [n]);
-    return linesAlt.map(l => ({ id: l.id, text: l.text, createdAt: l.created_at, alertAt: l.alert_at }));
+    const lines = await dbAll('SELECT id, text, created_at, alert_at FROM notes ORDER BY id DESC LIMIT ?', [n]);
+    return lines.map(l => ({ id: l.id, text: l.text, createdAt: l.created_at, alertAt: l.alert_at }));
 }
 
 async function readNote(id) {
@@ -154,10 +154,10 @@ async function readNote(id) {
     return { id: l.id, text: l.text, createdAt: l.created_at, alertAt: l.alert_at };
 }
 
-const statusAlt = () => ({
+const status = () => ({
     name: 'zapbot',
     version: packageJson.version,
-    connected: Boolean(stateAlt.ready),
+    connected: Boolean(state.ready),
     mcp: Boolean(getSetting('zapbot.mcp.enabled'))
 });
 
@@ -197,18 +197,18 @@ const TOOLS = [
     }
 ];
 
-async function callTool(nameAlt, args = {}) {
-    if (nameAlt === 'send_message') return send(args);
-    if (nameAlt === 'list_notes') return listNotes(args.limit);
-    if (nameAlt === 'get_note') return readNote(args.id);
-    if (nameAlt === 'get_status') return statusAlt();
-    throw new ErrorApi(404, `unknown tool: ${nameAlt}`);
+async function callTool(name, args = {}) {
+    if (name === 'send_message') return send(args);
+    if (name === 'list_notes') return listNotes(args.limit);
+    if (name === 'get_note') return readNote(args.id);
+    if (name === 'get_status') return status();
+    throw new ErrorApi(404, `unknown tool: ${name}`);
 }
 
 // A JSON-RPC message → the reply (null: it was a notification, no reply)
 async function handleMcp(body) {
     const { id, method, params } = body ?? {};
-    const errorAlt = (code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+    const error = (code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
     if (id === undefined) return null;   // notifications/initialized etc.
 
@@ -234,13 +234,13 @@ async function handleMcp(body) {
             return { jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: err.message }] } };
         }
     }
-    return errorAlt(-32601, `method not found: ${method}`);
+    return error(-32601, `method not found: ${method}`);
 }
 
 function readBody(req) {
     return new Promise((resolve, reject) => {
         let size = 0;
-        const partsAlt = [];
+        const parts = [];
         req.on('data', (c) => {
             size += c.length;
             if (size > MAX_BODY) {
@@ -248,11 +248,11 @@ function readBody(req) {
                 req.destroy();
                 return;
             }
-            partsAlt.push(c);
+            parts.push(c);
         });
         req.on('end', () => {
             try {
-                resolve(partsAlt.length ? JSON.parse(Buffer.concat(partsAlt).toString('utf8')) : {});
+                resolve(parts.length ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {});
             } catch {
                 reject(new ErrorApi(400, 'invalid JSON'));
             }
@@ -261,10 +261,10 @@ function readBody(req) {
     });
 }
 
-function replyAlt(res, status, object) {
-    const textAlt = object === null ? '' : JSON.stringify(object);
+function sendReply(res, status, object) {
+    const text = object === null ? '' : JSON.stringify(object);
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(textAlt);
+    res.end(text);
 }
 
 async function handle(req, res) {
@@ -272,17 +272,17 @@ async function handle(req, res) {
     const rota = `${req.method} ${url.pathname}`;
 
     if (rota === 'GET /health') {
-        replyAlt(res, 200, { ok: true, connected: Boolean(stateAlt.ready) });
+        sendReply(res, 200, { ok: true, connected: Boolean(state.ready) });
         return;
     }
     if (!authenticated(req)) throw new ErrorApi(401, 'invalid or missing API key');
 
-    if (rota === 'GET /status') replyAlt(res, 200, statusAlt());
-    else if (rota === 'GET /notes') replyAlt(res, 200, await listNotes(url.searchParams.get('limit')));
-    else if (rota === 'POST /send') replyAlt(res, 200, await send(await readBody(req)));
+    if (rota === 'GET /status') sendReply(res, 200, status());
+    else if (rota === 'GET /notes') sendReply(res, 200, await listNotes(url.searchParams.get('limit')));
+    else if (rota === 'POST /send') sendReply(res, 200, await send(await readBody(req)));
     else if (rota === 'POST /mcp' && getSetting('zapbot.mcp.enabled')) {
         const reply = await handleMcp(await readBody(req));
-        replyAlt(res, reply ? 200 : 202, reply);
+        sendReply(res, reply ? 200 : 202, reply);
     } else throw new ErrorApi(404, 'not found');
 }
 
@@ -290,7 +290,7 @@ function createServer() {
     return http.createServer((req, res) => {
         handle(req, res).catch((err) => {
             if (!(err instanceof ErrorApi)) printError('API:', err.message);
-            if (!res.headersSent) replyAlt(res, err.status ?? 500, { error: err instanceof ErrorApi ? err.message : 'internal error' });
+            if (!res.headersSent) sendReply(res, err.status ?? 500, { error: err instanceof ErrorApi ? err.message : 'internal error' });
         });
     });
 }

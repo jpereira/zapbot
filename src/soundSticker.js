@@ -52,11 +52,11 @@ async function toStickerAudio(input, { startSec = null, endSec = null } = {}) {
 async function uploadStickerAudio(chatId, audio) {
     const { client } = require('./client');
     if (!client?.pupPage) return { error: 'no page' };
-    return client.pupPage.evaluate(async (chatIdAlt, data, mimetype) => {
+    return client.pupPage.evaluate(async (chatId, data, mimetype) => {
         try {
             const gating = window.require('WAWebSoundStickerGating');
             if (!gating.isSoundStickerConsumptionEnabled()) return { error: 'gating' };
-            const wid = window.require('WAWebWidFactory').createWid(chatIdAlt);
+            const wid = window.require('WAWebWidFactory').createWid(chatId);
             if (wid.isNewsletter?.() || wid.isStatus?.() || wid.isBot?.()) return { error: 'chat' };
             const media = await window.WWebJS.processMediaData({ data, mimetype, filename: 'sticker.ogg' }, {});
             const j = media.toJSON ? media.toJSON() : media;

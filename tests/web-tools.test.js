@@ -15,7 +15,7 @@ const { createServer, resetWeb } = bot.src('web/server');
 const { MEDIA_DIR } = bot.src('constants');
 const webPush = bot.src('webPush');
 const monitor = bot.src('monitor');
-const { network, OTHERAlt } = bot;
+const { network, OTHER } = bot;
 
 const USER = 'jorge.admin';
 const PASSWORD = 'uma-senha-bem-longa';
@@ -134,7 +134,7 @@ describe('push notices', () => {
         await manage({ section: 'push', op: 'subscribe', endpoint: PUSH, keys: b.keys, kinds: ['watch'] });
         network.responder('post', 'push.example.net', network.http({ status: 201, data: '' }));
         await bot.setSetting('watch.rules', ['boleto']);
-        const msg = bot.createMessage({ text: 'o boleto venceu', de: OTHERAlt.jid });
+        const msg = bot.createMessage({ text: 'o boleto venceu', de: OTHER.jid });
         await bot.deliver(msg);
         await settle(() => pushCalls().length);
         const notice = decrypt(pushCalls()[0].cfg.body, b);
@@ -151,7 +151,7 @@ describe('the monitor: online sessions and who was online together', () => {
     test('online opens a session, the next check stretches it, offline closes it at the last seen', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         bot.state.ready = true;
-        const { contact } = await monitor.registerMonitored({ id: OTHERAlt.jid, name: 'Fulano' });
+        const { contact } = await monitor.registerMonitored({ id: OTHER.jid, name: 'Fulano' });
         const replies = [presence(true), presence(true), presence(false, Math.floor(Date.now() / 1000) + 5)];
         bot.client.pupPage = { evaluate: async () => replies.shift() };
         for (let i = 0; i < 3; i++) {
@@ -521,12 +521,12 @@ describe('the installable page', () => {
     });
 
     test('notes may stay offline; a protected tag unlocked never does', async () => {
-        await bot.replyAlt('/notes #mercado leite');
+        await bot.reply('/notes #mercado leite');
         assert.equal((await get('/api/notes')).headers.get('x-offline'), '1');
         assert.equal((await get('/api/notes/tags')).headers.get('x-offline'), '1');
-        await bot.replyAlt('/notes #cofre segredo');
+        await bot.reply('/notes #cofre segredo');
         const inPrivate = { chat: bot.client.info.wid._serialized };
-        for (const step of ['/notes -lock #cofre', 'senhaforte1', 'senhaforte1']) await bot.replyAlt(step, inPrivate);
+        for (const step of ['/notes -lock #cofre', 'senhaforte1', 'senhaforte1']) await bot.reply(step, inPrivate);
         assert.equal((await get('/api/notes')).headers.get('x-offline'), '1', 'locked: no text in it');
         await fetch(`${base}/api/notes/unlock`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ tag: 'cofre', password: 'senhaforte1' }) });
         assert.equal((await get('/api/notes')).headers.get('x-offline'), null, 'unlocked: it has the text');

@@ -23,10 +23,10 @@ const WEATHER_WMO = {
 const WEATHER_NIGHT = { 0: '🌙', 1: '🌙', 2: '☁️' };
 
 // [icon, description] from the WMO code, in the current language (daytime, unless `day` is false)
-function weatherWmo(codeAlt, day = true) {
-    return codeAlt in WEATHER_WMO
-        ? [day === false && codeAlt in WEATHER_NIGHT ? WEATHER_NIGHT[codeAlt] : WEATHER_WMO[codeAlt], t(`weather.wmo.${codeAlt}`)]
-        : ['🌡️', t('weather.code', { code: codeAlt })];
+function weatherWmo(code, day = true) {
+    return code in WEATHER_WMO
+        ? [day === false && code in WEATHER_NIGHT ? WEATHER_NIGHT[code] : WEATHER_WMO[code], t(`weather.wmo.${code}`)]
+        : ['🌡️', t('weather.code', { code })];
 }
 
 const OPEN_METEO_GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -52,8 +52,8 @@ const GEO_CACHE_MAX = 100;
  * relevant (normally the most populous).
  */
 async function geocodeCity(city) {
-    const keyAlt = `${language()}:${city.toLowerCase()}`;
-    if (geoCache.has(keyAlt)) return geoCache.get(keyAlt);
+    const key = `${language()}:${city.toLowerCase()}`;
+    if (geoCache.has(key)) return geoCache.get(key);
 
     const { data } = await axios.get(OPEN_METEO_GEO_URL, {
         timeout: 15000,
@@ -64,7 +64,7 @@ async function geocodeCity(city) {
     // Only stores hits: "not found" may be a typo corrected later
     if (local) {
         if (geoCache.size >= GEO_CACHE_MAX) geoCache.delete(geoCache.keys().next().value);
-        geoCache.set(keyAlt, local);
+        geoCache.set(key, local);
     }
 
     return local;
@@ -73,7 +73,7 @@ async function geocodeCity(city) {
 // Open-Meteo's limit for forecast_days (the weather.maxDays setting does not go past it)
 const TIME_DAYS_API = 16;
 
-async function queryTime({ latitude, longitude }, daysAlt = 1) {
+async function queryTime({ latitude, longitude }, days = 1) {
     const { data } = await axios.get(OPEN_METEO_URL, {
         timeout: 15000,
         params: {
@@ -81,7 +81,7 @@ async function queryTime({ latitude, longitude }, daysAlt = 1) {
             longitude,
             current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day',
             daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset',
-            forecast_days: daysAlt,
+            forecast_days: days,
             timezone: 'auto'
         }
     });
@@ -92,14 +92,14 @@ async function queryTime({ latitude, longitude }, daysAlt = 1) {
 }
 
 // Missing value (Open-Meteo sometimes sends null) becomes '-'
-const measure = (valueAlt, unit) => valueAlt == null ? '-' : `${Math.round(valueAlt)}${unit}`;
+const measure = (value, unit) => value == null ? '-' : `${Math.round(value)}${unit}`;
 
 // The wind direction (degrees it comes from) on the compass rose, in the current language
 const ROSA = { pt_BR: ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'], en_US: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] };
 const windDirection = (degrees) => (degrees == null ? '' : ROSA[language()][Math.round(degrees / 45) % 8]);
 
 // "2026-10-01T05:12" (already in the city timezone) → "05:12"
-const hourAlt = (iso) => (iso ? String(iso).slice(11, 16) : '');
+const hourOf = (iso) => (iso ? String(iso).slice(11, 16) : '');
 
 // Number with 1 decimal in the language format ("2,1" / "2.1")
 const decimal = (n) => Number(n).toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', { maximumFractionDigits: 1 });
@@ -108,7 +108,7 @@ const decimal = (n) => Number(n).toLocaleString(language() === 'pt_BR' ? 'pt-BR'
 function sourcesBlock(c, extras) {
     if (!extras.length) return '';
 
-    const linesAlt = extras.map((e) => {
+    const lines = extras.map((e) => {
         if (e.type === 'dia') return t('weather.srcDay', { name: e.source, max: measure(e.max, '°'), min: measure(e.min, '°'), desc: e.description ?? '' });
         const dir = windDirection(e.direction);
         return t('weather.srcNow', {
@@ -129,17 +129,17 @@ function sourcesBlock(c, extras) {
     const greater = Math.max(0, ...differences);
     const notice = greater >= DIVERGENCE ? `\n${t('weather.diverge', { diff: Math.round(greater) })}` : '';
 
-    return `\n\n${t('weather.others')}\n${linesAlt.join('\n')}${notice}`;
+    return `\n\n${t('weather.others')}\n${lines.join('\n')}${notice}`;
 }
 
 function formatTime(local, { current: c, daily: d }, extras = []) {
-    const [iconAlt, description] = weatherWmo(c.weather_code, c.is_day !== 0);
+    const [icon, description] = weatherWmo(c.weather_code, c.is_day !== 0);
     // City and state; the country only when there is no state
-    const whereAlt = [local.name, local.admin1 || local.country].filter(Boolean).join(', ');
+    const where = [local.name, local.admin1 || local.country].filter(Boolean).join(', ');
     const temp = Math.round(c.temperature_2m);
 
-    const linesAlt = [
-        t('weather.title', { icon: iconAlt, place: whereAlt, desc: description }),
+    const lines = [
+        t('weather.title', { icon, place: where, desc: description }),
         t('weather.temp', {
             temp: measure(c.temperature_2m, '°C'),
             feels: measure(c.apparent_temperature, '°C'),
@@ -152,7 +152,7 @@ function formatTime(local, { current: c, daily: d }, extras = []) {
     const burst = c.wind_gusts_10m != null && c.wind_gusts_10m >= (c.wind_speed_10m ?? 0) + 5
         ? t('weather.gusts', { gust: measure(c.wind_gusts_10m, '') }) : '';
     const dir = windDirection(c.wind_direction_10m);
-    linesAlt.push(t('weather.air', {
+    lines.push(t('weather.air', {
         humidity: measure(c.relative_humidity_2m, '%'),
         wind: measure(c.wind_speed_10m, ' km/h') + (dir ? ` ${dir}` : '') + burst
     }));
@@ -160,26 +160,26 @@ function formatTime(local, { current: c, daily: d }, extras = []) {
     // Rain (chance and, if any, the day's volume) and UV
     const mm = d.precipitation_sum?.[0];
     const uv = d.uv_index_max?.[0];
-    linesAlt.push(t('weather.rain', {
+    lines.push(t('weather.rain', {
         rain: measure(d.precipitation_probability_max?.[0], '%'),
         mm: mm > 0 ? ` · ${decimal(mm)} mm` : '',
         uv: uv != null ? `  ☀️ UV ${Math.round(uv)}` : ''
     }));
 
-    const rises = hourAlt(d.sunrise?.[0]);
-    const puts = hourAlt(d.sunset?.[0]);
-    if (rises && puts) linesAlt.push(t('weather.sun', { rise: rises, set: puts }));
+    const rises = hourOf(d.sunrise?.[0]);
+    const puts = hourOf(d.sunset?.[0]);
+    if (rises && puts) lines.push(t('weather.sun', { rise: rises, set: puts }));
 
-    let textAlt = linesAlt.join('\n') + sourcesBlock(c, extras);
-    if (temp <= TIME_COLD) textAlt += '\n\n' + t('weather.freezing');
-    if (temp >= TIME_HOT) textAlt += '\n\n' + t('weather.hot');
+    let text = lines.join('\n') + sourcesBlock(c, extras);
+    if (temp <= TIME_COLD) text += '\n\n' + t('weather.freezing');
+    if (temp >= TIME_HOT) text += '\n\n' + t('weather.hot');
 
     // The data sources (Open-Meteo asks for attribution) and the reading time
-    const hour = hourAlt(c.time);
-    const sourcesAlt = ['Open-Meteo', ...extras.map(e => e.source)].join(', ');
-    textAlt += '\n\n' + (hour ? t('weather.updated', { time: hour, source: sourcesAlt }) : t('weather.source', { source: sourcesAlt }));
+    const hour = hourOf(c.time);
+    const sources = ['Open-Meteo', ...extras.map(e => e.source)].join(', ');
+    text += '\n\n' + (hour ? t('weather.updated', { time: hour, source: sources }) : t('weather.source', { source: sources }));
 
-    return textAlt;
+    return text;
 }
 
 /*
@@ -224,10 +224,10 @@ function dayLabel(iso) {
 
 // One line per day: icon, day, max/min, chance of rain and condition
 function formatForecast({ daily: d }) {
-    const linesAlt = d.time.map((iso, i) => {
-        const [iconAlt, description] = weatherWmo(d.weather_code?.[i]);
+    const lines = d.time.map((iso, i) => {
+        const [icon, description] = weatherWmo(d.weather_code?.[i]);
         const when = i === 0 ? t('weather.today', { day: dayLabel(iso) }) : dayLabel(iso);
-        return `${iconAlt} *${when}:* ${measure(d.temperature_2m_max?.[i], '°')}/${measure(d.temperature_2m_min?.[i], '°')}` +
+        return `${icon} *${when}:* ${measure(d.temperature_2m_max?.[i], '°')}/${measure(d.temperature_2m_min?.[i], '°')}` +
                ` · ☔ ${measure(d.precipitation_probability_max?.[i], '%')} · ${description}`;
     });
 
@@ -235,15 +235,15 @@ function formatForecast({ daily: d }) {
 
     // Several days: the week's range and how many have likely rain
     let summary = '';
-    const maxAlt = (d.temperature_2m_max ?? []).filter(v => v != null);
+    const max = (d.temperature_2m_max ?? []).filter(v => v != null);
     const min = (d.temperature_2m_min ?? []).filter(v => v != null);
-    if (d.time.length > 1 && maxAlt.length && min.length) {
+    if (d.time.length > 1 && max.length && min.length) {
         const rainy = (d.precipitation_probability_max ?? []).filter(v => v >= RAIN_LIKELY).length;
         summary = '\n' + t('weather.summary', {
-            min: Math.round(Math.min(...min)), max: Math.round(Math.max(...maxAlt)), n: rainy
+            min: Math.round(Math.min(...min)), max: Math.round(Math.max(...max)), n: rainy
         });
     }
-    return `📅 *${title}*\n${linesAlt.join('\n')}${summary}`;
+    return `📅 *${title}*\n${lines.join('\n')}${summary}`;
 }
 
 /**
@@ -271,7 +271,7 @@ async function cmdWeather({ msg, opts }) {
         const local = await geocodeCity(city);
 
         if (!local) {
-            await msg.reply(t('weather.cityNotFound', { city: city }));
+            await msg.reply(t('weather.cityNotFound', { city }));
             return;
         }
 
@@ -286,11 +286,11 @@ async function cmdWeather({ msg, opts }) {
         const today = query.then(d => String(d.current?.time ?? d.daily?.time?.[0] ?? '').slice(0, 10));
         today.catch(() => {});
 
-        const [dataAlt, extras] = await Promise.all([query, querySources(local, today)]);
-        let textAlt = formatTime(local, dataAlt, extras);
-        if (request.days) textAlt += `\n\n${formatForecast(dataAlt)}`;
+        const [data, extras] = await Promise.all([query, querySources(local, today)]);
+        let text = formatTime(local, data, extras);
+        if (request.days) text += `\n\n${formatForecast(data)}`;
 
-        await msg.reply(textAlt);
+        await msg.reply(text);
     } catch (err) {
         printError('/weather:', err.response?.status ?? '', err.message);
         await msg.reply(t('weather.failed'));

@@ -27,14 +27,14 @@ const { textItems } = require('./set');
 let lastList = [];
 
 // "/Grupo L200/" or "'Grupo L200'" → "Grupo L200" (as in /mute)
-const withoutDelimiters = (textAlt) => textAlt.trim()
+const withoutDelimiters = (text) => text.trim()
     .replace(/^\/(.*)\/$/s, '$1')
     .replace(/^(["'])(.*)\1$/s, '$2')
     .trim();
 
 // "https://chat.whatsapp.com/AbC...", "chat.whatsapp.com/invite/AbC..." or just the code → the code
-function inviteCode(textAlt) {
-    const t = textAlt.trim();
+function inviteCode(text) {
+    const t = text.trim();
     return t.match(/^(?:https?:\/\/)?chat\.whatsapp\.com\/(?:invite\/)?([\w-]{16,32})(?:[/?#]\S*)?$/i)?.[1]
         ?? t.match(/^([\w-]{20,24})$/)?.[1] ?? null;
 }
@@ -73,7 +73,7 @@ async function groupStates() {
 
 const isLeft = (states, chat) => states.get(chat.id._serialized)?.left ?? false;
 
-async function listAlt(msg) {
+async function listGroups(msg) {
     const states = await groupStates();
     const chats = (await client.getChats()).filter(c => c.isGroup && c.name && !isLeft(states, c));
     chats.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
@@ -83,49 +83,49 @@ async function listAlt(msg) {
         await msg.reply(t('grp.join.noGroups'));
         return;
     }
-    const linesAlt = chats.map((c, i) => {
+    const lines = chats.map((c, i) => {
         const n = c.participants?.length;
         return `${i + 1}. ${c.name}${n ? ` · ${t('grp.join.participants', { n: n === 1 ? 1 : 2, count: n })}` : ''}`;
     });
-    await msg.reply(t('grp.join.list', { n: chats.length, list: linesAlt.join('\n') }));
+    await msg.reply(t('grp.join.list', { n: chats.length, list: lines.join('\n') }));
 }
 
 async function cmdJoin({ msg, opts }) {
-    if (opts.opt.list) return listAlt(msg);
+    if (opts.opt.list) return listGroups(msg);
 
-    const textAlt = opts.argv.join(' ').trim();
-    if (!textAlt) return msg.reply(commandUsage('/join'));
+    const text = opts.argv.join(' ').trim();
+    if (!text) return msg.reply(commandUsage('/join'));
 
-    const codeAlt = inviteCode(textAlt);
-    if (!codeAlt) return msg.reply(t('grp.join.badLink'));
+    const code = inviteCode(text);
+    if (!code) return msg.reply(t('grp.join.badLink'));
 
     let info;
     try {
-        info = await client.getInviteInfo(codeAlt);
+        info = await client.getInviteInfo(code);
     } catch (e) {
-        printInfo(`[JOIN] invite ${codeAlt} not resolved:`, e.message);
+        printInfo(`[JOIN] invite ${code} not resolved:`, e.message);
         return msg.reply(t('grp.join.badInvite'));
     }
-    const nameAlt = info?.subject || t('grp.join.unnamed');
+    const name = info?.subject || t('grp.join.unnamed');
 
     if (opts.opt.info) {
         const n = info?.size ?? info?.participants?.length;
         return msg.reply([
-            `👥 *${nameAlt}*`,
+            `👥 *${name}*`,
             n && `👤 ${t('grp.join.participants', { n: n === 1 ? 1 : 2, count: n })}`,
             info?.desc && `📝 ${info.desc}`,
-            t('grp.join.enterHint', { arg: textAlt.replace(/^-\w+\s+/, '') })
+            t('grp.join.enterHint', { arg: text.replace(/^-\w+\s+/, '') })
         ].filter(Boolean).join('\n'), undefined, { linkPreview: false });
     }
 
     try {
-        await client.acceptInvite(codeAlt);
+        await client.acceptInvite(code);
     } catch (e) {
-        printError(`[JOIN] did not join "${nameAlt}":`, e.message);
-        return msg.reply(t('grp.join.failed', { name: nameAlt, reason: e.message || t('grp.refused') }));
+        printError(`[JOIN] did not join "${name}":`, e.message);
+        return msg.reply(t('grp.join.failed', { name, reason: e.message || t('grp.refused') }));
     }
-    printInfo(`[JOIN] joined "${nameAlt}"`);
-    await msg.reply(t('grp.join.joined', { name: nameAlt }));
+    printInfo(`[JOIN] joined "${name}"`);
+    await msg.reply(t('grp.join.joined', { name }));
 }
 
 // Leaves a group; returns the error (text) or null
@@ -146,10 +146,10 @@ async function leave(target) {
  * The text's groups: list no., /name with space/, "quotes" or one word each. Only words
  * loose (no no., slashes or quotes) are a single name: /leave Grupo Família is one group, not two.
  */
-function leaveItems(textAlt) {
-    const loose = textAlt.split(/\s+/);
-    if (!/[/"',]/.test(textAlt) && !loose.every(p => /^\d{1,4}$/.test(p))) return [withoutDelimiters(textAlt)];
-    return textItems(textAlt);
+function leaveItems(text) {
+    const loose = text.split(/\s+/);
+    if (!/[/"',]/.test(text) && !loose.every(p => /^\d{1,4}$/.test(p))) return [withoutDelimiters(text)];
+    return textItems(text);
 }
 
 /*
@@ -189,23 +189,23 @@ async function deleteLeft(msg, yes, verbose) {
             errors.push(t('grp.leave.deleteFailed', { name: name(chat), reason: e.message || t('grp.refused') }));
         }
     }
-    const linesAlt = [
+    const lines = [
         deleted.length && t('grp.leave.deleted', { n: deleted.length === 1 ? 1 : 2, count: deleted.length, list: deleted.map(g => `👥 ${g}`).join('\n') }),
         ...errors
     ].filter(Boolean);
-    await msg.reply(linesAlt.join('\n\n'));
+    await msg.reply(lines.join('\n\n'));
 }
 
 async function cmdLeave({ msg, opts }) {
-    const textAlt = opts.argv.join(' ').trim();
+    const text = opts.argv.join(' ').trim();
     if (opts.opt.delete) return deleteLeft(msg, Boolean(opts.opt.yes), Boolean(opts.opt.verbose));
-    if (opts.opt.list || !textAlt) return listAlt(msg);
+    if (opts.opt.list || !text) return listGroups(msg);
 
     // The nos. apply to the list you saw, even if it changes in the middle of the command
     const list = lastList;
     const targets = [];
     const errors = [];
-    for (const item of leaveItems(textAlt)) {
+    for (const item of leaveItems(text)) {
         let target;
         if (/^\d{1,4}$/.test(item)) {
             target = list[Number(item) - 1];
@@ -222,18 +222,18 @@ async function cmdLeave({ msg, opts }) {
 
     const left = [];
     for (const target of targets) {
-        const errorAlt = await leave(target);
-        if (errorAlt) errors.push(t('grp.leave.failed', { name: target.name, reason: errorAlt }));
+        const error = await leave(target);
+        if (error) errors.push(t('grp.leave.failed', { name: target.name, reason: error }));
         else left.push(target);
     }
 
-    const linesAlt = [
+    const lines = [
         left.length === 1 && targets.length === 1 ? t('grp.leave.left', { name: left[0].name })
             : left.length && t('grp.leave.leftMany', { n: left.length === 1 ? 1 : 2, count: left.length, list: left.map(g => `👥 ${g.name}`).join('\n') }),
         ...errors
     ].filter(Boolean);
     // When leaving the group where the command was given, the reply may have nowhere left to go
-    if (linesAlt.length) await msg.reply(linesAlt.join('\n\n')).catch(e => printInfo(`[LEAVE] no response: ${e.message}`));
+    if (lines.length) await msg.reply(lines.join('\n\n')).catch(e => printInfo(`[LEAVE] no response: ${e.message}`));
 }
 
 module.exports = { cmdJoin, cmdLeave, inviteCode };

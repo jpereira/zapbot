@@ -15,14 +15,14 @@ let filter;
 
 function highlightMatches(line, regex, color) {
     const global = new RegExp(regex.source, regex.flags.replace(/g/g, '') + 'g');
-    let outputAlt = '';
+    let output = '';
     let start = 0;
     for (const match of line.matchAll(global)) {
         if (!match[0]) continue; // An empty regex paints nothing, nor holds the terminal in a loop.
-        outputAlt += color(line.slice(start, match.index)) + colors.red.bold(match[0]);
+        output += color(line.slice(start, match.index)) + colors.red.bold(match[0]);
         start = match.index + match[0].length;
     }
-    return outputAlt + color(line.slice(start));
+    return output + color(line.slice(start));
 }
 
 function emitLog(line, color) {
@@ -133,10 +133,10 @@ function printExpand(who, origin, call) {
  *   [DEBUG0] ⚠️ 'Fulano' executed unknown command: '/tapioca'
  */
 function printCommandUnknown(who, call, { ofOwner: owner }) {
-    const textAlt = `⚠️ '${who}' executed unknown command: '${call}'`;
-    if (owner) emitLog(`[${getTimestamp()}] [!] ${textAlt}`, colors.yellow);
+    const text = `⚠️ '${who}' executed unknown command: '${call}'`;
+    if (owner) emitLog(`[${getTimestamp()}] [!] ${text}`, colors.yellow);
     else if (configureDebug().enabled) {
-        emitLog(`[${getTimestamp()}] [DEBUG0] ${textAlt}`, colors.white);
+        emitLog(`[${getTimestamp()}] [DEBUG0] ${text}`, colors.white);
     }
 }
 

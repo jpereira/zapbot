@@ -20,8 +20,8 @@ const TAG = 'sound';
 const MIME = 'audio/ogg';
 
 // "Risada" → "risada", "Jorge Lindo" → "jorge-lindo": letters, digits, _ and -, up to 32; null when it is not a name
-function soundName(textAlt) {
-    const name = String(textAlt ?? '').trim().replace(/\s+/g, '-').toLowerCase();
+function soundName(text) {
+    const name = String(text ?? '').trim().replace(/\s+/g, '-').toLowerCase();
     return /^[\p{L}\p{N}_-]{1,32}$/u.test(name) ? name : null;
 }
 
@@ -43,8 +43,8 @@ async function listSounds() {
     }).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 }
 
-async function findSound(nameAlt) {
-    const name = soundName(nameAlt);
+async function findSound(typed) {
+    const name = soundName(typed);
     return name ? (await listSounds()).find(s => s.name === name) ?? null : null;
 }
 
@@ -69,8 +69,8 @@ async function saveSound(name, audio, desc = null) {
 }
 
 // Removes it: false when there is none with that name
-async function removeSound(nameAlt) {
-    const sound = await findSound(nameAlt);
+async function removeSound(name) {
+    const sound = await findSound(name);
     if (!sound) return false;
     await dbRun('DELETE FROM notes WHERE id = ?', [sound.id]);
     await removeFiles(sound.file);
@@ -87,16 +87,16 @@ async function renameSound(oldName, newName) {
 }
 
 // Sets (or, with null, removes) the description: false when there is no sound with that name
-async function describeSound(nameAlt, desc) {
-    const sound = await findSound(nameAlt);
+async function describeSound(name, desc) {
+    const sound = await findSound(name);
     if (!sound) return false;
     await dbRun('UPDATE notes SET text = ? WHERE id = ?', [noteText(sound.name, desc), sound.id]);
     return true;
 }
 
 // A copy with another name (the audio as it is now, the description too): 'missing', 'taken' or null (done)
-async function duplicateSound(nameAlt, newName) {
-    const sound = await findSound(nameAlt);
+async function duplicateSound(name, newName) {
+    const sound = await findSound(name);
     if (!sound) return 'missing';
     if (await findSound(newName)) return 'taken';
     await saveSound(newName, await fs.readFile(sound.file), sound.desc);
@@ -109,8 +109,8 @@ async function duplicateSound(nameAlt, newName) {
  *   start/end in seconds of the original; volume in % (100 = as it is); fades in seconds; speed 0.5 to 2
  * @returns {Promise<string|null>}  'missing', or null (done)
  */
-async function editSound(nameAlt, edit) {
-    const sound = await findSound(nameAlt);
+async function editSound(name, edit) {
+    const sound = await findSound(name);
     if (!sound) return 'missing';
     const original = originalOf(sound.file);
     if (!(await fs.pathExists(original))) await fs.copy(sound.file, original);
@@ -134,8 +134,8 @@ async function editSound(nameAlt, edit) {
 }
 
 // Puts the original back (undoes every edit): 'missing', 'unedited' or null (done)
-async function restoreSound(nameAlt) {
-    const sound = await findSound(nameAlt);
+async function restoreSound(name) {
+    const sound = await findSound(name);
     if (!sound) return 'missing';
     const original = originalOf(sound.file);
     if (!(await fs.pathExists(original))) return 'unedited';
@@ -154,12 +154,12 @@ async function soundEdit(file) {
  * The audio of a sound, to go in a sticker: "?" is any one of the library.
  * @returns {Promise<{ name: string, audio: Buffer }|null>}  null: no sound with that name (or an empty library)
  */
-async function soundAudio(nameAlt) {
+async function soundAudio(name) {
     let sound;
-    if (String(nameAlt).trim() === '?') {
+    if (String(name).trim() === '?') {
         const all = await listSounds();
         sound = all[Math.floor(Math.random() * all.length)];
-    } else sound = await findSound(nameAlt);
+    } else sound = await findSound(name);
     if (!sound || !(await fs.pathExists(sound.file))) return null;
     return { name: sound.name, audio: await fs.readFile(sound.file) };
 }

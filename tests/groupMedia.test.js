@@ -7,7 +7,7 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OWNER, GROUP, OTHERAlt, MessageMedia, Poll, network } = bot;
+const { OWNER, GROUP, OTHER, MessageMedia, Poll, network } = bot;
 
 const CICLANO = { jid: '5521922222222@c.us', name: 'Ciclano' };
 
@@ -16,7 +16,7 @@ beforeEach(async () => {
     bot.createContact(CICLANO.jid, CICLANO.name);
     bot.createGroup(GROUP, 'Família', [
         { jid: OWNER.jid, isSuperAdmin: true },
-        { jid: OTHERAlt.jid, isAdmin: true },
+        { jid: OTHER.jid, isAdmin: true },
         CICLANO.jid,
         '777@lid'
     ]);
@@ -28,23 +28,23 @@ describe('/everybody', () => {
     test('marca todos menos quem chamou, respondendo a mensagem', async () => {
         const [r] = await bot.execute('/everybody', { id: 'CHAMADA' });
         assert.equal(r.chatId, GROUP);
-        assert.equal(r.text, `@${OTHERAlt.jid.split('@')[0]} @${CICLANO.jid.split('@')[0]} @777 `);
-        assert.deepEqual(r.options.mentions, [OTHERAlt.jid, CICLANO.jid, '777@lid']);
+        assert.equal(r.text, `@${OTHER.jid.split('@')[0]} @${CICLANO.jid.split('@')[0]} @777 `);
+        assert.deepEqual(r.options.mentions, [OTHER.jid, CICLANO.jid, '777@lid']);
         assert.match(r.options.quotedMessageId, /CHAMADA$/);
     });
 
     test('fora de grupo', async () => {
-        assert.deepEqual(await bot.replyAlt('/everybody', { chat: OTHERAlt.jid }), [onlyGroup]);
+        assert.deepEqual(await bot.reply('/everybody', { chat: OTHER.jid }), [onlyGroup]);
     });
 
     test('o alias /everybody', async () => {
         const [r] = await bot.execute('/everybody');
         assert.equal(r.chatId, GROUP);
-        assert.deepEqual(r.options.mentions, [OTHERAlt.jid, CICLANO.jid, '777@lid']);
+        assert.deepEqual(r.options.mentions, [OTHER.jid, CICLANO.jid, '777@lid']);
     });
 
     test('o antigo /everyone não responde mais', async () => {
-        assert.deepEqual(await bot.replyAlt('/everyone'), ["⚠️ Comando '/everyone' desconhecido, tente: /help"]);
+        assert.deepEqual(await bot.reply('/everyone'), ["⚠️ Comando '/everyone' desconhecido, tente: /help"]);
     });
 });
 
@@ -63,11 +63,11 @@ describe('/bills e /walissu', () => {
     });
 
     test('membros insuficientes e fora de grupo', async () => {
-        bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHERAlt.jid]);
-        assert.deepEqual(await bot.replyAlt('/bills'), ['Membros insuficientes no grupo.']);
-        assert.deepEqual(await bot.replyAlt('/walissu'), ['Membros insuficientes no grupo.']);
-        assert.deepEqual(await bot.replyAlt('/bills', { chat: OTHERAlt.jid }), ['⚠️ O comando /bills só pode ser chamado dentro de grupos!']);
-        assert.deepEqual(await bot.replyAlt('/walissu', { chat: OTHERAlt.jid }), [onlyGroup]);
+        bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHER.jid]);
+        assert.deepEqual(await bot.reply('/bills'), ['Membros insuficientes no grupo.']);
+        assert.deepEqual(await bot.reply('/walissu'), ['Membros insuficientes no grupo.']);
+        assert.deepEqual(await bot.reply('/bills', { chat: OTHER.jid }), ['⚠️ O comando /bills só pode ser chamado dentro de grupos!']);
+        assert.deepEqual(await bot.reply('/walissu', { chat: OTHER.jid }), [onlyGroup]);
     });
 
     test('/walissu: 2 membros e uma CVE recente (com o aviso de piada)', async () => {
@@ -82,15 +82,15 @@ describe('/bills e /walissu', () => {
 
     test('/walissu sem CVE ou com o NVD fora do ar', async () => {
         network.responder('get', 'services.nvd.nist.gov', { totalResults: 0 });
-        assert.deepEqual(await bot.replyAlt('/walissu'), ['🛡️ Nenhuma CVE publicada nos últimos 2 dias.']);
+        assert.deepEqual(await bot.reply('/walissu'), ['🛡️ Nenhuma CVE publicada nos últimos 2 dias.']);
         network.responder('get', 'services.nvd.nist.gov', new Error('503'));
-        assert.deepEqual(await bot.replyAlt('/walissu', { expectedError: true }), ['❌ Não consegui consultar o NVD agora.']);
+        assert.deepEqual(await bot.reply('/walissu', { expectedError: true }), ['❌ Não consegui consultar o NVD agora.']);
     });
 });
 
 describe('/members', () => {
     test('número, nome e admins; @lid sem telefone fica oculto', async () => {
-        const [r] = await bot.replyAlt('/members');
+        const [r] = await bot.reply('/members');
         assert.match(r, /👥 \*Membros de Família\* \(4\)/);
         assert.match(r, /\+5521911111111 - Fulano ⭐/);
         assert.match(r, /\+5521922222222 - Ciclano\n/);
@@ -100,101 +100,101 @@ describe('/members', () => {
 
     test('@lid com telefone conhecido mostra o número', async () => {
         bot.client.lids.set('777@lid', '5521933333333@c.us');
-        assert.match((await bot.replyAlt('/members'))[0], /\+5521933333333 - Desconhecido/);
+        assert.match((await bot.reply('/members'))[0], /\+5521933333333 - Desconhecido/);
     });
 
     test('fora de grupo', async () => {
-        assert.deepEqual(await bot.replyAlt('/members', { chat: OTHERAlt.jid }), [onlyGroup]);
+        assert.deepEqual(await bot.reply('/members', { chat: OTHER.jid }), [onlyGroup]);
     });
 });
 
 describe('/g namespace', () => {
     test('space, dot and unique prefixes select the same action', async () => {
-        const expected = await bot.replyAlt('/members');
+        const expected = await bot.reply('/members');
         for (const line of ['/g members', '/g.members', '/g mem', '/g.mem', '/group members']) {
-            assert.deepEqual(await bot.replyAlt(line), expected, line);
+            assert.deepEqual(await bot.reply(line), expected, line);
         }
-        assert.match((await bot.replyAlt('/g inv -h'))[0], /\/g\.invite/);
-        const [choices] = await bot.replyAlt('/g.an');
+        assert.match((await bot.reply('/g inv -h'))[0], /\/g\.invite/);
+        const [choices] = await bot.reply('/g.an');
         assert.match(choices, /\/g\.antibadword.*\/g\.antilink.*\/g\.antitag/);
-        assert.match((await bot.replyAlt('/g -h'))[0], /\/g\.members/);
+        assert.match((await bot.reply('/g -h'))[0], /\/g\.members/);
     });
 
     test('only the canonical action is granted and suggestions respect permissions', async () => {
         await bot.setSetting('bot.users', []);
-        await bot.replyAlt('/bot +u +cmd /g.members,/g.antilink');
+        await bot.reply('/bot +u +cmd /g.members,/g.antilink');
         assert.deepEqual(bot.getSetting('bot.users.cmds'), [`${GROUP}=/g.members,/g.antilink`]);
-        const fromUser = { de: OTHERAlt.jid };
-        assert.match((await bot.replyAlt('/g.mem', fromUser))[0], /Família/);
-        const [choices] = await bot.replyAlt('/g.an', fromUser);
+        const fromUser = { de: OTHER.jid };
+        assert.match((await bot.reply('/g.mem', fromUser))[0], /Família/);
+        const [choices] = await bot.reply('/g.an', fromUser);
         assert.match(choices, /\/g\.antilink/);
         assert.doesNotMatch(choices, /antibadword|antitag/);
-        const [menu] = await bot.replyAlt('/g -h', fromUser);
+        const [menu] = await bot.reply('/g -h', fromUser);
         assert.match(menu, /\/g\.members/);
         assert.doesNotMatch(menu, /\/g\.(?:name|promote|invite)/);
         const group = bot.client.chats.get(GROUP);
-        await bot.replyAlt('/g.name Outro nome', fromUser);
+        await bot.reply('/g.name Outro nome', fromUser);
         assert.equal(group.name, 'Família');
     });
 
     test('an alias stores a full action name and keeps the action permission', async () => {
-        const expected = await bot.replyAlt('/members');
-        await bot.replyAlt('/alias -q /quem /g members');
-        assert.deepEqual(await bot.replyAlt('/quem'), expected);
-        assert.match((await bot.replyAlt('/alias /curto /g.mem'))[0], /❌/);
+        const expected = await bot.reply('/members');
+        await bot.reply('/alias -q /quem /g members');
+        assert.deepEqual(await bot.reply('/quem'), expected);
+        assert.match((await bot.reply('/alias /curto /g.mem'))[0], /❌/);
     });
 
     test('a scoped info action cannot change a group name through another flag', async () => {
         const group = bot.client.chats.get(GROUP);
-        await bot.replyAlt('/g.info -name Outro nome');
+        await bot.reply('/g.info -name Outro nome');
         assert.equal(group.name, 'Família');
     });
 });
 
 describe('/poll', () => {
-    const pollAlt = async (line) => {
+    const poll = async (line) => {
         const [r] = await bot.execute(line);
         assert.ok(r.content instanceof Poll, `sem enquete para: ${line}`);
         return r.content;
     };
 
     test('pergunta e opções separadas por |', async () => {
-        const p = await pollAlt('/poll Pizza ou hambúrguer? | Pizza | Hambúrguer');
+        const p = await poll('/poll Pizza ou hambúrguer? | Pizza | Hambúrguer');
         assert.equal(p.pollName, 'Pizza ou hambúrguer?');
         assert.deepEqual(p.pollOptions.map(o => o.name), ['Pizza', 'Hambúrguer']);
         assert.equal(p.options.allowMultipleAnswers, false);
     });
 
     test('uma por linha; -m no começo permite várias', async () => {
-        const p = await pollAlt('/poll -m Quais dias?\nSeg\nTer\nQua');
+        const p = await poll('/poll -m Quais dias?\nSeg\nTer\nQua');
         assert.equal(p.pollName, 'Quais dias?');
         assert.equal(p.pollOptions.length, 3);
         assert.equal(p.options.allowMultipleAnswers, true);
-        assert.equal((await pollAlt('/poll -m A? | 1 | 2')).options.allowMultipleAnswers, true);
+        assert.equal((await poll('/poll -m A? | 1 | 2')).options.allowMultipleAnswers, true);
     });
 
     test('-m no meio faz parte da pergunta', async () => {
-        const p = await pollAlt('/poll Vale -m aqui? | sim | não');
+        const p = await poll('/poll Vale -m aqui? | sim | não');
         assert.equal(p.pollName, 'Vale -m aqui?');
         assert.equal(p.options.allowMultipleAnswers, false);
     });
 
     test('pergunta começando com "/" nunca parece comando', async () => {
-        assert.equal((await pollAlt('/poll /cache -a | sim | não')).pollName, '📊 /cache -a');
+        assert.equal((await poll('/poll /cache -a | sim | não')).pollName, '📊 /cache -a');
     });
 
     test('validações: menos de 2 opções, mais de 12, repetidas, longas', async () => {
-        const errorAlt = async (line, expected) => assert.match((await bot.replyAlt(line))[0], expected, line);
-        await errorAlt('/poll', /❌ Informe a pergunta e pelo menos 2 opções/);
-        await errorAlt('/poll Só? | uma', /pelo menos 2 opções/);
-        await errorAlt(`/poll P? | ${Array.from({ length: 13 }, (_, i) => `op${i}`).join(' | ')}`, /❌ No máximo 12 opções \(foram 13\)/);
-        await errorAlt('/poll P? | Sim | sim', /❌ Opção repetida: sim/);
-        await errorAlt(`/poll ${'x'.repeat(256)} | a | b`, /❌ A pergunta vai até 255 caracteres/);
-        await errorAlt(`/poll P? | ${'x'.repeat(101)} | b`, /cada opção até 100/);
+        const error = async (line, expected) => assert.match((await bot.reply(line))[0], expected, line);
+        await error('/poll', /❌ Informe a pergunta e pelo menos 2 opções/);
+        await error('/poll Só? | uma', /pelo menos 2 opções/);
+        await error(`/poll P? | ${Array.from({ length: 13 }, (_, i) => `op${i}`).join(' | ')}`, /❌ No máximo 12 opções \(foram 13\)/);
+        await error('/poll P? | Sim | sim', /❌ Opção repetida: sim/);
+        await error(`/poll ${'x'.repeat(256)} | a | b`, /❌ A pergunta vai até 255 caracteres/);
+        await error(`/poll P? | ${'x'.repeat(101)} | b`, /cada opção até 100/);
     });
 
     test('só o dono usa', async () => {
-        assert.deepEqual(await bot.replyAlt('/poll P? | a | b', { de: OTHERAlt.jid }), []);
+        assert.deepEqual(await bot.reply('/poll P? | a | b', { de: OTHER.jid }), []);
     });
 });
 
@@ -207,13 +207,13 @@ describe('/poll -r (resultado)', () => {
         const [sent] = await bot.execute('/poll Pizza ou hambúrguer? | Pizza | Hambúrguer | Salada');
 
         // Before they vote: the poll is already registered
-        assert.match((await bot.replyAlt('/poll -r'))[0], /📊 \*Resultado: Pizza ou hambúrguer\?\*\n_0 votos de 0 pessoas · criada em [^_]+_\n[\s\S]*_Ninguém votou ainda\._/);
+        assert.match((await bot.reply('/poll -r'))[0], /📊 \*Resultado: Pizza ou hambúrguer\?\*\n_0 votos de 0 pessoas · criada em [^_]+_\n[\s\S]*_Ninguém votou ainda\._/);
 
-        await bot.voteAlt(sent, OTHERAlt.jid, ['Pizza']);
-        await bot.voteAlt(sent, CICLANO_JID, ['Hambúrguer']);
-        await bot.voteAlt(sent, OWNER.jid, ['Pizza']);
+        await bot.castVote(sent, OTHER.jid, ['Pizza']);
+        await bot.castVote(sent, CICLANO_JID, ['Hambúrguer']);
+        await bot.castVote(sent, OWNER.jid, ['Pizza']);
 
-        const [r] = await bot.replyAlt('/poll -r');
+        const [r] = await bot.reply('/poll -r');
         assert.match(r, /_3 votos de 3 pessoas · criada em/);
         assert.match(r, /🏆 \*Pizza\* — 2 \(67%\) █{7}\n   _Fulano, Dono_/);
         assert.match(r, /▫️ \*Hambúrguer\* — 1 \(33%\) ███\n   _Ciclano_/);
@@ -222,12 +222,12 @@ describe('/poll -r (resultado)', () => {
 
     test('mudar ou tirar o voto; várias respostas', async () => {
         const [sent] = await bot.execute('/poll -m Dias? | Seg | Ter');
-        await bot.voteAlt(sent, OTHERAlt.jid, ['Seg']);
-        await bot.voteAlt(sent, OTHERAlt.jid, ['Seg', 'Ter']);   // changed: the last one counts
-        await bot.voteAlt(sent, CICLANO_JID, ['Ter']);
-        await bot.voteAlt(sent, CICLANO_JID, []);             // tirou o voto
+        await bot.castVote(sent, OTHER.jid, ['Seg']);
+        await bot.castVote(sent, OTHER.jid, ['Seg', 'Ter']);   // changed: the last one counts
+        await bot.castVote(sent, CICLANO_JID, ['Ter']);
+        await bot.castVote(sent, CICLANO_JID, []);             // tirou o voto
 
-        const [r] = await bot.replyAlt('/poll -result');
+        const [r] = await bot.reply('/poll -result');
         assert.match(r, /_2 votos de 1 pessoa · várias respostas ·/);
         assert.match(r, /🏆 \*Seg\* — 1 \(50%\)[^\n]*\n   _Fulano_/);
         assert.match(r, /🏆 \*Ter\* — 1 \(50%\)[^\n]*\n   _Fulano_/);
@@ -239,21 +239,21 @@ describe('/poll -r (resultado)', () => {
             pollName: 'Churrasco?',
             pollOptions: [{ name: 'Sim', localId: 0 }, { name: 'Não', localId: 1 }]
         };
-        await bot.voteAlt(phone, OTHERAlt.jid, ['Sim']);
+        await bot.castVote(phone, OTHER.jid, ['Sim']);
         await bot.execute('/poll Outra? | a | b');   // most recent
 
-        assert.match((await bot.replyAlt('/poll -r'))[0], /Resultado: Outra\?/);
+        assert.match((await bot.reply('/poll -r'))[0], /Resultado: Outra\?/);
 
         const quoted = bot.createMessage({ type: 'poll_creation', id: 'POLL1' });
-        const [r] = await bot.replyAlt('/poll -r', { quoted });
+        const [r] = await bot.reply('/poll -r', { quoted });
         assert.match(r, /Resultado: Churrasco\?[\s\S]*🏆 \*Sim\* — 1 \(100%\)/);
 
         const unknown = bot.createMessage({ type: 'poll_creation', id: 'NAOSEI' });
-        assert.match((await bot.replyAlt('/poll -r', { quoted: unknown }))[0], /📊 Não tenho os votos dessa enquete/);
+        assert.match((await bot.reply('/poll -r', { quoted: unknown }))[0], /📊 Não tenho os votos dessa enquete/);
     });
 
     test('sem enquete no chat; -r no meio faz parte da pergunta', async () => {
-        assert.match((await bot.replyAlt('/poll -r'))[0], /📊 Nenhuma enquete registrada neste chat/);
+        assert.match((await bot.reply('/poll -r'))[0], /📊 Nenhuma enquete registrada neste chat/);
         const [r] = await bot.execute('/poll Vale -r aqui? | sim | não');
         assert.equal(r.content.pollName, 'Vale -r aqui?');
     });
@@ -261,7 +261,7 @@ describe('/poll -r (resultado)', () => {
     test('limpeza: enquetes mais antigas que poll.retentionDays saem com os votos', async () => {
         const { cleanPollsOld } = bot.src('cleanup');
         const [sent] = await bot.execute('/poll Velha? | a | b');
-        await bot.voteAlt(sent, OTHERAlt.jid, ['a']);
+        await bot.castVote(sent, OTHER.jid, ['a']);
         await bot.dbRun('UPDATE polls SET created_at = ?', [Date.now() - 91 * 86400_000]);
 
         await cleanPollsOld();
@@ -274,12 +274,12 @@ describe('/sticker', () => {
     const photo = { mimetype: 'image/jpeg', data: Buffer.from('jpg').toString('base64') };
 
     test('sem responder uma mensagem', async () => {
-        assert.match((await bot.replyAlt('/sticker'))[0], /^\*Uso\*\n`\/sticker/);
+        assert.match((await bot.reply('/sticker'))[0], /^\*Uso\*\n`\/sticker/);
     });
 
     test('imagem: enquadrada em webp, com o nome e o autor do setting', async () => {
         await bot.setSetting('sticker.name', 'Meu Pacote');
-        const quoted = bot.createMessage({ de: OTHERAlt.jid, media: photo });
+        const quoted = bot.createMessage({ de: OTHER.jid, media: photo });
         const [r] = await bot.execute('/sticker', { quoted });
 
         assert.ok(r.content instanceof MessageMedia);
@@ -291,10 +291,10 @@ describe('/sticker', () => {
 
     test('webp vai como está; vídeo vira figurinha animada pelo ffmpeg, com -ss e -es', async () => {
         const webp = { mimetype: 'image/webp', data: 'AA==' };
-        const [r] = await bot.execute('/sticker', { quoted: bot.createMessage({ de: OTHERAlt.jid, media: webp }) });
+        const [r] = await bot.execute('/sticker', { quoted: bot.createMessage({ de: OTHER.jid, media: webp }) });
         assert.equal(r.content, webp);
 
-        const video = bot.createMessage({ de: OTHERAlt.jid, media: { mimetype: 'video/mp4', data: 'AA==' } });
+        const video = bot.createMessage({ de: OTHER.jid, media: { mimetype: 'video/mp4', data: 'AA==' } });
         const [notice, sticker] = await bot.execute('/sticker -ss 4 -es 7', { quoted: video });
         assert.equal(notice.text, '✅ Sticker criado com sucesso!');
         assert.equal(sticker.options.sendMediaAsSticker, true);
@@ -312,7 +312,7 @@ describe('/sticker', () => {
     });
 
     test('vídeo: reduz qualidade e fps até a figurinha caber em 500 KB', async () => {
-        const video = bot.createMessage({ de: OTHERAlt.jid, media: { mimetype: 'video/mp4', data: 'AA==' } });
+        const video = bot.createMessage({ de: OTHER.jid, media: { mimetype: 'video/mp4', data: 'AA==' } });
         bot.processes.outputSize = 500 * 1024 + 1;
         const r = await bot.execute('/sticker', { quoted: video, expectedError: true });
 
@@ -343,14 +343,14 @@ describe('/sticker', () => {
         assert.equal(ffMin[ffMin.indexOf('-t') + 1], '3');
 
         bot.processes.calls.length = 0;
-        const [, sticker] = await bot.execute('/sticker', { quoted: bot.createMessage({ text: 'olha http://8.8.8.8/v', de: OTHERAlt.jid }) });
+        const [, sticker] = await bot.execute('/sticker', { quoted: bot.createMessage({ text: 'olha http://8.8.8.8/v', de: OTHER.jid }) });
         assert.equal(bot.processes.calls[0].args.at(-1), 'http://8.8.8.8/v');
         assert.equal(sticker.options.sendMediaAsSticker, true);
     });
 
     test('link sem vídeo: usa a prévia do link (interna ou externa) e edita o aviso', async () => {
         bot.processes.fail = 'yt-dlp';
-        const withThumb = bot.createMessage({ text: 'http://8.8.8.8/post', de: OTHERAlt.jid, extras: { _data: { thumbnail: Buffer.from('thumb').toString('base64') } } });
+        const withThumb = bot.createMessage({ text: 'http://8.8.8.8/post', de: OTHER.jid, extras: { _data: { thumbnail: Buffer.from('thumb').toString('base64') } } });
         const [notice, internal] = await bot.execute('/sticker', { quoted: withThumb });
         assert.equal(notice.text, '✅ Sticker criado com sucesso!');
         assert.equal(internal.content.mimetype, 'image/webp');
@@ -358,33 +358,33 @@ describe('/sticker', () => {
 
         // The external preview is fetched with an IP pin (httpGetSafe), not MessageMedia.fromUrl
         bot.network.responder('get', '8.8.4.4', bot.network.http({ data: Buffer.from('jpg'), headers: { 'content-type': 'image/jpeg' } }));
-        const external = bot.createMessage({ text: 'http://8.8.8.8/post', de: OTHERAlt.jid, extras: { _data: { thumbnailUrl: 'http://8.8.4.4/t.jpg' } } });
+        const external = bot.createMessage({ text: 'http://8.8.8.8/post', de: OTHER.jid, extras: { _data: { thumbnailUrl: 'http://8.8.4.4/t.jpg' } } });
         assert.equal((await bot.execute('/sticker', { quoted: external }))[1].content.mimetype, 'image/webp');
 
         // The external preview goes through the anti-SSRF: on the internal network, it is not downloaded (and the yt-dlp error stays)
-        const internalThumb = bot.createMessage({ text: 'http://8.8.8.8/post', de: OTHERAlt.jid, extras: { _data: { thumbnailUrl: 'http://192.168.0.1/t.jpg' } } });
+        const internalThumb = bot.createMessage({ text: 'http://8.8.8.8/post', de: OTHER.jid, extras: { _data: { thumbnailUrl: 'http://192.168.0.1/t.jpg' } } });
         const withoutPreview = await bot.execute('/sticker', { quoted: internalThumb, expectedError: true });
         assert.equal(withoutPreview.length, 1);
         assert.match(withoutPreview[0].text, /Não consegui baixar ou processar essa mídia/);
 
         // A link that cannot be downloaded (private address): the preview also works, without a warning
-        const private = bot.createMessage({ text: 'http://127.0.0.1/post', de: OTHERAlt.jid, extras: { _data: { thumbnail: 'AA==' } } });
+        const private = bot.createMessage({ text: 'http://127.0.0.1/post', de: OTHER.jid, extras: { _data: { thumbnail: 'AA==' } } });
         const r = await bot.execute('/sticker', { quoted: private });
         assert.equal(r.length, 1);
         assert.equal(r[0].options.sendMediaAsSticker, true);
     });
 
     test('mensagem sem mídia nem link; link sem vídeo nem prévia; áudio', async () => {
-        assert.deepEqual(await bot.replyAlt('/sticker', { quoted: bot.createMessage({ text: 'só texto', de: OTHERAlt.jid }) }),
+        assert.deepEqual(await bot.reply('/sticker', { quoted: bot.createMessage({ text: 'só texto', de: OTHER.jid }) }),
             ['❌ A mensagem respondida não tem mídia nem link.']);
 
         bot.processes.fail = 'yt-dlp';
-        const r = await bot.execute('/sticker', { quoted: bot.createMessage({ text: 'http://8.8.8.8/a', de: OTHERAlt.jid }), expectedError: true });
+        const r = await bot.execute('/sticker', { quoted: bot.createMessage({ text: 'http://8.8.8.8/a', de: OTHER.jid }), expectedError: true });
         assert.equal(r.length, 1);
         assert.match(r[0].text, /Não consegui baixar ou processar essa mídia/);
 
-        const audio = bot.createMessage({ de: OTHERAlt.jid, media: { mimetype: 'audio/ogg', data: 'AA==' } });
-        assert.deepEqual(await bot.replyAlt('/sticker', { quoted: audio }), ['❌ Não dá para fazer figurinha de um áudio.']);
+        const audio = bot.createMessage({ de: OTHER.jid, media: { mimetype: 'audio/ogg', data: 'AA==' } });
+        assert.deepEqual(await bot.reply('/sticker', { quoted: audio }), ['❌ Não dá para fazer figurinha de um áudio.']);
     });
 
     test('-txt: os dois quadros em PNG (letra fg no fundo bg, e o contrário), juntados pelo ffmpeg num WEBP animado', async () => {
@@ -415,20 +415,20 @@ describe('/sticker', () => {
     });
 
     test('-txt: erros de texto, cor e ffmpeg', async () => {
-        const errorAlt = async (line, expected) => assert.deepEqual(await bot.replyAlt(line, { expectedError: true }), [expected], line);
-        await errorAlt('/sticker -txt', 'Informe o texto: /sticker -txt "Bom dia!"');
-        await errorAlt(`/sticker -txt ${'a'.repeat(201)}`, '❌ Texto longo demais: até 200 caracteres.');
-        await errorAlt('/sticker -txt oi -bg azul', '❌ -bg: "azul" não é uma cor. Use #RRGGBB (ex.: #FFFFFF).');
-        await errorAlt('/sticker -txt oi -fg #12', '❌ -fg: "#12" não é uma cor. Use #RRGGBB (ex.: #000000).');
-        await errorAlt('/sticker -txt oi -bg #000 -fg #000000', '❌ O -bg e o -fg são a mesma cor: o texto não apareceria.');
-        await errorAlt('/sticker -bg #fff', '❌ O -bg e o -fg são do -txt: /sticker -txt "Bom dia!" -bg "#FFFFFF" -fg "#000000"');
+        const error = async (line, expected) => assert.deepEqual(await bot.reply(line, { expectedError: true }), [expected], line);
+        await error('/sticker -txt', 'Informe o texto: /sticker -txt "Bom dia!"');
+        await error(`/sticker -txt ${'a'.repeat(201)}`, '❌ Texto longo demais: até 200 caracteres.');
+        await error('/sticker -txt oi -bg azul', '❌ -bg: "azul" não é uma cor. Use #RRGGBB (ex.: #FFFFFF).');
+        await error('/sticker -txt oi -fg #12', '❌ -fg: "#12" não é uma cor. Use #RRGGBB (ex.: #000000).');
+        await error('/sticker -txt oi -bg #000 -fg #000000', '❌ O -bg e o -fg são a mesma cor: o texto não apareceria.');
+        await error('/sticker -bg #fff', '❌ O -bg e o -fg são do -txt: /sticker -txt "Bom dia!" -bg "#FFFFFF" -fg "#000000"');
         for (const line of ['/sticker -ss 3 -txt oi', '/sticker -v -txt oi', '/sticker http://8.8.8.8/v -txt oi']) {
-            await errorAlt(line, '❌ O -txt não combina com -ss, -es, -v nem com uma URL: ele faz a figurinha só do texto.');
+            await error(line, '❌ O -txt não combina com -ss, -es, -v nem com uma URL: ele faz a figurinha só do texto.');
         }
         // After -txt it is all text
         assert.equal((await bot.execute('/sticker -txt corre -ss 3'))[0].content.mimetype, 'image/webp');
 
         bot.processes.fail = 'ffmpeg';
-        await errorAlt('/sticker -txt oi', '❌ Não consegui gerar a figurinha: /usr/bin/ffmpeg exited with code 1');
+        await error('/sticker -txt oi', '❌ Não consegui gerar a figurinha: /usr/bin/ffmpeg exited with code 1');
     });
 });

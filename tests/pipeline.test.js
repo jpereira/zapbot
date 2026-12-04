@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { MessageMedia, OTHERAlt, network, processes } = bot;
+const { MessageMedia, OTHER, network, processes } = bot;
 const { outputAsQuoted, plainOutput, splitPipeline } = bot.src('pipeline');
 
 const translation = (text, iso = 'pt') => ({ text, from: { language: { iso, didYouMean: false } } });
@@ -66,7 +66,7 @@ describe('splitting', () => {
 describe('running', () => {
     test('/stocks | /translate: the clean text of the quote is what gets translated, and only the last one answers', async () => {
         network.responder('post', 'google-translate-api-x', translation('MSTR quote'));
-        const sent = await bot.replyAlt('/stocks -q MSTR | /translate -to en');
+        const sent = await bot.reply('/stocks -q MSTR | /translate -to en');
         assert.deepEqual(sent, ['🌐 *Tradução* _(pt → en)_\n\nMSTR quote']);
         const { text, to } = network.calls.at(-1).cfg.body;
         assert.equal(to, 'en');
@@ -76,7 +76,7 @@ describe('running', () => {
 
     test('three stages, and a media output feeds the next one: /qr makes the picture that /ocr reads', async () => {
         processes.ocr = 'LIDO DA IMAGEM';
-        const sent = await bot.replyAlt('/qr https://exemplo.com | /ocr');
+        const sent = await bot.reply('/qr https://exemplo.com | /ocr');
         assert.equal(sent.at(-1), '📝 LIDO DA IMAGEM\n\n💡 _Lido por Tesseract_');
         assert.ok(processes.calls.some(c => c.bin.endsWith('tesseract')), 'the QR picture went to the OCR');
         assert.equal(sent.length, 1, 'the QR picture itself is not sent');
@@ -84,50 +84,50 @@ describe('running', () => {
 
     test('the first command reads the message the pipe replies to', async () => {
         network.responder('post', 'google-translate-api-x', translation('HELLO'));
-        const quoted = bot.createMessage({ text: 'olá', de: OTHERAlt.jid });
-        const sent = await bot.replyAlt('/translate -to en | /ascii', { quoted });
+        const quoted = bot.createMessage({ text: 'olá', de: OTHER.jid });
+        const sent = await bot.reply('/translate -to en | /ascii', { quoted });
         assert.equal(network.calls.at(-1).cfg.body.text, 'olá');
         assert.equal(sent.length, 1);
         assert.doesNotMatch(sent[0], /Tradução/);
     });
 
     test('errors: a command that does not read a pipe, one that does not exist, too many, a failing source', async () => {
-        assert.match((await bot.replyAlt('/stocks -q MSTR | /uptime'))[0], /^❌ \/uptime não lê a saída de outro comando\.\n💡 \*Dicas\*\nLeem o pipe: .*\/tts/);
-        assert.match((await bot.replyAlt('/stocks -q MSTR | /naoexiste'))[0], /^❌ \/naoexiste não existe/);
-        assert.match((await bot.replyAlt('/stocks | /tts | /tts | /tts | /tts'))[0], /^❌ No máximo 4 comandos/);
+        assert.match((await bot.reply('/stocks -q MSTR | /uptime'))[0], /^❌ \/uptime não lê a saída de outro comando\.\n💡 \*Dicas\*\nLeem o pipe: .*\/tts/);
+        assert.match((await bot.reply('/stocks -q MSTR | /naoexiste'))[0], /^❌ \/naoexiste não existe/);
+        assert.match((await bot.reply('/stocks | /tts | /tts | /tts | /tts'))[0], /^❌ No máximo 4 comandos/);
         // the kind: a picture to a command that reads text, a text to one that reads a picture
-        assert.deepEqual(await bot.replyAlt('/qr oi | /tts'), ['❌ /tts lê texto, e o /qr mandou uma mídia (foto, áudio, vídeo, figurinha).']);
-        assert.deepEqual(await bot.replyAlt('/stocks -q MSTR | /ocr'), ['❌ /ocr lê uma mídia (foto, áudio, vídeo, figurinha), e o /stocks mandou texto.']);
+        assert.deepEqual(await bot.reply('/qr oi | /tts'), ['❌ /tts lê texto, e o /qr mandou uma mídia (foto, áudio, vídeo, figurinha).']);
+        assert.deepEqual(await bot.reply('/stocks -q MSTR | /ocr'), ['❌ /ocr lê uma mídia (foto, áudio, vídeo, figurinha), e o /stocks mandou texto.']);
         network.responder('get', 'query1.finance.yahoo.com', () => { throw Object.assign(new Error('404'), { response: { status: 404 } }); });
-        const failed = await bot.replyAlt('/stocks -q ZZZZ | /translate -to en', { expectedError: true });
+        const failed = await bot.reply('/stocks -q ZZZZ | /translate -to en', { expectedError: true });
         assert.equal(failed.length, 1);
         assert.match(failed[0], /^❌/);
         assert.ok(!network.calls.some(c => String(c.url).includes('translate')), 'the error was not translated');
     });
 
     test('a source keeps its own checks: help, unknown or contradictory options, and the role', async () => {
-        assert.match((await bot.replyAlt('/stocks -alert -pause 1 -rm 2 | /translate'))[0], /não combinam/);
-        assert.match((await bot.replyAlt('/stocks -h | /translate'))[0], /^\*\/stocks\* · /);
+        assert.match((await bot.reply('/stocks -alert -pause 1 -rm 2 | /translate'))[0], /não combinam/);
+        assert.match((await bot.reply('/stocks -h | /translate'))[0], /^\*\/stocks\* · /);
     });
 
     test('/alias, /cron, /me, /watch and /batch keep the bar as their text', async () => {
-        await bot.replyAlt('/alias /dolartts /stocks -q MSTR | /translate -to en');
+        await bot.reply('/alias /dolartts /stocks -q MSTR | /translate -to en');
         const row = await bot.dbGet("SELECT command FROM command_aliases WHERE name = '/dolartts'");
         assert.equal(row.command, '/stocks -q MSTR | /translate -to en');
         // ... and the shortcut runs as a pipe
         network.responder('post', 'google-translate-api-x', translation('via alias'));
-        const sent = await bot.replyAlt('/dolartts');
+        const sent = await bot.reply('/dolartts');
         assert.equal(sent.at(-1), '🌐 *Tradução* _(pt → en)_\n\nvia alias');
     });
 
     test('a user without one of the commands of the pipe is refused like for that command', async () => {
         await bot.setSetting('bot.users', []);
-        await bot.replyAlt('/bot +cmd /stocks /Fulano/');
+        await bot.reply('/bot +cmd /stocks /Fulano/');
         // only /stocks: the pipe to /translate is refused, and so is a pipe whose first command is not theirs
-        const stocks = await bot.replyAlt('/stocks -q MSTR', { de: OTHERAlt.jid });
+        const stocks = await bot.reply('/stocks -q MSTR', { de: OTHER.jid });
         assert.match(stocks[0], /MSTR/);
         network.responder('post', 'google-translate-api-x', translation('x'));
-        const sent = await bot.replyAlt('/stocks -q MSTR | /translate -to en', { de: OTHERAlt.jid });
+        const sent = await bot.reply('/stocks -q MSTR | /translate -to en', { de: OTHER.jid });
         assert.ok(!network.calls.some(c => String(c.url).includes('translate')), '/translate did not run');
         assert.ok(sent.every(s => !/Tradução/.test(s)));
     });
@@ -135,7 +135,7 @@ describe('running', () => {
 
 describe('examples/pipes.zb', () => {
     test('loads the four shortcuts, each one keeping its pipe', async () => {
-        const sent = await bot.replyAlt('/alias -examples pipes -yes');
+        const sent = await bot.reply('/alias -examples pipes -yes');
         assert.doesNotMatch(sent.join('\n'), /❌/);
         const rows = await bot.dbAll('SELECT name, command FROM command_aliases ORDER BY name');
         assert.deepEqual(rows.map(r => r.name), ['/dollarvoice', '/drawsticker', '/forecasten', '/vidsum']);

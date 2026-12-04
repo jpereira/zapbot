@@ -58,12 +58,12 @@ describe('commands.js', () => {
         assert.ok(!answer(ROLES.USER, ROLES.ADMIN) && !answer(ROLES.ADMIN, ROLES.OWNER) && !answer(null, ROLES.USER));
         assert.equal(roleMoreRestricted([ROLES.USER, ROLES.OWNER, ROLES.ADMIN]), ROLES.OWNER);
 
-        const commandAlt = { cmd: '/x', cmd_opts: [{ opts: ['dono'], role: ROLES.OWNER }, { opts: ['adm'], role: ROLES.ADMIN }] };
+        const command = { cmd: '/x', cmd_opts: [{ opts: ['dono'], role: ROLES.OWNER }, { opts: ['adm'], role: ROLES.ADMIN }] };
         const given = (...names) => ({ given: new Set(names), argv: [] });
-        assert.equal(denial(commandAlt, given('dono'), ROLES.OWNER), null);
-        assert.match(denial(commandAlt, given('dono'), ROLES.ADMIN), /Apenas o dono do bot pode usar o -dono do \/x/);
-        assert.equal(denial(commandAlt, given('adm'), ROLES.ADMIN), null);
-        assert.match(denial(commandAlt, given('adm'), ROLES.USER), /Apenas o dono do bot \(ou um admin\)/);
+        assert.equal(denial(command, given('dono'), ROLES.OWNER), null);
+        assert.match(denial(command, given('dono'), ROLES.ADMIN), /Apenas o dono do bot pode usar o -dono do \/x/);
+        assert.equal(denial(command, given('adm'), ROLES.ADMIN), null);
+        assert.match(denial(command, given('adm'), ROLES.USER), /Apenas o dono do bot \(ou um admin\)/);
     });
 
     test('toda opção tem desc; valores são listas', () => {
@@ -111,9 +111,9 @@ const pagesDocs = (dir = DOCS) => fs.readdirSync(dir, { withFileTypes: true }).f
     : e.name.endsWith('.md') ? [path.relative(DOCS, path.join(dir, e.name))] : []);
 
 // The documentation is bilingual: docs/pagina.md is English (en_US, the default) and docs/pagina.pt-BR.md, Portuguese
-const isPt = (fileAlt) => fileAlt.endsWith('.pt-BR.md');
+const isPt = (file) => file.endsWith('.pt-BR.md');
 const pagesEn = () => pagesDocs().filter(f => !isPt(f));
-const ptTwin = (fileAlt) => fileAlt.replace(/\.md$/, '.pt-BR.md');
+const ptTwin = (file) => file.replace(/\.md$/, '.pt-BR.md');
 // Each page's language text: what changes between the two versions
 const LANGUAGES = [
     { name: 'en', suffix: '.md', isDelegable: 'delegable', summary: '## Summary', data: /`v(\d+\.\d+\.\d+)` \(from (\d{4})-(\d{2})-(\d{2})\)/ },
@@ -132,59 +132,59 @@ const anchors = (md) => new Set([...withoutCode(md).matchAll(/^#{1,6} (.+)$/gm)]
 function commandsTable(md, title) {
     const marker = md.indexOf(title);
     assert.ok(marker >= 0, `sem a seção ${title}`);
-    const linesAlt = md.slice(marker).split('\n').slice(1);
+    const lines = md.slice(marker).split('\n').slice(1);
     const table = [];
-    for (const l of linesAlt) {
+    for (const l of lines) {
         if (/^\| (\[)?`\//.test(l)) table.push(l);
         else if (table.length) break;
     }
     return table.map(l => ({ line: l, cmd: l.match(/`(\/[a-z]+)`/)[1], columns: l.split('|') }));
 }
 
-function checkSummary(md, title, whereAlt, { withLinks, isDelegable = 'delegável' }) {
-    const linesAlt = commandsTable(md, title);
-    const names = linesAlt.map(l => l.cmd);
+function checkSummary(md, title, where, { withLinks, isDelegable = 'delegável' }) {
+    const lines = commandsTable(md, title);
+    const names = lines.map(l => l.cmd);
 
     // Includes the disabled ones ("disabled": true): they have a page too
-    assert.deepEqual(names, sorted(names), `${whereAlt}: Resumo fora de ordem`);
-    assert.deepEqual(sorted(names), sorted(CONFIG.commands.map(c => c.cmd)), `${whereAlt}: Resumo diferente do config`);
+    assert.deepEqual(names, sorted(names), `${where}: Resumo fora de ordem`);
+    assert.deepEqual(sorted(names), sorted(CONFIG.commands.map(c => c.cmd)), `${where}: Resumo diferente do config`);
 
     for (const c of CONFIG.commands) {
-        const { line, columns } = linesAlt.find(l => l.cmd === c.cmd);
+        const { line, columns } = lines.find(l => l.cmd === c.cmd);
         const aliases = [...columns[2].matchAll(/`([^`]+)`/g)].map(m => m[1]);
-        assert.deepEqual(aliases, c.aliases ?? [], `${whereAlt}: aliases de ${c.cmd} no Resumo`);
-        assert.equal(columns[3].trim(), `\`${c.role}\`${c.isDelegable ? ` · ${isDelegable}` : ''}`, `${whereAlt}: coluna Role de ${c.cmd}`);
-        if (withLinks) assert.ok(line.includes(`](${c.cmd.slice(1)}.md)`), `${whereAlt}: ${c.cmd} sem link para a página`);
+        assert.deepEqual(aliases, c.aliases ?? [], `${where}: aliases de ${c.cmd} no Resumo`);
+        assert.equal(columns[3].trim(), `\`${c.role}\`${c.isDelegable ? ` · ${isDelegable}` : ''}`, `${where}: coluna Role de ${c.cmd}`);
+        if (withLinks) assert.ok(line.includes(`](${c.cmd.slice(1)}.md)`), `${where}: ${c.cmd} sem link para a página`);
     }
 }
 
 describe('documentação', () => {
     test('tabelas Markdown mantêm o número de colunas e escapam pipes nos valores', () => {
-        for (const fileAlt of [...READMES, ...pagesDocs().map(f => `docs/${f}`)]) {
-            const linesAlt = withoutCode(fs.readFileSync(path.join(bot.ROOT, fileAlt), 'utf8'))
+        for (const file of [...READMES, ...pagesDocs().map(f => `docs/${f}`)]) {
+            const lines = withoutCode(fs.readFileSync(path.join(bot.ROOT, file), 'utf8'))
                 .split('\n');
             let columns = null;
-            for (const [i, line] of linesAlt.entries()) {
+            for (const [i, line] of lines.entries()) {
                 if (!line.startsWith('|')) {
                     columns = null;
                     continue;
                 }
                 const amount = line.split(/(?<!\\)\|/).length;
                 columns ??= amount;
-                assert.equal(amount, columns, `${fileAlt}:${i + 1}: tabela desalinhada`);
+                assert.equal(amount, columns, `${file}:${i + 1}: tabela desalinhada`);
             }
         }
     });
 
     test('settings numéricos: padrões e intervalos documentados seguem o schema (nos dois idiomas)', () => {
         for (const language of LANGUAGES) {
-            const linesAlt = doc(language, 'settings.md').split('\n');
-            for (const [keyAlt, schema] of Object.entries(SETTINGS_SCHEMA)) {
+            const lines = doc(language, 'settings.md').split('\n');
+            for (const [key, schema] of Object.entries(SETTINGS_SCHEMA)) {
                 if (schema.type !== 'number') continue;
-                const line = linesAlt.find(l => l.startsWith(`| \`${keyAlt}\` |`));
+                const line = lines.find(l => l.startsWith(`| \`${key}\` |`));
                 const columns = line.split('|').map(c => c.trim());
-                assert.equal(columns[2], `${schema.min}–${schema.max}`, `${language.name} ${keyAlt}: intervalo`);
-                assert.equal(columns[3], `\`${schema.default}\``, `${language.name} ${keyAlt}: padrão`);
+                assert.equal(columns[2], `${schema.min}–${schema.max}`, `${language.name} ${key}: intervalo`);
+                assert.equal(columns[3], `\`${schema.default}\``, `${language.name} ${key}: padrão`);
             }
         }
     });
@@ -200,15 +200,15 @@ describe('documentação', () => {
     test('uma página por comando, com o título igual ao config (aliases e "· owner"/"· admin")', () => {
         for (const c of CONFIG.commands) {
             for (const language of LANGUAGES) {
-                const fileAlt = `commands/${c.cmd.slice(1)}${language.suffix}`;
-                assert.ok(fs.existsSync(path.join(DOCS, fileAlt)), `sem a página docs/${fileAlt}`);
+                const file = `commands/${c.cmd.slice(1)}${language.suffix}`;
+                assert.ok(fs.existsSync(path.join(DOCS, file)), `sem a página docs/${file}`);
 
-                const title = readDoc(fileAlt).split('\n')[0];
-                assert.ok(title.startsWith(`# \`${c.cmd}\``), `docs/${fileAlt}: o título não começa com ${c.cmd}`);
+                const title = readDoc(file).split('\n')[0];
+                assert.ok(title.startsWith(`# \`${c.cmd}\``), `docs/${file}: o título não começa com ${c.cmd}`);
                 const aliases = [...title.matchAll(/`(\/[^`]+)`/g)].map(m => m[1]).slice(1);
-                assert.deepEqual(aliases, c.aliases ?? [], `docs/${fileAlt}: aliases no título`);
-                assert.equal(title.endsWith(' · owner'), c.role === 'owner', `docs/${fileAlt}: "· owner" no título`);
-                assert.equal(title.endsWith(' · admin'), c.role === 'admin', `docs/${fileAlt}: "· admin" no título`);
+                assert.deepEqual(aliases, c.aliases ?? [], `docs/${file}: aliases no título`);
+                assert.equal(title.endsWith(' · owner'), c.role === 'owner', `docs/${file}: "· owner" no título`);
+                assert.equal(title.endsWith(' · admin'), c.role === 'admin', `docs/${file}: "· admin" no título`);
             }
         }
 
@@ -219,18 +219,18 @@ describe('documentação', () => {
 
     test('a tabela de opções de cada página tem as mesmas opções do commands.js', () => {
         for (const c of CONFIG.commands) for (const language of LANGUAGES) {
-            const fileAlt = `commands/${c.cmd.slice(1)}${language.suffix}`;
+            const file = `commands/${c.cmd.slice(1)}${language.suffix}`;
             const doConfig = new Set((c.cmd_opts ?? []).filter(o => !o.hidden).flatMap(o => o.opts ?? []));
 
             // 1st column of the tables: "| `-name`, `-n` |" (the argument rows, like `<url>` or `-N`, are left out)
-            const pageAlt = new Set();
-            for (const line of withoutCode(readDoc(fileAlt)).split('\n')) {
+            const page = new Set();
+            for (const line of withoutCode(readDoc(file)).split('\n')) {
                 const m = line.match(/^\| ((?:`[-+][^`]+`(?:, )?)+) \|/);
-                if (m) for (const [, op] of m[1].matchAll(/`[-+]([^`]+)`/g)) if (op !== 'N') pageAlt.add(op);
+                if (m) for (const [, op] of m[1].matchAll(/`[-+]([^`]+)`/g)) if (op !== 'N') page.add(op);
             }
 
-            assert.deepEqual([...pageAlt].filter(o => !doConfig.has(o)), [], `docs/${fileAlt}: opção que não está no config`);
-            assert.deepEqual([...doConfig].filter(o => !pageAlt.has(o)), [], `docs/${fileAlt}: opção do config sem linha na tabela`);
+            assert.deepEqual([...page].filter(o => !doConfig.has(o)), [], `docs/${file}: opção que não está no config`);
+            assert.deepEqual([...doConfig].filter(o => !page.has(o)), [], `docs/${file}: opção do config sem linha na tabela`);
         }
     });
 
@@ -245,12 +245,12 @@ describe('documentação', () => {
 
     test('cada página em inglês tem a versão pt-BR com a mesma estrutura (títulos, tabelas, blocos de código e links)', () => {
         const structure = (md) => {
-            const linesAlt = withoutCode(md).split('\n');
+            const lines = withoutCode(md).split('\n');
             return {
-                titles: linesAlt.filter(l => /^#{1,6} /.test(l)).map(l => l.match(/^#+/)[0].length),
-                tables: linesAlt.filter(l => l.startsWith('|')).length,
+                titles: lines.filter(l => /^#{1,6} /.test(l)).map(l => l.match(/^#+/)[0].length),
+                tables: lines.filter(l => l.startsWith('|')).length,
                 blocks: [...md.matchAll(/^```(\w*)/gm)].map(m => m[1]),
-                links: [...linesAlt.join('\n').matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)].map(m => m[1].replace('/zapbot/pt-BR/', '/zapbot/').replace('assets/web/pt-BR/', 'assets/web/')).sort()
+                links: [...lines.join('\n').matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)].map(m => m[1].replace('/zapbot/pt-BR/', '/zapbot/').replace('assets/web/pt-BR/', 'assets/web/')).sort()
             };
         };
         for (const f of pagesEn()) {
@@ -293,10 +293,10 @@ describe('documentação', () => {
         // What comes after these is another command (the shortcut, the message, the batch...): the options are its own
         const withTarget = new Set(['/alias', '/me', '/batch', '/cron', '/help']);
         const files = [...READMES, ...pagesDocs().map(f => `docs/${f}`)];
-        let linesAlt = 0;
+        let lineCount = 0;
 
-        for (const fileAlt of files) {
-            const md = fs.readFileSync(path.join(bot.ROOT, fileAlt), 'utf8');
+        for (const file of files) {
+            const md = fs.readFileSync(path.join(bot.ROOT, file), 'utf8');
             for (const [, block] of md.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)) {
                 // A pipe (/a | /b): each command is checked with its own options
                 const lines = block.split('\n').map(l => l.replace(/\s{2,}(→|\().*$/, ''))
@@ -304,15 +304,15 @@ describe('documentação', () => {
                 for (const l of block.split('\n')) {
                     for (const stage of splitPipeline(l).slice(1)) {
                         const target = byName.get(stage.split(/\s+/, 1)[0]);
-                        assert.ok(target?.pipeIn, `${fileAlt}: "${l.trim()}": ${stage.split(/\s+/, 1)[0]} não lê um pipe`);
+                        assert.ok(target?.pipeIn, `${file}: "${l.trim()}": ${stage.split(/\s+/, 1)[0]} não lê um pipe`);
                     }
                 }
                 for (const line of lines) {
                     const m = line.match(/^\s*(\/[^\s]+)\s+(.*)$/);
                     const c = m && byName.get(m[1]);
                     if (!c || withTarget.has(c.cmd)) continue;
-                    linesAlt++;
-                    const validAlt = new Set(['help', 'h', ...(c.cmd_opts ?? []).flatMap(o => o.opts ?? [])]);
+                    lineCount++;
+                    const valid = new Set(['help', 'h', ...(c.cmd_opts ?? []).flatMap(o => o.opts ?? [])]);
                     let rest = m[2].replace(/\s{2,}(→|\().*$/, '').replace(/"[^"]*"/g, '').replace(/\{[^}]*\}/g, '');
                     // An option with its own options (/sticker -tts -v cadu ...): its part is checked against its command
                     if (c.segmentOption) {
@@ -321,32 +321,32 @@ describe('documentação', () => {
                             const inner = byName.get(`/${c.segmentOption[0]}`);
                             const innerValid = new Set(['help', 'h', ...(inner?.cmd_opts ?? []).flatMap(o => o.opts ?? [])]);
                             for (const [, , n] of own.segment.matchAll(/(?:^|\s)([-+])([A-Za-z][\w-]*)/g)) {
-                                assert.ok(innerValid.has(n), `${fileAlt}: "${line.trim()}" usa -${n} no -${c.segmentOption[0]}, que /${c.segmentOption[0]} não tem`);
+                                assert.ok(innerValid.has(n), `${file}: "${line.trim()}" usa -${n} no -${c.segmentOption[0]}, que /${c.segmentOption[0]} não tem`);
                             }
                             rest = `${own.rest} -${c.segmentOption[0]}`;
                         }
                     }
-                    for (const [, , nameAlt] of rest.matchAll(/(?:^|\s)([-+])([A-Za-z][\w-]*)/g)) {
-                        assert.ok(validAlt.has(nameAlt), `${fileAlt}: "${line.trim()}" usa -${nameAlt}, que ${c.cmd} não tem`);
+                    for (const [, , name] of rest.matchAll(/(?:^|\s)([-+])([A-Za-z][\w-]*)/g)) {
+                        assert.ok(valid.has(name), `${file}: "${line.trim()}" usa -${name}, que ${c.cmd} não tem`);
                     }
                 }
             }
         }
-        assert.ok(linesAlt > 500, `poucos exemplos conferidos (${linesAlt})`);
+        assert.ok(lineCount > 500, `poucos exemplos conferidos (${lineCount})`);
     });
 
     test('settings: o padrão documentado (on/off, número e texto) é o do SETTINGS_SCHEMA, nos dois idiomas', () => {
         for (const language of LANGUAGES) {
-            const linesAlt = doc(language, 'settings.md').split('\n');
-            for (const [keyAlt, schema] of Object.entries(SETTINGS_SCHEMA)) {
-                const line = linesAlt.find(l => l.startsWith(`| \`${keyAlt}\` |`));
+            const lines = doc(language, 'settings.md').split('\n');
+            for (const [key, schema] of Object.entries(SETTINGS_SCHEMA)) {
+                const line = lines.find(l => l.startsWith(`| \`${key}\` |`));
                 const defaults = line.split('|')[3].trim();
-                if (schema.type === 'boolean') assert.equal(defaults, `\`${schema.default ? 'on' : 'off'}\``, `${language.name} ${keyAlt}`);
-                if (keyAlt === 'zapbot.client.userAgent') {
+                if (schema.type === 'boolean') assert.equal(defaults, `\`${schema.default ? 'on' : 'off'}\``, `${language.name} ${key}`);
+                if (key === 'zapbot.client.userAgent') {
                     assert.equal(defaults, '`ZapBot/$version ($build) ($revision)`', language.name);
                     continue;
                 }
-                if (schema.type === 'string' && schema.default !== '') assert.equal(defaults, `\`${schema.default}\``, `${language.name} ${keyAlt}`);
+                if (schema.type === 'string' && schema.default !== '') assert.equal(defaults, `\`${schema.default}\``, `${language.name} ${key}`);
             }
         }
     });
@@ -363,22 +363,22 @@ describe('documentação', () => {
         const files = [...pagesDocs().map(f => path.join(DOCS, f)), ...READMES.map(f => path.join(bot.ROOT, f))];
         let total = 0;
 
-        for (const fileAlt of files) {
-            const md = fs.readFileSync(fileAlt, 'utf8');
+        for (const file of files) {
+            const md = fs.readFileSync(file, 'utf8');
             for (const [, target] of withoutCode(md).matchAll(/\]\(([^)\s]+)\)/g)) {
                 if (/^(https?:|mailto:)/.test(target)) continue;
                 total++;
 
-                const [pathAlt, anchor] = target.split('#');
-                let destination = pathAlt ? path.resolve(path.dirname(fileAlt), pathAlt) : fileAlt;
-                const whereAlt = `${path.relative(bot.ROOT, fileAlt)} → ${target}`;
+                const [targetPath, anchor] = target.split('#');
+                let destination = targetPath ? path.resolve(path.dirname(file), targetPath) : file;
+                const where = `${path.relative(bot.ROOT, file)} → ${target}`;
 
-                assert.ok(fs.existsSync(destination), `link quebrado (arquivo): ${whereAlt}`);
+                assert.ok(fs.existsSync(destination), `link quebrado (arquivo): ${where}`);
                 // A Portuguese page points to the other's Portuguese version (the site resolves it like this)
-                if (isPt(fileAlt) && destination.endsWith('.md') && !isPt(destination)) destination = ptTwin(destination);
-                if (isPt(fileAlt) && destination.endsWith('.md')) assert.ok(fs.existsSync(destination), `sem a versão pt-BR: ${whereAlt}`);
+                if (isPt(file) && destination.endsWith('.md') && !isPt(destination)) destination = ptTwin(destination);
+                if (isPt(file) && destination.endsWith('.md')) assert.ok(fs.existsSync(destination), `sem a versão pt-BR: ${where}`);
                 if (anchor && destination.endsWith('.md')) {
-                    assert.ok(anchors(fs.readFileSync(destination, 'utf8')).has(decodeURIComponent(anchor)), `link quebrado (âncora): ${whereAlt}`);
+                    assert.ok(anchors(fs.readFileSync(destination, 'utf8')).has(decodeURIComponent(anchor)), `link quebrado (âncora): ${where}`);
                 }
             }
         }
@@ -407,17 +407,17 @@ describe('documentação', () => {
 
     test('nenhum título repetido na mesma página (a âncora ficaria ambígua), no docs/ e no README', () => {
         const files = [...pagesDocs().map(f => `docs/${f}`), ...READMES];
-        for (const fileAlt of files) {
-            const titles = [...withoutCode(fs.readFileSync(path.join(bot.ROOT, fileAlt), 'utf8')).matchAll(/^#{1,6} (.+)$/gm)]
+        for (const file of files) {
+            const titles = [...withoutCode(fs.readFileSync(path.join(bot.ROOT, file), 'utf8')).matchAll(/^#{1,6} (.+)$/gm)]
                 .map(m => anchor(m[1]));
             const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);
-            assert.deepEqual(repeated, [], `${fileAlt}: título repetido`);
+            assert.deepEqual(repeated, [], `${file}: título repetido`);
         }
     });
 
     test('HTML cru com assets: no site, a página pt-BR fica em /pt-BR/, então o caminho sobe um nível (../assets/)', () => {
         // MkDocs only rewrites paths in Markdown ![](...); <img src> and <a href> stay as they are
-        const raw = (fileAlt) => [...fs.readFileSync(path.join(bot.ROOT, fileAlt), 'utf8').matchAll(/(?:src|href)="((?:\.\.\/)?assets\/[^"]+)"/g)].map(m => m[1]);
+        const raw = (file) => [...fs.readFileSync(path.join(bot.ROOT, file), 'utf8').matchAll(/(?:src|href)="((?:\.\.\/)?assets\/[^"]+)"/g)].map(m => m[1]);
         const en = raw('docs/index.md');
         const pt = raw('docs/index.pt-BR.md');
         assert.ok(en.length > 0 && en.every(c => c.startsWith('assets/')), 'index.md: assets/ (a raiz do site)');
@@ -429,19 +429,19 @@ describe('documentação', () => {
         const files = [...READMES, 'SECURITY.md', 'SECURITY.pt-BR.md', ...definitionFiles(), ...pagesDocs().map(f => `docs/${f}`)];
         let total = 0;
 
-        for (const fileAlt of files) {
-            for (const [, url] of fs.readFileSync(path.join(bot.ROOT, fileAlt), 'utf8').matchAll(SITE)) {
+        for (const file of files) {
+            for (const [, url] of fs.readFileSync(path.join(bot.ROOT, file), 'utf8').matchAll(SITE)) {
                 total++;
                 // "commands/show/" → docs/commands/show.md; "commands/" → docs/commands/index.md; "" → docs/index.md
                 // "pt-BR/commands/show/" → the Portuguese version (docs/commands/show.pt-BR.md)
-                const [pathAlt, anchor] = url.split('#');
-                const pt = /^pt-BR(\/|$)/.test(pathAlt);
-                const page = pathAlt.replace(/^pt-BR\/?/, '').replace(/\/$/, '');
+                const [targetPath, anchor] = url.split('#');
+                const pt = /^pt-BR(\/|$)/.test(targetPath);
+                const page = targetPath.replace(/^pt-BR\/?/, '').replace(/\/$/, '');
                 const suffix = pt ? '.pt-BR.md' : '.md';
                 const md = [`${page}${suffix}`, `${page ? `${page}/` : ''}index${suffix}`].find(f => fs.existsSync(path.join(DOCS, f)));
 
-                assert.ok(md, `${fileAlt}: página do site não existe: ${url}`);
-                if (anchor) assert.ok(anchors(readDoc(md)).has(decodeURIComponent(anchor)), `${fileAlt}: âncora não existe: ${url}`);
+                assert.ok(md, `${file}: página do site não existe: ${url}`);
+                if (anchor) assert.ok(anchors(readDoc(md)).has(decodeURIComponent(anchor)), `${file}: âncora não existe: ${url}`);
             }
         }
         assert.ok(total > 40, `poucos links para o site (${total})`);
@@ -455,9 +455,9 @@ describe('SETTINGS_SCHEMA', () => {
     });
 
     test('todo padrão passa na própria validação', async () => {
-        for (const [keyAlt, s] of Object.entries(SETTINGS_SCHEMA)) {
-            assert.ok(s.desc, `${keyAlt} sem desc`);
-            assert.deepEqual(await setSetting(keyAlt, s.default), s.default, keyAlt);
+        for (const [key, s] of Object.entries(SETTINGS_SCHEMA)) {
+            assert.ok(s.desc, `${key} sem desc`);
+            assert.deepEqual(await setSetting(key, s.default), s.default, key);
         }
     });
 });
@@ -494,8 +494,8 @@ describe('settings', () => {
     });
 
     test('string secreta (chave de API): até 500 caracteres', async () => {
-        const keyAlt = `sk-proj-${'x'.repeat(156)}`; // OpenAI's have ~164
-        assert.equal(await setSetting('gpt.api.key', keyAlt), keyAlt);
+        const key = `sk-proj-${'x'.repeat(156)}`; // OpenAI's have ~164
+        assert.equal(await setSetting('gpt.api.key', key), key);
         await assert.rejects(setSetting('gpt.api.key', 'x'.repeat(501)), /1 a 500/);
     });
 
@@ -573,7 +573,7 @@ describe('settings', () => {
 });
 
 describe('parser de opções', () => {
-    const cmd = (nameAlt) => CONFIG.commands.find(c => c.cmd === nameAlt);
+    const cmd = (name) => CONFIG.commands.find(c => c.cmd === name);
 
     test('opção booleana, com valor e argumentos soltos', () => {
         const o = GetOptFromCommand('-a -ss 10 https://x.com', cmd('/get'));
@@ -653,47 +653,47 @@ describe('ajuda', () => {
     test('todos os comandos ativos e aliases aceitam -h e -help com a mesma ajuda', async () => {
         for (const command of activeCommands()) {
             const expected = formatCommandHelp(command);
-            for (const nameAlt of [command.cmd, ...(command.aliases ?? [])]) {
+            for (const name of [command.cmd, ...(command.aliases ?? [])]) {
                 for (const flag of ['-h', '-help']) {
-                    assert.deepEqual(await bot.replyAlt(`${nameAlt} ${flag}`), [expected],
-                        `${nameAlt} ${flag}`);
+                    assert.deepEqual(await bot.reply(`${name} ${flag}`), [expected],
+                        `${name} ${flag}`);
                 }
             }
         }
     });
 
     test('ajuda mostra os títulos em português e as flags universais', () => {
-        const textAlt = formatCommandHelp(findCommand('/get'));
-        assert.match(textAlt, /^\*\/get\* · \S/);
-        assert.match(textAlt, /\n\*Uso\*\n`\/get /);
-        assert.match(textAlt, /\n\*Opções\*\n/);
-        assert.match(textAlt, /\n\*Argumentos\*\n/);
-        assert.match(textAlt, /\n🔗 https:\/\/jpereira\.github\.io\/zapbot\/pt-BR\/commands\/get\/$/);
-        assert.doesNotMatch(textAlt, /Options|Arguments|\[OPTION\]|```/);
+        const text = formatCommandHelp(findCommand('/get'));
+        assert.match(text, /^\*\/get\* · \S/);
+        assert.match(text, /\n\*Uso\*\n`\/get /);
+        assert.match(text, /\n\*Opções\*\n/);
+        assert.match(text, /\n\*Argumentos\*\n/);
+        assert.match(text, /\n🔗 https:\/\/jpereira\.github\.io\/zapbot\/pt-BR\/commands\/get\/$/);
+        assert.doesNotMatch(text, /Options|Arguments|\[OPTION\]|```/);
     });
 
     test('formatCommandHelp traz uso, opções, argumentos e aliases', () => {
-        const textAlt = formatCommandHelp(findCommand('/show'));
-        assert.match(textAlt, /\n\*Uso\*\n`\/show \[-N\] \[OPÇÃO\]/);
+        const text = formatCommandHelp(findCommand('/show'));
+        assert.match(text, /\n\*Uso\*\n`\/show \[-N\] \[OPÇÃO\]/);
         // only the shortest form of each option, as code, and the 1st sentence after the ·
-        assert.match(textAlt, /\n`-q <texto\|\/regex\/flags>` · \S/);
-        assert.doesNotMatch(textAlt, /-query/);
-        assert.match(textAlt, /\*Argumentos\*\n`-N` · /);
-        assert.doesNotMatch(textAlt, /Aliases/);
+        assert.match(text, /\n`-q <texto\|\/regex\/flags>` · \S/);
+        assert.doesNotMatch(text, /-query/);
+        assert.match(text, /\*Argumentos\*\n`-N` · /);
+        assert.doesNotMatch(text, /Aliases/);
         assert.doesNotMatch(formatCommandHelp(findCommand('/ping')), /Aliases/);
         const withAlias = { ...findCommand('/ping'), aliases: ['/p'] };
         assert.match(formatCommandHelp(withAlias), /\n\*Aliases:\* \/p\n/);
     });
 
     test('as formas do uso ("  ou  ") saem uma por linha, cada uma como código', () => {
-        const textAlt = formatCommandHelp(findCommand('/defi'));
-        const linesAlt = textAlt.split('\n');
-        assert.equal(linesAlt[2], '*Uso*');
-        assert.equal(linesAlt[3], '`/defi [protocolo] [-mask]`');
-        assert.equal(linesAlt[4], '`/defi -l`');
-        assert.equal(linesAlt[6], '`/defi [protocolo] -fees [-alert]`');
-        assert.equal(linesAlt[7], '`/defi <protocolo> <opções>`');
-        assert.doesNotMatch(textAlt, / {2}ou {2}/);
+        const text = formatCommandHelp(findCommand('/defi'));
+        const lines = text.split('\n');
+        assert.equal(lines[2], '*Uso*');
+        assert.equal(lines[3], '`/defi [protocolo] [-mask]`');
+        assert.equal(lines[4], '`/defi -l`');
+        assert.equal(lines[6], '`/defi [protocolo] -fees [-alert]`');
+        assert.equal(lines[7], '`/defi <protocolo> <opções>`');
+        assert.doesNotMatch(text, / {2}ou {2}/);
     });
 
     test('ajuda por protocolo: a geral agrupa as opções; a de um protocolo só traz as dele', async () => {
@@ -705,8 +705,8 @@ describe('ajuda', () => {
         const morpho = formatCommandHelp(findCommand('/defi'), { protocol: 'morpho' });
         assert.match(morpho, /^\*\/defi morpho\* · Posição, empréstimos e risco no Morpho/);
         assert.match(morpho, /\*Uso\*\n`\/defi morpho \[-mask\]`\n`\/defi morpho -wallet <0x\.\.\.> \[-name <nome>\]`/);
-        const optionsAlt = morpho.match(/^`-[^ `]+/gm);
-        assert.deepEqual(optionsAlt, ['`-l', '`-m', '`-n', '`-rm', '`-w']);
+        const options = morpho.match(/^`-[^ `]+/gm);
+        assert.deepEqual(options, ['`-l', '`-m', '`-n', '`-rm', '`-w']);
         assert.doesNotMatch(morpho, /^_|Argumentos/m);
 
         const orca = formatCommandHelp(findCommand('/defi'), { protocol: 'orca' });
@@ -714,15 +714,15 @@ describe('ajuda', () => {
         assert.doesNotMatch(orca, /^`-w /m);
 
         // By the command's -help and by /help
-        assert.equal((await bot.replyAlt('/defi prjx -help'))[0], formatCommandHelp(findCommand('/defi'), { protocol: 'prjx' }));
-        assert.match((await bot.replyAlt('/help defi orca'))[0], /^\*\/defi orca\* · [\s\S]*\*Uso\*\n`\/defi orca \[-mask\]`\n/);
-        assert.match((await bot.replyAlt('/defi xyz -help'))[0], /\*Uso\*\n`\/defi \[protocolo\]/, 'protocolo desconhecido: a geral');
+        assert.equal((await bot.reply('/defi prjx -help'))[0], formatCommandHelp(findCommand('/defi'), { protocol: 'prjx' }));
+        assert.match((await bot.reply('/help defi orca'))[0], /^\*\/defi orca\* · [\s\S]*\*Uso\*\n`\/defi orca \[-mask\]`\n/);
+        assert.match((await bot.reply('/defi xyz -help'))[0], /\*Uso\*\n`\/defi \[protocolo\]/, 'protocolo desconhecido: a geral');
 
         // The protocol alias also finds its help
         const liquidswap = formatCommandHelp(findCommand('/defi'), { protocol: 'liquidswap' });
         assert.match(liquidswap, /\*Uso\*\n`\/defi liquidswap\|liqswp \[-mask\]/);
-        assert.equal((await bot.replyAlt('/defi liqswp -help'))[0], liquidswap);
-        assert.match((await bot.replyAlt('/help defi liqswp'))[0], /\*Uso\*\n`\/defi liquidswap\|liqswp/);
+        assert.equal((await bot.reply('/defi liqswp -help'))[0], liquidswap);
+        assert.match((await bot.reply('/help defi liqswp'))[0], /\*Uso\*\n`\/defi liquidswap\|liqswp/);
     });
 
     test('ajuda para o celular: o resumo no título, no máximo 3 exemplos e o link do site', () => {
@@ -759,25 +759,25 @@ describe('ajuda', () => {
     test('ajuda de todos os comandos e protocolos: sem variáveis soltas, enxuta, sem bloco e com o link do site', () => {
         for (const command of activeCommands()) {
             for (const protocol of [undefined, ...Object.keys(command.protocols ?? {})]) {
-                const textAlt = formatCommandHelp(command, { protocol });
-                const linesAlt = textAlt.split('\n');
-                const whereAlt = `${command.cmd} ${protocol ?? ''}`;
-                assert.doesNotMatch(textAlt, /\t|\$\{|[ \t]+$|```/m, whereAlt);
-                assert.match(linesAlt[0], /^\*\/\S+( \S+)?\*( · \S.*)?$/, whereAlt);
-                assert.match(linesAlt.at(-1), /^🔗 https:\/\/jpereira\.github\.io\/zapbot\/pt-BR\/commands\/[a-z]+\/$/, whereAlt);
-                assert.ok(linesAlt.length <= 60, `${whereAlt}: ${linesAlt.length} linhas (o resto vai para o site)`);
-                const iEx = linesAlt.indexOf('*Exemplos*');
-                const nEx = iEx < 0 ? 0 : linesAlt.slice(iEx + 1).filter(l => l.startsWith('/')).length;
-                assert.ok(nEx <= 3, `${whereAlt}: no máximo 3 exemplos (${nEx})`);
+                const text = formatCommandHelp(command, { protocol });
+                const lines = text.split('\n');
+                const where = `${command.cmd} ${protocol ?? ''}`;
+                assert.doesNotMatch(text, /\t|\$\{|[ \t]+$|```/m, where);
+                assert.match(lines[0], /^\*\/\S+( \S+)?\*( · \S.*)?$/, where);
+                assert.match(lines.at(-1), /^🔗 https:\/\/jpereira\.github\.io\/zapbot\/pt-BR\/commands\/[a-z]+\/$/, where);
+                assert.ok(lines.length <= 60, `${where}: ${lines.length} linhas (o resto vai para o site)`);
+                const iEx = lines.indexOf('*Exemplos*');
+                const nEx = iEx < 0 ? 0 : lines.slice(iEx + 1).filter(l => l.startsWith('/')).length;
+                assert.ok(nEx <= 3, `${where}: no máximo 3 exemplos (${nEx})`);
                 // Each option on its own line: `-x` · what it does
-                for (const l of linesAlt.filter(x => /^`[-+]/.test(x))) assert.match(l, /^`[^`]+`( · \S.*)?$/, `${whereAlt}: "${l}"`);
+                for (const l of lines.filter(x => /^`[-+]/.test(x))) assert.match(l, /^`[^`]+`( · \S.*)?$/, `${where}: "${l}"`);
                 if (!protocol) continue;
-                for (const optionAlt of command.cmd_opts.filter(o => o.opts)) {
-                    const present = !optionAlt.protocols || optionAlt.protocols.includes(protocol);
-                    const short = optionAlt.opts.filter(Boolean).reduce((x, y) => (y.length < x.length ? y : x));
+                for (const option of command.cmd_opts.filter(o => o.opts)) {
+                    const present = !option.protocols || option.protocols.includes(protocol);
+                    const short = option.opts.filter(Boolean).reduce((x, y) => (y.length < x.length ? y : x));
                     const syntax = `\`-${short}`;
-                    assert.equal(linesAlt.some(l => l.startsWith(`${syntax} `) || l.startsWith(`${syntax}\``)
-                        || l.startsWith(`${syntax},`)), present, `${whereAlt}: ${syntax}`);
+                    assert.equal(lines.some(l => l.startsWith(`${syntax} `) || l.startsWith(`${syntax}\``)
+                        || l.startsWith(`${syntax},`)), present, `${where}: ${syntax}`);
                 }
             }
         }

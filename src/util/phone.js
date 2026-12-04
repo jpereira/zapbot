@@ -1,13 +1,13 @@
 /*
  * Mask only in the presentation: recipients and stored data remain intact.
  */
-function maskPhones(textAlt) {
-    return String(textAlt).replace(
+function maskPhones(text) {
+    return String(text).replace(
         /(^|[^\w])(\+?\d{10,15})(?!\d|@(?!c\.us\b))/g,
-        (_, beforeAlt, phone) => {
-            const numberAlt = phone.replace(/^\+/, '');
-            return beforeAlt + (phone.startsWith('+') ? '+' : '') +
-                numberAlt.slice(0, 5) + '****' + numberAlt.slice(-2);
+        (_, before, phone) => {
+            const number = phone.replace(/^\+/, '');
+            return before + (phone.startsWith('+') ? '+' : '') +
+                number.slice(0, 5) + '****' + number.slice(-2);
         }
     );
 }

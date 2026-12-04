@@ -33,8 +33,8 @@ const POSITIONS = {
 };
 
 /** "top" | "center" | "bottom" (any case); no value → 'center'; invalid → null */
-const readPosition = (valueAlt) => {
-    const pos = valueAlt == null ? 'center' : String(valueAlt).trim().toLowerCase();
+const readPosition = (value) => {
+    const pos = value == null ? 'center' : String(value).trim().toLowerCase();
     if (pos in POSITIONS) return pos;
     const half = pos ? Object.keys(POSITIONS).filter((k) => k.startsWith(pos)) : [];   // "bot" → bottom
     return half.length === 1 ? half[0] : null;
@@ -139,21 +139,21 @@ async function fitSticker(media, pos = 'center') {
     try {
         const animated = media.mimetype === 'image/gif';
         const maxBytes = animated ? STICKER_ANIMATED_MAX_BYTES : STICKER_MAX_BYTES;
-        const inputAlt = Buffer.from(media.data, 'base64');
-        let outputAlt;
+        const input = Buffer.from(media.data, 'base64');
+        let output;
 
         // Lowers the quality until it fits WhatsApp's limit
         for (const quality of [80, 60, 40, 20]) {
-            outputAlt = await sharp(inputAlt, { animated: animated })
+            output = await sharp(input, { animated })
                 .rotate() // respects the EXIF orientation of phone photos
                 .resize(STICKER_SIZE, STICKER_SIZE, { fit: 'cover', position: POSITIONS[readPosition(pos) ?? 'center'].sharp })
                 .webp({ quality })
                 .toBuffer();
 
-            if (outputAlt.length <= maxBytes) break;
+            if (output.length <= maxBytes) break;
         }
 
-        return new MessageMedia('image/webp', outputAlt.toString('base64'), 'sticker.webp');
+        return new MessageMedia('image/webp', output.toString('base64'), 'sticker.webp');
     } catch (err) {
         // Without the crop the sticker still goes out, just not centered
         printError('/sticker: failed to frame the image, sending without cropping:', err.message);

@@ -10,7 +10,7 @@ const { t } = require('../i18n');
 const { MODES, groupIsAdmin, recordRule, groupRule } = require('../moderation');
 const { TAG_MIN_MIN, TAG_MIN_DEFAULT, marksLimit } = require('../groupRules');
 
-async function showAlt(msg, rule, group) {
+async function show(msg, rule, group) {
     const eu = group.participants.find((p) => p.id._serialized === client.info.wid._serialized || p.id.user === client.info.wid.user);
     await msg.reply(t('antitag.status', {
         mode: t(`antilink.mode.${rule.mode}`),
@@ -50,14 +50,14 @@ async function cmdAntitag({ msg, opts, isGroup }) {
     }
 
     if (!touched.length) {
-        await showAlt(msg, rule, group);
+        await show(msg, rule, group);
         return;
     }
 
     rule.data.min ??= TAG_MIN_DEFAULT;
     await recordRule(chatId, 'antitag', rule);
     await msg.reply(touched.join('\n'));
-    await showAlt(msg, rule, group);
+    await show(msg, rule, group);
 }
 
 module.exports = { cmdAntitag };

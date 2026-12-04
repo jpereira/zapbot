@@ -6,8 +6,8 @@ const bootStartLogs = () => { initializing = true; };
 const bootCompleteLogs = () => { initializing = false; };
 const canFilterDebug = () => !initializing && !contextDebug().noFilter;
 const contextDebug = () => contexts.getStore() ?? {};
-const withContextDebug = (dataAlt, run) => contexts.run(
-    { ...contextDebug(), ...dataAlt }, run
+const withContextDebug = (data, run) => contexts.run(
+    { ...contextDebug(), ...data }, run
 );
 
 module.exports = {

@@ -8,14 +8,14 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
     const deadline = start + (monitor ? 10000 : 25000);
     const attempts = [];
     const modules = {};
-    const modelsAlt = new Map();
+    const models = new Map();
     const ids = new Set([chatId.replace(/:\d+(?=@)/, '')]);
-    const read = (obj, keyAlt) => {
-        try { return obj?.[keyAlt]; } catch { return undefined; }
+    const read = (obj, key) => {
+        try { return obj?.[key]; } catch { return undefined; }
     };
     const serial = id => typeof id === 'string' ? id : read(id, '_serialized') ?? read(id, '$1');
-    const get = (collection, keyAlt) => {
-        try { return collection?.get?.(keyAlt); } catch { return null; }
+    const get = (collection, key) => {
+        try { return collection?.get?.(key); } catch { return null; }
     };
     const collectionModels = c => {
         try {
@@ -23,19 +23,19 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
             return Array.isArray(models) ? models : Object.values(models);
         } catch { return []; }
     };
-    const load = nameAlt => {
-        if (nameAlt in modules) return modules[nameAlt];
+    const load = name => {
+        if (name in modules) return modules[name];
         try {
-            const module = window.require?.(nameAlt);
-            modules[nameAlt] = module ?? null;
-            attempts.push({ method: nameAlt, status: module ? 'disponível' : 'indisponível',
+            const module = window.require?.(name);
+            modules[name] = module ?? null;
+            attempts.push({ method: name, status: module ? 'disponível' : 'indisponível',
                 exports: module ? Object.keys(module).slice(0, 40) : [] });
         } catch (err) {
-            modules[nameAlt] = null;
-            attempts.push({ method: nameAlt, status: 'indisponível',
+            modules[name] = null;
+            attempts.push({ method: name, status: 'indisponível',
                 error: String(err.message ?? err).slice(0, 180) });
         }
-        return modules[nameAlt];
+        return modules[name];
     };
     const attempt = async (method, fn) => {
         if (Date.now() >= deadline) {
@@ -43,16 +43,16 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
             return null;
         }
         let timer;
-        const limitAlt = Math.min(1500, deadline - Date.now());
+        const limit = Math.min(1500, deadline - Date.now());
         try {
-            const resultAlt = await Promise.race([
+            const result = await Promise.race([
                 Promise.resolve().then(fn),
                 new Promise((_, reject) => {
-                    timer = setTimeout(() => reject(new Error(`Timeout de ${limitAlt} ms`)), limitAlt);
+                    timer = setTimeout(() => reject(new Error(`Timeout de ${limit} ms`)), limit);
                 })
             ]);
-            attempts.push({ method, status: resultAlt == null ? 'sem retorno' : 'ok' });
-            return resultAlt;
+            attempts.push({ method, status: result == null ? 'sem retorno' : 'ok' });
+            return result;
         } catch (err) {
             attempts.push({ method, status: 'erro',
                 error: String(err.message ?? err).slice(0, 180) });
@@ -62,8 +62,8 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         }
     };
     const save = (source, model) => {
-        if (model && typeof model === 'object') modelsAlt.set(source, model);
-        else modelsAlt.delete(source);
+        if (model && typeof model === 'object') models.set(source, model);
+        else models.delete(source);
         return model;
     };
     const factory = load('WAWebWidFactory');
@@ -76,9 +76,9 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         try { return window.require?.('__debug'); } catch { return null; }
     })();
     const discoveredModules = Object.keys(debug?.modulesMap ?? {})
-        .filter(nameAlt => /(?:Presence|Chatstate|LastSeen)/i.test(nameAlt)).slice(0, 60);
-    for (const nameAlt of discoveredModules.filter(n => /(?:LastSeen|Presence.*Getters)/.test(n))
-        .slice(0, 12)) load(nameAlt);
+        .filter(name => /(?:Presence|Chatstate|LastSeen)/i.test(name)).slice(0, 60);
+    for (const name of discoveredModules.filter(n => /(?:LastSeen|Presence.*Getters)/.test(n))
+        .slice(0, 12)) load(name);
     load('WAWebPresenceChatAction');
     for (const id of [...ids]) {
         if (!/@(?:c\.us|lid)$/.test(id)) continue;
@@ -87,10 +87,10 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
             () => api?.getAlternateUserWid?.(widDe(id)));
         const mapping = await attempt(`WWebJS.enforceLidAndPnRetrieval(${id})`,
             () => window.WWebJS?.enforceLidAndPnRetrieval?.(id));
-        for (const candidateAlt of [alternative, mapping?.lid, mapping?.phone,
+        for (const candidate of [alternative, mapping?.lid, mapping?.phone,
             read(contact, 'phoneNumber'), read(contact, 'lid')]) {
-            const freshAlt = serial(candidateAlt);
-            if (freshAlt && /@(?:c\.us|lid)$/.test(freshAlt)) ids.add(freshAlt);
+            const fresh = serial(candidate);
+            if (fresh && /@(?:c\.us|lid)$/.test(fresh)) ids.add(fresh);
         }
     }
 
@@ -99,17 +99,17 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         ['WAWebCollections.Chat', collections?.Chat], ['Store.Chat', window.Store?.Chat]
     ];
     for (const id of ids) {
-        for (const [nameAlt, collection] of collectionsChat) {
+        for (const [name, collection] of collectionsChat) {
             if (!collection) {
-                attempts.push({ method: `${nameAlt}(${id})`, status: 'indisponível' });
+                attempts.push({ method: `${name}(${id})`, status: 'indisponível' });
                 continue;
             }
-            for (const [type, keyAlt] of [['Wid', widDe(id)], ['string', id]]) {
-                const chat = await attempt(`${nameAlt}.get(${type}, ${id})`, () => collection.get(keyAlt));
-                if (chat) chats.set(`${nameAlt}:${id}`, chat);
+            for (const [type, key] of [['Wid', widDe(id)], ['string', id]]) {
+                const chat = await attempt(`${name}.get(${type}, ${id})`, () => collection.get(key));
+                if (chat) chats.set(`${name}:${id}`, chat);
             }
             const chat = collectionModels(collection).find(c => serial(read(c, 'id')) === id);
-            if (chat) chats.set(`${nameAlt}.models:${id}`, chat);
+            if (chat) chats.set(`${name}.models:${id}`, chat);
         }
         if (![...chats.values()].some(c => serial(read(c, 'id')) === id)) {
             const chat = await attempt(`WWebJS.getChat(${id})`,
@@ -140,30 +140,30 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         ['WAWebCollections.Presence', collections?.Presence],
         ['Store.Presence', window.Store?.Presence]
     ];
-    for (const nameAlt of new Set(['WAWebPresenceCollection', 'WAWebPresenceModel',
+    for (const name of new Set(['WAWebPresenceCollection', 'WAWebPresenceModel',
         ...discoveredModules.filter(n => /Presence.*Collection/.test(n)).slice(0, 8)])) {
-        const module = load(nameAlt);
-        for (const keyAlt of ['PresenceCollection', 'PresenceCollectionImpl', 'Presence']) {
-            if (module?.[keyAlt]?.get) presenceCollections.push([`${nameAlt}.${keyAlt}`, module[keyAlt]]);
+        const module = load(name);
+        for (const key of ['PresenceCollection', 'PresenceCollectionImpl', 'Presence']) {
+            if (module?.[key]?.get) presenceCollections.push([`${name}.${key}`, module[key]]);
         }
     }
     const searchPresences = () => {
-        for (const [nameAlt, chat] of chats) {
-            save(`${nameAlt}.presence`, read(chat, 'presence'));
-            save(`${nameAlt}.__x_presence`, read(chat, '__x_presence'));
-            save(`${nameAlt}.attributes.presence`, read(read(chat, 'attributes'), 'presence'));
-            save(`${nameAlt}.contact.presence`, read(read(chat, 'contact'), 'presence'));
-            try { save(`${nameAlt}.get(presence)`, chat.get?.('presence')); }
+        for (const [name, chat] of chats) {
+            save(`${name}.presence`, read(chat, 'presence'));
+            save(`${name}.__x_presence`, read(chat, '__x_presence'));
+            save(`${name}.attributes.presence`, read(read(chat, 'attributes'), 'presence'));
+            save(`${name}.contact.presence`, read(read(chat, 'contact'), 'presence'));
+            try { save(`${name}.get(presence)`, chat.get?.('presence')); }
             catch { /* Model without a presence getter. */ }
         }
         for (const id of ids) {
             const contact = get(collections?.Contact, widDe(id));
             save(`Contact(${id}).presence`, read(contact, 'presence'));
             save(`Contact(${id}).__x_presence`, read(contact, '__x_presence'));
-            for (const [nameAlt, collection] of presenceCollections) {
-                save(`${nameAlt}(${id})`, get(collection, widDe(id)) ?? get(collection, id));
-                const modelAlt = collectionModels(collection).find(c => serial(read(c, 'id')) === id);
-                save(`${nameAlt}.models(${id})`, modelAlt);
+            for (const [name, collection] of presenceCollections) {
+                save(`${name}(${id})`, get(collection, widDe(id)) ?? get(collection, id));
+                const model = collectionModels(collection).find(c => serial(read(c, 'id')) === id);
+                save(`${name}.models(${id})`, model);
             }
         }
     };
@@ -179,34 +179,34 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         if (depth > 3) return '[limite de profundidade]';
         seen.add(obj);
         if (Array.isArray(obj)) return obj.slice(0, 5).map(v => snapshot(v, depth + 1, seen));
-        const resultAlt = {};
+        const result = {};
         const keys = new Set([
         'type', 't', 'deny', '__x_type', '__x_t', '__x_deny',
         'isOnline', 'lastSeen', 'lastSeenTimestamp', 'lastSeenTs', 'last_seen',
         'chatstate', 'chatstates', 'hasData', 'isSubscribed',
         '__x_isOnline', '__x_lastSeen', '__x_chatstate', '__x_chatstates',
         'attributes', '_values', '_data']);
-        for (const keyAlt of [...keys].slice(0, 40)) {
-            const v = read(obj, keyAlt);
+        for (const key of [...keys].slice(0, 40)) {
+            const v = read(obj, key);
             if (v === undefined || typeof v === 'function') continue;
-            if (keyAlt === 'chatstates' || keyAlt === '__x_chatstates') {
-                resultAlt[keyAlt] = collectionModels(v).slice(0, 5)
+            if (key === 'chatstates' || key === '__x_chatstates') {
+                result[key] = collectionModels(v).slice(0, 5)
                     .map(m => snapshot(m, depth + 1, seen));
-            } else if (keyAlt === 'id') {
-                resultAlt[keyAlt] = serial(v) ?? null;
+            } else if (key === 'id') {
+                result[key] = serial(v) ?? null;
             } else {
-                resultAlt[keyAlt] = snapshot(v, depth + 1, new Set(seen));
+                result[key] = snapshot(v, depth + 1, new Set(seen));
             }
         }
-        return resultAlt;
+        return result;
     };
     const priority = (source, id) =>
         (/^(?:WAWebCollections\.Presence|WAWebPresenceCollection\.)/.test(source) ? 20 : 0) +
         (id === idPresence || source.includes(`(${idPresence})`) ? 10 : 0);
-    const sourcesAlt = () => [...modelsAlt].sort(([a, ma], [b, mb]) =>
+    const sortedSources = () => [...models].sort(([a, ma], [b, mb]) =>
         priority(b, serial(read(mb, 'id'))) - priority(a, serial(read(ma, 'id'))))
-        .filter(([, model], i, allAlt2) =>
-        allAlt2.findIndex(([, other]) => other === model) === i).slice(0, 24)
+        .filter(([, model], i, everyValue) =>
+        everyValue.findIndex(([, other]) => other === model) === i).slice(0, 24)
         .map(([source, model]) => {
         const data = snapshot(model);
         if (typeof model.get === 'function') {
@@ -222,7 +222,7 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         }
         return { source, id: serial(read(model, 'id')), keys: Object.keys(data), data };
     });
-    const candidatesAlt = sources => {
+    const candidatesOf = sources => {
         const candidates = [];
         const search = (obj, path) => {
             if (!obj || typeof obj !== 'object') return;
@@ -247,21 +247,21 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
     searchPresences();
     const chatGetters = load('WAWebChatGetters');
     if (typeof chatGetters?.getPresence === 'function') {
-        for (const [nameAlt, chat] of chats) {
-            save(`${nameAlt}.getPresence`, await attempt(`WAWebChatGetters.getPresence(${nameAlt})`,
+        for (const [name, chat] of chats) {
+            save(`${name}.getPresence`, await attempt(`WAWebChatGetters.getPresence(${name})`,
                 () => chatGetters.getPresence(chat)));
         }
     }
-    const before = sourcesAlt();
+    const before = sortedSources();
     const properties = data => [data, data?.attributes, data?._values,
         data?.get, data?.toJSON, data?._data].filter(Boolean);
-    const fieldOf = (sourceAlt, nameAlt) => properties(sourceAlt?.data)
-        .map(p => p[nameAlt] ?? p[`__x_${nameAlt}`])
+    const fieldOf = (source, name) => properties(source?.data)
+        .map(p => p[name] ?? p[`__x_${name}`])
         .find(v => v != null && typeof v !== 'object') ?? null;
     const chooseSource = sources => sources.find(s =>
         priority(s.source, s.id) >= 20) ?? sources.find(s => fieldOf(s, 'hasData') === true) ??
-        sources.find(s => candidatesAlt([s]).length) ?? sources[0];
-    const signature = sourceAlt => JSON.stringify(sourceAlt?.data);
+        sources.find(s => candidatesOf([s]).length) ?? sources[0];
+    const signature = source => JSON.stringify(source?.data);
 
     const subscriptions = [
         ['WAWebContactPresenceBridge', load('WAWebContactPresenceBridge')],
@@ -274,45 +274,45 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
     const signatureActive = monitor && fieldOf(chooseSource(before), 'isSubscribed') === true;
     for (const id of [idPresence]) {
         if (!/@(?:c\.us|lid)$/.test(id)) continue;
-        for (const [nameAlt, module] of subscriptions) {
+        for (const [name, module] of subscriptions) {
             for (const fn of ['subscribeUserPresence', 'subscribePresence']) {
                 const method = module?.[fn];
                 if (signatureActive || subscriptionRequested || typeof method !== 'function') continue;
                 if (fn === 'subscribeUserPresence' && !id.endsWith('@lid')) continue;
-                await attempt(`${nameAlt}.${fn}(${id})`, () => method.call(module, widDe(id)));
-                const attemptAlt = attempts.at(-1);
-                subscriptionRequested = ['ok', 'sem retorno'].includes(attemptAlt.status) ||
-                    Boolean(attemptAlt.error?.startsWith('Timeout'));
+                await attempt(`${name}.${fn}(${id})`, () => method.call(module, widDe(id)));
+                const lastAttempt = attempts.at(-1);
+                subscriptionRequested = ['ok', 'sem retorno'].includes(lastAttempt.status) ||
+                    Boolean(lastAttempt.error?.startsWith('Timeout'));
             }
         }
     }
-    for (const [nameAlt, model] of modelsAlt) {
+    for (const [name, model] of models) {
         if (!signatureActive && !subscriptionRequested && typeof model.subscribe === 'function') {
-            await attempt(`${nameAlt}.subscribe()`, () => model.subscribe());
-            const attemptAlt = attempts.at(-1);
-            subscriptionRequested = ['ok', 'sem retorno'].includes(attemptAlt.status) ||
-                Boolean(attemptAlt.error?.startsWith('Timeout'));
+            await attempt(`${name}.subscribe()`, () => model.subscribe());
+            const lastAttempt = attempts.at(-1);
+            subscriptionRequested = ['ok', 'sem retorno'].includes(lastAttempt.status) ||
+                Boolean(lastAttempt.error?.startsWith('Timeout'));
         }
         if (typeof model.getLastSeen === 'function') {
-            const lastSeen = await attempt(`${nameAlt}.getLastSeen()`, () => model.getLastSeen());
-            if (lastSeen != null) save(`${nameAlt}.getLastSeen()`, { lastSeen });
+            const lastSeen = await attempt(`${name}.getLastSeen()`, () => model.getLastSeen());
+            if (lastSeen != null) save(`${name}.getLastSeen()`, { lastSeen });
         }
     }
 
     // Known getters; the other exports stay in the diagnostic for the next investigation.
-    for (const nameAlt of new Set(['WAWebPresenceGetters', 'WAWebChatPresenceGetters',
+    for (const name of new Set(['WAWebPresenceGetters', 'WAWebChatPresenceGetters',
         'WAWebContactGetters', 'WAWebChatGetters',
         ...discoveredModules.filter(n => /(?:Presence|LastSeen).*Getters/.test(n)).slice(0, 8)])) {
-        const module = load(nameAlt);
-        const targets = nameAlt.includes('Contact')
+        const module = load(name);
+        const targets = name.includes('Contact')
             ? [...ids].map(id => [`Contact(${id})`, get(collections?.Contact, widDe(id))])
-            : nameAlt === 'WAWebChatGetters' ? [...chats] : [...modelsAlt];
+            : name === 'WAWebChatGetters' ? [...chats] : [...models];
         for (const fn of ['getLastSeen', 'getLastSeenTimestamp', 'getIsOnline']) {
             if (typeof module?.[fn] !== 'function') continue;
             for (const [source, model] of targets.slice(0, 4)) {
                 if (!model) continue;
-                const value = await attempt(`${nameAlt}.${fn}(${source})`, () => module[fn](model));
-                if (value != null) save(`${nameAlt}.${fn}(${source})`, {
+                const value = await attempt(`${name}.${fn}(${source})`, () => module[fn](model));
+                if (value != null) save(`${name}.${fn}(${source})`, {
                     [fn === 'getIsOnline' ? 'isOnline' : 'lastSeen']: value
                 });
             }
@@ -322,7 +322,7 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
     // Opening the chat triggers the same path as the interface; only as a fallback without lastSeen.
     searchPresences();
     let openRequested = false;
-    if (!monitor && !candidatesAlt(sourcesAlt()).some(c => c.kind === 'lastSeen') && chats.size &&
+    if (!monitor && !candidatesOf(sortedSources()).some(c => c.kind === 'lastSeen') && chats.size &&
         /@(?:c\.us|lid)$/.test(chatId)) {
         const cmd = load('WAWebCmd')?.Cmd;
         if (typeof cmd?.openChatBottom === 'function') {
@@ -335,35 +335,35 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
     let polls = 0;
     while (Date.now() < waitUntil && /@(?:c\.us|lid)$/.test(chatId)) {
         searchPresences();
-        const current = chooseSource(sourcesAlt());
+        const current = chooseSource(sortedSources());
         const previous = before.find(s => s.source === current?.source);
         const changed = signature(current) !== signature(previous);
         const ready = fieldOf(current, 'hasData') === true ||
-            (fieldOf(current, 'hasData') == null && candidatesAlt(current ? [current] : []).length);
+            (fieldOf(current, 'hasData') == null && candidatesOf(current ? [current] : []).length);
         const completed = !subscriptionRequested || changed;
         if (ready && completed) break;
         await new Promise(resolve => setTimeout(resolve, 400));
         polls++;
     }
     searchPresences();
-    const sources = sourcesAlt();
-    const sourceAlt = chooseSource(sources);
-    const candidates = fieldOf(sourceAlt, 'isOnline') === true
-        ? [] : candidatesAlt(sourceAlt ? [sourceAlt] : []);
+    const sources = sortedSources();
+    const chosenSource = chooseSource(sources);
+    const candidates = fieldOf(chosenSource, 'isOnline') === true
+        ? [] : candidatesOf(chosenSource ? [chosenSource] : []);
     const explicit = candidates.find(c => c.kind === 'lastSeen');
-    const foundAlt = explicit ?? candidates.find(c => c.kind.startsWith('chatstate offline'));
-    const field = nameAlt => fieldOf(sourceAlt, nameAlt);
-    const dateChangedDuringQuery = Boolean(sourceAlt && signature(sourceAlt) !==
-        signature(before.find(s => s.source === sourceAlt.source)));
+    const found = explicit ?? candidates.find(c => c.kind.startsWith('chatstate offline'));
+    const field = name => fieldOf(chosenSource, name);
+    const dateChangedDuringQuery = Boolean(chosenSource && signature(chosenSource) !==
+        signature(before.find(s => s.source === chosenSource.source)));
     const hasData = field('hasData');
     const queryStatus = dateChangedDuringQuery && hasData === true
         ? 'dados mudaram durante a consulta'
-        : hasData === true || foundAlt
+        : hasData === true || found
             ? 'dados em cache; atualização não confirmada'
             : 'sem dados recebidos até o fim da consulta';
-    const valueAlt = foundAlt?.value ?? null;
-    const numberAlt = typeof valueAlt === 'number' || /^\d+$/.test(String(valueAlt)) ? Number(valueAlt) : NaN;
-    const data = numberAlt > 0 ? new Date(numberAlt < 1e12 ? numberAlt * 1000 : numberAlt) : null;
+    const lastSeenValue = found?.value ?? null;
+    const number = typeof lastSeenValue === 'number' || /^\d+$/.test(String(lastSeenValue)) ? Number(lastSeenValue) : NaN;
+    const data = number > 0 ? new Date(number < 1e12 ? number * 1000 : number) : null;
     const ui = { requestedChatId: chatId, openRequested, headerText: null, presenceTexts: [] };
     try {
         const header = monitor ? null : document.querySelector('#main header');
@@ -380,44 +380,44 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         ui.error = String(err.message ?? err).slice(0, 180);
     }
     ui.note = 'Texto da interface: confirme o contato no cabeçalho; não é usado como timestamp.';
-    const state = properties(sourceAlt?.data).map(p => p.chatstate ?? p.__x_chatstate)
+    const state = properties(chosenSource?.data).map(p => p.chatstate ?? p.__x_chatstate)
         .find(v => v != null) ?? null;
     const stateProps = [state, state?.attributes, state?._values, state?._data].filter(Boolean);
-    const stateField = nameAlt => stateProps.map(p => p[nameAlt] ?? p[`__x_${nameAlt}`])
+    const stateField = name => stateProps.map(p => p[name] ?? p[`__x_${name}`])
         .find(v => v != null && typeof v !== 'object') ?? null;
-    const resultAlt = {
+    const result = {
         chatId, resolvedIds: [...ids], chatFound: chats.size > 0,
-        presenceAvailable: modelsAlt.size > 0,
+        presenceAvailable: models.size > 0,
         presenceKeys: sources[0]?.keys ?? [],
         presenceData: {
-            isOnline: field('isOnline'), lastSeen: valueAlt,
+            isOnline: field('isOnline'), lastSeen: lastSeenValue,
             hasData: field('hasData'), isSubscribed: field('isSubscribed'),
             chatstate: typeof state === 'string' ? state : {
                 type: stateField('type'), t: stateField('t'), deny: stateField('deny')
             }
         },
-        lastSeenSource: foundAlt?.source ?? null,
-        lastSeenKind: foundAlt?.kind ?? null,
+        lastSeenSource: found?.source ?? null,
+        lastSeenKind: found?.kind ?? null,
         subscriptionRequested,
-        presenceSource: sourceAlt?.source ?? null,
-        presenceId: sourceAlt?.id ?? idPresence,
+        presenceSource: chosenSource?.source ?? null,
+        presenceId: chosenSource?.id ?? idPresence,
         queryStatus,
         dataChangedDuringQuery: dateChangedDuringQuery,
         lastSeenISO: data && !Number.isNaN(data.getTime()) ? data.toISOString() : null,
         lastSeenCandidates: candidates,
         before, sources, attempts, discoveredModules, ui, polls, elapsedMs: Date.now() - start,
-        note: valueAlt == null
+        note: lastSeenValue == null
             ? 'Last Seen não encontrado. Veja sources e attempts; null não significa offline.'
             : 'Last Seen encontrado; confira a origem e compare com o aplicativo.',
         ...(!chats.size ? { error: 'Chat não encontrado nas fontes consultadas' } : {})
     };
-    if (!monitor) return resultAlt;
+    if (!monitor) return result;
     // The scheduler needs the result, without repeating the internal templates in the debug.
     return {
-        chatId, presenceData: resultAlt.presenceData,
-        lastSeenSource: resultAlt.lastSeenSource, lastSeenKind: resultAlt.lastSeenKind,
+        chatId, presenceData: result.presenceData,
+        lastSeenSource: result.lastSeenSource, lastSeenKind: result.lastSeenKind,
         subscriptionRequested, dataChangedDuringQuery: dateChangedDuringQuery, queryStatus,
-        presenceId: resultAlt.presenceId
+        presenceId: result.presenceId
     };
 }
 

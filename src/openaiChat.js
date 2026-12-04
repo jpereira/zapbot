@@ -64,29 +64,29 @@ const bytesOf = (body) => {
     if (typeof body === 'string') return Buffer.byteLength(body);
     if (typeof FormData !== 'undefined' && body instanceof FormData) {
         let sum = 0;
-        for (const [field, valueAlt] of body.entries()) sum += Buffer.byteLength(field) + (typeof valueAlt === 'string' ? Buffer.byteLength(valueAlt) : valueAlt.size);
+        for (const [field, value] of body.entries()) sum += Buffer.byteLength(field) + (typeof value === 'string' ? Buffer.byteLength(value) : value.size);
         return sum;
     }
     return Buffer.byteLength(JSON.stringify(body));
 };
 
 /** Adds a call to the command's usage: the body sent, the received one and the response's "usage", if any. */
-function countAlt(sentAlt, received, usage = null, modelAlt = null) {
+function count(sent, received, usage = null, model = null) {
     const c = consumptionCurrent.getStore();
     if (!c) return;
     c.calls++;
-    c.tx += bytesOf(sentAlt);
+    c.tx += bytesOf(sent);
     c.rx += bytesOf(received);
-    const inputAlt = usage?.prompt_tokens ?? usage?.input_tokens ?? 0;
-    const outputAlt = usage?.completion_tokens ?? usage?.output_tokens ?? 0;
-    c.input += inputAlt;
-    c.output += outputAlt;
-    c.total += usage?.total_tokens ?? inputAlt + outputAlt;
+    const input = usage?.prompt_tokens ?? usage?.input_tokens ?? 0;
+    const output = usage?.completion_tokens ?? usage?.output_tokens ?? 0;
+    c.input += input;
+    c.output += output;
+    c.total += usage?.total_tokens ?? input + output;
 
     // The cost is an estimate (tokens × gpt.pricing price); without a price, the call's is unknown
-    const price = inputAlt || outputAlt ? modelPrice(modelAlt) : null;
+    const price = input || output ? modelPrice(model) : null;
     if (price) {
-        const cost = (inputAlt * price.input + outputAlt * price.output) / 1e6;
+        const cost = (input * price.input + output * price.output) / 1e6;
         c.cost += cost;
         spentSinceAReading += cost;
     } else {
@@ -98,14 +98,14 @@ function countAlt(sentAlt, received, usage = null, modelAlt = null) {
  * The price per 1M tokens of the model (setting gpt.pricing, "model=input/output" in dollars). The
  * exact model or, failing that, the longest-named one that is a prefix (gpt-4o-mini-2024-07-18 → gpt-4o-mini).
  */
-function modelPrice(modelAlt) {
-    if (!modelAlt) return null;
+function modelPrice(model) {
+    if (!model) return null;
     let best = null;
     for (const item of getSetting('gpt.pricing')) {
-        const [nameAlt, price] = item.split('=');
-        if (!modelAlt.startsWith(nameAlt) || (best && best.name.length >= nameAlt.length)) continue;
-        const [inputAlt, outputAlt] = price.split('/').map(Number);
-        best = { name: nameAlt, input: inputAlt, output: outputAlt };
+        const [name, price] = item.split('=');
+        if (!model.startsWith(name) || (best && best.name.length >= name.length)) continue;
+        const [input, output] = price.split('/').map(Number);
+        best = { name, input, output };
     }
     return best;
 }
@@ -129,17 +129,17 @@ async function searchPrices({ cmd }) {
         throw err;
     }
 
-    const textAlt = String(html).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const text = String(html).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const prices = new Map();
-    for (const [, raw, columns] of textAlt.matchAll(/\[0,"(gpt-[^"]+)"\]((?:,\[0,(?:[\d.]+|"-")\])+)\]/g)) {
-        const modelAlt = raw.replace(/\s*\(.*\)$/, '');
-        if (prices.has(modelAlt) || /realtime|audio|transcribe|image|tts|search|codex|pro$|-\d{4}-\d{2}-\d{2}$/.test(modelAlt)) continue;
+    for (const [, raw, columns] of text.matchAll(/\[0,"(gpt-[^"]+)"\]((?:,\[0,(?:[\d.]+|"-")\])+)\]/g)) {
+        const model = raw.replace(/\s*\(.*\)$/, '');
+        if (prices.has(model) || /realtime|audio|transcribe|image|tts|search|codex|pro$|-\d{4}-\d{2}-\d{2}$/.test(model)) continue;
 
         const values = [...columns.matchAll(/\[0,([\d.]+|"-")\]/g)].map(m => m[1]);
-        const inputAlt = Number(values[0]);
-        const outputAlt = Number(values.at(-1));
-        if (values.length < 2 || !Number.isFinite(inputAlt) || !Number.isFinite(outputAlt)) continue;
-        prices.set(modelAlt, `${inputAlt}/${outputAlt}`);
+        const input = Number(values[0]);
+        const output = Number(values.at(-1));
+        if (values.length < 2 || !Number.isFinite(input) || !Number.isFinite(output)) continue;
+        prices.set(model, `${input}/${output}`);
     }
     return prices;
 }
@@ -157,15 +157,15 @@ async function updatePrices({ cmd }) {
     const freshAlt3 = [];
     const changed = [];
     let equal = 0;
-    for (const [modelAlt, price] of foundAlt6) {
-        if (!current.has(modelAlt)) freshAlt3.push(modelAlt);
-        else if (current.get(modelAlt) !== price) changed.push({ model: modelAlt, before: current.get(modelAlt), after: price });
+    for (const [model, price] of foundAlt6) {
+        if (!current.has(model)) freshAlt3.push(model);
+        else if (current.get(model) !== price) changed.push({ model, before: current.get(model), after: price });
         else equal++;
-        current.set(modelAlt, price);
+        current.set(model, price);
     }
 
     if (freshAlt3.length || changed.length) {
-        await setSetting('gpt.pricing', [...current].map(([modelAlt, price]) => `${modelAlt}=${price}`).join(' '));
+        await setSetting('gpt.pricing', [...current].map(([model, price]) => `${model}=${price}`).join(' '));
     }
     await setSetting('gpt.pricing.updated', new Date().toISOString().slice(0, 10));
     return { added: freshAlt3, changed, equal };
@@ -182,21 +182,21 @@ const PRICES_RETRY_MS = 6 * 60 * 60 * 1000;
 let pricesNextAttempt = 0;
 
 // How many days ago gpt.pricing was last updated (Infinity: never)
-function pricesAge(nowAlt = Date.now()) {
+function pricesAge(now = Date.now()) {
     const data = getSetting('gpt.pricing.updated');
-    return data ? Math.floor((nowAlt - Date.parse(data)) / 86400000) : Infinity;
+    return data ? Math.floor((now - Date.parse(data)) / 86400000) : Infinity;
 }
 
-async function updatePricesIfExpired(nowAlt = Date.now()) {
+async function updatePricesIfExpired(now = Date.now()) {
     if (!getSetting('gpt.pricing.auto') || !keyOpenAi()) return null;
-    if (nowAlt < pricesNextAttempt || pricesAge(nowAlt) < PRICES_INTERVAL_DAYS) return null;
+    if (now < pricesNextAttempt || pricesAge(now) < PRICES_INTERVAL_DAYS) return null;
 
     try {
         const r = await updatePrices({ cmd: '/gpt' });
         printInfo(`gpt.pricing updated: ${r.changed.length} changed, ${r.added.length} new`);
         return r;
     } catch (err) {
-        pricesNextAttempt = nowAlt + PRICES_RETRY_MS;
+        pricesNextAttempt = now + PRICES_RETRY_MS;
         printError('Automatic update of the OpenAI prices failed:', err.message);
         return null;
     }
@@ -247,16 +247,16 @@ async function consumptionFooter() {
     const c = consumptionCurrent.getStore();
     if (!c?.on || !c.calls) return '';
     const tokens = c.total ? ` · 🪙 ${c.total} tokens (📥 ${c.input} · 📤 ${c.output})` : '';
-    const linesAlt = [`📡 ⬆️ ${size(c.tx)} TX · ⬇️ ${size(c.rx)} RX${tokens}` +
+    const lines = [`📡 ⬆️ ${size(c.tx)} TX · ⬇️ ${size(c.rx)} RX${tokens}` +
         `${c.calls > 1 ? t('openai.calls', { n: c.calls }) : ''}`];
 
     // The ~ marks that the value is estimated
     const balance = await balanceEstimated(c);
-    linesAlt.push(`💵 ${c.noPrice ? t('openai.noPrice') : `~${dollar(c.cost)}`}` +
+    lines.push(`💵 ${c.noPrice ? t('openai.noPrice') : `~${dollar(c.cost)}`}` +
         (balance ? t('openai.balance', { remaining: dollar(balance.remaining), total: dollar(balance.total) }) : ''));
     const age = pricesAge();
-    if (Number.isFinite(age) && age > PRICES_NOTICE_DAYS) linesAlt.push(t('openai.oldPrices', { days: age }));
-    return `\n\n${linesAlt.map(l => `_${l}_`).join('\n')}`;
+    if (Number.isFinite(age) && age > PRICES_NOTICE_DAYS) lines.push(t('openai.oldPrices', { days: age }));
+    return `\n\n${lines.map(l => `_${l}_`).join('\n')}`;
 }
 
 /**
@@ -269,22 +269,22 @@ async function consumptionFooter() {
  * @param {{ mimetype: string, data: string }} [o.image]  an image (base64) that goes along with the question
  * @returns {Promise<string>}
  */
-async function askOnChat({ cmd, system, text: textAlt, image = null, images = [] }) {
+async function askOnChat({ cmd, system, text, image = null, images = [] }) {
     // With image(s), the content becomes the list of parts (text + images as data URL)
-    const allAlt = [image, ...images].filter(Boolean);
-    const content = allAlt.length
+    const all = [image, ...images].filter(Boolean);
+    const content = all.length
         ? [
-            { type: 'text', text: textAlt },
-            ...allAlt.map(i => ({ type: 'image_url', image_url: { url: `data:${i.mimetype};base64,${i.data}` } }))
+            { type: 'text', text },
+            ...all.map(i => ({ type: 'image_url', image_url: { url: `data:${i.mimetype};base64,${i.data}` } }))
         ]
-        : textAlt;
+        : text;
 
     try {
         const body = {
             model: envOuSetting('OPENAI_MODEL', 'gpt.api.model'),
             messages: [
                 { role: 'system', content: system },
-                { role: 'user', content: content }
+                { role: 'user', content }
             ]
         };
         const { data } = await axios.post(OPENAI_URL, body, {
@@ -292,7 +292,7 @@ async function askOnChat({ cmd, system, text: textAlt, image = null, images = []
             timeout: envOuSetting('OPENAI_TIMEOUT_MS', 'gpt.timeout.ms')
         });
 
-        countAlt(body, data, data?.usage, body.model);
+        count(body, data, data?.usage, body.model);
 
         // ChatGPT writes in Markdown; WhatsApp has another formatting (see util/whatsapp.js)
         return toWhatsapp(data.choices?.[0]?.message?.content) || '(resposta vazia)';
@@ -328,7 +328,7 @@ async function transcribeAudio({ cmd, audio, language = null, model = null }) {
             timeout: envOuSetting('OPENAI_TIMEOUT_MS', 'gpt.timeout.ms'),
             maxBodyLength: Infinity
         });
-        countAlt(form, data, data?.usage, form.get('model'));
+        count(form, data, data?.usage, form.get('model'));
         return String(data?.text ?? '').trim();
     } catch (err) {
         logError(cmd, err);
@@ -350,25 +350,25 @@ const VOICE_MAX_CHARACTERS = 4096;
  * @param {number} [o.speed]  speed in % (100 = normal)
  * @returns {Promise<Buffer>}
  */
-async function synthesizeVoice({ cmd, text: textAlt, style = null, voice = null, speed = 100 }) {
-    const modelAlt = getSetting('gpt.tts.model');
+async function synthesizeVoice({ cmd, text, style = null, voice = null, speed = 100 }) {
+    const model = getSetting('gpt.tts.model');
 
     try {
         const body = {
-            model: modelAlt,
+            model,
             voice: voice || getSetting('gpt.tts.voice'),
             ...(speed !== 100 ? { speed: speed / 100 } : {}),
-            input: textAlt,
+            input: text,
             response_format: 'opus',
             // Only gpt-4o-mini-tts follows the style; tts-1 and tts-1-hd refuse the field
-            ...(modelAlt.startsWith('gpt-4o') ? { instructions: style || getSetting('gpt.tts.instructions') } : {})
+            ...(model.startsWith('gpt-4o') ? { instructions: style || getSetting('gpt.tts.instructions') } : {})
         };
         const { data } = await axios.post(OPENAI_VOICE_URL, body, {
             headers: { Authorization: `Bearer ${keyOpenAi()}` },
             timeout: envOuSetting('OPENAI_TIMEOUT_MS', 'gpt.timeout.ms'),
             responseType: 'arraybuffer'
         });
-        countAlt(body, data, null, modelAlt);
+        count(body, data, null, model);
         return Buffer.from(data);
     } catch (err) {
         // With responseType arraybuffer, the error body (JSON) also comes as bytes
@@ -408,7 +408,7 @@ async function generateImage({ cmd, prompt, image = null, images = [], gif = nul
     const inputs = [image, ...images].filter(Boolean); // PNG in a Buffer; more than one: image[] (the photo and the profiles)
     // The GIF has its own model (only the gpt-image-2.6-* ones do it) and the frames come out at 512x512: OpenAI charges the
     // pixels of all of them
-    const modelAlt = getSetting(gif ? 'gpt.image.gifModel' : 'gpt.image.model');
+    const model = getSetting(gif ? 'gpt.image.gifModel' : 'gpt.image.model');
     const extras = gif
         ? { size: GIF_SIZE, output_format: 'gif', frame_count: gif.frames, frame_duration_ms: gif.frameMs }
         : imageExtras(quality ?? getSetting('gpt.image.quality'), size ?? getSetting('gpt.image.size'));
@@ -420,20 +420,20 @@ async function generateImage({ cmd, prompt, image = null, images = [], gif = nul
 
     try {
         let reply;
-        let sentAlt;
+        let sent;
         if (inputs.length) {
             const form = new FormData();
-            form.append('model', modelAlt);
+            form.append('model', model);
             form.append('prompt', prompt);
-            for (const [field, valueAlt] of Object.entries(extras)) form.append(field, String(valueAlt));
+            for (const [field, value] of Object.entries(extras)) form.append(field, String(value));
             inputs.forEach((png, i) => form.append(inputs.length > 1 ? 'image[]' : 'image', new Blob([png], { type: 'image/png' }), `imagem${i + 1}.png`));
-            sentAlt = form;
+            sent = form;
             reply = await axios.post(OPENAI_IMAGE_EDIT_URL, form, { ...config, maxBodyLength: Infinity });
         } else {
-            sentAlt = { model: modelAlt, prompt, n: 1, ...extras };
-            reply = await axios.post(OPENAI_IMAGE_URL, sentAlt, config);
+            sent = { model, prompt, n: 1, ...extras };
+            reply = await axios.post(OPENAI_IMAGE_URL, sent, config);
         }
-        countAlt(sentAlt, reply.data, reply.data?.usage, modelAlt);
+        count(sent, reply.data, reply.data?.usage, model);
 
         const b64 = reply.data?.data?.[0]?.b64_json;
         if (!b64) throw new Error(t('openai.noImage'));
@@ -472,22 +472,22 @@ function logError(cmd, err) {
  * Reads the pages of a /v1/organization endpoint (usage and costs: both need the admin key) and joins
  * the buckets. On error, logs (without the key) and throws the axios error.
  */
-async function buckets({ cmd, path: pathAlt, params }) {
-    const allAlt2 = [];
+async function buckets({ cmd, path, params }) {
+    const everyValue = [];
     let page = null;
 
     try {
         for (let n = 0; n < 6; n++) {
-            const { data } = await axios.get(`${OPENAI_BASE}/organization/${pathAlt}`, {
+            const { data } = await axios.get(`${OPENAI_BASE}/organization/${path}`, {
                 headers: { Authorization: `Bearer ${keyAdminOpenAi()}` },
                 timeout: envOuSetting('OPENAI_TIMEOUT_MS', 'gpt.timeout.ms'),
-                params: { ...params, ...(page ? { page: page } : {}) }
+                params: { ...params, ...(page ? { page } : {}) }
             });
-            allAlt2.push(...(data?.data ?? []));
+            everyValue.push(...(data?.data ?? []));
             if (!data?.has_more || !data.next_page) break;
             page = data.next_page;
         }
-        return allAlt2;
+        return everyValue;
     } catch (err) {
         logError(cmd, err);
         throw err;
@@ -502,13 +502,13 @@ async function buckets({ cmd, path: pathAlt, params }) {
  * @param {number} o.days  how many days, counting today (1-day buckets, in UTC)
  * @returns {Promise<{ buckets: object[] }>}  the OpenAI buckets, from all pages
  */
-async function queryConsumption({ cmd, days: daysAlt }) {
+async function queryConsumption({ cmd, days }) {
     const end = Math.floor(Date.now() / 1000);
     return {
         buckets: await buckets({
             cmd,
             path: 'usage/completions',
-            params: { start_time: end - daysAlt * 86400, bucket_width: '1d', limit: daysAlt, group_by: ['model'] }
+            params: { start_time: end - days * 86400, bucket_width: '1d', limit: days, group_by: ['model'] }
         })
     };
 }
@@ -529,11 +529,11 @@ const USAGE_SERVICES = ['images', 'audio_speeches', 'audio_transcriptions', 'emb
  * The usage of images, voice, transcription and embeddings over the last days (whatever fails comes null: it is an extra).
  * @returns {Promise<Record<string, object[] | null>>}
  */
-async function queryServices({ cmd, days: daysAlt }) {
+async function queryServices({ cmd, days }) {
     const end = Math.floor(Date.now() / 1000);
-    const params = { start_time: end - daysAlt * 86400, bucket_width: '1d', limit: daysAlt };
-    const read = await Promise.allSettled(USAGE_SERVICES.map(nameAlt => buckets({ cmd, path: `usage/${nameAlt}`, params })));
-    return Object.fromEntries(USAGE_SERVICES.map((nameAlt, i) => [nameAlt, read[i].status === 'fulfilled' ? read[i].value : null]));
+    const params = { start_time: end - days * 86400, bucket_width: '1d', limit: days };
+    const read = await Promise.allSettled(USAGE_SERVICES.map(name => buckets({ cmd, path: `usage/${name}`, params })));
+    return Object.fromEntries(USAGE_SERVICES.map((name, i) => [name, read[i].status === 'fulfilled' ? read[i].value : null]));
 }
 
 /**
@@ -542,11 +542,11 @@ async function queryServices({ cmd, days: daysAlt }) {
  * @returns {Promise<{ model: string, tokens: object, requests: object }>}
  */
 async function queryLimits({ cmd }) {
-    const modelAlt = envOuSetting('OPENAI_MODEL', 'gpt.api.model');
+    const model = envOuSetting('OPENAI_MODEL', 'gpt.api.model');
 
     try {
         const { headers } = await axios.post(OPENAI_URL, {
-            model: modelAlt,
+            model,
             messages: [{ role: 'user', content: '.' }],
             max_completion_tokens: 16
         }, {
@@ -554,9 +554,9 @@ async function queryLimits({ cmd }) {
             timeout: envOuSetting('OPENAI_TIMEOUT_MS', 'gpt.timeout.ms')
         });
 
-        const h = (nameAlt) => headers?.[`x-ratelimit-${nameAlt}`] ?? null;
+        const h = (name) => headers?.[`x-ratelimit-${name}`] ?? null;
         return {
-            model: modelAlt,
+            model,
             tokens: { limit: h('limit-tokens'), remaining: h('remaining-tokens'), resets: h('reset-tokens') },
             requests: { limit: h('limit-requests'), remaining: h('remaining-requests'), resets: h('reset-requests') }
         };

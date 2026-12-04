@@ -6,20 +6,20 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OWNER, GROUP, OTHERAlt } = bot;
+const { OWNER, GROUP, OTHER } = bot;
 const { countStats, dayAndHour } = bot.src('stats');
 
 const WORK = '120363000000000002@g.us';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-const countAlt = (senderId, senderName, n, { chatId = GROUP, chatName = 'Família', when = Date.now(), fields = { msgs: 1 } } = {}) =>
+const count = (senderId, senderName, n, { chatId = GROUP, chatName = 'Família', when = Date.now(), fields = { msgs: 1 } } = {}) =>
     Promise.all(Array.from({ length: n }, () =>
         countStats({ chatId, chatName, isGroup: 1, senderId, senderName, when, fields })));
 
 // The commands run in your private chat: nothing is counted there, so only the
 // counters the test created (in the group, the "/stats" message itself would count)
-const stats = (line) => bot.replyAlt(line, { chat: OWNER.jid });
+const stats = (line) => bot.reply(line, { chat: OWNER.jid });
 
 beforeEach(bot.restart);
 
@@ -30,21 +30,21 @@ describe('contadores', () => {
     });
 
     test('mesma pessoa, dia e hora somam na mesma linha', async () => {
-        await countAlt('a', 'A', 3);
-        await countAlt('a', 'A', 1, { fields: { deleted: 1 } });
-        const linesAlt = await bot.dbAll('SELECT msgs, deleted FROM stats');
-        assert.deepEqual(linesAlt, [{ msgs: 3, deleted: 1 }]);
+        await count('a', 'A', 3);
+        await count('a', 'A', 1, { fields: { deleted: 1 } });
+        const lines = await bot.dbAll('SELECT msgs, deleted FROM stats');
+        assert.deepEqual(lines, [{ msgs: 3, deleted: 1 }]);
     });
 });
 
 describe('/stats', () => {
     test('ranking do chat: total, média, mídia, quem fala, apaga e edita', async () => {
-        await countAlt('5521a', 'Tia', 6);
-        await countAlt('5521b', 'Tio', 3);
-        await countAlt('5521c', 'Primo', 1);
-        await countAlt('5521b', 'Tio', 2, { fields: { deleted: 1 } });
-        await countAlt('5521c', 'Primo', 1, { fields: { edited: 1 } });
-        await countAlt('5521a', 'Tia', 1, { fields: { media: 1 } });
+        await count('5521a', 'Tia', 6);
+        await count('5521b', 'Tio', 3);
+        await count('5521c', 'Primo', 1);
+        await count('5521b', 'Tio', 2, { fields: { deleted: 1 } });
+        await count('5521c', 'Primo', 1, { fields: { edited: 1 } });
+        await count('5521a', 'Tia', 1, { fields: { media: 1 } });
 
         const [r] = await stats('/stats /família/');
         assert.match(r, /📊 \*Estatísticas de Família\*\n_Últimos 7 dias_/);
@@ -61,27 +61,27 @@ describe('/stats', () => {
     });
 
     test('sem /chat/: o chat atual, contando a própria mensagem do comando', async () => {
-        await countAlt(OTHERAlt.user, OTHERAlt.name, 2);
-        const [r] = await bot.replyAlt('/stats');
+        await count(OTHER.user, OTHER.name, 2);
+        const [r] = await bot.reply('/stats');
         assert.match(r, /Estatísticas de Família[\s\S]*Mensagens:\* 3 [\s\S]*🥇 Fulano — \*2\*[\s\S]*🥈 Dono — \*1\*/);
     });
 
     test('sem apagar nem editar, essas seções não aparecem', async () => {
-        await countAlt('a', 'A', 2);
+        await count('a', 'A', 2);
         const [r] = await stats('/stats /família/');
         assert.doesNotMatch(r, /Quem mais apaga|Quem mais edita/);
     });
 
     test('mais de 10 pessoas: top 10 e o resto contado', async () => {
-        for (let i = 0; i < 12; i++) await countAlt(`p${i}`, `P${i}`, 12 - i);
+        for (let i = 0; i < 12; i++) await count(`p${i}`, `P${i}`, 12 - i);
         const [r] = await stats('/stats /família/');
         assert.match(r, /10\. P9 — /);
         assert.match(r, /_\+2 pessoa\(s\)_/);
     });
 
     test('-N muda o período; limitado a stats.retentionDays', async () => {
-        await countAlt('a', 'A', 1, { when: Date.now() - 10 * DAY });
-        await countAlt('a', 'A', 1);
+        await count('a', 'A', 1, { when: Date.now() - 10 * DAY });
+        await count('a', 'A', 1);
 
         assert.match((await stats('/stats /família/'))[0], /Mensagens:\* 1 /);
         assert.match((await stats('/stats /família/ -30'))[0], /_Últimos 30 dias_[\s\S]*Mensagens:\* 2 /);
@@ -91,7 +91,7 @@ describe('/stats', () => {
 
     test('opção desconhecida ou -0 mostra a sintaxe; -c e -private não existem mais', async () => {
         for (const line of ['/stats -0', '/stats -x', '/stats -c família', '/stats -private']) {
-            assert.match((await bot.replyAlt(line))[0], /`\/stats/, line);
+            assert.match((await bot.reply(line))[0], /`\/stats/, line);
         }
     });
 
@@ -102,11 +102,11 @@ describe('/stats', () => {
     });
 
     test('/chat/: outro chat pelo nome (o exato ganha); sem correspondência; vários: escolhe na lista', async () => {
-        await countAlt('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
-        await countAlt('a', 'A', 1, { chatId: '120363000000000003@g.us', chatName: 'Trabalho antigo' });
+        await count('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
+        await count('a', 'A', 1, { chatId: '120363000000000003@g.us', chatName: 'Trabalho antigo' });
 
-        assert.match((await bot.replyAlt('/stats /trabalho/'))[0], /Estatísticas de Trabalho\*[\s\S]*Mensagens:\* 2 /);
-        assert.match((await bot.replyAlt('/stats /xyz/'))[0], /❌ Nenhum chat com estatísticas tem "xyz" no nome\.\n💡 _Veja os que têm com \/stats -l_/);
+        assert.match((await bot.reply('/stats /trabalho/'))[0], /Estatísticas de Trabalho\*[\s\S]*Mensagens:\* 2 /);
+        assert.match((await bot.reply('/stats /xyz/'))[0], /❌ Nenhum chat com estatísticas tem "xyz" no nome\.\n💡 _Veja os que têm com \/stats -l_/);
 
         const r = await bot.replyChoosing('/stats /trab/', 2);
         assert.match(r[0], /^🔎 "trab" corresponde a 2 chats:\n\n1\. 👥 Trabalho\n2\. 👥 Trabalho antigo/);
@@ -114,14 +114,14 @@ describe('/stats', () => {
     });
 
     test('a escolha expira em 2 minutos: a lista vira o aviso, sem mensagem nova', async (t) => {
-        await countAlt('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
-        await countAlt('a', 'A', 1, { chatId: '120363000000000003@g.us', chatName: 'Trabalho antigo' });
+        await count('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
+        await count('a', 'A', 1, { chatId: '120363000000000003@g.us', chatName: 'Trabalho antigo' });
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const commandAlt = bot.execute('/stats /trab/');
+        const command = bot.execute('/stats /trab/');
         for (let i = 0; i < 50; i++) await new Promise(setImmediate);
         t.mock.timers.tick(bot.src('choices').CHOICE_MS);
 
-        const r = await commandAlt;
+        const r = await command;
         assert.equal(r.length, 1);
         assert.equal(r[0].text, '⌛ Nenhum nº escolhido para "trab" em 2 minutos: nada foi feito.');
         assert.equal(r[0].editada, true);
@@ -129,16 +129,16 @@ describe('/stats', () => {
 
     test('-l: os chats com estatísticas, do que mais fala para o que menos', async () => {
         assert.deepEqual(await stats('/stats -l'), ['📊 Nenhuma estatística guardada ainda.']);
-        await countAlt('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
-        await countAlt('a', 'A', 5);
+        await count('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
+        await count('a', 'A', 5);
 
         const [r] = await stats('/stats -list');
         assert.match(r, /^📊 \*Chats com estatísticas\* \(2\)\n_Até 90 dias guardados_\n\n1\. 👥 Família — 5 msgs _\(última em \d\d\/\d\d\)_\n2\. 👥 Trabalho — 2 msgs/);
     });
 
     test('-flush /chat/ apaga as de um chat; -flush-all, todas', async () => {
-        await countAlt('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
-        await countAlt('a', 'A', 5);
+        await count('a', 'A', 2, { chatId: WORK, chatName: 'Trabalho' });
+        await count('a', 'A', 5);
 
         assert.match((await stats('/stats -f'))[0], /Informe o chat: \/stats -f \/Grupo\//);
         assert.deepEqual(await stats('/stats -f /Trabalho/'), ['🗑️ Estatísticas de 👥 Trabalho apagadas.']);
@@ -149,10 +149,10 @@ describe('/stats', () => {
     });
 
     test('-me: as suas mensagens em todos os chats', async () => {
-        await countAlt(OWNER.user, 'Dono', 3);
-        await countAlt(OWNER.user, 'Dono', 1, { chatId: WORK, chatName: 'Trabalho' });
-        await countAlt(OWNER.user, 'Dono', 1, { fields: { deleted: 1 } });
-        await countAlt(OTHERAlt.user, OTHERAlt.name, 50); // of another person: does not enter
+        await count(OWNER.user, 'Dono', 3);
+        await count(OWNER.user, 'Dono', 1, { chatId: WORK, chatName: 'Trabalho' });
+        await count(OWNER.user, 'Dono', 1, { fields: { deleted: 1 } });
+        await count(OTHER.user, OTHER.name, 50); // of another person: does not enter
 
         const [r] = await stats('/stats -me');
         assert.match(r, /📊 \*Suas estatísticas\*\n_Últimos 7 dias, todos os chats_/);
@@ -164,10 +164,10 @@ describe('/stats', () => {
     });
 
     test('-me /chat/: só as suas num chat', async () => {
-        await countAlt(OWNER.user, 'Dono', 2, { chatId: WORK, chatName: 'Trabalho' });
-        await countAlt(OWNER.user, 'Dono', 5);
+        await count(OWNER.user, 'Dono', 2, { chatId: WORK, chatName: 'Trabalho' });
+        await count(OWNER.user, 'Dono', 5);
 
-        const [r] = await bot.replyAlt('/stats -me /trabalho/ -3');
+        const [r] = await bot.reply('/stats -me /trabalho/ -3');
         assert.match(r, /📊 \*Suas estatísticas em Trabalho\*\n_Últimos 3 dias_/);
         assert.match(r, /Mensagens:\* 2 /);
         assert.doesNotMatch(r, /Onde você mais fala/);
@@ -178,9 +178,9 @@ describe('/stats', () => {
     });
 
     test('plural do pico: 1 msg / 2 msgs', async () => {
-        await countAlt('a', 'A', 1);
+        await count('a', 'A', 1);
         assert.match((await stats('/stats /família/'))[0], /Horário de pico:\*.*_\(1 msg\)_/);
-        await countAlt('a', 'A', 1);
+        await count('a', 'A', 1);
         assert.match((await stats('/stats /família/'))[0], /Horário de pico:\*.*_\(2 msgs\)_/);
     });
 });

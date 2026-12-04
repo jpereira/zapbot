@@ -12,7 +12,7 @@ const { commandUsage } = require('./base');
 const { printError } = require('../log');
 
 // The group participant who is this person (the group id may be their @lid)
-async function participantAlt(group, id) {
+async function participant(group, id) {
     const user = id.split('@')[0];
     const direct = group.participants.find(p => p.id._serialized === id || p.id.user === user);
     if (direct) return direct;
@@ -31,26 +31,26 @@ async function changeAdmin(promote, { msg, opts, quotedMsg, isGroup }) {
         return;
     }
 
-    const eu = await participantAlt(group, client.info.wid._serialized);
+    const eu = await participant(group, client.info.wid._serialized);
     if (!eu?.isAdmin && !eu?.isSuperAdmin) {
         await msg.reply(t('grp.admin.botNotAdmin'));
         return;
     }
 
-    const textAlt = opts.argv.join(' ').trim();
-    if (!textAlt && !quotedMsg) {
+    const text = opts.argv.join(' ').trim();
+    if (!text && !quotedMsg) {
         await msg.reply(commandUsage(cmd));
         return;
     }
 
-    const items = textAlt ? textPeople(textAlt) : [''];
+    const items = text ? textPeople(text) : [''];
     const seen = new Set();
     for (const item of items) {
         const person = await readPerson(msg, withoutDelimiters(item), item ? null : quotedMsg, cmd);
         if (!person || seen.has(person.id)) continue;
         seen.add(person.id);
 
-        const target = await participantAlt(group, person.id);
+        const target = await participant(group, person.id);
         if (!target) {
             await msg.reply(t('grp.admin.notMember', { name: person.name }));
             continue;

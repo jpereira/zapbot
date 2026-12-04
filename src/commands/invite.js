@@ -18,9 +18,9 @@ async function cmdInvite({ msg, opts, isGroup }) {
 
     const revoke = opts.given.has('revoke');
     try {
-        const codeAlt = revoke ? await group.revokeInvite() : await group.getInviteCode();
-        if (!codeAlt) throw new Error(t('grp.invite.noCode'));
-        await msg.reply(t(revoke ? 'grp.invite.revoked' : 'grp.invite.link', { link: `${LINK}${codeAlt}` }));
+        const code = revoke ? await group.revokeInvite() : await group.getInviteCode();
+        if (!code) throw new Error(t('grp.invite.noCode'));
+        await msg.reply(t(revoke ? 'grp.invite.revoked' : 'grp.invite.link', { link: `${LINK}${code}` }));
     } catch (err) {
         printError('/invite:', err.message);
         await msg.reply(t('grp.invite.failed', { error: err.message }));

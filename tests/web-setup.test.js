@@ -68,9 +68,9 @@ describe('the first setup', () => {
         await bot.setSetting('zapbot.web.port', 38231);
         const web = bot.src('web/server');
         try {
-            const [reply] = await bot.replyAlt('/web -setup', { chat: bot.OWNER.jid });
+            const [reply] = await bot.reply('/web -setup', { chat: bot.OWNER.jid });
             assert.match(reply, /Novo link para configurar o acesso[\s\S]*\/setup#[\w-]{24}/);
-            assert.deepEqual(await bot.replyAlt('/web -setup', { de: bot.OTHERAlt.jid }), [], 'only the owner, in the private chat');
+            assert.deepEqual(await bot.reply('/web -setup', { de: bot.OTHER.jid }), [], 'only the owner, in the private chat');
         } finally {
             await web.stopWeb();
         }

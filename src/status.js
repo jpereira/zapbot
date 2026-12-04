@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 
-const { state: stateAlt } = require('./state');
+const { state } = require('./state');
 const { listBackups, reasonText } = require('./backup');
 const { client } = require('./client');
 const { BOT_START_TIME, CACHE_DIR, DAY_MS, DB_PATH, MEDIA_DIR } = require('./constants');
@@ -27,7 +27,7 @@ const { fmtWhen, instantInBrasilia, partsInBrasilia } = require('./util/when');
 const KIND = 'status';
 
 // Next to the count, when the notice setting is off: how to turn it back on
-const off = (keyAlt, oThat) => (getSetting(keyAlt) ? '' : ' ' + t('status.offHint', { what: oThat, key: keyAlt }));
+const off = (key, oThat) => (getSetting(key) ? '' : ' ' + t('status.offHint', { what: oThat, key }));
 
 const size = (p) => (fs.existsSync(p) ? (fs.statSync(p).isDirectory() ? getDirSize(p) : fs.statSync(p).size) : 0);
 
@@ -35,12 +35,12 @@ const size = (p) => (fs.existsSync(p) ? (fs.statSync(p).isDirectory() ? getDirSi
  * The report of the last 24 h. /bot puts its state at the top (botState)
  * and the users list below (users); the daily send goes without the list.
  */
-async function statusText(nowAlt = Date.now(), { botState = '', users: usersAlt = '' } = {}) {
+async function statusText(now = Date.now(), { botState = '', users = '' } = {}) {
     await dbReady;
-    const since = nowAlt - DAY_MS;
+    const since = now - DAY_MS;
     const account = async (sql, params) => (await dbGet(sql, params)).n;
 
-    const deletedAlt = await account(
+    const deleted = await account(
         "SELECT COUNT(*) AS n FROM messages WHERE revoked = 1 AND revoked_at >= ? AND chat_id != 'status@broadcast'", [since]);
     const statusDeleted = await account(
         "SELECT COUNT(*) AS n FROM messages WHERE revoked = 1 AND revoked_at >= ? AND chat_id = 'status@broadcast'", [since]);
@@ -64,12 +64,12 @@ async function statusText(nowAlt = Date.now(), { botState = '', users: usersAlt 
     const muted = await account('SELECT COUNT(*) AS n FROM mutes', []);
 
     const [lastBackup] = await listBackups();
-    const connected = stateAlt.authenticatedAt ? getBotUptime(stateAlt.authenticatedAt) : t('uptime.notConnected');
+    const connected = state.authenticatedAt ? getBotUptime(state.authenticatedAt) : t('uptime.notConnected');
     const db = size(DB_PATH);
 
-    let textAlt = t('status.title', { version: botVersion(), when: fmtWhen(nowAlt, nowAlt) }) + '\n\n' +
+    let text = t('status.title', { version: botVersion(), when: fmtWhen(now, now) }) + '\n\n' +
         (botState ? `${botState}\n\n` : '') +
-        t('status.up', { up: getBotUptime(BOT_START_TIME), connected: connected }) + '\n' +
+        t('status.up', { up: getBotUptime(BOT_START_TIME), connected }) + '\n' +
         t('status.cache', {
             size: humanSize(size(CACHE_DIR)),
             db: humanSize(db),
@@ -80,7 +80,7 @@ async function statusText(nowAlt = Date.now(), { botState = '', users: usersAlt 
             count: `${fmtInA(totalWatch)} ${t(totalWatch === 1 ? 'status.hit' : 'status.hits')}`,
             detail: detailWatch ? ` _(${detailWatch})_` : ''
         }) + '\n' +
-        t('status.deleted', { n: fmtInA(deletedAlt), off: off('show.alert.deleted', t('status.alertOff')) }) + '\n' +
+        t('status.deleted', { n: fmtInA(deleted), off: off('show.alert.deleted', t('status.alertOff')) }) + '\n' +
         t('status.edited', { n: fmtInA(edited), off: off('show.alert.edited', t('status.alertOff')) }) + '\n' +
         t('status.statusDeleted', { n: fmtInA(statusDeleted), off: off('show.alert.status', t('status.recoveryOff')) }) + '\n' +
         t('status.reactions', { n: fmtInA(reactions), off: off('show.alert.reaction', t('status.alertOff')) }) + '\n' +
@@ -88,24 +88,24 @@ async function statusText(nowAlt = Date.now(), { botState = '', users: usersAlt 
         (totalIgnored ? ` _(${ignored.map(r => `${LABELS[r.kind] ?? r.kind} ${fmtInA(r.n)}`).join(', ')})_` : '') +
         (muted ? ` · ${plural(muted, t('status.mutedOne'), t('status.mutedMany'))}` : '') + '\n' +
         t('status.lastBackup', {
-            value: lastBackup ? `${fmtWhen(lastBackup.createdAt, nowAlt)} (${reasonText(lastBackup.reason)})` : t('status.none')
+            value: lastBackup ? `${fmtWhen(lastBackup.createdAt, now)} (${reasonText(lastBackup.reason)})` : t('status.none')
         });
 
     // Below, the users (only in /bot) and, at the end, the daily send
-    return `${textAlt}${usersAlt ? `\n\n${usersAlt}` : ''}\n\n${await sendingDailyText(nowAlt)}`;
+    return `${text}${users ? `\n\n${users}` : ''}\n\n${await sendingDailyText(now)}`;
 }
 
 /**
  * The daily send time and the next one, or that it is off.
  */
-async function sendingDailyText(nowAlt = Date.now()) {
+async function sendingDailyText(now = Date.now()) {
     const daily = await schedulingDaily();
 
     return daily
         ? t('status.daily', {
             time: itemHour(daily),
             where: whereGoes(statusDestinations(daily)),
-            next: fmtWhen(daily.due_at, nowAlt)
+            next: fmtWhen(daily.due_at, now)
         })
         : t('status.dailyOff');
 }
@@ -131,21 +131,21 @@ const itemHour = (s) => {
  * @param {object[]} [destinations]  those from -to ([] = your private chat); without them, the previous ones stay
  * @returns {Promise<number>} the next send (ms)
  */
-async function scheduleStatusDaily({ h, m }, nowAlt = Date.now(), destinations) {
+async function scheduleStatusDaily({ h, m }, now = Date.now(), destinations) {
     await dbReady;
     const recipients = destinations
         ? destinationsForSave(destinations)
         : (await schedulingDaily())?.recipients ?? null;
-    const today = partsInBrasilia(nowAlt);
+    const today = partsInBrasilia(now);
     let next = instantInBrasilia(today.year, today.mes, today.day, h, m);
-    if (next <= nowAlt) next = instantInBrasilia(today.year, today.mes, today.day + 1, h, m);
+    if (next <= now) next = instantInBrasilia(today.year, today.mes, today.day + 1, h, m);
 
     await dbRun('DELETE FROM schedules WHERE kind = ?', [KIND]);
     await dbRun(
         `INSERT INTO schedules (kind, chat_id, chat_name, is_group, text, due_at, repeat, day_of_month,
             quoted_id, created_at, recipients)
          VALUES (?, ?, 'seu privado', 0, '', ?, 'daily', NULL, NULL, ?, ?)`,
-        [KIND, client.info.wid._serialized, next, nowAlt, recipients]
+        [KIND, client.info.wid._serialized, next, now, recipients]
     );
     return next;
 }

@@ -28,7 +28,7 @@ const SNIPPET = 200;
 const searchPreviousIs = (m) => m.fromMe && /^\s*(\/search\b|🔎 )/i.test(String(m.body ?? ''));
 
 // "Fulano" from an id, without repeating the lookup for the same id
-async function nameAltAlt(id, cache) {
+async function authorName(id, cache) {
     if (!cache.has(id)) {
         cache.set(id, client.getContactById(id)
             .then(c => contactName(c) || id.split('@')[0])
@@ -37,7 +37,7 @@ async function nameAltAlt(id, cache) {
     return cache.get(id);
 }
 
-async function chatNameAlt(id, cache) {
+async function chatName(id, cache) {
     if (!cache.has(id)) {
         cache.set(id, client.getChatById(id).then(c => c.name || id.split('@')[0]).catch(() => id.split('@')[0]));
     }
@@ -46,8 +46,8 @@ async function chatNameAlt(id, cache) {
 
 // The message text (the caption, on a media), on one line and short
 function snippet(m) {
-    const textAlt = String(m.body ?? '').replace(/\s+/g, ' ').trim();
-    const short = textAlt.length > SNIPPET ? `${textAlt.slice(0, SNIPPET)}…` : textAlt;
+    const text = String(m.body ?? '').replace(/\s+/g, ' ').trim();
+    const short = text.length > SNIPPET ? `${text.slice(0, SNIPPET)}…` : text;
     return m.hasMedia ? `📎 _[${m.type}]_${short ? ` "${short}"` : ''}` : `"${short}"`;
 }
 
@@ -64,10 +64,10 @@ function resultId(request, chatId) {
 }
 
 // -read <no.|id>: the whole message, without cutting the text
-async function readMessage({ msg, id, chatId, all: allAlt2 }) {
-    let foundAlt;
+async function readMessage({ msg, id, chatId, all: everyValue }) {
+    let found;
     try {
-        foundAlt = await client.getMessageById(id);
+        found = await client.getMessageById(id);
     } catch (err) {
         printError(`/search -read "${id}":`, err.message);
         await msg.reply(t('search.readFailed', { error: err.message }));
@@ -75,30 +75,30 @@ async function readMessage({ msg, id, chatId, all: allAlt2 }) {
     }
 
     // Outside your private chat, only this chat's messages
-    if (!foundAlt || (!allAlt2 && (foundAlt.id?.remote ?? foundAlt.from) !== chatId)) {
-        await msg.reply(t('search.notFound', { id, where: allAlt2 ? t('search.noChat') : t('search.thisChat') }));
+    if (!found || (!everyValue && (found.id?.remote ?? found.from) !== chatId)) {
+        await msg.reply(t('search.notFound', { id, where: everyValue ? t('search.noChat') : t('search.thisChat') }));
         return;
     }
 
-    const who = foundAlt.fromMe ? t('search.you') : await nameAltAlt(foundAlt.author || foundAlt.from, new Map());
-    const chat = allAlt2 ? ` · 💬 ${await chatNameAlt(foundAlt.id?.remote ?? foundAlt.from, new Map())}` : '';
-    const textAlt = String(foundAlt.body ?? '').trim();
-    const mediaAlt = foundAlt.hasMedia ? `📎 _[${foundAlt.type}]_${textAlt ? '\n' : ''}` : '';
+    const who = found.fromMe ? t('search.you') : await authorName(found.author || found.from, new Map());
+    const chat = everyValue ? ` · 💬 ${await chatName(found.id?.remote ?? found.from, new Map())}` : '';
+    const text = String(found.body ?? '').trim();
+    const media = found.hasMedia ? `📎 _[${found.type}]_${text ? '\n' : ''}` : '';
 
-    await msg.reply(`📅 ${formatData(foundAlt.timestamp)}${chat} · 👤 ${who}\n\n${mediaAlt}${textAlt}`,
+    await msg.reply(`📅 ${formatData(found.timestamp)}${chat} · 👤 ${who}\n\n${media}${text}`,
         null, { linkPreview: false });
 }
 
 async function cmdSearch({ msg, opts, chatId, level }) {
     const idRead = opts.opt.read;
     if (idRead) {
-        const allAlt2 = (await chatCurrentIds(chatId)).includes(client.info.wid._serialized);
-        const { id, error: errorAlt } = resultId(String(idRead).trim(), chatId);
-        if (errorAlt) {
-            await msg.reply(errorAlt);
+        const everyValue = (await chatCurrentIds(chatId)).includes(client.info.wid._serialized);
+        const { id, error } = resultId(String(idRead).trim(), chatId);
+        if (error) {
+            await msg.reply(error);
             return;
         }
-        await readMessage({ msg, id, chatId, all: allAlt2 });
+        await readMessage({ msg, id, chatId, all: everyValue });
         return;
     }
 
@@ -111,8 +111,8 @@ async function cmdSearch({ msg, opts, chatId, level }) {
         else words.push(a);
     }
 
-    const textAlt = words.join(' ').trim();
-    if (!textAlt) {
+    const text = words.join(' ').trim();
+    if (!text) {
         await msg.reply(commandUsage('/search'));
         return;
     }
@@ -133,24 +133,24 @@ async function cmdSearch({ msg, opts, chatId, level }) {
         await msg.reply(t('search.allOwnerOnly'));
         return;
     }
-    const allAlt2 = inMyPrivate || inAll;
+    const everyValue = inMyPrivate || inAll;
     const toPrivate = inAll && !inMyPrivate;
 
     let foundAlt3;
     try {
-        foundAlt3 = await client.searchMessages(textAlt, { page: 1, limit: n, ...(allAlt2 ? {} : { chatId }) });
+        foundAlt3 = await client.searchMessages(text, { page: 1, limit: n, ...(everyValue ? {} : { chatId }) });
     } catch (err) {
-        printError(`/search "${textAlt}":`, err.message);
+        printError(`/search "${text}":`, err.message);
         await msg.reply(t('search.failed', { error: err.message }));
         return;
     }
 
     // The /search message itself also has the text, and so do the previous searches (the command and the list)
     foundAlt3 = foundAlt3.filter(m => m.id?._serialized !== msg.id?._serialized && !searchPreviousIs(m));
-    const whereAlt = allAlt2 ? t('search.noChat') : t('search.thisChat');
+    const where = everyValue ? t('search.noChat') : t('search.thisChat');
     if (!foundAlt3.length) {
         // In a chat that is not your private chat, the search only looked at it: reminds about -all
-        await msg.reply(t('search.nothing', { text: textAlt, where: whereAlt }) + (allAlt2 ? '' : `\n${t('search.allHint')}`));
+        await msg.reply(t('search.nothing', { text, where }) + (everyValue ? '' : `\n${t('search.allHint')}`));
         return;
     }
 
@@ -158,17 +158,17 @@ async function cmdSearch({ msg, opts, chatId, level }) {
 
     const names = new Map();
     const chats = new Map();
-    const linesAlt = await Promise.all(foundAlt3.map(async (m, i) => {
-        const who = m.fromMe ? t('search.you') : await nameAltAlt(m.author || m.from, names);
-        const chat = allAlt2 ? ` · 💬 ${await chatNameAlt(m.id?.remote ?? m.from, chats)}` : '';
+    const lines = await Promise.all(foundAlt3.map(async (m, i) => {
+        const who = m.fromMe ? t('search.you') : await authorName(m.author || m.from, names);
+        const chat = everyValue ? ` · 💬 ${await chatName(m.id?.remote ?? m.from, chats)}` : '';
         return `${i + 1}. 📅 ${formatData(m.timestamp)}${chat} · 👤 ${who}\n   ${snippet(m)}` +
             `\n   🆔 ${m.id?._serialized}`;
     }));
 
     lastSearches.set(chatId, { ids: foundAlt3.map(m => m.id?._serialized), when: Date.now() });
 
-    const reply = t('search.header', { count: plural(foundAlt3.length, t('search.message'), t('search.messages')), text: textAlt }) +
-        `${allAlt2 ? ' ' + t('search.allChats') : ''}${notice}\n\n${linesAlt.join('\n\n')}` +
+    const reply = t('search.header', { count: plural(foundAlt3.length, t('search.message'), t('search.messages')), text }) +
+        `${everyValue ? ' ' + t('search.allChats') : ''}${notice}\n\n${lines.join('\n\n')}` +
         (foundAlt3.length >= n ? '\n\n' + t('search.more') : '') +
         '\n\n' + t('search.readHint');
 

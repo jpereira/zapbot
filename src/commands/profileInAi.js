@@ -11,7 +11,7 @@ const { readPerson, withoutDelimiters } = require('./block');
 const { client } = require('../client');
 const { scheduleName, resolveGroupName } = require('../contacts');
 const { withoutAccents } = require('../util/format');
-const { dataAlt, photoAlt } = require('./profile');
+const { profileData: data, profilePhoto } = require('./profile');
 const { t } = require('../i18n');
 
 const MAX_PROFILES = 4;
@@ -24,17 +24,17 @@ const REPLY = /^[@$]reply$/i;
 
 // The address book names (without accent and lowercase), for 30 s: the first name and the whole name of each contact
 let namesCache = { when: 0, integers: new Set(), first: new Set() };
-async function scheduleNames(nowAlt = Date.now()) {
-    if (nowAlt - namesCache.when < 30_000) return namesCache;
+async function scheduleNames(now = Date.now()) {
+    if (now - namesCache.when < 30_000) return namesCache;
     const integers = new Set();
     const first = new Set();
     for (const c of await client.getContacts().catch(() => [])) {
-        const nameAlt = withoutAccents(scheduleName(c) ?? '').trim().replace(/\s+/g, ' ');
-        if (!nameAlt) continue;
-        integers.add(nameAlt);
-        first.add(nameAlt.split(' ')[0]);
+        const name = withoutAccents(scheduleName(c) ?? '').trim().replace(/\s+/g, ' ');
+        if (!name) continue;
+        integers.add(name);
+        first.add(name.split(' ')[0]);
     }
-    namesCache = { when: nowAlt, integers, first };
+    namesCache = { when: now, integers, first };
     return namesCache;
 }
 
@@ -48,16 +48,16 @@ const WORD = /^[\p{L}][\p{L}'’-]*$/u;
  * or, in a single word, the first name of some.
  * @returns {Promise<string|null>} the words as they were typed
  */
-async function nameLoose(textAlt) {
-    const words = textAlt.trim().split(/\s+/).slice(0, 3);
+async function nameLoose(text) {
+    const words = text.trim().split(/\s+/).slice(0, 3);
     if (!words.length || !WORD.test(words[0]) || withoutAccents(words[0]).length < 2) return null;
 
     const { integers, first } = await scheduleNames();
     for (let k = words.length; k >= 1; k--) {
         const group = words.slice(0, k);
         if (!group.every(p => WORD.test(p))) continue;
-        const candidateAlt = withoutAccents(group.join(' '));
-        if (integers.has(candidateAlt) || (k === 1 && first.has(candidateAlt))) return group.join(' ');
+        const candidate = withoutAccents(group.join(' '));
+        if (integers.has(candidate) || (k === 1 && first.has(candidate))) return group.join(' ');
     }
     return null;
 }
@@ -67,12 +67,12 @@ async function nameLoose(textAlt) {
  * @param {string} text  what was typed after the command
  * @returns {Promise<{ items: string[], text: string } | null>}  null: without -p
  */
-async function textReadProfile(textAlt) {
-    const m = String(textAlt ?? '').match(FLAG);
+async function textReadProfile(text) {
+    const m = String(text ?? '').match(FLAG);
     if (!m) return null;
 
     const items = [];
-    let rest = textAlt.slice(m.index + m[0].length);
+    let rest = text.slice(m.index + m[0].length);
     for (;;) {
         const i = rest.match(PERSON_IN_START);
         const loose = i ? null : await nameLoose(rest);
@@ -82,8 +82,8 @@ async function textReadProfile(textAlt) {
         rest = rest.slice(rest.indexOf(piece) + piece.length);
     }
 
-    const beforeAlt = textAlt.slice(0, m.index);
-    return { items, text: [beforeAlt.trim(), rest.trim()].filter(Boolean).join(' ') };
+    const before = text.slice(0, m.index);
+    return { items, text: [before.trim(), rest.trim()].filter(Boolean).join(' ') };
 }
 
 /**
@@ -139,9 +139,9 @@ async function resolveProfiles({ msg, quotedMsg, chatId, isGroup, items, cmd }) 
 
     const profiles = [];
     for (const person of people) {
-        const { phone: phoneAlt, name: nameAlt, ids } = await dataAlt(person.id);
-        const label = nameAlt ?? person.name ?? (phoneAlt ? `+${phoneAlt}` : person.id.split('@')[0]);
-        const photo = await photoAlt(ids);
+        const { phone, name, ids } = await data(person.id);
+        const label = name ?? person.name ?? (phone ? `+${phone}` : person.id.split('@')[0]);
+        const photo = await profilePhoto(ids);
         if (!photo) {
             await msg.reply(t('ai.profileNoPhoto', { name: label }));
             return null;
@@ -168,17 +168,17 @@ function imagesContext({ withMessagePhoto: messageWithPhoto, profiles }) {
  * as an implicit -p. Only these variables: a loose @mention at the start remains request text.
  * @returns {{ items: string[], text: string } | null}  null: no variable at the start
  */
-function readProfileImplicit(textAlt) {
-    const t0 = String(textAlt ?? '');
-    const optionsAlt = t0.match(/^(?:\s*-[a-z]+(?=\s))*/i)[0];
-    let rest = t0.slice(optionsAlt.length);
+function readProfileImplicit(text) {
+    const t0 = String(text ?? '');
+    const options = t0.match(/^(?:\s*-[a-z]+(?=\s))*/i)[0];
+    let rest = t0.slice(options.length);
     const items = [];
     for (let m; (m = rest.match(/^\s*([@$](?:me|this|reply))(?![\p{L}\d])/iu));) {
         items.push(m[1]);
         rest = rest.slice(m[0].length);
     }
     if (!items.length) return null;
-    return { items, text: [optionsAlt.trim(), rest.trim()].filter(Boolean).join(' ') };
+    return { items, text: [options.trim(), rest.trim()].filter(Boolean).join(' ') };
 }
 
 module.exports = { imagesContext, textReadProfile, readProfileImplicit, restartNames, resolveProfiles };

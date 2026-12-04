@@ -92,15 +92,15 @@ async function preparePixelArt(png) {
         ? await sharp(png).resize(width * scale, height * scale, { kernel: 'nearest' }).png().toBuffer()
         : png;
 
-    const heightAlt = height * scale;
-    const partsAlt = [];
+    const scaledHeight = height * scale;
+    const parts = [];
 
-    for (let top = 0; top < heightAlt && partsAlt.length < getSetting('pixelart.maxParts'); top += WA_HD_MAX_PX) {
-        const h = Math.min(WA_HD_MAX_PX, heightAlt - top);
-        partsAlt.push(h === heightAlt ? base : await sharp(base).extract({ left: 0, top, width: width * scale, height: h }).png().toBuffer());
+    for (let top = 0; top < scaledHeight && parts.length < getSetting('pixelart.maxParts'); top += WA_HD_MAX_PX) {
+        const h = Math.min(WA_HD_MAX_PX, scaledHeight - top);
+        parts.push(h === scaledHeight ? base : await sharp(base).extract({ left: 0, top, width: width * scale, height: h }).png().toBuffer());
     }
 
-    return { parts: partsAlt, cut: heightAlt > partsAlt.length * WA_HD_MAX_PX };
+    return { parts, cut: scaledHeight > parts.length * WA_HD_MAX_PX };
 }
 
 async function cmdPixelArt({ msg, opts }) {
@@ -133,7 +133,7 @@ async function cmdPixelArt({ msg, opts }) {
 
         // Drawing among many packs, some only have executables/texts: tries others
         let pack = null;
-        for (let attemptAlt = 0; attemptAlt < 5 && !pack?.arts.length; attemptAlt++) {
+        for (let attempt = 0; attempt < 5 && !pack?.arts.length; attempt++) {
             pack = await readPack(draw(candidates));
             if (candidates.length === 1) break;
         }
@@ -149,30 +149,30 @@ async function cmdPixelArt({ msg, opts }) {
         }
 
         const art = draw(pack.arts);
-        const fileAlt = encodeURIComponent(art.filename);
-        const page = `${SIXTEEN_URL}/pack/${pack.name}/${fileAlt}`;
+        const file = encodeURIComponent(art.filename);
+        const page = `${SIXTEEN_URL}/pack/${pack.name}/${file}`;
 
-        const { data: png } = await axios.get(`${SIXTEEN_URL}/pack/${pack.name}/x1/${fileAlt}.png`, {
+        const { data: png } = await axios.get(`${SIXTEEN_URL}/pack/${pack.name}/x1/${file}.png`, {
             responseType: 'arraybuffer', timeout: HTTP_TIMEOUT_MS, maxContentLength: 20 * 1024 * 1024
         });
 
         // SAUCE is optional: without it the art comes out with only the file name
-        const sauce = await axios.get(`${SIXTEEN_URL}/pack/${pack.name}/raw/${fileAlt}`, { responseType: 'arraybuffer', timeout: HTTP_TIMEOUT_MS })
+        const sauce = await axios.get(`${SIXTEEN_URL}/pack/${pack.name}/raw/${file}`, { responseType: 'arraybuffer', timeout: HTTP_TIMEOUT_MS })
             .then(({ data }) => readSauce(Buffer.from(data)))
             .catch(() => null);
 
-        const { parts: partsAlt, cut } = await preparePixelArt(Buffer.from(png));
+        const { parts, cut } = await preparePixelArt(Buffer.from(png));
 
         const authorship = [sauce?.author, sauce?.group].filter(Boolean).join(' / ');
-        let captionAlt = `🎨 *${sauce?.title || art.filename}*\n`;
-        if (authorship) captionAlt += `👤 ${authorship}\n`;
-        captionAlt += `📦 ${pack.name} (${sauce?.data || pack.year})\n🔗 ${page}`;
-        if (partsAlt.length > 1) captionAlt += `${t('pixelart.part1', { total: partsAlt.length })}${cut ? t('pixelart.cropped') : ''}`;
+        let caption = `🎨 *${sauce?.title || art.filename}*\n`;
+        if (authorship) caption += `👤 ${authorship}\n`;
+        caption += `📦 ${pack.name} (${sauce?.data || pack.year})\n🔗 ${page}`;
+        if (parts.length > 1) caption += `${t('pixelart.part1', { total: parts.length })}${cut ? t('pixelart.cropped') : ''}`;
 
-        for (const [i, part] of partsAlt.entries()) {
+        for (const [i, part] of parts.entries()) {
             const media = new MessageMedia('image/png', part.toString('base64'), `${art.filename}.png`);
             await msg.reply(media, null, {
-                caption: i === 0 ? captionAlt : t('pixelart.partN', { i: i + 1, total: partsAlt.length }),
+                caption: i === 0 ? caption : t('pixelart.partN', { i: i + 1, total: parts.length }),
                 sendMediaAsHd: true,
                 linkPreview: false
             });

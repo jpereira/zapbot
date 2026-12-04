@@ -17,12 +17,12 @@ const { formatData } = require('./util/format');
  */
 
 // Saves the poll, if it does not exist yet (coming from /poll or from the first vote)
-async function registerPoll({ id, chatId, chatName = null, question, options: optionsAlt, multi = false, createdAt: createdIn = Date.now() }) {
+async function registerPoll({ id, chatId, chatName = null, question, options, multi = false, createdAt: createdIn = Date.now() }) {
     await dbReady;
     await dbRun(
         `INSERT OR IGNORE INTO polls (id, chat_id, chat_name, question, options, multi, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [id, chatId, chatName, question, JSON.stringify(optionsAlt), multi ? 1 : 0, createdIn]
+        [id, chatId, chatName, question, JSON.stringify(options), multi ? 1 : 0, createdIn]
     );
 }
 
@@ -31,27 +31,27 @@ async function voterName(voter) {
     if (voter === client.info.wid._serialized) return client.info.pushname || t('grp.poll.you');
 
     const jid = voter.endsWith('@lid') ? (await resolveLidToPhone(voter)) || voter : voter;
-    const contactAlt = await client.getContactById(jid).catch(() => null);
-    return contactName(contactAlt) || jid.split('@')[0];
+    const contact = await client.getContactById(jid).catch(() => null);
+    return contactName(contact) || jid.split('@')[0];
 }
 
 client.on('vote_update', async (vote) => {
     try {
-        const pollAlt = vote.parentMessage;
-        const pollId = pollAlt?.id?._serialized;
+        const poll = vote.parentMessage;
+        const pollId = poll?.id?._serialized;
         if (!pollId || !vote.voter) return;
 
-        const chatId = pollAlt.id.remote;
+        const chatId = poll.id.remote;
         const chat = await client.getChatById(chatId).catch(() => null);
 
         await registerPoll({
             id: pollId,
             chatId,
             chatName: chat?.name ?? null,
-            question: pollAlt.pollName ?? '',
-            options: (pollAlt.pollOptions ?? []).map(o => o.name),
-            multi: pollAlt.allowMultipleAnswers ?? false,
-            createdAt: (pollAlt.timestamp ?? 0) * 1000 || Date.now()
+            question: poll.pollName ?? '',
+            options: (poll.pollOptions ?? []).map(o => o.name),
+            multi: poll.allowMultipleAnswers ?? false,
+            createdAt: (poll.timestamp ?? 0) * 1000 || Date.now()
         });
 
         const choices = (vote.selectedOptions ?? []).map(o => o.name);
@@ -68,7 +68,7 @@ client.on('vote_update', async (vote) => {
             [pollId, vote.voter, await voterName(vote.voter), JSON.stringify(choices), vote.interractedAtTs || Date.now()]
         );
 
-        printInfo(`Poll "${pollAlt.pollName}": vote from ${vote.voter} (${choices.join(', ')})`);
+        printInfo(`Poll "${poll.pollName}": vote from ${vote.voter} (${choices.join(', ')})`);
     } catch (err) {
         printError('Error recording the vote:', err.message);
     }
@@ -83,21 +83,21 @@ const bar = (fraction) => '█'.repeat(Math.round(fraction * 10)) || '▏';
 async function pollScoreboard({ chatIds, pollId = null }) {
     await dbReady;
 
-    const pollAlt = pollId
+    const poll = pollId
         ? await dbGet('SELECT * FROM polls WHERE id = ?', [pollId])
         : await dbGet(
             `SELECT * FROM polls WHERE chat_id IN (${chatIds.map(() => '?').join(', ')})
               ORDER BY created_at DESC, rowid DESC LIMIT 1`, chatIds);
 
-    if (!pollAlt) {
+    if (!poll) {
         return pollId
             ? t('grp.poll.noVotes')
             : t('grp.poll.none');
     }
 
-    const votes = await dbAll('SELECT voter_name, options FROM poll_votes WHERE poll_id = ? ORDER BY voted_at, rowid', [pollAlt.id]);
-    const optionsAlt = JSON.parse(pollAlt.options);
-    const byOption = new Map(optionsAlt.map(o => [o, []]));
+    const votes = await dbAll('SELECT voter_name, options FROM poll_votes WHERE poll_id = ? ORDER BY voted_at, rowid', [poll.id]);
+    const options = JSON.parse(poll.options);
+    const byOption = new Map(options.map(o => [o, []]));
 
     for (const v of votes) {
         for (const o of JSON.parse(v.options)) {
@@ -110,24 +110,24 @@ async function pollScoreboard({ chatIds, pollId = null }) {
     const ranking = [...byOption.entries()].sort((a, b) => b[1].length - a[1].length);
     const leader = ranking[0]?.[1].length ?? 0;
 
-    let textAlt = t('grp.poll.result', {
-        question: pollAlt.question,
+    let text = t('grp.poll.result', {
+        question: poll.question,
         votes: t('grp.poll.votes', { n: totalVotes === 1 ? 1 : 2, count: totalVotes }),
         people: t('grp.poll.people', { n: votes.length === 1 ? 1 : 2, count: votes.length }),
-        multi: pollAlt.multi ? t('grp.poll.multi') : '',
-        date: formatData(pollAlt.created_at)
+        multi: poll.multi ? t('grp.poll.multi') : '',
+        date: formatData(poll.created_at)
     });
 
-    for (const [optionAlt, names] of ranking) {
+    for (const [option, names] of ranking) {
         const pct = totalVotes ? Math.round((names.length / totalVotes) * 100) : 0;
-        const iconAlt = names.length && names.length === leader ? '🏆' : '▫️';
-        textAlt += `\n${iconAlt} *${optionAlt}* — ${names.length} (${pct}%) ${bar(totalVotes ? names.length / totalVotes : 0)}`;
-        if (names.length) textAlt += `\n   _${names.join(', ')}_`;
+        const icon = names.length && names.length === leader ? '🏆' : '▫️';
+        text += `\n${icon} *${option}* — ${names.length} (${pct}%) ${bar(totalVotes ? names.length / totalVotes : 0)}`;
+        if (names.length) text += `\n   _${names.join(', ')}_`;
     }
 
-    if (!votes.length) textAlt += '\n\n' + t('grp.poll.nobody');
+    if (!votes.length) text += '\n\n' + t('grp.poll.nobody');
 
-    return textAlt;
+    return text;
 }
 
 module.exports = {
