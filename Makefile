@@ -176,7 +176,8 @@ ps: context ## Lists the selected target's containers
 
 shell: context ## Shell inside the bot on the selected target
 	@# exec: o docker assume o terminal no lugar do sh do make (por baixo do make, o que se digita não aparecia)
-	$(Q)exec $(DOCKER) exec -it $(CONTAINER) /bin/bash -l
+	@# /dev/tty: um make dentro do grc (ou de outro pipe) prende o prompt e o que se digita. LANG: acentos (UTF-8)
+	$(Q)exec $(DOCKER) exec -it -e LANG=C.UTF-8 $(CONTAINER) /bin/bash -l >/dev/tty 2>&1
 
 images: context ## Lists the selected target's images
 	$(Q)$(DOCKER) images -a
