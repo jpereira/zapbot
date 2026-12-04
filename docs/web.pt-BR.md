@@ -74,7 +74,8 @@ sabe o IP do servidor (os Primeiros passos avisam quando falta). Por padrão só
 
 **Settings › 🔑 Acesso** tem **Trocar a senha** (a atual é pedida de novo; o login também pode mudar) e **Verificação
 em duas etapas › Ligar**, que mostra o QR Code para o Google Authenticator, o Authy ou o 1Password e só liga depois do
-código de 6 dígitos do app. Nos dois casos, as outras sessões são encerradas e o seu privado e o e-mail são avisados
+código de 6 dígitos do app e da senha atual (assim uma sessão roubada não troca o 2FA pelo dela). Uma senha atual
+errada conta no bloqueio do login (5 bloqueiam o endereço por 15 minutos). Nos dois casos, as outras sessões são encerradas e o seu privado e o e-mail são avisados
 (`🔐 ZapBot-Web: a senha da web foi trocada … a partir de 192.168.1.10`).
 
 ![Ligando o 2FA pela página: o QR Code do app autenticador](assets/web/pt-BR/totp.png)

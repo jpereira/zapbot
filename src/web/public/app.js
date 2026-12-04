@@ -2897,12 +2897,13 @@ async function totpDialog() {
     if (!response.ok) { messageBox(data.error ?? 'error'); return; }
     const code = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', pattern: '\\d{6}', required: true, placeholder: '123456' });
     const error = el('div', { class: 'error' });
+    const current = el('input', { type: 'password', autocomplete: 'current-password', required: true });
     const close = () => dialog.close();
     const dialog = el('dialog', { class: 'modal' }, el('form', { onsubmit: async (event) => {
         event.preventDefault();
-        const r = await api('/api/totp/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.value.trim() }) });
+        const r = await api('/api/totp/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.value.trim(), current: current.value }) });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) { error.textContent = d.error === 'code' ? A.wrongCode : (d.error ?? 'error'); return; }
+        if (!r.ok) { error.textContent = d.error === 'code' ? A.wrongCode : d.error === 'current password' ? A.wrongCurrent : (d.error ?? 'error'); return; }
         close();
         messageBox(A.totpOn);
         if (state.view === 'settings' || state.view === 'home') show(state.view);
@@ -2911,7 +2912,8 @@ async function totpDialog() {
     el('ol', {}, A.totpSteps.map(s => el('li', {}, s))),
     el('img', { class: 'totp-qr', src: data.qr, alt: 'QR' }),
     el('div', { class: 'muted' }, A.totpSecret, ' ', el('code', {}, data.secret)),
-    el('label', { class: 'field' }, el('span', {}, A.totpCode), code), error,
+    el('label', { class: 'field' }, el('span', {}, A.totpCode), code),
+    el('label', { class: 'field' }, el('span', {}, A.current), current), error,
     el('div', { class: 'modal-actions' }, el('button', { type: 'button', class: 'btn', onclick: close }, T.cancel), el('button', { type: 'submit', class: 'btn on' }, A.totpConfirm))));
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     document.body.append(dialog);
