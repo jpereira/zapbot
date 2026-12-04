@@ -23,7 +23,7 @@ const TEXTS = {
         unknownStatusAuthor: 'Unknown author',
         showing: (a, b) => `Showing ${a} → ${b}`, more: 'Load more', end: 'No more messages.', back: 'Back', messages: 'messages',
         newestFirst: 'Newest first', select: 'Select', exportSelected: (n) => `Export selected (${n})`, theme: 'Theme', language: 'Language', themeAuto: 'Theme: automatic', themeLight: 'Theme: light', themeDark: 'Theme: dark',
-        add: 'Add', edit: 'Edit', remove: 'Delete', reset: 'Reset to default', save: 'Save', cancel: 'Cancel', confirmDelete: 'Delete it?', confirmReset: 'Back to the default value?', saved: 'Saved.', actions: 'Actions', protectedSetting: 'change it with /set in WhatsApp', secretHint: 'secret: the current value is never shown',
+        add: 'Add', edit: 'Edit', duplicate: 'Duplicate', remove: 'Delete', reset: 'Reset to default', save: 'Save', cancel: 'Cancel', confirmDelete: 'Delete it?', confirmReset: 'Back to the default value?', saved: 'Saved.', actions: 'Actions', protectedSetting: 'change it with /set in WhatsApp', secretHint: 'secret: the current value is never shown',
         statsTitle: 'Statistics', kMessages: 'Messages', kMedia: 'With media', kDeleted: 'Deleted', kEdited: 'Edits', kActive: 'Active days', kAverage: 'Average per day', kBusiest: 'Busiest day', kPeak: 'Peak hour',
         vsPrevious: 'vs the previous period', noData: 'No data in this period yet.', cPerDay: 'Messages per day', cDeletedEdited: 'Deleted and edited per day', cHours: 'Messages by hour of the day',
         cHeat: 'When the chat is busy (weekday x hour)', cTypes: 'What the messages are', cChats: 'Chats with the most messages', cPeople: 'People who talk the most',
@@ -85,7 +85,7 @@ const TEXTS = {
         unknownStatusAuthor: 'Autor desconhecido',
         showing: (a, b) => `Mostrando ${a} → ${b}`, more: 'Carregar mais', end: 'Não há mais mensagens.', back: 'Voltar', messages: 'mensagens',
         newestFirst: 'Mais nova primeiro', select: 'Selecionar', exportSelected: (n) => `Exportar selecionadas (${n})`, theme: 'Tema', language: 'Idioma', themeAuto: 'Tema: automático', themeLight: 'Tema: claro', themeDark: 'Tema: escuro',
-        add: 'Adicionar', edit: 'Editar', remove: 'Apagar', reset: 'Voltar ao padrão', save: 'Salvar', cancel: 'Cancelar', confirmDelete: 'Apagar?', confirmReset: 'Voltar ao valor padrão?', saved: 'Salvo.', actions: 'Ações', protectedSetting: 'mude pelo /set no WhatsApp', secretHint: 'secreto: o valor atual nunca é mostrado',
+        add: 'Adicionar', edit: 'Editar', duplicate: 'Duplicar', remove: 'Apagar', reset: 'Voltar ao padrão', save: 'Salvar', cancel: 'Cancelar', confirmDelete: 'Apagar?', confirmReset: 'Voltar ao valor padrão?', saved: 'Salvo.', actions: 'Ações', protectedSetting: 'mude pelo /set no WhatsApp', secretHint: 'secreto: o valor atual nunca é mostrado',
         statsTitle: 'Estatísticas', kMessages: 'Mensagens', kMedia: 'Com mídia', kDeleted: 'Apagadas', kEdited: 'Edições', kActive: 'Dias com conversa', kAverage: 'Média por dia', kBusiest: 'Dia mais movimentado', kPeak: 'Hora de pico',
         vsPrevious: 'em relação ao período anterior', noData: 'Ainda não há dados neste período.', cPerDay: 'Mensagens por dia', cDeletedEdited: 'Apagadas e editadas por dia', cHours: 'Mensagens por hora do dia',
         cHeat: 'Quando o movimento é maior (dia da semana x hora)', cTypes: 'O que são as mensagens', cChats: 'Conversas com mais mensagens', cPeople: 'Quem mais fala',
@@ -3158,6 +3158,11 @@ async function showList(content, view, days = 30) {
                     title: `${T.edit} · ${section.ids[i]}`, fields: (m.editFields ? m.fields.filter(f => m.editFields.includes(f.name)) : m.fields).filter(f => !f.addOnly), values: section.values[i], addOn: FORM_TRIES[m.kind],
                     onSubmit: (body) => run({ op: 'edit', ...(m.idField ? { [m.idField]: section.ids[i] } : { id: section.ids[i] }), ...body })
                 }) }, '✏️') : null,
+                // A copy: the add form, filled with this row (change what differs and save)
+                m.canAdd && m.canEdit && !section.values[i].protected ? el('button', { class: 'icon-btn', title: T.duplicate, onclick: () => openForm({
+                    title: `${T.duplicate} · ${section.ids[i]}`, fields: m.fields, values: section.values[i], addOn: FORM_TRIES[m.kind], submitLabel: `⧉ ${T.duplicate}`,
+                    onSubmit: (body) => run({ op: 'add', ...body })
+                }) }, '⧉') : null,
                 m.canDelete && !section.values[i].protected ? el('button', { class: 'icon-btn', title: m.deleteLabel ? T.reset : T.remove, onclick: async () => {
                     confirmBox({
                         title: m.deleteLabel ? T.reset : T.remove,

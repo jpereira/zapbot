@@ -82,7 +82,7 @@ async function alerts() {
                         await recipientCell(a, { id: 'dest_id', name: 'dest_name', email: 'dest_email', group: 'dest_is_group' }),
                         a.message ? `${getSetting(`${setting}.alert.msgPrepend`)}${a.message}` : '', bell(!a.paused, PLAY)];
                 })),
-                ids: price.map(a => a.id), values: price.map(a => ({ rule: `${a.symbol} ${a.op} ${priceText(a.target)}`, message: a.message ?? '', recipients: peopleOf(a) })),
+                ids: price.map(a => a.id), values: price.map(a => ({ kind: a.kind === 'acao' ? 'stocks' : 'crypto', rule: `${a.symbol} ${a.op} ${priceText(a.target)}`, message: a.message ?? '', recipients: peopleOf(a) })),
                 manage: {
                     kind: 'price', canAdd: true, canEdit: true, canDelete: true, editFields: ['rule', 'message', 'recipients'],
                     fields: [select('kind', 'kind', [['crypto', '/crypto'], ['stocks', '/stocks']]), text('rule', 'rule', { placeholder: 'BTC > 90000', required: true }), text('message', 'message'), people('recipients', 'notifies')]

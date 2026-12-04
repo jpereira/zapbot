@@ -1188,7 +1188,13 @@ describe('alerts and notes: editing, deleting and playing', () => {
 
         const section = (await (await get('/api/lists/alerts', cookie)).json()).sections[0];
         assert.equal(section.manage.canEdit, true);
-        assert.deepEqual(section.values[0], { rule: 'USD < 5', message: 'caiu', recipients: [{ id: 'x@c.us', name: 'Fulano', group: false }] });
+        assert.deepEqual(section.values[0], { kind: 'stocks', rule: 'USD < 5', message: 'caiu', recipients: [{ id: 'x@c.us', name: 'Fulano', group: false }] });
+        // ⧉ Duplicate: the add form filled with the row's values makes a second alert, the same one
+        const copy = await manage({ section: 'price', op: 'add', ...section.values[0], recipients: [] }); // x@c.us: not a real contact here
+        assert.equal(copy.status, 200, JSON.stringify(copy.body));
+        const copies = await bot.dbAll('SELECT kind, symbol, op, target, message FROM price_alerts ORDER BY id');
+        assert.equal(copies.length, 2);
+        assert.deepEqual(copies[1], copies[0]);
         assert.deepEqual(section.manage.editFields, ['rule', 'message', 'recipients']);
     });
 
