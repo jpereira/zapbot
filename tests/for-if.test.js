@@ -91,6 +91,12 @@ describe('-skip', () => {
         assert.deepEqual(Object.keys(plan(implicit[0])), ['Cárla Silva']);
     });
 
+    test('a /regex/ never closed, full of \\.: answered at once (no catastrophic backtracking)', async () => {
+        const started = Date.now();
+        await bot.reply(`/for -d ${LIST} -skip /${'\\.'.repeat(40)}x do /me $u.name`, { chat: GROUP });
+        assert.ok(Date.now() - started < 2000, `took ${Date.now() - started} ms`);
+    });
+
     test('with an if', async () => {
         const r = plan(await dry('if $p =~ silva; then /me S; else /me N; fi', `${LIST} -skip $ADMINS`));
         assert.deepEqual(r, { 'Beto': '/me N', 'Cárla Silva': '/me S' });

@@ -219,7 +219,7 @@ async function byRegex(source, people) {
 async function whoIs(context, text, people) {
     const set = new Set();
     const digits = (x) => String(x ?? '').replace(/^@/, '').split('@')[0].replace(/\D/g, '');
-    for (const m of text.matchAll(/\/((?:\\.|[^/])+)\/|"([^"]*)"|'([^']*)'|([^\s,]+)/g)) {
+    for (const m of text.matchAll(/\/((?:\\.|[^/\\])+)\/|"([^"]*)"|'([^']*)'|([^\s,]+)/g)) {
         const word = (m[2] ?? m[3] ?? m[4] ?? '').trim();
         if (m[1] || /^\$[A-Z]+(\[\*\])?$/i.test(word)) {
             const found = m[1] ? await byRegex(m[1], people) : await readList(context, word);
