@@ -2,6 +2,13 @@
  * O que cada setting faz (/set <chave>, e os Settings da web). As mesmas chaves de en_US/settings.js
  */
 module.exports = {
+    'setting.desc.flows.enabled': 'O atendimento automático (/flow): desligado, nenhum fluxo começa nem responde (as conversas abertas esperam).',
+    'setting.desc.flows.expireMinutes': 'Minutos sem resposta para encerrar uma conversa de um fluxo (cada fluxo pode ter o seu).',
+    'setting.desc.flows.humanHours': 'Horas em que o bot fica quieto numa conversa passada para um humano (cada nova resposta do atendente conta de novo).',
+    'setting.desc.flows.maxPerMinute': 'No máximo esta quantidade de mensagens de um fluxo por chat a cada minuto (contra laço e bloqueio do WhatsApp).',
+    'setting.desc.flows.optOutWords': 'Palavras que, digitadas numa conversa de um fluxo, tiram o contato de vez (o /flow -reset desfaz).',
+    'setting.desc.flows.typingMs': '"Digitando..." antes de cada mensagem de um fluxo, em milissegundos (0: nenhum).',
+    'setting.desc.flows.webhookSecret': 'O segredo da assinatura HMAC-SHA256 dos webhooks do /flow (o cabeçalho X-ZapBot-Signature).',
     'setting.desc.alias.examples': 'Arquivos de examples/*.zb que o bot já carregou (um por boot novo, uma vez só: alias que você apagou não volta). Apague o nome para carregar de novo, ou use /alias -examples <nome> (mostra o que o arquivo cria) e /alias -yes -examples <nome> (carrega).',
     'setting.desc.ascii.defaultChar': 'Caractere do traço das letras do /ascii quando -char não é informado.',
     'setting.desc.backup.enabled': 'Backup automático do banco, uma vez por dia (/backup).',

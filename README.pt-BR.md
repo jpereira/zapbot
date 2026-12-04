@@ -448,6 +448,7 @@ e deixe o bot do seu jeito:
 | [`/demote`](https://jpereira.github.io/zapbot/pt-BR/commands/demote/) | | `admin` · delegável | Tira o admin de alguém do grupo |
 | [`/draw`](https://jpereira.github.io/zapbot/pt-BR/commands/draw/) | | `admin` · delegável | Desenha uma imagem ou um GIF animado (`-gif`) com o ChatGPT (GPT Image); numa foto, edita ou anima |
 | [`/everybody`](https://jpereira.github.io/zapbot/pt-BR/commands/everybody/) | | `admin` · delegável | Menciona todos do grupo |
+| [`/flow`](https://jpereira.github.io/zapbot/pt-BR/commands/flow/) | | `owner` | O atendimento automático: menus ("Digite 1 para Vendas"), perguntas, um humano com a conversa espelhada, encaminhamentos, estatísticas; montado na web, ligado, testado e acompanhado aqui |
 | [`/for`](https://jpereira.github.io/zapbot/pt-BR/commands/for/) | | `admin` · delegável | Roda um comando para cada pessoa de uma lista (`$MEMBERS`, `$ADMINS`, @menções, `/nome/`, +números); cada comando responde como se fosse digitado, e o `-status` mostra o plano e um ✅/❌ por pessoa |
 | [`/forward`](https://jpereira.github.io/zapbot/pt-BR/commands/forward/) | | `admin` | Encaminha a mensagem respondida para pessoas, grupos e e-mails (`-to`), só se todos os destinatários forem encontrados |
 | [`/games`](https://jpereira.github.io/zapbot/pt-BR/commands/games/) | | `user` | Jogos de grupo: bola 8 mágica, verdade, desafio e quiz |

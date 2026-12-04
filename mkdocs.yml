@@ -75,6 +75,7 @@ plugins:
             Configuration: Configuração
             Settings: Ajustes
             Web interface: Interface web
+            Automatic service: Atendimento automático
             Commands: Comandos
             Demo: Demonstração
             Operation: Operação
@@ -139,6 +140,7 @@ nav:
       - /demote: commands/demote.md
       - /draw: commands/draw.md
       - /everybody: commands/everybody.md
+      - /flow: commands/flow.md
       - /for: commands/for.md
       - /forward: commands/forward.md
       - /games: commands/games.md
@@ -197,6 +199,7 @@ nav:
   - Settings: settings.md
   - API and MCP: api.md
   - Web interface: web.md
+  - Automatic service: flows.md
   - Operation: operation.md
   - Development:
       - development.md

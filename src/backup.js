@@ -29,6 +29,7 @@ const { t } = require('./i18n');
  * zapbot-YYYYMMDD-HHMMSS.notes.tar.gz → the /notes images (NOTES_DIR); only exists if there are
  * some image (the system tar)
  * zapbot-YYYYMMDD-HHMMSS.contacts.tar.gz → the /contacts photos (CONTACTS_DIR); likewise
+ * zapbot-YYYYMMDD-HHMMSS.flows.tar.gz → the files of the /flow steps (cache/flows); likewise
  * The notes and the contacts that did not change since the last backup (the same files, sizes and times, the
  * notesPrint/contactsPrint of the .json) are a hard link of its archive: the same bytes on disk only once.
  * Media (cache/media) is not included.
@@ -41,6 +42,8 @@ const PREFIX = 'zapbot-';
 const EXT = '.db.gz';
 const EXT_NOTES = '.notes.tar.gz';
 const EXT_CONTACTS = '.contacts.tar.gz';
+const EXT_FLOWS = '.flows.tar.gz';
+const FLOWS_DIR = () => require('./flows/store').FLOWS_DIR;
 const tar = promisify(execFile);
 // An attachment above this usually bounces back from the provider before reaching the recipient.
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
@@ -200,6 +203,7 @@ async function listBackups() {
         const file = path.join(BACKUP_DIR, f);
         const fileNotes = path.join(BACKUP_DIR, name + EXT_NOTES);
         const fileContacts = path.join(BACKUP_DIR, name + EXT_CONTACTS);
+        const fileFlows = path.join(BACKUP_DIR, name + EXT_FLOWS);
         const stat = await fs.stat(file);
         const meta = await fs.readJson(path.join(BACKUP_DIR, `${name}.json`)).catch(() => ({}));
 
@@ -216,6 +220,9 @@ async function listBackups() {
                 : {}),
             ...(fs.existsSync(fileContacts)
                 ? { contactsFile: fileContacts, contactsBytes: (await fs.stat(fileContacts)).size, photos: meta.photos ?? null }
+                : {}),
+            ...(fs.existsSync(fileFlows)
+                ? { flowsFile: fileFlows, flowsBytes: (await fs.stat(fileFlows)).size, flowFiles: meta.flowFiles ?? null }
                 : {})
         });
     }
@@ -257,8 +264,14 @@ async function createBackup(reason = REASONS.manual, now = Date.now()) {
             const same = contactsPrint === lastMeta.contactsPrint ? last.contactsFile : null;
             await archiveFolder(CONTACTS_DIR, path.join(BACKUP_DIR, name + EXT_CONTACTS), same);
         }
+        const flowFiles = fs.existsSync(FLOWS_DIR()) ? (await fs.readdir(FLOWS_DIR())).length : 0;
+        const flowsPrint = flowFiles ? await folderPrint(FLOWS_DIR()) : null;
+        if (flowFiles) {
+            const same = flowsPrint === lastMeta.flowsPrint ? last.flowsFile : null;
+            await archiveFolder(FLOWS_DIR(), path.join(BACKUP_DIR, name + EXT_FLOWS), same);
+        }
         await fs.writeJson(path.join(BACKUP_DIR, `${name}.json`),
-            { createdAt: now, reason, version: versionWithCommit(), bytesDatabase: bytesDb, inputs, images: images.length, photos: photos.length, notesPrint, contactsPrint },
+            { createdAt: now, reason, version: versionWithCommit(), bytesDatabase: bytesDb, inputs, images: images.length, photos: photos.length, notesPrint, contactsPrint, flowFiles, flowsPrint },
             { spaces: 2 });
 
         printInfo(`Backup ${name} created (${reason})`);
@@ -285,6 +298,7 @@ async function removeBackup(b) {
     await fs.remove(b.file);
     await fs.remove(path.join(BACKUP_DIR, b.name + EXT_NOTES));
     await fs.remove(path.join(BACKUP_DIR, b.name + EXT_CONTACTS));
+    await fs.remove(path.join(BACKUP_DIR, b.name + EXT_FLOWS));
     await fs.remove(path.join(BACKUP_DIR, `${b.name}.json`));
 }
 
@@ -292,7 +306,7 @@ async function removeBackup(b) {
 async function deleteAllBackups() {
     const list = await listBackups();
     for (const b of list) await removeBackup(b);
-    return { backups: list.length, bytes: list.reduce((s, b) => s + b.bytes + (b.notesBytes ?? 0) + (b.contactsBytes ?? 0), 0) };
+    return { backups: list.length, bytes: list.reduce((s, b) => s + b.bytes + (b.notesBytes ?? 0) + (b.contactsBytes ?? 0) + (b.flowsBytes ?? 0), 0) };
 }
 
 /**
@@ -342,6 +356,10 @@ async function restoreBackup(b) {
     }
 
     // The /contacts photos too (those already there that did not come stay)
+    if (b.flowsFile) {
+        await fs.ensureDir(FLOWS_DIR());
+        await tar('tar', ['-xzf', b.flowsFile, '-C', FLOWS_DIR()]);
+    }
     if (b.contactsFile) {
         await fs.ensureDir(CONTACTS_DIR);
         await tar('tar', ['-xzf', b.contactsFile, '-C', CONTACTS_DIR]);

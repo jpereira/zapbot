@@ -16,7 +16,7 @@ const CATEGORIES = {
     media: 'ascii carbon get giphy meme pixelart screenshot sound sticker stt tts',
     ai: 'draw gpt ocr tldr translate',
     finance: 'bills crypto defi stocks',
-    admin: 'alias backup batch block bot cache call contacts cron debug for forward monitor mute search set show status unblock unmute watch web'
+    admin: 'alias backup batch block bot cache call contacts cron debug flow for forward monitor mute search set show status unblock unmute watch web'
 };
 const GROUP_SECTIONS = {
     configuration: 'info name desc photo remove-photo admins send edit add',

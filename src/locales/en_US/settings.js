@@ -2,6 +2,13 @@
  * What each setting does (/set <key>, and the Settings of the web). The same keys in pt_BR/settings.js
  */
 module.exports = {
+    'setting.desc.flows.enabled': 'The automatic service (/flow): off, no flow starts nor answers (the open conversations wait).',
+    'setting.desc.flows.expireMinutes': 'Minutes without an answer to close a conversation of a flow (each flow can have its own).',
+    'setting.desc.flows.humanHours': 'Hours the bot stays quiet in a conversation handed to a human (each new reply of the agent counts again).',
+    'setting.desc.flows.maxPerMinute': 'At most this many messages of a flow per chat each minute (against a loop and a WhatsApp block).',
+    'setting.desc.flows.optOutWords': 'Words that, typed in a conversation of a flow, opt the contact out for good (/flow -reset undoes it).',
+    'setting.desc.flows.typingMs': '"Typing..." before each message of a flow, in milliseconds (0: none).',
+    'setting.desc.flows.webhookSecret': 'The secret of the HMAC-SHA256 signature of the webhooks of /flow (the X-ZapBot-Signature header).',
     'setting.desc.alias.examples': 'The examples/*.zb files the bot already loaded (once each, on the first boot after they appear: an alias you removed doesn\'t come back). Remove a name to load it again, or use /alias -examples <name> (it shows what the file creates) and /alias -yes -examples <name> (it loads)',
     'setting.desc.ascii.defaultChar': 'Character used for the strokes of /ascii letters when -char is not given.',
     'setting.desc.backup.enabled': 'Automatic backup of the database, once a day.',

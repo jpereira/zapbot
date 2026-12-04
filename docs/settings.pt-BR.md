@@ -71,6 +71,13 @@ em português).
 | `defi.morpho.wallet` | texto (pode ser vazio) | *(vazio)* | Carteira do [`/defi morpho`](commands/defi.md#morpho) quando não há carteira cadastrada, usada quando `MORPHO_WALLET_ADDRESS` não está no `config/default.env` |
 | `defi.solana.rpc` | URL | `https://api.mainnet-beta.solana.com` | RPC da Solana usado pelo [`/defi`](commands/defi.md#rpc-da-solana). Exibido mascarado (a URL costuma levar a chave) |
 | `draw.footer` | on/off | `on` | Acrescenta a dica "💡 Desenhado por ChatGPT" no aviso "imagem gerada abaixo" do /draw e do /gpt -img e -gif. O -quiet (-q) esconde na chamada. |
+| `flows.enabled` | on/off | `on` | O [atendimento automático](flows.md) ([`/flow`](commands/flow.md)): desligado, nenhum fluxo começa nem responde (as conversas abertas esperam) |
+| `flows.expireMinutes` | 1–1440 | `30` | Minutos sem resposta para encerrar uma conversa de um fluxo (cada fluxo pode ter o seu) |
+| `flows.humanHours` | 1–168 | `4` | Horas em que o bot fica quieto numa conversa passada para um humano (cada nova resposta do atendente conta de novo) |
+| `flows.maxPerMinute` | 1–60 | `12` | No máximo esta quantidade de mensagens de um fluxo por chat a cada minuto (contra laço e bloqueio do WhatsApp) |
+| `flows.optOutWords` | lista | `parar, stop, descadastrar, unsubscribe` | Palavras que, digitadas numa conversa de um fluxo, tiram o contato de vez (o `/flow -reset` desfaz) |
+| `flows.typingMs` | 0–5000 | `800` | "Digitando..." antes de cada mensagem de um fluxo, em milissegundos (`0`: nenhum) |
+| `flows.webhookSecret` | texto (pode ser vazio) | *(vazio)* | O segredo da assinatura HMAC-SHA256 dos webhooks do `/flow` (o cabeçalho `X-ZapBot-Signature`) |
 | `for.maxPeople` | 1–500 | `50` | Máximo de pessoas num [`/for`](commands/for.md) (o comando roda uma vez para cada uma) |
 | `for.pauseSeconds` | 0–60 | `2` | Pausa (segundos) entre as rodadas do [`/for`](commands/for.md), para não inundar o WhatsApp |
 | `forward.delayMs` | 0–10000 | `1000` | Pausa (ms) entre as mensagens quando o [`/forward`](commands/forward.md) encaminha várias, para não encher o WhatsApp de uma vez |
