@@ -34,7 +34,7 @@ test('enderecosPublicos devolve [] para host interno', async () => {
 test('httpGetSeguro recusa conectar em loopback (pin antes do connect)', async () => {
     await assert.rejects(
         () => httpGetSafe('http://127.0.0.1:1/'),
-        /endereço não permitido/
+        /address not allowed/
     );
 });
 
@@ -53,6 +53,6 @@ test('httpGetSeguro não segue redirect para endereço interno', async (t) => {
     const port = server.address().port;
     await assert.rejects(
         () => httpGetSafe(`http://127.0.0.1:${port}/`),
-        /endereço não permitido/
+        /address not allowed/
     );
 });
