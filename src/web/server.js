@@ -285,17 +285,46 @@ async function setupAccess(req, res) {
     return sendJson(res, 200, { ok: true });
 }
 
+/*
+ * The current password, asked again before the access changes (the password, the 2FA): a wrong one counts in the
+ * same block of the login, so a stolen session cannot guess it at will. false: the answer was already sent
+ */
+async function currentPasswordOk(req, res, current, what) {
+    const address = clientAddress(req);
+    const entry = attemptFor(attempts, address, BLOCK_MS);
+    if (!entry || entry.active) { sendJson(res, 429, { error: 'busy' }); return false; }
+    if (entry.until > Date.now()) {
+        sendJson(res, 429, { error: 'blocked', minutes: Math.ceil((entry.until - Date.now()) / 60000) });
+        return false;
+    }
+    entry.active = true;
+    let ok;
+    try {
+        ok = typeof current === 'string' && await checkPassword(current, getSetting('zapbot.web.password'));
+    } finally {
+        entry.active = false;
+    }
+    if (ok) return true;
+    entry.errors += 1;
+    if (entry.errors >= MAX_ERRORS) {
+        entry.errors = 0;
+        entry.until = Date.now() + BLOCK_MS;
+        printError(`Web: ${MAX_ERRORS} wrong current passwords (${what}) from ${address}: blocked for ${BLOCK_MS / 60000} minutes`);
+        notifyWeb('blocked', { address, attempt: MAX_ERRORS, max: MAX_ERRORS, minutes: BLOCK_MS / 60000 }).catch(() => {});
+    } else {
+        printError(`Web: ${what} with a wrong current password, from ${address}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
+    sendJson(res, 401, { error: 'current password' });
+    return false;
+}
+
 // The password (and the login) changed from the page: the current one is asked again; the other sessions drop
 async function changePassword(req, res) {
     const address = clientAddress(req);
     const { current, password, login: user } = (await readJson(req)) ?? {};
     const name = typeof user === 'string' && user.trim() ? user.trim() : getSetting('zapbot.web.login');
-    const ok = typeof current === 'string' && await checkPassword(current, getSetting('zapbot.web.password'));
-    if (!ok) {
-        printError(`Web: password change with a wrong current password, from ${address}`);
-        await new Promise(resolve => setTimeout(resolve, 500));
-        return sendJson(res, 401, { error: 'current password' });
-    }
+    if (!await currentPasswordOk(req, res, current, 'password change')) return;
     const invalid = webSetup.setupError(name, password);
     if (invalid) return sendJson(res, 400, { error: invalid });
     if (await checkPassword(password, getSetting('zapbot.web.password'))) return sendJson(res, 400, { error: 'password: the same as now' });
@@ -316,7 +345,7 @@ function notifyAccessChange(text) {
 
 /*
  * 2FA from the page: a new secret and its QR Code (the authenticator app reads it); it only turns on when the code of
- * the app is typed back (the same as /web -2fa new). One pending secret per session, for 10 minutes.
+ * the app is typed back, with the current password (the chat: /web -2fa new). One pending secret per session, for 10 minutes.
  */
 const pendingTotp = new Map(); // session token → { secret, until }
 async function totpNew(req, res, token) {
@@ -327,9 +356,11 @@ async function totpNew(req, res, token) {
     return sendJson(res, 200, { secret: secret.replace(/(.{4})/g, '$1 ').trim(), qr: `data:image/png;base64,${png.toString('base64')}` });
 }
 async function totpConfirm(req, res, token) {
-    const { code } = (await readJson(req)) ?? {};
+    const { code, current } = (await readJson(req)) ?? {};
     const wait = pendingTotp.get(token);
     if (!wait || wait.until < Date.now()) return sendJson(res, 400, { error: 'start again' });
+    // The password too: a stolen session must not swap the 2FA for its own and lock the owner out
+    if (!await currentPasswordOk(req, res, current, '2FA change')) return;
     const step = totp.verifyStep(wait.secret, code);
     if (step === null) return sendJson(res, 400, { error: 'code' });
     pendingTotp.delete(token);

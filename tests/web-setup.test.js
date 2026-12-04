@@ -106,13 +106,22 @@ describe('after the setup', () => {
         assert.ok(bot.client.sent.some(m => /a senha da web foi trocada/.test(m.content)));
     });
 
+    test('a wrong current password counts in the block of the login: 5 and even the right one waits', async () => {
+        for (let i = 0; i < 5; i++) assert.equal((await post('/api/password', { current: `errada-${i}`, password: 'outra-senha-bem-longa-2' }, cookie)).status, 401);
+        assert.equal((await post('/api/password', { current: 'uma-senha-bem-longa-1', password: 'outra-senha-bem-longa-2' }, cookie)).status, 429);
+        assert.equal((await post('/api/login', { login: 'jorge', password: 'uma-senha-bem-longa-1' })).status, 429, 'the login too');
+    });
+
     test('2FA from the page: a QR Code, and it turns on only with the code of the app', async () => {
         const started = await (await post('/api/totp/new', {}, cookie)).json();
         assert.match(started.qr, /^data:image\/png;base64,/);
         const secret = started.secret.replace(/\s/g, '');
-        assert.equal((await post('/api/totp/confirm', { code: '000000' }, cookie)).status, 400);
+        const current = 'uma-senha-bem-longa-1';
+        assert.equal((await post('/api/totp/confirm', { code: totp.code(secret) }, cookie)).status, 401, 'the current password too');
+        assert.equal((await post('/api/totp/confirm', { code: totp.code(secret), current: 'errada' }, cookie)).status, 401);
+        assert.equal((await post('/api/totp/confirm', { code: '000000', current }, cookie)).status, 400);
         assert.equal(bot.getSetting('zapbot.web.totp'), '');
-        assert.equal((await post('/api/totp/confirm', { code: totp.code(secret) }, cookie)).status, 200);
+        assert.equal((await post('/api/totp/confirm', { code: totp.code(secret), current }, cookie)).status, 200);
         assert.equal(bot.getSetting('zapbot.web.totp'), secret);
         assert.equal((await json('/api/onboarding', cookie)).steps.twoFactor, true);
     });

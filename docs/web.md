@@ -73,7 +73,8 @@ HTTPS ([Tailscale serve](#from-the-phone-over-the-internet-tailscale) or a proxy
 
 **Settings › 🔑 Access** has **Change the password** (the current one is asked again; the login can change too) and
 **Two-step verification › Turn it on**, which shows the QR Code for Google Authenticator, Authy or 1Password and turns
-on only after the 6-digit code of the app. Either way, the other sessions close and your private chat and the email
+on only after the 6-digit code of the app and the current password (so a stolen session cannot swap the 2FA for
+its own). A wrong current password counts in the block of the login (5 lock the address for 15 minutes). Either way, the other sessions close and your private chat and the email
 are told (`🔐 ZapBot-Web: the web password was changed … from 192.168.1.10`).
 
 ![Turning on the 2FA from the page: the QR Code of the authenticator app](assets/web/totp.png)
