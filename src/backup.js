@@ -29,6 +29,8 @@ const { t } = require('./i18n');
  * zapbot-YYYYMMDD-HHMMSS.notes.tar.gz → the /notes images (NOTES_DIR); only exists if there are
  * some image (the system tar)
  * zapbot-YYYYMMDD-HHMMSS.contacts.tar.gz → the /contacts photos (CONTACTS_DIR); likewise
+ * The notes and the contacts that did not change since the last backup (the same files, sizes and times, the
+ * notesPrint/contactsPrint of the .json) are a hard link of its archive: the same bytes on disk only once.
  * Media (cache/media) is not included.
  *
  * Reasons: 'automático' (the daily one, setting 'backup.hour'), 'manual' (/backup -now)
@@ -142,6 +144,37 @@ async function contactsPhotos() {
     return (await fs.readdir(CONTACTS_DIR)).filter(f => f.endsWith('.jpg'));
 }
 
+/*
+ * The fingerprint of a folder for its archive: every file (subfolders too) with its size and time. The same as the
+ * last backup's: nothing changed, and the new archive is a hard link of that one (no tar, no extra byte on disk)
+ */
+async function folderPrint(dir) {
+    const lines = [];
+    const walk = async (sub) => {
+        for (const item of await fs.readdir(path.join(dir, sub), { withFileTypes: true })) {
+            const rel = path.join(sub, item.name);
+            if (item.isDirectory()) await walk(rel);
+            else if (item.isFile()) {
+                const st = await fs.stat(path.join(dir, rel));
+                lines.push(`${rel}\t${st.size}\t${Math.floor(st.mtimeMs)}`);
+            }
+        }
+    };
+    await walk('');
+    return require('crypto').createHash('sha256').update(lines.sort().join('\n')).digest('hex');
+}
+
+// The archive of a folder: a link of the last backup's when the folder did not change, a new tar otherwise
+async function archiveFolder(dir, target, previous) {
+    if (previous && fs.existsSync(previous)) {
+        try {
+            await fs.link(previous, target);
+            return;
+        } catch { /* another disk, or no hard links there: the tar below */ }
+    }
+    await tar('tar', ['-czf', target, '-C', dir, '.']);
+}
+
 // Free name for a backup created now (Brasília time in the name)
 function nameNew(now) {
     const p = partsInBrasilia(now);
@@ -209,16 +242,23 @@ async function createBackup(reason = REASONS.manual, now = Date.now()) {
         const bytesDb = (await fs.stat(copy)).size;
 
         await pipeline(fs.createReadStream(copy), zlib.createGzip(), fs.createWriteStream(file));
+        // The notes and the contacts change little: the same as the last backup, the same archive (a hard link)
+        const last = (await listBackups()).find(b => b.name !== name);
+        const lastMeta = last ? await fs.readJson(path.join(BACKUP_DIR, `${last.name}.json`)).catch(() => ({})) : {};
         const images = await notesImages();
+        const notesPrint = images.length ? await folderPrint(NOTES_DIR) : null;
         if (images.length) {
-            await tar('tar', ['-czf', path.join(BACKUP_DIR, name + EXT_NOTES), '-C', NOTES_DIR, '.']);
+            const same = notesPrint === lastMeta.notesPrint ? last.notesFile : null;
+            await archiveFolder(NOTES_DIR, path.join(BACKUP_DIR, name + EXT_NOTES), same);
         }
         const photos = await contactsPhotos();
+        const contactsPrint = photos.length ? await folderPrint(CONTACTS_DIR) : null;
         if (photos.length) {
-            await tar('tar', ['-czf', path.join(BACKUP_DIR, name + EXT_CONTACTS), '-C', CONTACTS_DIR, '.']);
+            const same = contactsPrint === lastMeta.contactsPrint ? last.contactsFile : null;
+            await archiveFolder(CONTACTS_DIR, path.join(BACKUP_DIR, name + EXT_CONTACTS), same);
         }
         await fs.writeJson(path.join(BACKUP_DIR, `${name}.json`),
-            { createdAt: now, reason, version: versionWithCommit(), bytesDatabase: bytesDb, inputs, images: images.length, photos: photos.length },
+            { createdAt: now, reason, version: versionWithCommit(), bytesDatabase: bytesDb, inputs, images: images.length, photos: photos.length, notesPrint, contactsPrint },
             { spaces: 2 });
 
         printInfo(`Backup ${name} created (${reason})`);

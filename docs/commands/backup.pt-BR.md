@@ -127,6 +127,10 @@ Cada backup tem de dois a quatro arquivos em `cache/backups/`, no volume `app_ca
 - `zapbot-AAAAMMDD-HHMMSS.contacts.tar.gz`: as fotos de contatos (quando houver);
 - `zapbot-AAAAMMDD-HHMMSS.json`: data, motivo, versão do bot e as entradas de cada tabela.
 
+As notas e as fotos de contatos mudam pouco: quando a pasta está igual à do último backup (os mesmos arquivos,
+tamanhos e horários), o `.tar.gz` novo é um hard link do anterior, e uma semana de backups não guarda sete
+cópias dos mesmos bytes. Apagar um backup nunca mexe nos outros.
+
 ## Restaurar
 
 `/backup -r <nº>` mostra a data e o motivo e pede a confirmação, já com o nome do backup (um backup
