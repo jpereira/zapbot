@@ -148,6 +148,7 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 | 📝 | Notas | Tudo do [`/notes`](commands/notes.md): tags, notas, imagens, tags protegidas |
 | 🔔 | Alertas | Alertas de preço e regras do [`/watch`](commands/watch.md), com seus históricos |
 | 👀 | Monitor | Os contatos do [`/monitor`](commands/monitor.md): presença, tempo online, quem ficou online junto e hábitos |
+| 🤖 | Fluxos | O [atendimento automático](flows.md): menus, perguntas, um humano, encaminhar e espelhar, com simulador e estatísticas |
 | ⚡ | Atalhos | A lista do [`/alias`](commands/alias.md) |
 | ⏰ | Agenda | O que o [`/cron`](commands/cron.md) tem agendado |
 | 📊 | Estatísticas | Gráficos dos contadores do [`/stats`](commands/stats.md) |
@@ -456,6 +457,12 @@ liga os avisos do bot neste navegador: um alerta de *online* chega como notifica
 ![Os hábitos de um contato: a linha do tempo e o mapa de calor dia × hora](assets/web/pt-BR/monitor-habits.png)
 
 ![As leituras de um contato monitorado](assets/web/pt-BR/monitor-history.png)
+
+## Fluxos
+
+🤖 O atendimento automático: menus ("Digite 1 para Vendas"), perguntas, arquivos, um humano com a conversa
+espelhada, encaminhamentos e as estatísticas de cada fluxo. A lista, o editor (cartões ou canvas), o simulador e
+todo o resto estão em [Atendimento automático](flows.md).
 
 ## Atalhos
 

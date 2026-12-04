@@ -6,7 +6,7 @@
  */
 const SHELL = 'zb-shell-v1';
 const DATA = 'zb-data';
-const SHELL_FILES = ['/', '/app.js', '/style.css', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
+const SHELL_FILES = ['/', '/app.js', '/flows.js', '/style.css', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
 const OFFLINE_DATA = /^\/api\/(?:session|notes\/tags|notes|notes\/media)$/;
 
 self.addEventListener('install', (event) => {

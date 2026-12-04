@@ -64,6 +64,7 @@ const escapeHtml = (text) => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp
 const STATIC = {
     '/': ['index.html', 'text/html; charset=utf-8'],
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+    '/flows.js': ['flows.js', 'text/javascript; charset=utf-8'],
     '/style.css': ['style.css', 'text/css; charset=utf-8'],
     // the link of the first setup (/setup#token): the page itself, which reads the token
     '/setup': ['index.html', 'text/html; charset=utf-8'],
@@ -509,6 +510,20 @@ async function api(req, res, url) {
         printInfo(`Web: sound.upload ${added.name ?? '?'} from ${clientAddress(req)}`);
         return sendJson(res, added.ok ? 200 : 400, added);
     }
+    // Flows: a file for a step (the bytes as the body; the name and the type in the URL), the same guard of the sounds
+    if (route === '/api/flows/upload' && req.method === 'POST') {
+        if (req.headers['x-zapbot-upload'] !== '1') return sendJson(res, 400, { error: 'invalid upload' });
+        const webFlows = require('./flows');
+        let data;
+        try {
+            data = await webFlows.readUpload(req);
+        } catch (err) {
+            return sendJson(res, err.status ?? 400, { error: err.status === 413 ? `file: at most ${webFlows.MAX_UPLOAD / 1024 / 1024} MB` : 'upload failed' });
+        }
+        const added = await webFlows.addMedia(data, { name: url.searchParams.get('name'), mime: url.searchParams.get('mime') || req.headers['content-type'] });
+        printInfo(`Web: flow.upload ${added.name ?? '?'} from ${clientAddress(req)}`);
+        return sendJson(res, added.ok ? 200 : 400, added);
+    }
     if (route === '/api/reactions' && req.method === 'POST') {
         const { chat, ids } = (await readJson(req)) ?? {};
         if (typeof chat !== 'string' || !Array.isArray(ids) || ids.length > 200
@@ -628,6 +643,50 @@ async function api(req, res, url) {
             }
             res.writeHead(200, { ...headers, 'Content-Length': audio.length });
             return res.end(audio);
+        }
+        // Flows: the automatic service (src/web/flows.js)
+        case '/api/flows':
+            return sendJson(res, 200, await require('./flows').listFlows());
+        case '/api/flows/item': {
+            const item = await require('./flows').flowItem(Number(url.searchParams.get('id')));
+            return item ? sendJson(res, 200, item) : sendJson(res, 404, { error: 'no flow' });
+        }
+        case '/api/flows/stats': {
+            const store = require('../flows/store');
+            const flow = await store.getFlow(Number(url.searchParams.get('id')));
+            if (!flow) return sendJson(res, 404, { error: 'no flow' });
+            const days = Math.min(365, Math.max(1, Number(url.searchParams.get('days')) || 7));
+            return sendJson(res, 200, await require('./flows').flowStats(flow, days));
+        }
+        case '/api/flows/sessions':
+            return sendJson(res, 200, { sessions: await require('./flows').sessions(Number(url.searchParams.get('id')) || null, url.searchParams.get('status')) });
+        case '/api/flows/session': {
+            const found = await require('./flows').sessionEvents(Number(url.searchParams.get('id')));
+            return found ? sendJson(res, 200, found) : sendJson(res, 404, { error: 'no session' });
+        }
+        case '/api/flows/leads.csv':
+        case '/api/flows/export': {
+            const webFlows = require('./flows');
+            const id = Number(url.searchParams.get('id'));
+            const csv = route.endsWith('.csv');
+            const data = csv ? await webFlows.leadsCsv(id) : await webFlows.exportFlow(id);
+            if (data == null) return sendJson(res, 404, { error: 'no flow' });
+            const text = csv ? data : JSON.stringify(data, null, 2);
+            res.writeHead(200, {
+                'Content-Type': csv ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8', 'Content-Security-Policy': 'sandbox',
+                'Content-Disposition': `attachment; filename="flow-${id}${csv ? '-leads.csv' : '.json'}"`, 'Content-Length': Buffer.byteLength(text)
+            });
+            return res.end(text);
+        }
+        case '/api/flows/media': {
+            const media = await require('../flows/store').getMedia(url.searchParams.get('id') ?? '');
+            if (!media) return sendJson(res, 404, { error: 'no media' });
+            const data = await fs.promises.readFile(media.file);
+            res.writeHead(200, {
+                'Content-Type': media.mime, 'Content-Length': data.length, 'Content-Security-Policy': 'sandbox', 'Cache-Control': 'private, max-age=86400',
+                'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(media.name)}`
+            });
+            return res.end(data);
         }
         case '/api/gallery':
         case '/api/gallery/duplicates': {

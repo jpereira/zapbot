@@ -34,6 +34,21 @@ module.exports = [
         languageOptions: { globals: globals.browser }
     },
     {
+        // Flows (flows.js) is a classic script after app.js: it uses app.js' helpers, and app.js calls its showFlows
+        files: ['src/web/public/flows.js'],
+        languageOptions: {
+            sourceType: 'script',
+            globals: {
+                ...globals.browser, el: 'readonly', api: 'readonly', manage: 'readonly', openForm: 'readonly', confirmBox: 'readonly',
+                messageBox: 'readonly', peoplePicker: 'readonly', fmtFull: 'readonly', state: 'readonly', T: 'readonly'
+            }
+        }
+    },
+    {
+        files: ['src/web/public/app.js'],
+        languageOptions: { globals: { ...globals.browser, showFlows: 'readonly' } }
+    },
+    {
         files: ['src/web/public/sw.js'],
         languageOptions: { globals: globals.serviceworker }
     },
