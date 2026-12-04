@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt, MessageMedia } = bot;
+const { OTHER, MessageMedia } = bot;
 const { client } = bot;
 
 // A Chromium that only records what was asked of it
@@ -96,12 +96,12 @@ describe('/screenshot', () => {
         assert.equal(doc.content.mimetype, 'application/pdf');
         assert.equal(doc.options.sendMediaAsDocument, true);
 
-        assert.match((await bot.replyAlt('/screenshot -wait 99 http://8.8.8.8/'))[0], /0 (a|to) 30/);
+        assert.match((await bot.reply('/screenshot -wait 99 http://8.8.8.8/'))[0], /0 (a|to) 30/);
     });
 
     test('private addresses are refused before the browser opens anything', async () => {
         for (const url of ['http://127.0.0.1/', 'http://192.168.0.10/admin', 'http://169.254.169.254/latest', 'http://localhost/']) {
-            const texts = await bot.replyAlt(`/screenshot ${url}`);
+            const texts = await bot.reply(`/screenshot ${url}`);
             assert.match(texts[0], /rede privada|private network/, url);
         }
         assert.equal(browser.calls.length, 0);
@@ -131,23 +131,23 @@ describe('/screenshot', () => {
         assert.ok(media(await bot.execute('/screenshot http://8.8.8.8/slow')));
 
         client.pupBrowser = fakeBrowser({ gotoError: slow }); // stays on about:blank
-        const texts = await bot.replyAlt('/screenshot http://8.8.8.8/dead', { expectedError: true });
+        const texts = await bot.reply('/screenshot http://8.8.8.8/dead', { expectedError: true });
         assert.match(texts.at(-1), /^❌ (Não consegui tirar a captura|I could not take the screenshot)/);
     });
 
     test('replying to a message with a link; no link, or no address at all', async () => {
-        const quoted = bot.createMessage({ text: 'look http://8.8.8.8/news now', de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'look http://8.8.8.8/news now', de: OTHER.jid });
         assert.ok(media(await bot.execute('/screenshot', { quoted })));
         assert.equal(browser.calls.find(c => c[0] === 'goto')[1], 'http://8.8.8.8/news');
 
-        const plain = bot.createMessage({ text: 'no link here', de: OTHERAlt.jid });
-        assert.match((await bot.replyAlt('/screenshot', { quoted: plain }))[0], /link/);
-        assert.match((await bot.replyAlt('/screenshot'))[0], /^\*Uso\*\n`\/screenshot /);
+        const plain = bot.createMessage({ text: 'no link here', de: OTHER.jid });
+        assert.match((await bot.reply('/screenshot', { quoted: plain }))[0], /link/);
+        assert.match((await bot.reply('/screenshot'))[0], /^\*Uso\*\n`\/screenshot /);
     });
 
     test('without the browser, it says so; it is delegable but not for users by default', async () => {
         delete client.pupBrowser;
-        assert.match((await bot.replyAlt('/screenshot http://8.8.8.8/'))[0], /navegador|browser/);
+        assert.match((await bot.reply('/screenshot http://8.8.8.8/'))[0], /navegador|browser/);
 
         const { isDelegable } = bot.src('permissions');
         assert.equal(isDelegable('/screenshot'), true);

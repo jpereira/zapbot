@@ -10,7 +10,7 @@ const { DAY_MS, MEDIA_DIR } = require('../constants');
 const { chatCurrentIds } = require('../contacts');
 const { dbAll, dbGet, dbReady, dbRun } = require('../db');
 const { resolveDestination } = require('../destinations');
-const { waitChoice, authorAlt } = require('../choices');
+const { waitChoice, authorOf: author } = require('../choices');
 const { sendMessageDeleted, isStatus, resolveDeletedAuthor } = require('../events/deleted');
 const { sendMessageEdited } = require('../events/edited');
 const { sendReactionUndone } = require('../events/reactions');
@@ -18,9 +18,9 @@ const { t: tr } = require('../i18n');
 const { printError, printInfo } = require('../log');
 const { getSetting } = require('../settings');
 const { humanSize, mediaIsPath } = require('../util/files');
-const { countAlt } = require('../util/count');
+const { count } = require('../util/count');
 const { wait, formatData, toMillis, withoutAccents } = require('../util/format');
-const { isChannelAlt } = require('../util/origin');
+const { isChannel } = require('../util/origin');
 const { matchingRows, regexTest } = require('../util/regexRunner');
 const { regexDangerous } = require('../util/safeRegex');
 const { compileSearch } = require('../watch/rules');
@@ -131,7 +131,7 @@ const TOGETHER = { key: 'juntos', icon: '🗄️' };
 const tx = (type, field, vars) => tr(`show.${type.key}.${field}`, vars);
 
 // The type filter, only on the ids (null: of all chats)
-function whereAltAlt(t, ids) {
+function whereFor(t, ids) {
     if (!ids) return { where: t.filter, params: [] };
     const marks = ids.map(() => '?').join(', ');
     return { where: `${t.filter} AND ${t.doChat} IN (${marks})`, params: ids };
@@ -146,7 +146,7 @@ let chatsLastList = [];
 
 // The chats with something in the cache (in status, the person), in the -l order
 function chatsDoCache() {
-    const partsAlt = Object.entries(TYPES).map(([type, t]) =>
+    const parts = Object.entries(TYPES).map(([type, t]) =>
         `SELECT ${t.doChat} AS chat_id, ${t.name} AS chat_name, ${t.group} AS is_group,
                 '${type}' AS type, ${t.when} AS "when"
            FROM ${t.table}
@@ -159,18 +159,18 @@ function chatsDoCache() {
                 ${Object.keys(TYPES).map(type => `SUM(type = '${type}') AS ${type},`).join('\n                ')}
                 COUNT(*) AS total,
                 MAX("when") AS last
-           FROM (${partsAlt.join(' UNION ALL ')})
+           FROM (${parts.join(' UNION ALL ')})
           WHERE chat_id IS NOT NULL
           GROUP BY chat_id
           ORDER BY total DESC, last DESC`
     );
 }
 
-const chatNameAlt = (c) => c.chat_name || c.chat_id.split('@')[0];
-const describeChat = (c) => `${isChannelAlt(c.chat_id) ? '📰' : c.is_group ? '👥' : '👤'} ${chatNameAlt(c)}`;
+const chatLabel = (c) => c.chat_name || c.chat_id.split('@')[0];
+const describeChat = (c) => `${isChannel(c.chat_id) ? '📰' : c.is_group ? '👥' : '👤'} ${chatLabel(c)}`;
 // Like withoutAccents, but without touching case: \D and \d are very different things in a regex
 const removeAccents = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
-const toTarget = async (c) => ({ ids: await chatCurrentIds(c.chat_id), name: chatNameAlt(c) });
+const toTarget = async (c) => ({ ids: await chatCurrentIds(c.chat_id), name: chatLabel(c) });
 
 /**
  * The cache chats that match the text: @mention, the no. from the last
@@ -178,9 +178,9 @@ const toTarget = async (c) => ({ ids: await chatCurrentIds(c.chat_id), name: cha
  * accents. Replies the error when none matches.
  * @returns {Promise<{ matches: object[], exact?: object, mention?: object } | null>} null: already replied
  */
-async function chatsThatMatch(msg, textAlt, chats, { number: numberAlt = true } = {}) {
-    if (/^@\d+$/.test(textAlt)) {
-        const r = await resolveDestination(textAlt, { mentions: msg.mentionedIds ?? [] });
+async function chatsThatMatch(msg, text, chats, { number = true } = {}) {
+    if (/^@\d+$/.test(text)) {
+        const r = await resolveDestination(text, { mentions: msg.mentionedIds ?? [] });
         if (r.error) {
             await msg.reply(r.error);
             return null;
@@ -189,11 +189,11 @@ async function chatsThatMatch(msg, textAlt, chats, { number: numberAlt = true } 
         return { matches: chats.filter(c => ids.includes(c.chat_id)), mention: { ids, name: r.name } };
     }
 
-    if (numberAlt && /^\d+$/.test(textAlt)) {
+    if (number && /^\d+$/.test(text)) {
         const list = chatsLastList.length ? chatsLastList : chats.map(c => c.chat_id);
-        const chat = chats.find(c => c.chat_id === list[Number(textAlt) - 1]);
+        const chat = chats.find(c => c.chat_id === list[Number(text) - 1]);
         if (!chat) {
-            await msg.reply(tr('show.chatNotFound', { n: textAlt }));
+            await msg.reply(tr('show.chatNotFound', { n: text }));
             return null;
         }
         return { matches: [chat], exact: chat };
@@ -201,30 +201,30 @@ async function chatsThatMatch(msg, textAlt, chats, { number: numberAlt = true } 
 
     let match;
     let exact;
-    const regex = textAlt.match(/^\/(.+)\/$/);
+    const regex = text.match(/^\/(.+)\/$/);
 
     if (regex) {
         if (regexDangerous(regex[1])) {
-            await msg.reply(tr('show.regexRisky', { text: textAlt }));
+            await msg.reply(tr('show.regexRisky', { text }));
             return null;
         }
         let re;
         try {
             re = new RegExp(removeAccents(regex[1]), 'i');
         } catch (err) {
-            await msg.reply(tr('show.regexInvalid', { text: textAlt, error: err.message }));
+            await msg.reply(tr('show.regexInvalid', { text, error: err.message }));
             return null;
         }
-        match = await matchingRows(regexTest(re), chats, c => [removeAccents(chatNameAlt(c))]);
+        match = await matchingRows(regexTest(re), chats, c => [removeAccents(chatLabel(c))]);
     } else {
         // "@Maria Lucia" typed, without picking from the @ list: the name counts
-        const words = withoutAccents(textAlt.replace(/^@/, '')).split(/\s+/).filter(Boolean);
-        match = chats.filter(c => words.every(p => withoutAccents(chatNameAlt(c)).includes(p)));
-        exact = match.find(c => withoutAccents(chatNameAlt(c)) === words.join(' '));
+        const words = withoutAccents(text.replace(/^@/, '')).split(/\s+/).filter(Boolean);
+        match = chats.filter(c => words.every(p => withoutAccents(chatLabel(c)).includes(p)));
+        exact = match.find(c => withoutAccents(chatLabel(c)) === words.join(' '));
     }
 
     if (!match.length) {
-        await msg.reply(tr('show.noChatMatches', { text: textAlt }));
+        await msg.reply(tr('show.noChatMatches', { text }));
         return null;
     }
     return { matches: match, exact };
@@ -236,29 +236,29 @@ async function chatsThatMatch(msg, textAlt, chats, { number: numberAlt = true } 
  * `chats` swaps the list to search from (/tldr uses the chats with stored messages, without the -l no.).
  * @returns {Promise<{ ids: string[], name: string } | null>} null: already replied
  */
-async function resolveTarget(msg, textAlt, { chats: yourChats } = {}) {
+async function resolveTarget(msg, text, { chats: yourChats } = {}) {
     // The mention counts even with nothing in the cache: the reply says there is nothing of theirs
     const chats = yourChats ?? await chatsDoCache();
-    if (!chats.length && !/^@\d+$/.test(textAlt)) {
+    if (!chats.length && !/^@\d+$/.test(text)) {
         await msg.reply(tr('show.cacheEmpty'));
         return null;
     }
 
-    const r = await chatsThatMatch(msg, textAlt, chats, { number: !yourChats });
+    const r = await chatsThatMatch(msg, text, chats, { number: !yourChats });
     if (!r) return null;
     if (r.mention) return r.mention;
 
     const { matches: match, exact } = r;
     if (exact || match.length === 1) return toTarget(exact ?? match[0]);
 
-    const optionsAlt = match.slice(0, 10);
-    const question = await msg.reply(tr('show.multiMatch', { text: textAlt, count: match.length }) +
-        optionsAlt.map((c, i) => `${i + 1}. ${describeChat(c)}`).join('\n') +
+    const options = match.slice(0, 10);
+    const question = await msg.reply(tr('show.multiMatch', { text, count: match.length }) +
+        options.map((c, i) => `${i + 1}. ${describeChat(c)}`).join('\n') +
         tr('show.multiMatchFooter'));
 
-    const chosen = await waitChoice(msg.id?.remote ?? msg.from, optionsAlt, {
-        author: authorAlt(msg),
-        onExpire: () => completeNotice(msg, question, tr('show.choiceExpired', { text: textAlt }))
+    const chosen = await waitChoice(msg.id?.remote ?? msg.from, options, {
+        author: author(msg),
+        onExpire: () => completeNotice(msg, question, tr('show.choiceExpired', { text }))
     });
     return chosen ? toTarget(chosen) : null;
 }
@@ -287,17 +287,17 @@ async function listCache({ msg, chatId, filter }) {
         ])];
         chats = allOsChats.filter(c => ids.includes(c.chat_id));
         // A single chat: its name (the "2" of -l 2 says nothing); several: what was typed
-        de = r.mention?.name ?? (r.matches.length === 1 ? chatNameAlt(r.matches[0]) : filter);
+        de = r.mention?.name ?? (r.matches.length === 1 ? chatLabel(r.matches[0]) : filter);
         if (!chats.length) {
             await msg.reply(tr('show.listNothingOf', { name: de }));
             return;
         }
     }
 
-    let textAlt = de ? tr('show.listTitleOf', { name: de }) : tr('show.listTitle');
+    let text = de ? tr('show.listTitleOf', { name: de }) : tr('show.listTitle');
 
     for (const t of Object.values(TYPES)) {
-        const { where, params } = whereAltAlt(t, ids);
+        const { where, params } = whereFor(t, ids);
         const summary = await dbGet(
             `SELECT COUNT(*) AS total,
                     ${t.withMedia ? 'COALESCE(SUM(has_media), 0)' : '0'} AS with_media,
@@ -312,12 +312,12 @@ async function listCache({ msg, chatId, filter }) {
 
         if (summary.total > 0 && summary.oldest) {
             const expiresIn = toMillis(summary.oldest) + getSetting(t.retention) * DAY_MS;
-            const daysAlt = Math.max(0, Math.ceil((expiresIn - Date.now()) / DAY_MS));
-            details.push(tr('show.oldestExpires', { days: countAlt('show.days', daysAlt) }));
+            const days = Math.max(0, Math.ceil((expiresIn - Date.now()) / DAY_MS));
+            details.push(tr('show.oldestExpires', { days: count('show.days', days) }));
         }
 
-        textAlt += `${t.listIcon} *${tx(t, 'label')}:* ${summary.total}`;
-        textAlt += details.length ? ` _(${details.join(' · ')})_\n` : '\n';
+        text += `${t.listIcon} *${tx(t, 'label')}:* ${summary.total}`;
+        text += details.length ? ` _(${details.join(' · ')})_\n` : '\n';
     }
 
     // The numbering is always that of the full list: /show <no.> works with or without a filter
@@ -330,17 +330,17 @@ async function listCache({ msg, chatId, filter }) {
             .join(' · ');
         const current = idsDoChat.includes(c.chat_id) ? tr('show.thisChat') : '';
         const n = chatsLastList.indexOf(c.chat_id) + 1;
-        return tr('show.listLine', { n, chat: describeChat(c), counts: accounts, date: formatData(c.last), current: current });
+        return tr('show.listLine', { n, chat: describeChat(c), counts: accounts, date: formatData(c.last), current });
     };
 
     if (chats.length) {
-        textAlt += '\n';
-        chats.forEach((c) => { textAlt += line(c); });
+        text += '\n';
+        chats.forEach((c) => { text += line(c); });
 
-        textAlt += tr('show.listHint', { max: getSetting('show.max') });
+        text += tr('show.listHint', { max: getSetting('show.max') });
     }
 
-    await msg.reply(textAlt);
+    await msg.reply(text);
 }
 
 /*
@@ -358,7 +358,7 @@ async function cacheClean({ msg, types, target, ids, general, cmd }) {
 
     for (const type of types) {
         const t = TYPES[type];
-        const { where, params } = whereAltAlt(t, general ? null : ids);
+        const { where, params } = whereFor(t, general ? null : ids);
 
         // What will go out, per chat, BEFORE deleting: for the general summary
         if (general) {
@@ -373,16 +373,16 @@ async function cacheClean({ msg, types, target, ids, general, cmd }) {
                 params
             );
             for (const c of chats) {
-                const beforeAlt = byChat.get(c.chat_id)?.total ?? 0;
-                byChat.set(c.chat_id, { ...c, total: c.total + beforeAlt });
+                const before = byChat.get(c.chat_id)?.total ?? 0;
+                byChat.set(c.chat_id, { ...c, total: c.total + before });
             }
         }
 
         if (t.withMedia) {
-            const mediaAltAlt = await dbAll(
+            const mediaNote = await dbAll(
                 `SELECT media_path FROM ${t.table} WHERE ${where} AND media_path IS NOT NULL`, params);
 
-            for (const { media_path } of mediaAltAlt) {
+            for (const { media_path } of mediaNote) {
                 if (!mediaIsPath(media_path)) continue;
 
                 try {
@@ -414,34 +414,34 @@ async function cacheClean({ msg, types, target, ids, general, cmd }) {
     const accounts = removed.map(r => `${r.n} ${tx(r.t, 'label').toLowerCase()}`).join(', ');
     printInfo(`/show -flush (${general ? 'general' : target?.name ?? ids[0]}): ${accounts}; ${files} files removed`);
 
-    let textAlt = general
+    let text = general
         ? tr('show.flushAll')
         : target
             ? tr('show.flushOf', { name: target.name })
             : tr('show.flushHere');
 
     for (const { t, n } of removed) {
-        textAlt += `${t.listIcon} ${tx(t, 'label')}: *${countAlt(`show.${t.key}.count`, n)}*\n`;
+        text += `${t.listIcon} ${tx(t, 'label')}: *${count(`show.${t.key}.count`, n)}*\n`;
     }
 
     if (removed.some(r => r.t.withMedia)) {
-        textAlt += tr('show.flushMedia', { count: files, size: files ? ` _(${humanSize(bytes)})_` : '' });
+        text += tr('show.flushMedia', { count: files, size: files ? ` _(${humanSize(bytes)})_` : '' });
     }
 
     if (general) {
         const LIMIT = 10;
         const chats = [...byChat.values()].sort((a, b) => b.total - a.total);
 
-        textAlt += tr('show.flushPerChat', { count: chats.length });
+        text += tr('show.flushPerChat', { count: chats.length });
         chats.slice(0, LIMIT).forEach((c, i) => {
-            textAlt += `${i + 1}. ${describeChat(c)} — *${c.total}*\n`;
+            text += `${i + 1}. ${describeChat(c)} — *${c.total}*\n`;
         });
-        if (chats.length > LIMIT) textAlt += tr('show.flushMore', { count: chats.length - LIMIT });
+        if (chats.length > LIMIT) text += tr('show.flushMore', { count: chats.length - LIMIT });
     } else if (!target) {
-        textAlt += tr('show.flushHint', { cmd });
+        text += tr('show.flushHint', { cmd });
     }
 
-    await msg.reply(textAlt);
+    await msg.reply(text);
 }
 
 // Resend of an item, by type (the status is a deleted one with its own title)
@@ -471,14 +471,14 @@ const RESEND_CACHE = {
 function itemsSummary(types, rows) {
     if (types.length === 1) {
         const t = TYPES[types[0]];
-        return `${t.icon} *${countAlt(`show.${t.key}.summary`, rows.length)}*`;
+        return `${t.icon} *${count(`show.${t.key}.summary`, rows.length)}*`;
     }
 
     const accounts = Object.entries(TYPES)
         .map(([type, t]) => [t, rows.filter(r => r.type === type).length])
         .filter(([, n]) => n)
         .map(([t, n]) => `${t.listIcon} ${n}`);
-    const total = countAlt('show.juntos.summary', rows.length);
+    const total = count('show.juntos.summary', rows.length);
     return `${TOGETHER.icon} *${total}* (${accounts.join(' · ')})`;
 }
 
@@ -557,8 +557,8 @@ function readPeriod(words) {
 
 // "2026-11", "2026-11-19" or "2026-11-19 14h"
 const periodLabel = (p) => (p.day ? `${p.day}${p.hour ? ` ${p.hour}h` : ''}` : p.month ?? '');
-const msgsAlt = (n) => countAlt('show.history.msgs', n);
-const mediaAlt = (n) => (n ? tr('show.history.withMedia', { count: n }) : '');
+const msgs = (n) => count('show.history.msgs', n);
+const mediaNote = (n) => (n ? tr('show.history.withMedia', { count: n }) : '');
 
 // The chats with messages in the history (without the statuses), in the list order
 function historyChats() {
@@ -661,17 +661,17 @@ async function showHistory({ msg, opts, chatId, chatName: currentName, words, n,
     const slice = items.filter(r => (!period.month || r.when.month === period.month) && (!period.day || r.when.day === period.day) &&
         (!period.hour || r.when.hour === period.hour));
 
-    const whereAlt = allChats ? tr('show.history.allChats') : target ? tr('show.whereChat', { name: target.name }) : tr('show.whereHere');
+    const where = allChats ? tr('show.history.allChats') : target ? tr('show.whereChat', { name: target.name }) : tr('show.whereHere');
     const sentence = periodLabel(period) ? ` · ${periodLabel(period)}` : '';
 
     // -flush -all: removes the history of the scope (only with -yes)
     if (opts.opt.flush) {
-        await flushHistory({ msg, ids, allChats, slice, where: whereAlt, cmd: `/show -f -a ${rest.length ? `/${target.name}/ ` : ''}${periodLabel(period)}`.trim() }, Boolean(opts.opt.yes));
+        await flushHistory({ msg, ids, allChats, slice, where, cmd: `/show -f -a ${rest.length ? `/${target.name}/ ` : ''}${periodLabel(period)}`.trim() }, Boolean(opts.opt.yes));
         return;
     }
 
     if (!slice.length) {
-        await msg.reply(tr('show.history.none', { where: `${whereAlt}${search ? tr('show.history.query', { query: search }) : ''}`, period: sentence }));
+        await msg.reply(tr('show.history.none', { where: `${where}${search ? tr('show.history.query', { query: search }) : ''}`, period: sentence }));
         return;
     }
 
@@ -679,12 +679,12 @@ async function showHistory({ msg, opts, chatId, chatName: currentName, words, n,
     const chatName = name ?? currentName ?? tr('show.whereHere');
     const cmdBase = `/show -a${search ? ` -q ${/\s/.test(search) ? `"${search}"` : search}` : ''}${target ? ` /${target.name}/` : ''}`;
     const media = slice.filter(r => r.has_media).length;
-    const queryAlt = search ? tr('show.history.query', { query: search }) : '';
+    const query = search ? tr('show.history.query', { query: search }) : '';
 
     // The last N
     if (n != null) {
         const last = slice.slice(-Math.min(n, max));
-        await sendHistoryMessages({ msg, chatId, items: last, head: tr('show.history.leafLast', { msgs: msgsAlt(last.length), name: chatName }) + queryAlt });
+        await sendHistoryMessages({ msg, chatId, items: last, head: tr('show.history.leafLast', { msgs: msgs(last.length), name: chatName }) + query });
         return;
     }
 
@@ -694,8 +694,8 @@ async function showHistory({ msg, opts, chatId, chatName: currentName, words, n,
         const p = Math.min(page, pages);
         const part = slice.slice((p - 1) * max, p * max);
         const head = tr('show.history.leaf', {
-            msgs: msgsAlt(slice.length), name: chatName, period: periodLabel(period) || tr('show.history.allPeriod'), page: pages > 1 ? tr('show.history.page', { p, pages }) : ''
-        }) + queryAlt;
+            msgs: msgs(slice.length), name: chatName, period: periodLabel(period) || tr('show.history.allPeriod'), page: pages > 1 ? tr('show.history.page', { p, pages }) : ''
+        }) + query;
         const next = p < pages ? tr('show.history.next', { cmd: `${cmdBase} ${periodLabel(period)} p${p + 1}`.replace(/\s+/g, ' ') }) : '';
         await sendHistoryMessages({ msg, chatId, items: part, head: head + next });
         return;
@@ -717,17 +717,17 @@ async function showHistory({ msg, opts, chatId, chatName: currentName, words, n,
     const from = slice[0].when.day;
     const to = slice.at(-1).when.day;
     const title = period.month || period.day
-        ? tr('show.history.titleOf', { name: chatName, period: periodLabel(period), msgs: msgsAlt(slice.length), media: mediaAlt(media) })
-        : tr('show.history.title', { name: chatName, msgs: msgsAlt(slice.length), media: mediaAlt(media), from, to });
+        ? tr('show.history.titleOf', { name: chatName, period: periodLabel(period), msgs: msgs(slice.length), media: mediaNote(media) })
+        : tr('show.history.title', { name: chatName, msgs: msgs(slice.length), media: mediaNote(media), from, to });
     const first = keys[0];
     const example = level === 'hour' ? `${period.day} ${first}h` : first;
-    let textAlt = `${title}${queryAlt}\n\n${lines}\n`;
-    textAlt += tr('show.history.hintDown', { cmd: `${cmdBase} ${example}` });
-    textAlt += tr('show.history.hintFormats');
+    let text = `${title}${query}\n\n${lines}\n`;
+    text += tr('show.history.hintDown', { cmd: `${cmdBase} ${example}` });
+    text += tr('show.history.hintFormats');
     if (level === 'month') {
-        textAlt += tr('show.history.keeps', { days: getSetting('cache.messageRetentionDays') });
+        text += tr('show.history.keeps', { days: getSetting('cache.messageRetentionDays') });
     }
-    await msg.reply(textAlt);
+    await msg.reply(text);
 }
 
 // The chats that have history (the numbered list of -a in your private chat)
@@ -740,13 +740,13 @@ async function listHistoryChats(msg) {
     const total = chats.reduce((sum, c) => sum + c.total, 0);
     const media = chats.reduce((sum, c) => sum + (c.with_media ?? 0), 0);
     const LIMIT = 20;
-    let textAlt = tr('show.history.chatsTitle', { chats: countAlt('show.history.chats', chats.length), msgs: msgsAlt(total), media: mediaAlt(media) });
+    let text = tr('show.history.chatsTitle', { chats: count('show.history.chats', chats.length), msgs: msgs(total), media: mediaNote(media) });
     chats.sort((a, b) => b.total - a.total).slice(0, LIMIT).forEach((c, i) => {
-        textAlt += tr('show.history.chatsLine', { n: i + 1, chat: describeChat(c), msgs: msgsAlt(c.total), media: mediaAlt(c.with_media ?? 0), date: formatData(c.last) });
+        text += tr('show.history.chatsLine', { n: i + 1, chat: describeChat(c), msgs: msgs(c.total), media: mediaNote(c.with_media ?? 0), date: formatData(c.last) });
     });
-    if (chats.length > LIMIT) textAlt += tr('show.history.chatsMore', { count: chats.length - LIMIT });
-    textAlt += tr('show.history.chatsHint') + tr('show.history.keeps', { days: getSetting('cache.messageRetentionDays') });
-    await msg.reply(textAlt);
+    if (chats.length > LIMIT) text += tr('show.history.chatsMore', { count: chats.length - LIMIT });
+    text += tr('show.history.chatsHint') + tr('show.history.keeps', { days: getSetting('cache.messageRetentionDays') });
+    await msg.reply(text);
 }
 
 // The header and then each message (the full row, with the media and the sender), spaced by show.delayMs
@@ -777,7 +777,7 @@ async function flushHistory({ msg, ids, allChats, slice, where, cmd }, yes) {
     const size = withFiles.reduce((sum, r) => { try { return sum + fs.statSync(r.media_path).size; } catch { return sum; } }, 0);
 
     if (!yes) {
-        await msg.reply(tr('show.history.flushAsk', { msgs: msgsAlt(slice.length), where, files: withFiles.length, size: humanSize(size), cmd }));
+        await msg.reply(tr('show.history.flushAsk', { msgs: msgs(slice.length), where, files: withFiles.length, size: humanSize(size), cmd }));
         return;
     }
     const removed = deleteMediaFiles(full);
@@ -786,7 +786,7 @@ async function flushHistory({ msg, ids, allChats, slice, where, cmd }, yes) {
         await dbRun(`DELETE FROM messages WHERE id IN (${marksOf(part)})`, part.map(r => r.id));
     }
     printInfo(`/show -f -a (${allChats ? 'all' : ids[0]}): ${full.length} messages, ${removed.files} files removed`);
-    await msg.reply(tr('show.history.flushed', { msgs: msgsAlt(full.length), where, files: removed.files, size: removed.bytes ? ` _(${humanSize(removed.bytes)})_` : '' }));
+    await msg.reply(tr('show.history.flushed', { msgs: msgs(full.length), where, files: removed.files, size: removed.bytes ? ` _(${humanSize(removed.bytes)})_` : '' }));
 }
 
 async function cmdShow({ msg, opts, chatId, chatName, admin }) {
@@ -856,12 +856,12 @@ async function cmdShow({ msg, opts, chatId, chatName, admin }) {
     const inMyPrivate = !target && ids.includes(myId);
 
     // In your private chat, without a chat: the search and the status cover all chats
-    const allAlt2 = inMyPrivate && !opts.opt.flush && (search !== null || requests.includes('status'));
+    const everyValue = inMyPrivate && !opts.opt.flush && (search !== null || requests.includes('status'));
 
     // Without -d/-e/-s/-r: with a chat (or in all), everything together; otherwise, only the deleted ones
     // -flush -yes (-y): everything of the scope (deleted, edited, status and reactions, with the media files)
     const types = opts.opt.yes && opts.opt.flush ? Object.keys(TYPES)
-        : requests.length ? requests : target || allAlt2 ? Object.keys(TYPES) : ['apagadas'];
+        : requests.length ? requests : target || everyValue ? Object.keys(TYPES) : ['apagadas'];
 
     if (opts.opt.flush) {
         await cacheClean({ msg, types, target, ids, general: inMyPrivate, cmd });
@@ -882,8 +882,8 @@ async function cmdShow({ msg, opts, chatId, chatName, admin }) {
     let rows = [];
     for (const type of types) {
         const t = TYPES[type];
-        const { where, params } = whereAltAlt(t, allAlt2 ? null : ids);
-        const typeAlt = await dbAll(
+        const { where, params } = whereFor(t, everyValue ? null : ids);
+        const rowsOfType = await dbAll(
             `SELECT *, '${type}' AS type, ${t.when} AS "when"
                FROM ${t.table}
               WHERE ${where}
@@ -892,7 +892,7 @@ async function cmdShow({ msg, opts, chatId, chatName, admin }) {
             search ? params : [...params, n]
         );
 
-        rows.push(...(home ? await matchingRows(home, typeAlt, r => t.texts(r)) : typeAlt));
+        rows.push(...(home ? await matchingRows(home, rowsOfType, r => t.texts(r)) : rowsOfType));
     }
 
     rows.sort((a, b) => toMillis(b.when) - toMillis(a.when));
@@ -900,13 +900,13 @@ async function cmdShow({ msg, opts, chatId, chatName, admin }) {
     rows = rows.slice(0, n);
 
     if (!rows.length) {
-        const whereAlt = allAlt2 ? tr('show.whereNone') : target ? tr('show.whereChat', { name: target.name }) : tr('show.whereHere');
+        const where = everyValue ? tr('show.whereNone') : target ? tr('show.whereChat', { name: target.name }) : tr('show.whereHere');
 
         // In private, without a chat, the intent was almost always to see another chat
         await msg.reply(search
-            ? tr('show.noneWithQuery', { icon: u.icon, none: tx(u, 'none'), query: search, where: whereAlt })
-            : target || allAlt2
-                ? tr('show.noneWhere', { icon: u.icon, none: tx(u, 'none'), where: whereAlt })
+            ? tr('show.noneWithQuery', { icon: u.icon, none: tx(u, 'none'), query: search, where })
+            : target || everyValue
+                ? tr('show.noneWhere', { icon: u.icon, none: tx(u, 'none'), where })
                 : inMyPrivate
                     ? tr('show.noneOtherChat', { icon: u.icon, none: tx(u, 'none'), flags: cmd.replace(/^\/show ?/, '') ? `${cmd.replace(/^\/show ?/, '')} ` : '' })
                     : tr('show.noneHere', { icon: u.icon, none: tx(u, 'none'), registered: tx(u, 'registered') }));
@@ -923,8 +923,8 @@ async function cmdShow({ msg, opts, chatId, chatName, admin }) {
         summary += tr('show.withQuery', { query: search }) + (foundAlt5 > rows.length ? tr('show.queryMore', { shown: rows.length, found: foundAlt5 }) : '');
     }
 
-    if (allAlt2) summary += tr('show.allChats');
-    if (target) summary += tr(target.ids.every(isChannelAlt) ? 'show.channelLabel' : 'show.chatLabel', { name: target.name });
+    if (everyValue) summary += tr('show.allChats');
+    if (target) summary += tr(target.ids.every(isChannel) ? 'show.channelLabel' : 'show.chatLabel', { name: target.name });
 
     await msg.reply(summary);
 

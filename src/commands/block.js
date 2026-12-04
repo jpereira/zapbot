@@ -28,13 +28,13 @@ const examples = () => t('grp.block.examples');
 let lastList = [];
 
 // "/Fulano de Tal/" or "'Fulano de Tal'" → "Fulano de Tal" (as in /mute)
-const withoutDelimiters = (textAlt) => textAlt.trim()
+const withoutDelimiters = (text) => text.trim()
     .replace(/^\/(.*)\/$/s, '$1')
     .replace(/^(["'])(.*)\1$/s, '$2')
     .trim();
 
 // A contact's name; the number of a @lid is the lid itself (not the phone), so it does not work
-const nameAltAlt = (c) => {
+const displayName = (c) => {
     const id = String(c.id?._serialized ?? '');
     return contactName(c) || (c.number && !id.endsWith('@lid') ? `+${c.number}` : id.split('@')[0]);
 };
@@ -48,10 +48,10 @@ const nameAltAlt = (c) => {
 async function blocked(c) {
     const id = c.id._serialized;
     const jid = id.endsWith('@lid') ? await resolveLidToPhone(id) : id;
-    const phoneAlt = jid?.endsWith('@c.us') ? jid.split('@')[0] : null;
-    const phoneAlt2 = jid && jid !== id ? await client.getContactById(jid).catch(() => null) : null;
-    const nameAlt = scheduleName(phoneAlt2) || scheduleName(c) || contactName(phoneAlt2) || contactName(c);
-    return { id, phone: phoneAlt, name: nameAlt };
+    const phone = jid?.endsWith('@c.us') ? jid.split('@')[0] : null;
+    const phoneContact = jid && jid !== id ? await client.getContactById(jid).catch(() => null) : null;
+    const name = scheduleName(phoneContact) || scheduleName(c) || contactName(phoneContact) || contactName(c);
+    return { id, phone, name };
 }
 
 // "Fulano · +5521...", "+5521..." or, with no known name or phone, the internal id
@@ -63,15 +63,15 @@ const describe = (b) => (b.name ? `${b.name}${b.phone ? ` · +${b.phone}` : ''}`
  * id. whatsapp-web.js' getBlockedContacts creates the contacts without the client
  * (their methods do not work): only the fields count.
  */
-async function blockedAlt() {
+async function blockedList() {
     const list = await Promise.all((await client.getBlockedContacts()).map(blocked));
     const group = (b) => (b.name ? 0 : b.phone ? 1 : 2);
     return list.sort((a, b) => group(a) - group(b) ||
         (a.name ?? a.phone ?? a.id).localeCompare(b.name ?? b.phone ?? b.id, 'pt-BR'));
 }
 
-async function listAlt(msg) {
-    const list = await blockedAlt();
+async function listBlocked(msg) {
+    const list = await blockedList();
     lastList = list;
 
     if (!list.length) {
@@ -79,9 +79,9 @@ async function listAlt(msg) {
         return;
     }
 
-    const linesAlt = list.map((b, i) => `${i + 1}. 👤 ${describe(b)}`);
+    const lines = list.map((b, i) => `${i + 1}. 👤 ${describe(b)}`);
 
-    await msg.reply(t('grp.block.list', { n: list.length, list: linesAlt.join('\n') }));
+    await msg.reply(t('grp.block.list', { n: list.length, list: lines.join('\n') }));
 }
 
 /**
@@ -89,9 +89,9 @@ async function listAlt(msg) {
  * escreveu a message respondida.
  * @returns {Promise<{ id: string, name: string } | null>} null: already replied the error
  */
-async function readPerson(msg, textAlt, quotedMsg, cmd) {
-    if (textAlt) {
-        const d = await resolveOrChoose(msg, textAlt, {
+async function readPerson(msg, text, quotedMsg, cmd) {
+    if (text) {
+        const d = await resolveOrChoose(msg, text, {
             type: 'contato',
             noEmail: t('grp.block.noEmail', { cmd })
         });
@@ -106,8 +106,8 @@ async function readPerson(msg, textAlt, quotedMsg, cmd) {
     if (quotedMsg.fromMe) return { id: client.info.wid._serialized, name: t('grp.block.you') };
 
     const id = quotedMsg.author || quotedMsg.from;
-    const contactAlt = await client.getContactById(id).catch(() => null);
-    return { id, name: contactAlt ? nameAltAlt(contactAlt) : id.split('@')[0] };
+    const contact = await client.getContactById(id).catch(() => null);
+    return { id, name: contact ? displayName(contact) : id.split('@')[0] };
 }
 
 /*
@@ -115,9 +115,9 @@ async function readPerson(msg, textAlt, quotedMsg, cmd) {
  * @mention or one word each (as in /whois). Only loose words, without
  * none of those, they are a single name: /block Fulano Silva is one person, not two.
  */
-function textPeople(textAlt) {
-    if (!/[/"'@+]|\d{8,}/.test(textAlt)) return textAlt.trim() ? [textAlt.trim()] : [];
-    return textItems(textAlt);
+function textPeople(text) {
+    if (!/[/"'@+]|\d{8,}/.test(text)) return text.trim() ? [text.trim()] : [];
+    return textItems(text);
 }
 
 /*
@@ -160,8 +160,8 @@ async function blockA(person) {
         if (await inList(ids)) return 'ja';
 
         // By the @lid, when WhatsApp reported it: block() does not need to swap the phone
-        const contactAlt = await client.getContactById(lid ?? person.id);
-        await contactAlt.block();
+        const contact = await client.getContactById(lid ?? person.id);
+        await contact.block();
 
         if (!(await inList(ids, { waitUnless: true }))) return t('grp.block.notBlocked');
     } catch (err) {
@@ -186,30 +186,30 @@ async function replyA(msg, person, r) {
 
 // Several: a single summary, per result
 async function replySeveral(msg, results) {
-    const group = (keyAlt, list, withReason = false) => (list.length
-        ? `${t(keyAlt, { n: list.length })}\n${list.map(({ person, r }) => `👤 ${person.name}${withReason ? `: ${r === OWN ? t('grp.block.selfReason') : r}` : ''}`).join('\n')}`
+    const group = (key, list, withReason = false) => (list.length
+        ? `${t(key, { n: list.length })}\n${list.map(({ person, r }) => `👤 ${person.name}${withReason ? `: ${r === OWN ? t('grp.block.selfReason') : r}` : ''}`).join('\n')}`
         : null);
 
-    const partsAlt = [
+    const parts = [
         group('grp.block.groupBlocked', results.filter(x => x.r === 'bloqueado')),
         group('grp.block.groupAlready', results.filter(x => x.r === 'ja')),
         group('grp.block.groupFailed', results.filter(x => x.r !== 'bloqueado' && x.r !== 'ja'), true)
     ].filter(Boolean);
 
-    await msg.reply(`${partsAlt.join('\n\n')}\n\n${tipBlock()}`);
+    await msg.reply(`${parts.join('\n\n')}\n\n${tipBlock()}`);
 }
 
 async function cmdBlock({ msg, opts, quotedMsg }) {
     // argv comes without the options (-l, -mask): only the people
-    const textAlt = opts.argv.join(' ').trim();
+    const text = opts.argv.join(' ').trim();
 
-    if (opts.opt.list || (!textAlt && !quotedMsg)) {
-        await listAlt(msg);
+    if (opts.opt.list || (!text && !quotedMsg)) {
+        await listBlocked(msg);
         return;
     }
 
     // Replying to a message, with nobody in the text: whoever wrote it
-    const items = textAlt ? textPeople(textAlt) : [null];
+    const items = text ? textPeople(text) : [null];
 
     if (items.length === 1) {
         const person = await readPerson(msg, items[0] && withoutDelimiters(items[0]), quotedMsg, '/block');
@@ -235,8 +235,8 @@ async function stillBlocked(list) {
         return list.filter(b => ids.has(b.id));
     };
 
-    const nowAlt = await stayed();
-    if (!nowAlt.length) return nowAlt;
+    const now = await stayed();
+    if (!now.length) return now;
     await wait(WAIT_CHECK_MS);
     return stayed();
 }
@@ -245,8 +245,8 @@ async function stillBlocked(list) {
 async function unblockById(id) {
     if (!client.pupPage) throw new Error(t('grp.block.noPage'));
     await client.pupPage.evaluate(async (contactId) => {
-        const contactAlt = await window.require('WAWebCollections').Contact.find(contactId);
-        await window.require('WAWebBlockContactAction').unblockContact(contactAlt, 'ChatListBlock');
+        const contact = await window.require('WAWebCollections').Contact.find(contactId);
+        await window.require('WAWebBlockContactAction').unblockContact(contact, 'ChatListBlock');
     }, id);
 }
 
@@ -263,8 +263,8 @@ async function unblock(list) {
     const failures = new Map();  // id → reason
     for (const b of list) {
         try {
-            const contactAlt = await client.getContactById(b.id);
-            await contactAlt.unblock();
+            const contact = await client.getContactById(b.id);
+            await contact.unblock();
         } catch (err) {
             failures.set(b.id, err.message);
         }
@@ -286,7 +286,7 @@ async function unblock(list) {
  * "⏳ Desbloqueando…" vira o result (o WhatsApp edita a message).
  */
 async function unblockAll(msg) {
-    const list = await blockedAlt();
+    const list = await blockedList();
     lastList = [];
 
     if (!list.length) {
@@ -317,10 +317,10 @@ async function cmdUnblock({ msg, opts, quotedMsg }) {
     }
 
     // argv comes without the options: only the person (or the no.)
-    const textAlt = withoutDelimiters(opts.argv.join(' '));
+    const text = withoutDelimiters(opts.argv.join(' '));
 
-    if (!textAlt && !quotedMsg) {
-        await listAlt(msg);
+    if (!text && !quotedMsg) {
+        await listBlocked(msg);
         return;
     }
 
@@ -329,37 +329,37 @@ async function cmdUnblock({ msg, opts, quotedMsg }) {
      * works: the block may be on the @lid or on the phone). The no. is the list's
      * that you saw; the person is found by id or by phone.
      */
-    const current = await blockedAlt();
-    let nameAlt;
+    const current = await blockedList();
+    let name;
     let target;
-    if (/^\d{1,3}$/.test(textAlt)) {
-        const b = (lastList.length ? lastList : current)[Number(textAlt) - 1];
+    if (/^\d{1,3}$/.test(text)) {
+        const b = (lastList.length ? lastList : current)[Number(text) - 1];
         if (!b) {
-            await msg.reply(t('grp.block.noNumber', { value: textAlt }));
+            await msg.reply(t('grp.block.noNumber', { value: text }));
             return;
         }
-        nameAlt = describe(b);
+        name = describe(b);
         target = current.find(x => x.id === b.id || (b.phone && x.phone === b.phone));
     } else {
-        const person = await readPerson(msg, textAlt, quotedMsg, '/unblock');
+        const person = await readPerson(msg, text, quotedMsg, '/unblock');
         if (!person) return;
-        const phoneAlt = await phoneAlt3(person.id);
-        nameAlt = person.name;
-        target = current.find(x => x.id === person.id || (phoneAlt && x.phone === phoneAlt));
+        const phone = await phoneAlt3(person.id);
+        name = person.name;
+        target = current.find(x => x.id === person.id || (phone && x.phone === phone));
     }
 
     if (!target) {
-        await msg.reply(t('grp.block.notInList', { name: nameAlt }));
+        await msg.reply(t('grp.block.notInList', { name }));
         return;
     }
 
     const [failure] = await unblock([target]);
     if (failure) {
-        await msg.reply(t('grp.block.cantUnblock', { name: nameAlt, reason: failure.reason }));
+        await msg.reply(t('grp.block.cantUnblock', { name, reason: failure.reason }));
         return;
     }
-    printInfo(`/unblock: ${nameAlt} (${target.id}) unblocked`);
-    await msg.reply(t('grp.block.unblocked', { name: nameAlt }));
+    printInfo(`/unblock: ${name} (${target.id}) unblocked`);
+    await msg.reply(t('grp.block.unblocked', { name }));
 }
 
 module.exports = {

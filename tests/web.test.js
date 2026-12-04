@@ -153,11 +153,11 @@ describe('password and session', () => {
 
     test('/web -timeout reads, changes and disables the idle timeout', async () => {
         const self = { chat: bot.OWNER.jid };
-        const [initial] = await bot.replyAlt('/web -timeout', self);
+        const [initial] = await bot.reply('/web -timeout', self);
         assert.match(initial, /30 min/);
-        await bot.replyAlt('/web -t 5', self);
+        await bot.reply('/web -t 5', self);
         assert.equal(bot.getSetting('zapbot.web.sessionTimeout'), 5);
-        await bot.replyAlt('/web -timeout off', self);
+        await bot.reply('/web -timeout off', self);
         assert.equal(bot.getSetting('zapbot.web.sessionTimeout'), 0);
     });
 
@@ -165,20 +165,20 @@ describe('password and session', () => {
         const first = await login();
         const second = await login();
         const opts = { chat: bot.OWNER.jid };
-        const [list] = await bot.replyAlt('/web -l', opts);
+        const [list] = await bot.reply('/web -l', opts);
         const lines = list.split('\n');
         assert.equal(lines.length, 2);
         assert.match(lines[0], /^1\. \d{4}-/);
         assert.match(lines[1], /^2\. \d{4}-/);
-        await bot.replyAlt('/web -d 1', opts);
+        await bot.reply('/web -d 1', opts);
         assert.equal((await get('/api/chats', first.cookie)).status, 401);
         assert.equal((await get('/api/chats', second.cookie)).status, 200);
-        await bot.replyAlt('/web -d 1', opts);
+        await bot.reply('/web -d 1', opts);
         assert.equal((await get('/api/chats', second.cookie)).status, 200);
-        await bot.replyAlt('/web -d 2', opts);
+        await bot.reply('/web -d 2', opts);
         assert.equal((await get('/api/chats', second.cookie)).status, 401);
         const third = await login();
-        await bot.replyAlt('/web -destroy', opts);
+        await bot.reply('/web -destroy', opts);
         assert.equal((await get('/api/chats', third.cookie)).status, 401);
     });
 
@@ -285,9 +285,9 @@ describe('password and session', () => {
         const self = { chat: bot.OWNER.jid };
         await bot.setSetting('zapbot.web.port', 38203);
         try {
-            await bot.replyAlt('/web -e', self);
+            await bot.reply('/web -e', self);
             assert.equal(web.isWebRunning(), true);
-            await bot.replyAlt('/web -disable', self);
+            await bot.reply('/web -disable', self);
             assert.equal(web.isWebRunning(), false);
             assert.equal(bot.getSetting('zapbot.web.enabled'), false);
         } finally {
@@ -818,7 +818,7 @@ describe('replies, mentions, reaction changes, search, export and the code (TOTP
     });
 
     test('reaction refresh returns changes for existing messages in the selected chat', async () => {
-        await bot.dbRun('INSERT INTO reactions VALUES (?, ?, ?, ?, ?)', ['Q1', bot.OTHERAlt.jid, CHAT, '👍', 150]);
+        await bot.dbRun('INSERT INTO reactions VALUES (?, ?, ?, ?, ?)', ['Q1', bot.OTHER.jid, CHAT, '👍', 150]);
         const refresh = (chat, session = cookie) => fetch(base + '/api/reactions', {
             method: 'POST', headers: { cookie: session, 'Content-Type': 'application/json' },
             body: JSON.stringify({ chat, ids: ['Q1', 'Q2'] })
@@ -1495,7 +1495,7 @@ describe('alerts: contacts to notify, the history of /watch and of /monitor', ()
     test('the contact search: by part of the name (with the address book), by number; without the login it is refused', async () => {
         assert.equal((await get('/api/contacts?q=ful')).status, 401);
         const { people } = await json('/api/contacts?q=ful');
-        assert.deepEqual(people.map(p => [p.id, p.name, p.group]), [[bot.OTHERAlt.jid, 'Fulano', false]]);
+        assert.deepEqual(people.map(p => [p.id, p.name, p.group]), [[bot.OTHER.jid, 'Fulano', false]]);
         assert.deepEqual((await json('/api/contacts?q=5521988887777')).people.map(p => p.id), ['5521988887777@c.us']);
         assert.deepEqual((await json('/api/contacts?q=x')).people, [], 'too short');
         const info = bot.client.info;
@@ -1507,7 +1507,7 @@ describe('alerts: contacts to notify, the history of /watch and of /monitor', ()
     });
 
     test('a price alert notifies the people picked (add and edit), and an empty list goes back to your private chat', async () => {
-        const people = [{ id: bot.OTHERAlt.jid, name: 'Fulano', group: false }, { id: '120363000000000001@g.us', name: 'Grupo X' }];
+        const people = [{ id: bot.OTHER.jid, name: 'Fulano', group: false }, { id: '120363000000000001@g.us', name: 'Grupo X' }];
         bot.network.responder('get', 'query1.finance.yahoo.com', (url) => ({ chart: { result: [{
             meta: { symbol: 'USD', fullExchangeName: 'CCY', currency: 'BRL', regularMarketPrice: 5.2, regularMarketDayHigh: 5.3, regularMarketDayLow: 5.1 },
             indicators: { quote: [{ open: [5.1, 5.15], close: [5.1, 5.2], high: [5.2, 5.2], low: [5.1, 5.1] }] }
@@ -1517,9 +1517,9 @@ describe('alerts: contacts to notify, the history of /watch and of /monitor', ()
         const edit = await manage({ section: 'price', op: 'edit', id, rule: 'USD > 5.50', message: 'sobe', recipients: people });
         assert.equal(edit.status, 200, JSON.stringify(edit.body));
         const row = await bot.dbGet('SELECT * FROM price_alerts ORDER BY id DESC LIMIT 1');
-        assert.deepEqual([row.dest_id, row.dest_name, JSON.parse(row.recipients).map(r => r.name)], [bot.OTHERAlt.jid, 'Fulano', ['Fulano', 'Grupo X']]);
+        assert.deepEqual([row.dest_id, row.dest_name, JSON.parse(row.recipients).map(r => r.name)], [bot.OTHER.jid, 'Fulano', ['Fulano', 'Grupo X']]);
         const section = (await json('/api/lists/alerts')).sections[0];
-        assert.deepEqual(section.values[0].recipients.map(r => r.id), [bot.OTHERAlt.jid, '120363000000000001@g.us']);
+        assert.deepEqual(section.values[0].recipients.map(r => r.id), [bot.OTHER.jid, '120363000000000001@g.us']);
         assert.equal((await manage({ section: 'price', op: 'edit', id: row.id, rule: 'USD > 5.50', recipients: [] })).status, 200);
         assert.equal((await bot.dbGet('SELECT dest_id, recipients FROM price_alerts ORDER BY id DESC LIMIT 1')).dest_id, null);
         // the old groups have a hyphen in the id: they are accepted as they are
@@ -1532,11 +1532,11 @@ describe('alerts: contacts to notify, the history of /watch and of /monitor', ()
     });
 
     test('a /watch rule notifies the people picked; renaming it carries the destinations and the hits', async () => {
-        const people = [{ id: bot.OTHERAlt.jid, name: 'Fulano' }, { email: 'eu@exemplo.com' }];
+        const people = [{ id: bot.OTHER.jid, name: 'Fulano' }, { email: 'eu@exemplo.com' }];
         assert.equal((await manage({ section: 'watch', op: 'add', rule: 'boleto', recipients: people })).status, 200);
         let section = (await json('/api/lists/alerts')).sections[1];
         assert.deepEqual(section.columns, ['rule', 'notifies', 'alert', 'hits', 'last hit']);
-        assert.deepEqual(section.values[0].recipients, [{ id: bot.OTHERAlt.jid, name: 'Fulano', group: false }, { email: 'eu@exemplo.com' }]);
+        assert.deepEqual(section.values[0].recipients, [{ id: bot.OTHER.jid, name: 'Fulano', group: false }, { email: 'eu@exemplo.com' }]);
         assert.equal(section.rows[0][1], 'Fulano, eu@exemplo.com');
 
         await bot.dbRun("INSERT INTO watch_hits (rule, message_id, chat_id, chat_name, sender_name, sender_number, body, timestamp) VALUES ('boleto', 'm1', 'c@g.us', 'Condomínio', 'Maria', '5521988887777', 'o boleto venceu', 1700000000000)");
@@ -1553,10 +1553,10 @@ describe('alerts: contacts to notify, the history of /watch and of /monitor', ()
     });
 
     test('monitor: add a contact picked, edit the name and the alert, history of what was seen and remove a reading', async () => {
-        assert.equal((await manage({ section: 'monitor', op: 'add', contact: { id: bot.OTHERAlt.jid, name: 'Fulano' }, alert: true })).status, 200);
+        assert.equal((await manage({ section: 'monitor', op: 'add', contact: { id: bot.OTHER.jid, name: 'Fulano' }, alert: true })).status, 200);
         const row = await bot.dbGet('SELECT * FROM monitor_contacts');
-        assert.deepEqual([row.contact_id, row.contact_name, row.alert_enabled], [bot.OTHERAlt.jid, 'Fulano', 1]);
-        assert.equal((await manage({ section: 'monitor', op: 'add', contact: { id: bot.OTHERAlt.jid, name: 'Fulano' } })).status, 400, 'already monitored');
+        assert.deepEqual([row.contact_id, row.contact_name, row.alert_enabled], [bot.OTHER.jid, 'Fulano', 1]);
+        assert.equal((await manage({ section: 'monitor', op: 'add', contact: { id: bot.OTHER.jid, name: 'Fulano' } })).status, 400, 'already monitored');
         assert.equal((await manage({ section: 'monitor', op: 'add', contact: { id: '120363000000000001@g.us', name: 'Grupo' } })).status, 400, 'a group is not a contact');
 
         assert.equal((await manage({ section: 'monitor', op: 'edit', id: row.id, name: 'Fulano de Tal', alert: false })).status, 200);
@@ -1859,7 +1859,7 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
     beforeEach(async () => { ({ cookie } = await login()); });
 
     test('/watch: the toggle turns the notice off and on; the table says it; a rename and a delete take the flag along', async () => {
-        await manage({ section: 'watch', op: 'add', rule: 'boleto', recipients: [{ id: bot.OTHERAlt.jid, name: 'Fulano' }] });
+        await manage({ section: 'watch', op: 'add', rule: 'boleto', recipients: [{ id: bot.OTHER.jid, name: 'Fulano' }] });
         assert.equal((await manage({ section: 'watch', op: 'toggle', id: 'boleto' })).body.muted, true);
         let watch = (await json('/api/lists/alerts')).sections[1];
         assert.equal(watch.values[0].muted, true);
@@ -1867,7 +1867,7 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
         assert.deepEqual(watch.rows[0][2], { bell: false, text: 'off', icon: '🔕', play: false }, 'the same cell of every row that turns on and off');
         assert.equal(watch.manage.toggle, undefined, 'no separate button: the bell is the toggle');
 
-        assert.equal((await manage({ section: 'watch', op: 'edit', oldRule: 'boleto', rule: 'fatura', recipients: [{ id: bot.OTHERAlt.jid, name: 'Fulano' }] })).status, 200);
+        assert.equal((await manage({ section: 'watch', op: 'edit', oldRule: 'boleto', rule: 'fatura', recipients: [{ id: bot.OTHER.jid, name: 'Fulano' }] })).status, 200);
         assert.deepEqual((await bot.dbAll('SELECT rule FROM watch_muted')).map(r => r.rule), ['fatura']);
         assert.equal((await manage({ section: 'watch', op: 'toggle', id: 'fatura' })).body.muted, false);
         watch = (await json('/api/lists/alerts')).sections[1];
@@ -1886,19 +1886,19 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
         bot.client.info = { wid: { _serialized: bot.OWNER.jid } };
         try {
             const group = { id: '120363000000000001@g.us', name: 'Grupo X', group: true };
-            const friend = { id: bot.OTHERAlt.jid, name: 'Fulano' };
+            const friend = { id: bot.OTHER.jid, name: 'Fulano' };
             assert.equal((await manage({ section: 'schedule', op: 'add', kind: 'agendar', text: 'oi', dueAt, recipients: [group] })).status, 200);
             let row = await bot.dbGet('SELECT * FROM schedules');
             assert.deepEqual([row.chat_id, row.chat_name, row.is_group, row.recipients], [group.id, 'Grupo X', 1, null]);
 
             assert.equal((await manage({ section: 'schedule', op: 'edit', id: row.id, kind: 'agendar', text: 'oi 2', dueAt, recipients: [friend, group] })).status, 200);
             row = await bot.dbGet('SELECT * FROM schedules');
-            assert.deepEqual([row.chat_id, row.is_group, JSON.parse(row.recipients).map(r => r.name)], [bot.OTHERAlt.jid, 0, ['Fulano', 'Grupo X']]);
+            assert.deepEqual([row.chat_id, row.is_group, JSON.parse(row.recipients).map(r => r.name)], [bot.OTHER.jid, 0, ['Fulano', 'Grupo X']]);
             const values = (await json('/api/lists/schedule')).sections[0].values[0];
-            assert.deepEqual(values.recipients.map(r => r.id), [bot.OTHERAlt.jid, group.id]);
+            assert.deepEqual(values.recipients.map(r => r.id), [bot.OTHER.jid, group.id]);
 
             assert.equal((await manage({ section: 'schedule', op: 'edit', id: row.id, kind: 'agendar', text: 'oi 3', dueAt })).status, 200, 'without the field');
-            assert.equal((await bot.dbGet('SELECT chat_id FROM schedules')).chat_id, bot.OTHERAlt.jid, 'it keeps where it went');
+            assert.equal((await bot.dbGet('SELECT chat_id FROM schedules')).chat_id, bot.OTHER.jid, 'it keeps where it went');
 
             assert.equal((await manage({ section: 'schedule', op: 'edit', id: row.id, kind: 'agendar', text: 'oi 4', dueAt, recipients: [] })).status, 200);
             assert.deepEqual(Object.values(await bot.dbGet('SELECT chat_id, recipients FROM schedules')), [bot.OWNER.jid, null], 'empty: your own chat');
@@ -2068,7 +2068,7 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
     const media = () => bot.client.sent.filter(m => m.content?.mimetype === 'image/png');
     const messagesTable = async () => JSON.stringify(await bot.dbAll('SELECT body, media_path, raw_json FROM messages'));
     const secretOf = () => webTotp.waiting()?.secret;
-    const typed = (code) => bot.replyAlt(`/set zapbot.web.totp ${code}`, PRIVATE);
+    const typed = (code) => bot.reply(`/set zapbot.web.totp ${code}`, PRIVATE);
     const sentTexts = () => bot.client.sent.map(m => String(m.content?.mimetype ? '' : m.content)).join('\n');
 
     beforeEach(async () => {
@@ -2079,7 +2079,7 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
     });
 
     test('"new": sends the QR code and the code, but the 2FA is NOT on until the code of the app is typed', async () => {
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         const secret = secretOf();
         assert.match(secret, /^[A-Z2-7]{32}$/);
         assert.equal(bot.getSetting('zapbot.web.totp'), '', 'not saved yet');
@@ -2096,18 +2096,18 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
 
     test('/web completes and disables two-factor setup', async () => {
         const { cookie } = await login();
-        await bot.replyAlt('/web -2fa new', PRIVATE);
+        await bot.reply('/web -2fa new', PRIVATE);
         assert.match(media()[0].options.caption, /\/web -2fa 123456/);
         const secret = secretOf();
-        await bot.replyAlt(`/web -totp ${totp.code(secret)}`, PRIVATE);
+        await bot.reply(`/web -totp ${totp.code(secret)}`, PRIVATE);
         assert.equal(bot.getSetting('zapbot.web.totp'), secret);
         assert.equal((await get('/api/chats', cookie)).status, 401);
-        await bot.replyAlt('/web -2fa off', PRIVATE);
+        await bot.reply('/web -2fa off', PRIVATE);
         assert.equal(bot.getSetting('zapbot.web.totp'), '');
     });
 
     test('the right code turns it on (and is the only thing that does); the login asks for it from then on', async () => {
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         const secret = secretOf();
 
         assert.match((await typed('000000')).join('\n') + sentTexts(), /Código errado|Wrong code/);
@@ -2128,7 +2128,7 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
     });
 
     test('5 wrong codes discard what was waiting (the 2FA stays as it was); the message with the code is deleted and masked', async () => {
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         for (let i = 0; i < 4; i++) await typed('111111');
         assert.ok(webTotp.waiting(), 'still waiting');
         bot.client.sent.length = 0;
@@ -2145,7 +2145,7 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
     test('with the 2FA on, a code only says if it is right; without any, it says there is none; a waiting secret expires', async () => {
         assert.match(sentTexts() + (await typed('123456')).join(''), /Ainda não há 2FA|no 2FA yet/);
 
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         const secret = secretOf();
         await typed(totp.code(secret));
         bot.client.sent.length = 0;
@@ -2157,7 +2157,7 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
         assert.equal(bot.getSetting('zapbot.web.totp'), secret, 'nothing changed');
 
         // a new secret is waiting while the old one is in use: only its code replaces the old one
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         const next = secretOf();
         assert.notEqual(next, secret);
         assert.equal(bot.getSetting('zapbot.web.totp'), secret, 'the old one still works');
@@ -2179,7 +2179,7 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
             return sent;
         };
         try {
-            await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+            await bot.reply('/set zapbot.web.totp new', PRIVATE);
             const secret = secretOf();
             const logsBefore = bot.logs.length;
             await typed(bot.src('util/totp').code(secret));
@@ -2191,7 +2191,7 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
     });
 
     test('what the bot sent is never saved: not the caption, not the image', async () => {
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         const [qr] = media();
         const secret = secretOf();
         await bot.deliver(bot.createMessage({ text: qr.options.caption, chat: bot.OWNER.jid, de: bot.OWNER.jid }));
@@ -2201,27 +2201,27 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
     });
 
     test('"qr": the same secret again (the waiting one, or the one in use); without any it says so', async () => {
-        assert.match((await bot.replyAlt('/set zapbot.web.totp qr', PRIVATE)).join('\n') + sentTexts(), /zapbot\.web\.totp new/);
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        assert.match((await bot.reply('/set zapbot.web.totp qr', PRIVATE)).join('\n') + sentTexts(), /zapbot\.web\.totp new/);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         const first = secretOf();
         bot.client.sent.length = 0;
-        await bot.replyAlt('/set zapbot.web.totp qr', PRIVATE);
+        await bot.reply('/set zapbot.web.totp qr', PRIVATE);
         assert.equal(secretOf(), first, 'qr does not change it');
         assert.ok(media()[0].options.caption.includes(first.match(/.{1,4}/g).join(' ')));
-        await bot.replyAlt('/set zapbot.web.totp new', PRIVATE);
+        await bot.reply('/set zapbot.web.totp new', PRIVATE);
         assert.notEqual(secretOf(), first, 'new again makes another one');
     });
 
     test('only in your private chat, and only by you; the others get an explanation (and no secret)', async () => {
-        const inGroup = await bot.replyAlt('/set zapbot.web.totp new', { chat: bot.GROUP });
+        const inGroup = await bot.reply('/set zapbot.web.totp new', { chat: bot.GROUP });
         assert.match(inGroup.join('\n'), /privado|private chat/);
         assert.equal(secretOf(), undefined, 'nothing was made');
         assert.equal(media().length, 0);
 
-        const other = await bot.replyAlt('/set zapbot.web.totp new', { chat: bot.GROUP, de: bot.OTHERAlt.jid });
+        const other = await bot.reply('/set zapbot.web.totp new', { chat: bot.GROUP, de: bot.OTHER.jid });
         assert.equal(secretOf(), undefined);
         assert.equal(media().length, 0, `no QR for others: ${JSON.stringify(other)}`);
-        await bot.replyAlt('/set zapbot.web.totp 123456', { chat: bot.GROUP, de: bot.OTHERAlt.jid });
+        await bot.reply('/set zapbot.web.totp 123456', { chat: bot.GROUP, de: bot.OTHER.jid });
         assert.equal(bot.getSetting('zapbot.web.totp'), '');
     });
 });

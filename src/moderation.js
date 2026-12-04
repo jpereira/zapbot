@@ -30,7 +30,7 @@ const groupIsAdmin = (p) => Boolean(p?.isAdmin || p?.isSuperAdmin);
  * @param {string} o.reason      the /warn reason
  * @returns {Promise<boolean>} true = a message foi apagada (tratada)
  */
-async function applyMode({ msg, chatId, mode, senderName, tag, detail, deletedNotice: noticeDeleted, removedNotice: noticeRemoved, reason: reasonAlt }) {
+async function applyMode({ msg, chatId, mode, senderName, tag, detail, deletedNotice: noticeDeleted, removedNotice: noticeRemoved, reason }) {
     const group = await msg.getChat().catch(() => null);
     if (!group?.isGroup) return false;
 
@@ -52,17 +52,17 @@ async function applyMode({ msg, chatId, mode, senderName, tag, detail, deletedNo
     }
     printInfo(`[${tag}] message from ${senderName} deleted in ${chatId} (${mode}): ${detail}`);
 
-    const nameAlt = senderName || authorId.split('@')[0];
-    const send = (textAlt) => client.sendMessage(chatId, textAlt, { linkPreview: false }).catch(() => {});
+    const name = senderName || authorId.split('@')[0];
+    const send = (text) => client.sendMessage(chatId, text, { linkPreview: false }).catch(() => {});
     if (mode === 'delete') {
-        await send(noticeDeleted.replace('{name}', nameAlt));
+        await send(noticeDeleted.replace('{name}', name));
     } else if (mode === 'warn' && author) {
-        const r = await notify({ group, participant: author, name: nameAlt, reason: reasonAlt, by: tag.toLowerCase() });
-        await send(`${noticeDeleted.replace('{name}', nameAlt)}\n${noticeText(nameAlt, reasonAlt, r)}`);
+        const r = await notify({ group, participant: author, name, reason, by: tag.toLowerCase() });
+        await send(`${noticeDeleted.replace('{name}', name)}\n${noticeText(name, reason, r)}`);
     } else if (mode === 'remove' && author) {
         try {
             await group.removeParticipants([author.id._serialized]);
-            await send(noticeRemoved.replace('{name}', nameAlt));
+            await send(noticeRemoved.replace('{name}', name));
         } catch (err) {
             printError(`[${tag}] not removed:`, err.message);
         }
@@ -77,21 +77,21 @@ async function applyMode({ msg, chatId, mode, senderName, tag, detail, deletedNo
 async function groupRule(chatId, kind) {
     await dbReady;
     const row = await dbGet('SELECT mode, data FROM group_rules WHERE chat_id = ? AND kind = ?', [chatId, kind]);
-    let dataAlt;
+    let data;
     try {
-        dataAlt = JSON.parse(row?.data ?? '{}');
+        data = JSON.parse(row?.data ?? '{}');
     } catch {
-        dataAlt = {};
+        data = {};
     }
-    return { mode: row?.mode ?? 'off', data: dataAlt };
+    return { mode: row?.mode ?? 'off', data };
 }
 
-async function recordRule(chatId, kind, { mode, data: dataAlt }) {
+async function recordRule(chatId, kind, { mode, data }) {
     await dbReady;
     await dbRun(
         `INSERT INTO group_rules (chat_id, kind, mode, data) VALUES (?, ?, ?, ?)
          ON CONFLICT(chat_id, kind) DO UPDATE SET mode = excluded.mode, data = excluded.data`,
-        [chatId, kind, mode, JSON.stringify(dataAlt)]
+        [chatId, kind, mode, JSON.stringify(data)]
     );
 }
 

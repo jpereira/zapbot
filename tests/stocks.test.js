@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt, network } = bot;
+const { OTHER, network } = bot;
 const { priceCheckAlerts } = bot.src('priceAlerts');
 const { fmtPrice, fmtVolume, normalizeTicker } = bot.src('actions');
 const { CRYPTO_SUPPORTED } = bot.src('currencies');
@@ -62,7 +62,7 @@ test('formatos: a moeda do ativo e o volume abreviado, nos dois idiomas', () => 
 });
 
 test('/stocks sem nada: o MSTR (o padrão), com o preço, a variação, o dia, o volume e as 52 semanas', async () => {
-    const [r] = await bot.replyAlt('/stocks');
+    const [r] = await bot.reply('/stocks');
     assert.match(r, /^📈 \*MERCADOS\*/);
     assert.match(r, /🏢 \*MSTR\* _\(Strategy Inc · NasdaqGS\)_/);
     assert.match(r, /💰 \*US\$ 100,00\*  🔴 -5,66%/, 'cai do fechamento anterior de 106');
@@ -75,19 +75,19 @@ test('/stocks sem nada: o MSTR (o padrão), com o preço, a variação, o dia, o
 });
 
 test('/stocks NVDA PETR4.SA: só esses; a ação da B3 sai em reais; um que não existe vira aviso na linha', async () => {
-    const [r] = await bot.replyAlt('/stocks nvda petr4.sa xxxx');
+    const [r] = await bot.reply('/stocks nvda petr4.sa xxxx');
     assert.match(r, /🏢 \*NVDA\* _\(NVDA Inc · NasdaqGS\)_[\s\S]*US\$ 140,00/);
     assert.match(r, /🏢 \*PETR4\.SA\* _\(PETR4\.SA Inc · São Paulo\)_[\s\S]*💰 \*R\$ 38,50\*/);
     assert.match(r, /🏢 \*XXXX\*\n {3}⚠️ _Ticker não encontrado no Yahoo Finance\._/);
     assert.doesNotMatch(r, /MSTR/, 'só os pedidos');
 
-    assert.match((await bot.replyAlt('/stocks xxxx'))[0], /^❌ Ticker não encontrado no Yahoo Finance: XXXX\n💡 _Ações da B3 terminam em .SA/);
-    assert.match((await bot.replyAlt('/stocks "MS TR!"'))[0], /não é um ticker válido/);
+    assert.match((await bot.reply('/stocks xxxx'))[0], /^❌ Ticker não encontrado no Yahoo Finance: XXXX\n💡 _Ações da B3 terminam em .SA/);
+    assert.match((await bot.reply('/stocks "MS TR!"'))[0], /não é um ticker válido/);
 });
 
 test('em inglês: $ e os textos em inglês', async () => {
     await bot.setSetting('zapbot.lang', 'en_US');
-    const [r] = await bot.replyAlt('/stocks MSTR');
+    const [r] = await bot.reply('/stocks MSTR');
     assert.match(r, /^📈 \*MARKETS\*/);
     assert.match(r, /💰 \*\$100\.00\*  🔴 -5\.66%/);
     assert.match(r, /🏁 Previous close: \$106\.00/);
@@ -95,40 +95,40 @@ test('em inglês: $ e os textos em inglês', async () => {
 });
 
 test('-list, -add (só ticker que o Yahoo conhece) e -del; só o dono ou um admin', async () => {
-    assert.match((await bot.replyAlt('/stocks -list'))[0], /📈 \*Símbolos habilitados\*\n\n• 🏢 MSTR/);
+    assert.match((await bot.reply('/stocks -list'))[0], /📈 \*Símbolos habilitados\*\n\n• 🏢 MSTR/);
 
-    assert.deepEqual(await bot.replyAlt('/stocks -a nvda'), ['✅ NVDA (NVDA Inc) habilitado.']);
-    assert.deepEqual(await bot.replyAlt('/stocks -a nvda'), ['ℹ️ NVDA já está habilitado.']);
-    assert.match((await bot.replyAlt('/stocks'))[0], /🏢 \*MSTR\*[\s\S]*🏢 \*NVDA\*/, 'os dois habilitados');
+    assert.deepEqual(await bot.reply('/stocks -a nvda'), ['✅ NVDA (NVDA Inc) habilitado.']);
+    assert.deepEqual(await bot.reply('/stocks -a nvda'), ['ℹ️ NVDA já está habilitado.']);
+    assert.match((await bot.reply('/stocks'))[0], /🏢 \*MSTR\*[\s\S]*🏢 \*NVDA\*/, 'os dois habilitados');
 
-    assert.match((await bot.replyAlt('/stocks -a xxxx'))[0], /Ticker não encontrado no Yahoo Finance: XXXX/);
-    assert.match((await bot.replyAlt('/stocks -a "a b"'))[0], /não é um ticker válido/);
-    assert.match((await bot.replyAlt('/stocks -a'))[0], /`\/stocks/);
+    assert.match((await bot.reply('/stocks -a xxxx'))[0], /Ticker não encontrado no Yahoo Finance: XXXX/);
+    assert.match((await bot.reply('/stocks -a "a b"'))[0], /não é um ticker válido/);
+    assert.match((await bot.reply('/stocks -a'))[0], /`\/stocks/);
 
-    assert.deepEqual(await bot.replyAlt('/stocks -d mstr'), ['🗑️ MSTR desabilitado.']);
-    assert.deepEqual(await bot.replyAlt('/stocks -d mstr'), ['ℹ️ MSTR não está habilitado.']);
-    assert.match((await bot.replyAlt('/stocks'))[0], /NVDA/);
-    assert.doesNotMatch((await bot.replyAlt('/stocks'))[0], /MSTR/);
+    assert.deepEqual(await bot.reply('/stocks -d mstr'), ['🗑️ MSTR desabilitado.']);
+    assert.deepEqual(await bot.reply('/stocks -d mstr'), ['ℹ️ MSTR não está habilitado.']);
+    assert.match((await bot.reply('/stocks'))[0], /NVDA/);
+    assert.doesNotMatch((await bot.reply('/stocks'))[0], /MSTR/);
 
     await bot.setSetting('stocks.symbols', '');
-    assert.match((await bot.replyAlt('/stocks'))[0], /Nada habilitado/);
+    assert.match((await bot.reply('/stocks'))[0], /Nada habilitado/);
 
-    assert.deepEqual(await bot.replyAlt('/stocks -a nvda', { de: OTHERAlt.jid }), ['⛔ Apenas o dono do bot (ou um admin) pode usar o -add do /stocks.']);
+    assert.deepEqual(await bot.reply('/stocks -a nvda', { de: OTHER.jid }), ['⛔ Apenas o dono do bot (ou um admin) pode usar o -add do /stocks.']);
 });
 
 test('o setting stocks.symbols valida o ticker', async () => {
     await bot.setSetting('stocks.symbols', 'nvda petr4.sa');
-    assert.match((await bot.replyAlt('/stocks -l'))[0], /• 🏢 NVDA\n• 🏢 PETR4\.SA/);
+    assert.match((await bot.reply('/stocks -l'))[0], /• 🏢 NVDA\n• 🏢 PETR4\.SA/);
 });
 
 test('/stocks MSTR -alert < 90: cria, lista e dispara uma vez quando o preço cai', async () => {
-    assert.match((await bot.replyAlt('/stocks MSTR -alert < 90'))[0], /🏢 MSTR abaixo de \*US\$ 90,00\*\n   📨 seu privado\n💰 Agora: US\$ 100,00/);
-    assert.match((await bot.replyAlt('/stocks -alert'))[0], /🔔 \*ALERTAS DE PREÇO\* _\(\/stocks · a cada \d+ minutos?\)_\n\n1\. 🏢 MSTR abaixo de/);
+    assert.match((await bot.reply('/stocks MSTR -alert < 90'))[0], /🏢 MSTR abaixo de \*US\$ 90,00\*\n   📨 seu privado\n💰 Agora: US\$ 100,00/);
+    assert.match((await bot.reply('/stocks -alert'))[0], /🔔 \*ALERTAS DE PREÇO\* _\(\/stocks · a cada \d+ minutos?\)_\n\n1\. 🏢 MSTR abaixo de/);
 
     // Still above 90: nothing
-    const beforeAlt = bot.client.sent.length;
+    const before = bot.client.sent.length;
     await priceCheckAlerts({ force: true });
-    assert.equal(bot.client.sent.length, beforeAlt);
+    assert.equal(bot.client.sent.length, before);
 
     market.MSTR = 88;
     await priceCheckAlerts({ force: true });
@@ -136,11 +136,11 @@ test('/stocks MSTR -alert < 90: cria, lista e dispara uma vez quando o preço ca
     assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM price_alerts')).n, 0);
 
     // A ticker with a dot also becomes an alert (PETR4.SA > 40)
-    assert.match((await bot.replyAlt('/stocks PETR4.SA -alert > 40'))[0], /PETR4\.SA acima de/);
+    assert.match((await bot.reply('/stocks PETR4.SA -alert > 40'))[0], /PETR4\.SA acima de/);
 });
 
 test('/stocks -alert: pausado enquanto os preços chegam não dispara (nem some)', async () => {
-    await bot.replyAlt('/stocks MSTR -alert < 90');
+    await bot.reply('/stocks MSTR -alert < 90');
     market.MSTR = 88;
     // The pause lands after the check read the list, while it waits for the price
     const quote = yahoo('MSTR', 88);
@@ -155,14 +155,14 @@ test('/stocks -alert: pausado enquanto os preços chegam não dispara (nem some)
 });
 
 test('/stocks -alert: ações que não combinam são recusadas, e as que exigem -alert dizem isso', async () => {
-    await bot.replyAlt('/stocks MSTR -alert < 90');
-    await bot.replyAlt('/stocks MSTR -alert < 80');
-    assert.deepEqual(await bot.replyAlt('/stocks -alert -pause 1 -rm 2'), ['❌ -rm e -pause não combinam: use uma de cada vez.']);
-    assert.deepEqual(await bot.replyAlt('/stocks -alert -resume 1 -pause 2'), ['❌ -pause e -resume não combinam: use uma de cada vez.']);
-    assert.match((await bot.replyAlt('/stocks -pause 1'))[0], /^❌ -pause só funciona junto com -alert\n/);
-    assert.match((await bot.replyAlt('/stocks MSTR -msg oi'))[0], /^❌ -msg só funciona junto com -alert/);
-    assert.deepEqual(await bot.replyAlt('/stocks -alert -pause'), ['❌ Diga quais: /stocks -alert -pause <nº...|all>']);
-    assert.deepEqual(await bot.replyAlt('/stocks -alert -rm'), ['❌ Diga quais: /stocks -alert -rm <nº...|all>']);
+    await bot.reply('/stocks MSTR -alert < 90');
+    await bot.reply('/stocks MSTR -alert < 80');
+    assert.deepEqual(await bot.reply('/stocks -alert -pause 1 -rm 2'), ['❌ -rm e -pause não combinam: use uma de cada vez.']);
+    assert.deepEqual(await bot.reply('/stocks -alert -resume 1 -pause 2'), ['❌ -pause e -resume não combinam: use uma de cada vez.']);
+    assert.match((await bot.reply('/stocks -pause 1'))[0], /^❌ -pause só funciona junto com -alert\n/);
+    assert.match((await bot.reply('/stocks MSTR -msg oi'))[0], /^❌ -msg só funciona junto com -alert/);
+    assert.deepEqual(await bot.reply('/stocks -alert -pause'), ['❌ Diga quais: /stocks -alert -pause <nº...|all>']);
+    assert.deepEqual(await bot.reply('/stocks -alert -rm'), ['❌ Diga quais: /stocks -alert -rm <nº...|all>']);
     // nothing changed
     assert.deepEqual((await bot.dbAll('SELECT paused FROM price_alerts')).map(r => r.paused), [0, 0]);
 });
@@ -175,7 +175,7 @@ test('XAUT (ouro tokenizado) é suportado no /crypto, com o ícone 🥇', async 
     network.responder('get', 'api.binance.com/api/v3/exchangeInfo', (url, cfg) => ({ symbols: JSON.parse(cfg.params.symbols).map((pair) => ({ symbol: pair, baseAsset: pair.replace(/BRL$/, ''), status: 'TRADING' })) }));
     // Without a direct brl pair: the dollar price × USDTBRL
     network.responder('get', 'api.binance.com/api/v3/ticker/price', (url, cfg) => JSON.parse(cfg.params.symbols).map((pair) => ({ symbol: pair, price: '5.78' })));
-    const [r] = await bot.replyAlt('/crypto XAUT');
+    const [r] = await bot.reply('/crypto XAUT');
     assert.match(r, /🥇 XAUT\n {4}💰 \$3,837\.83[^\n]*\n {4}🇧🇷 R\$ 22\.182,66\n/);
-    assert.match((await bot.replyAlt('/crypto -l'))[0], /🥇 XAUT/);
+    assert.match((await bot.reply('/crypto -l'))[0], /🥇 XAUT/);
 });

@@ -10,7 +10,7 @@ const { MessageMedia } = require('whatsapp-web.js');
 
 const { completeNotice } = require('../client');
 const { commandUsage } = require('./base');
-const { drawAlt } = require('./draw');
+const { drawImage: draw } = require('./draw');
 const { imagesContext, textReadProfile, readProfileImplicit, resolveProfiles } = require('./profileInAi');
 const {
     AUDIO_MODEL, VOICE_MODEL, SO_OWNER_GENERATE, GPT_USES, QUESTION_USAGE, notifyProcessing, isPhoto,
@@ -59,38 +59,38 @@ const TEXT_DOC_EXTENSIONS = /\.(txt|md|csv|tsv|json|xml|ya?ml|log|ini|conf|sh|js
 async function replyDocument(quotedMsg) {
     if (!quotedMsg?.hasMedia || quotedMsg.type !== 'document') return null;
 
-    const mediaAlt = await quotedMsg.downloadMedia().catch(() => null);
-    if (!mediaAlt?.data) return { error: t('gpt.docDownload') };
-    if (mediaAlt.data.length * 0.75 > DOC_MAX_BYTES) {
+    const media = await quotedMsg.downloadMedia().catch(() => null);
+    if (!media?.data) return { error: t('gpt.docDownload') };
+    if (media.data.length * 0.75 > DOC_MAX_BYTES) {
         return { error: t('gpt.docTooBig', { mb: DOC_MAX_BYTES / 1024 / 1024 }) };
     }
 
-    const nameAlt = mediaAlt.filename || t('gpt.docName');
-    const type = String(mediaAlt.mimetype).split(';')[0].trim().toLowerCase();
-    const bytes = Buffer.from(mediaAlt.data, 'base64');
-    let textAlt;
+    const name = media.filename || t('gpt.docName');
+    const type = String(media.mimetype).split(';')[0].trim().toLowerCase();
+    const bytes = Buffer.from(media.data, 'base64');
+    let text;
 
-    if (type === 'application/pdf' || /\.pdf$/i.test(nameAlt)) {
+    if (type === 'application/pdf' || /\.pdf$/i.test(name)) {
         const folder = path.join(TMP_DIR, `doc-${crypto.randomBytes(6).toString('hex')}`);
         fs.mkdirSync(folder, { recursive: true });
         try {
-            const fileAlt = path.join(folder, 'doc.pdf');
-            fs.writeFileSync(fileAlt, bytes);
-            textAlt = await captureOutput('pdftotext', ['-layout', fileAlt, '-'], 60_000);
+            const file = path.join(folder, 'doc.pdf');
+            fs.writeFileSync(file, bytes);
+            text = await captureOutput('pdftotext', ['-layout', file, '-'], 60_000);
         } catch {
             return { error: t('gpt.pdfRead') };
         } finally {
             fs.rmSync(folder, { recursive: true, force: true });
         }
-    } else if (TEXT_DOC_TYPES.test(type) || TEXT_DOC_EXTENSIONS.test(nameAlt)) {
-        textAlt = bytes.toString('utf8');
+    } else if (TEXT_DOC_TYPES.test(type) || TEXT_DOC_EXTENSIONS.test(name)) {
+        text = bytes.toString('utf8');
     } else {
-        return { error: t('gpt.docType', { type: type || nameAlt }) };
+        return { error: t('gpt.docType', { type: type || name }) };
     }
 
-    textAlt = textAlt.trim();
-    if (!textAlt) return { error: t('gpt.docEmpty') };
-    return { document: { name: nameAlt, text: textAlt.slice(0, DOC_MAX_CHARACTERS) } };
+    text = text.trim();
+    if (!text) return { error: t('gpt.docEmpty') };
+    return { document: { name, text: text.slice(0, DOC_MAX_CHARACTERS) } };
 }
 
 // The replied audio: the right extension for OpenAI (the format comes from the file name) and its ceiling
@@ -108,19 +108,19 @@ const AUDIO_MAX_BYTES = 25 * 1024 * 1024;
 async function replyAudio(quotedMsg) {
     if (!quotedMsg?.hasMedia || !['audio', 'ptt'].includes(quotedMsg.type)) return null;
 
-    const mediaAlt = await quotedMsg.downloadMedia().catch(() => null);
-    if (!mediaAlt?.data) return { error: t('gpt.audioDownload') };
+    const media = await quotedMsg.downloadMedia().catch(() => null);
+    if (!media?.data) return { error: t('gpt.audioDownload') };
 
     // "audio/ogg; codecs=opus" (the WhatsApp voice note) → "audio/ogg"
-    const type = String(mediaAlt.mimetype).split(';')[0].trim().toLowerCase();
+    const type = String(media.mimetype).split(';')[0].trim().toLowerCase();
     const extension = AUDIO_EXTENSIONS[type];
     if (!extension) {
         return { error: t('gpt.audioFormat', { type, formats: [...new Set(Object.values(AUDIO_EXTENSIONS))].join(', ') }) };
     }
-    if (mediaAlt.data.length * 0.75 > AUDIO_MAX_BYTES) {
+    if (media.data.length * 0.75 > AUDIO_MAX_BYTES) {
         return { error: t('gpt.audioTooBig', { mb: AUDIO_MAX_BYTES / 1024 / 1024 }) };
     }
-    return { audio: { file: `audio.${extension}`, mimetype: type, data: mediaAlt.data } };
+    return { audio: { file: `audio.${extension}`, mimetype: type, data: media.data } };
 }
 
 // "now transcreva isso", "transcreve", "now transcribe this": it is only the transcription (no question for the chat)
@@ -131,9 +131,9 @@ const soTranscribe = (args) => !args.trim() ||
  * Replying to an audio: transcribes (v1/audio/transcriptions). Without a question, or just "transcreva", replies the
  * transcription; with another question ("resuma", "traduza para o inglês"), sends the transcription along to the chat.
  */
-async function replyOnAudio(msg, { audio, error: errorAlt }, args, quiet) {
-    if (errorAlt) {
-        await msg.reply(errorAlt);
+async function replyOnAudio(msg, { audio, error }, args, quiet) {
+    if (error) {
+        await msg.reply(error);
         return;
     }
 
@@ -183,15 +183,15 @@ async function contentForTalk(quotedMsg, cmd = '/gpt') {
  * typed text, speaks the replied message's.
  */
 // ChatGPT's voice takes up to VOICE_MAX_CHARACTERS: a longer text goes in parts, one request each, in order
-async function speakParts(textAlt, synthesize) {
+async function speakParts(text, synthesize) {
     const buffers = [];
-    for (const part of splitSpeech(textAlt, VOICE_MAX_CHARACTERS)) buffers.push(await synthesize(part));
+    for (const part of splitSpeech(text, VOICE_MAX_CHARACTERS)) buffers.push(await synthesize(part));
     return buffers;
 }
 
 async function talkText(msg, args, quotedMsg, cmd = '/gpt', { local = false, quiet = false, voice = null, beat = null } = {}) {
     const typed = unescape(args.replace(/(^|\s)-(?:voice|v)(?=\s|$)/, '').trim());
-    let textAlt = typed;
+    let text = typed;
     let style = null;
 
     // Replying to a text (or an audio, which is transcribed): in /gpt -voice, what was typed is the speech style
@@ -203,18 +203,18 @@ async function talkText(msg, args, quotedMsg, cmd = '/gpt', { local = false, qui
         return;
     }
     if (replied.text) {
-        textAlt = replied.text;
+        text = replied.text;
         style = typed || null;
     }
 
-    if (!textAlt) {
+    if (!text) {
         await msg.reply(cmd === '/tts' ? commandUsage('/tts') : t('gpt.voiceUsage'));
         return;
     }
     // The whole text: tts.maxChars (the local voice speaks it all; ChatGPT, in parts of the API limit, joined)
     const maxChars = getSetting('tts.maxChars');
-    if (textAlt.length > maxChars) {
-        await msg.reply(t('gpt.voiceTooLong', { n: textAlt.length, max: maxChars }));
+    if (text.length > maxChars) {
+        await msg.reply(t('gpt.voiceTooLong', { n: text.length, max: maxChars }));
         return;
     }
 
@@ -224,8 +224,8 @@ async function talkText(msg, args, quotedMsg, cmd = '/gpt', { local = false, qui
     try {
         const settings = voice ?? readVoiceOptions(null, local ? 'local' : 'gpt');
         let spoken = local
-            ? await speakLocal(textAlt, settings)
-            : await adjustVoice(await joinVoices(await speakParts(textAlt, (part) =>
+            ? await speakLocal(text, settings)
+            : await adjustVoice(await joinVoices(await speakParts(text, (part) =>
                 synthesizeVoice({ cmd, text: part, style, voice: settings.voice, speed: settings.speed }))), settings);
         if (beat) spoken = await mixBeat(spoken, beat); // /tts -beat: the beat under the voice
         if (!quiet) await completeNotice(msg, notice, withEngineTip(t('gpt.voiceBelow'), 'tts', engine, { sep: '\n', command: cmd.slice(1) }));
@@ -245,11 +245,11 @@ async function talkText(msg, args, quotedMsg, cmd = '/gpt', { local = false, qui
 // "gere um gif animado de ...", "faça uma animação...": the GIF request without -gif (only when replying to a photo)
 const ASKED_GIF = /\b(gif|anima[çc][ãa]o|animation|animad[oa]|animated|v[ií]deo|video)\b/i;
 const CREATE_VERB = /\b(ger[ae]r?|cri[ae]r?|fa[çc]a|fazer|faz|anim[ae]r?|transform\w*|generate|create|make|animate)\b/i;
-const asksGif = (textAlt) => ASKED_GIF.test(textAlt) && CREATE_VERB.test(textAlt);
+const asksGif = (text) => ASKED_GIF.test(text) && CREATE_VERB.test(text);
 
 // -img and -gif are those of /draw (desenhar() is a single one): here only the request text and the usage message
-const gptDraw = (msg, args, quotedMsg, { option: optionAlt, gif, profiles = [], noRequest: withoutRequest, quiet }) =>
-    drawAlt({ msg, cmd: '/gpt', request: withoutOption(args, optionAlt), quotedMsg, gif, profiles, noRequest: withoutRequest, quiet });
+const gptDraw = (msg, args, quotedMsg, { option, gif, profiles = [], noRequest: withoutRequest, quiet }) =>
+    draw({ msg, cmd: '/gpt', request: withoutOption(args, option), quotedMsg, gif, profiles, noRequest: withoutRequest, quiet });
 
 const DAYS_DEFAULT = 7;
 const DAYS_MAX = 31;
@@ -268,16 +268,16 @@ const dateShort = (start) => new Date(start * 1000).toISOString().slice(5, 10).s
 
 // The usage of images, voice, transcription and embeddings (whatever did not come or is zero does not show)
 function servicesLines(services) {
-    const sumAlt = (buckets, field) => (buckets ?? []).reduce((t, b) => t + (b.results ?? []).reduce((s, r) => s + (r[field] ?? 0), 0), 0);
+    const sum = (buckets, field) => (buckets ?? []).reduce((t, b) => t + (b.results ?? []).reduce((s, r) => s + (r[field] ?? 0), 0), 0);
     const defs = [
         ['images', t('gpt.svcImages'), 'images', t('gpt.unitImages')],
         ['audio_speeches', t('gpt.svcVoice'), 'characters', t('gpt.unitChars')],
         ['audio_transcriptions', t('gpt.svcTranscription'), 'seconds', t('gpt.unitAudio')],
         ['embeddings', '🧬 Embeddings', 'input_tokens', 'tokens']
     ];
-    return defs.flatMap(([nameAlt, label, field, unit]) => {
-        const req = sumAlt(services?.[nameAlt], 'num_model_requests');
-        return req ? [`• ${label} · ${fmtInA(sumAlt(services[nameAlt], field))} ${unit} · ${fmtInA(req)} req`] : [];
+    return defs.flatMap(([name, label, field, unit]) => {
+        const req = sum(services?.[name], 'num_model_requests');
+        return req ? [`• ${label} · ${fmtInA(sum(services[name], field))} ${unit} · ${fmtInA(req)} req`] : [];
     });
 }
 
@@ -285,17 +285,17 @@ function servicesLines(services) {
  * The Usage API buckets (+ the costs and the other uses) → the chat text: the money, the total, per day,
  * per model, per service. The costs and services are extras: without them, only the tokens.
  */
-function consumptionText(buckets, daysAlt, { costs = null, services = null } = {}) {
+function consumptionText(buckets, days, { costs = null, services = null } = {}) {
     const total = sum();
     const byDay = new Map();
     const byModel = new Map();
-    const accumulate = (map, keyAlt, r) => {
-        const x = map.get(keyAlt) ?? sum();
+    const accumulate = (map, key, r) => {
+        const x = map.get(key) ?? sum();
         x.input += r.input_tokens ?? 0;
         x.output += r.output_tokens ?? 0;
         x.cache += r.input_cached_tokens ?? 0;
         x.requests += r.num_model_requests ?? 0;
-        map.set(keyAlt, x);
+        map.set(key, x);
     };
 
     for (const b of buckets) {
@@ -321,23 +321,23 @@ function consumptionText(buckets, daysAlt, { costs = null, services = null } = {
     const withCost = costs !== null;
     const cost = (v) => (withCost ? ` · ${usd(v ?? 0)}` : '');
 
-    const linesAlt = [daysAlt === 1 ? t('gpt.usageTitleToday') : t('gpt.usageTitleDays', { days: daysAlt })];
-    if (withCost) linesAlt.push(t('gpt.spent', { value: usd(sumCosts(period)) }));
-    linesAlt.push(
+    const lines = [days === 1 ? t('gpt.usageTitleToday') : t('gpt.usageTitleDays', { days })];
+    if (withCost) lines.push(t('gpt.spent', { value: usd(sumCosts(period)) }));
+    lines.push(
         t('gpt.tokensLine', { total: fmtInA(tokens(total)), input: fmtInA(total.input), cache: fmtInA(total.cache), output: fmtInA(total.output) }),
         t('gpt.requests', { n: fmtInA(total.requests) })
     );
 
     if (byDay.size) {
-        linesAlt.push('', t('gpt.byDay'));
+        lines.push('', t('gpt.byDay'));
         for (const [day, x] of [...byDay].sort((a, b) => a[0] - b[0])) {
-            linesAlt.push(`• ${dateShort(day)} · ${summary(x)}${cost(costDay.get(day))}`);
+            lines.push(`• ${dateShort(day)} · ${summary(x)}${cost(costDay.get(day))}`);
         }
     }
     if (byModel.size) {
-        linesAlt.push('', t('gpt.byModel'));
-        for (const [modelAlt, x] of [...byModel].sort((a, b) => tokens(b[1]) - tokens(a[1])).slice(0, 8)) {
-            linesAlt.push(`• ${modelAlt} · ${summary(x)}${cost(costItem.get(modelAlt))}`);
+        lines.push('', t('gpt.byModel'));
+        for (const [model, x] of [...byModel].sort((a, b) => tokens(b[1]) - tokens(a[1])).slice(0, 8)) {
+            lines.push(`• ${model} · ${summary(x)}${cost(costItem.get(model))}`);
         }
     }
 
@@ -345,12 +345,12 @@ function consumptionText(buckets, daysAlt, { costs = null, services = null } = {
     const other = [...costItem].filter(([item, v]) => !byModel.has(item) && v > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const extras = servicesLines(services);
     if (other.length) {
-        linesAlt.push('', t('gpt.otherCosts'), ...other.map(([item, v]) => `• ${item} · ${usd(v)}`));
+        lines.push('', t('gpt.otherCosts'), ...other.map(([item, v]) => `• ${item} · ${usd(v)}`));
     }
-    if (extras.length) linesAlt.push('', t('gpt.otherUses'), ...extras);
+    if (extras.length) lines.push('', t('gpt.otherUses'), ...extras);
 
-    if (!byDay.size && !byModel.size && !extras.length) linesAlt.push('', t('gpt.noUsage'));
-    return linesAlt.join('\n');
+    if (!byDay.size && !byModel.size && !extras.length) lines.push('', t('gpt.noUsage'));
+    return lines.join('\n');
 }
 
 /*
@@ -368,13 +368,13 @@ function balanceText(used, total, since) {
 }
 
 // The x-ratelimit-* headers → the chat text
-function limitsText({ model: modelAlt, tokens: tk, requests: r }) {
-    const line = (nameAlt, x) => (x.limit
-        ? t('gpt.limitLine', { name: nameAlt, remaining: fmtInA(x.remaining ?? 0), limit: fmtInA(x.limit) }) +
+function limitsText({ model, tokens: tk, requests: r }) {
+    const line = (name, x) => (x.limit
+        ? t('gpt.limitLine', { name, remaining: fmtInA(x.remaining ?? 0), limit: fmtInA(x.limit) }) +
             (x.resets ? t('gpt.limitReset', { resets: x.resets }) : '')
         : null);
-    const linesAlt = [line('tokens', tk), line(t('gpt.limitRequests'), r)].filter(Boolean);
-    return [t('gpt.limitsTitle', { model: modelAlt }), ...(linesAlt.length ? linesAlt : [t('gpt.limitsNone')])].join('\n');
+    const lines = [line('tokens', tk), line(t('gpt.limitRequests'), r)].filter(Boolean);
+    return [t('gpt.limitsTitle', { model }), ...(lines.length ? lines : [t('gpt.limitsNone')])].join('\n');
 }
 
 /*
@@ -382,8 +382,8 @@ function limitsText({ model: modelAlt, tokens: tk, requests: r }) {
  * of a minimal call, with the normal key). Only the owner and the admins (role in commands).
  */
 async function showUsage(msg, daysTyped) {
-    const daysAlt = daysTyped == null ? DAYS_DEFAULT : Number(daysTyped);
-    if (!Number.isInteger(daysAlt) || daysAlt < 1 || daysAlt > DAYS_MAX) {
+    const days = daysTyped == null ? DAYS_DEFAULT : Number(daysTyped);
+    if (!Number.isInteger(days) || days < 1 || days > DAYS_MAX) {
         await msg.reply(t('gpt.usageUsage', { max: DAYS_MAX, fallback: DAYS_DEFAULT }));
         return;
     }
@@ -395,49 +395,49 @@ async function showUsage(msg, daysTyped) {
         return;
     }
 
-    const partsAlt = [];
+    const parts = [];
 
     if (withAdmin) {
         try {
             const total = getSetting('gpt.credit.total');
             const sinceData = getSetting('gpt.credit.since');
-            const nowAlt = Math.floor(Date.now() / 1000);
-            const startBalance = sinceData ? Math.floor(Date.parse(sinceData) / 1000) : nowAlt - 180 * 86400;
+            const now = Math.floor(Date.now() / 1000);
+            const startBalance = sinceData ? Math.floor(Date.parse(sinceData) / 1000) : now - 180 * 86400;
 
             // The usage is required (its error is the key's); the cost, the balance and the other uses are extras
             const [consumption, costs, balanceCosts, services] = await Promise.all([
-                queryConsumption({ cmd: '/gpt', days: daysAlt }),
-                queryCosts({ cmd: '/gpt', since: nowAlt - daysAlt * 86400 }).catch(() => null),
+                queryConsumption({ cmd: '/gpt', days }),
+                queryCosts({ cmd: '/gpt', since: now - days * 86400 }).catch(() => null),
                 total ? queryCosts({ cmd: '/gpt', since: startBalance }).catch(() => null) : null,
-                queryServices({ cmd: '/gpt', days: daysAlt })
+                queryServices({ cmd: '/gpt', days })
             ]);
 
-            if (balanceCosts) partsAlt.push(balanceText(sumCosts(balanceCosts), total, sinceData));
-            partsAlt.push(consumptionText(consumption.buckets, daysAlt, { costs, services }));
+            if (balanceCosts) parts.push(balanceText(sumCosts(balanceCosts), total, sinceData));
+            parts.push(consumptionText(consumption.buckets, days, { costs, services }));
             if (!total && costs) {
-                partsAlt.push(t('gpt.creditHint'));
+                parts.push(t('gpt.creditHint'));
             }
         } catch (err) {
             const status = err.response?.status;
-            const reasonAlt = err.response?.data?.error?.message ?? '';
-            const scope = /api\.usage\.read/.test(reasonAlt);
-            partsAlt.push(status === 401 || status === 403
+            const reason = err.response?.data?.error?.message ?? '';
+            const scope = /api\.usage\.read/.test(reason);
+            parts.push(status === 401 || status === 403
                 ? t(scope ? 'gpt.adminRefusedScope' : 'gpt.adminRefused') + '\n' + t('gpt.adminRefusedHint')
                 : errorOpenAi(err, '/gpt -usage'));
         }
     } else {
-        partsAlt.push(t('gpt.adminMissing'));
+        parts.push(t('gpt.adminMissing'));
     }
 
     if (withKey) {
         try {
-            partsAlt.push(limitsText(await queryLimits({ cmd: '/gpt' })));
+            parts.push(limitsText(await queryLimits({ cmd: '/gpt' })));
         } catch (err) {
-            partsAlt.push(errorOpenAi(err, '/gpt -usage'));
+            parts.push(errorOpenAi(err, '/gpt -usage'));
         }
     }
 
-    await msg.reply(partsAlt.join('\n\n'));
+    await msg.reply(parts.join('\n\n'));
 }
 
 /*
@@ -448,17 +448,17 @@ async function showPrices(msg) {
     const notice = await notifyProcessing(msg, '/gpt');
     try {
         const { added: freshAlt3, changed, equal } = await updatePrices({ cmd: '/gpt' });
-        const linesAlt = [
+        const lines = [
             ...changed.map(m => `🔄 ${m.model}: ${m.before} → *${m.after}*`),
             ...freshAlt3.map(m => `➕ ${m}`)
         ];
-        const summary = linesAlt.length
+        const summary = lines.length
             ? t('gpt.pricesUpdated', {
                 changed: t(changed.length === 1 ? 'gpt.priceChangedOne' : 'gpt.priceChangedMany', { n: changed.length }),
                 added: t(freshAlt3.length === 1 ? 'gpt.priceNewOne' : 'gpt.priceNewMany', { n: freshAlt3.length }),
                 equal,
-                lines: linesAlt.slice(0, 20).join('\n')
-            }) + (linesAlt.length > 20 ? t('gpt.pricesMore', { n: linesAlt.length - 20 }) : '')
+                lines: lines.slice(0, 20).join('\n')
+            }) + (lines.length > 20 ? t('gpt.pricesMore', { n: lines.length - 20 }) : '')
             : t('gpt.pricesUpToDate', { equal });
         await completeNotice(msg, notice, `${summary}\n${t('gpt.pricesFooter')}`);
     } catch (err) {

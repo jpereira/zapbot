@@ -10,12 +10,12 @@ const { chatCurrentIds, contactName, resolveLidToPhone, resolveGroupName } = req
 const {
     describeDestination, describeDestinations, sendToDestinations, extractDestinations, resolveDestinations
 } = require('../destinations');
-const { waitConfirmation, authorAlt } = require('../choices');
+const { waitConfirmation, authorOf: author } = require('../choices');
 const { GetOptFromCommand } = require('../options');
 const { boxes } = require('../imap');
 const { printInfo } = require('../log');
 const { isDelegable, describeRule, permissionHere, recordRule, ruleOf } = require('../permissions');
-const { commandLimitable, describeLimit, recordLimitAlt, readLimit, limitsAlt } = require('../usageLimit');
+const { commandLimitable, describeLimit, storeLimit: recordLimit, readLimit, limitsOf } = require('../usageLimit');
 const {
     SETTINGS_SCHEMA, userCommand, getSetting, setSetting, validateSetting
 } = require('../settings');
@@ -78,8 +78,8 @@ async function groupMembers(chatId) {
     const members = new Set();
     for (const p of chat?.participants ?? []) {
         const id = p.id?._serialized ?? '';
-        const phoneAlt = id.endsWith('@lid') ? await resolveLidToPhone(id) : id;
-        if (phoneAlt) members.add(phoneAlt.split('@')[0]);
+        const phone = id.endsWith('@lid') ? await resolveLidToPhone(id) : id;
+        if (phone) members.add(phone.split('@')[0]);
     }
     return members;
 }
@@ -89,8 +89,8 @@ async function groupMembers(chatId) {
  * only in a group ("phone:group", /bot +u typed in the group).
  */
 function readItem(item) {
-    const [numberAlt, soIn = null] = item.split(':');
-    return { number: numberAlt, soEm: soIn, isGroup: !soIn && item.endsWith('@g.us') };
+    const [number, soIn = null] = item.split(':');
+    return { number, soEm: soIn, isGroup: !soIn && item.endsWith('@g.us') };
 }
 
 /*
@@ -102,26 +102,26 @@ function readItem(item) {
  * hidden (with -list-users all, everyone shows up, but without giving away the number
  * from nobody to the group). Outside a group, null: nothing is hidden.
  */
-async function chatScope({ chatId, isGroup, all: allAlt2 = false } = {}) {
+async function chatScope({ chatId, isGroup, all: everyValue = false } = {}) {
     if (isGroup) {
         const members = await groupMembers(chatId);
         const group = (item) => {
-            const { number: numberAlt, soEm: soIn, isGroup: isGroupAlt } = readItem(item);
-            if (isGroupAlt) return item === chatId;
-            return soIn ? soIn === chatId : members.has(numberAlt);
+            const { number, soEm: soIn, isGroup } = readItem(item);
+            if (isGroup) return item === chatId;
+            return soIn ? soIn === chatId : members.has(number);
         };
-        const show = allAlt2 ? null : group;
+        const show = everyValue ? null : group;
         return { chatId, members, show, where: t('adm.bot.whereGroup'), here: t('adm.bot.hereGroup') };
     }
 
     const ids = chatId ? await chatCurrentIds(chatId) : [];
-    if (allAlt2 || !chatId || ids.includes(client.info.wid._serialized)) {
+    if (everyValue || !chatId || ids.includes(client.info.wid._serialized)) {
         return { chatId, members: null, show: null };
     }
 
-    const phoneAlt = ids.find(i => i.endsWith('@c.us'))?.split('@')[0];
-    const personAlt = (item) => readItem(item).number === phoneAlt;
-    return { chatId, members: null, show: personAlt, where: t('adm.bot.whereChat'), here: t('adm.bot.hereChat') };
+    const phone = ids.find(i => i.endsWith('@c.us'))?.split('@')[0];
+    const person = (item) => readItem(item).number === phone;
+    return { chatId, members: null, show: person, where: t('adm.bot.whereChat'), here: t('adm.bot.hereChat') };
 }
 
 // 5521999982222 → 5521•••••2222 (the country code and area code stay, and the last 4)
@@ -134,8 +134,8 @@ async function itemName(item) {
     if (item.endsWith('@g.us')) return resolveGroupName(item).catch(() => null);
 
     // You are rarely in your own address book: your profile name counts
-    const contactAlt = await client.getContactById(`${item}@c.us`).catch(() => null);
-    return contactName(contactAlt) || (isOOwner(item) ? client.info.pushname : null);
+    const contact = await client.getContactById(`${item}@c.us`).catch(() => null);
+    return contactName(contact) || (isOOwner(item) ? client.info.pushname : null);
 }
 
 // " · only in this group" or " · only in 👥 Amigos Faculdade" (the person is in a single group)
@@ -151,12 +151,12 @@ async function soInText(soIn, scope) {
  * with the group at the end.
  */
 async function describeItem(item, scope) {
-    const { number: numberAlt, soEm: soIn, isGroup: isGroupAlt } = readItem(item);
-    const nameAlt = await itemName(numberAlt);
-    if (isGroupAlt) return describeDestination({ id: item, name: nameAlt || item, group: true });
+    const { number, soEm: soIn, isGroup } = readItem(item);
+    const name = await itemName(number);
+    if (isGroup) return describeDestination({ id: item, name: name || item, group: true });
 
-    const phone = `+${numberVisible(numberAlt, scope?.members)}`;
-    const person = nameAlt ? `${describeDestination({ name: nameAlt, group: false })} · ${phone}` : `👤 ${phone}`;
+    const phone = `+${numberVisible(number, scope?.members)}`;
+    const person = name ? `${describeDestination({ name, group: false })} · ${phone}` : `👤 ${phone}`;
     return person + await soInText(soIn, scope);
 }
 
@@ -165,10 +165,10 @@ async function describeItem(item, scope) {
  * everything), 👑 admin or 🗣️ user.
  */
 function marks(item, admins, users) {
-    const { number: numberAlt, soEm: soIn } = readItem(item);
+    const { number, soEm: soIn } = readItem(item);
     if (soIn) return [`${ROLES.user} +u`];
     return [
-        isOOwner(numberAlt) && `${ROLES.owner} ${t('adm.bot.markOwner')}`,
+        isOOwner(number) && `${ROLES.owner} ${t('adm.bot.markOwner')}`,
         admins.includes(item) && `${ROLES.admin} +a`,
         users.includes(item) && `${ROLES.user} +u`
     ].filter(Boolean);
@@ -184,30 +184,30 @@ function marks(item, admins, users) {
 async function usersList(scope, { added: freshAlt3 = [], hint: tip = 'todos' } = {}) {
     const admins = getSetting('bot.admins');
     const users = getSetting('bot.users').filter(i => i !== 'all');
-    const allAlt2 = [...new Set([...admins, ...users])];
-    if (!allAlt2.length) return '';
+    const everyValue = [...new Set([...admins, ...users])];
+    if (!everyValue.length) return '';
 
     // Only this chat's: how many were left out, and how to see everyone
-    const { show, where: whereAlt, here } = scope;
-    const items = show ? allAlt2.filter(show) : allAlt2;
-    const outside = allAlt2.length - items.length;
-    const asSee = tip === 'todos' ? t('adm.bot.seeAllHint', { where: whereAlt }) : t('adm.bot.listUsersHint');
-    const footer = outside ? `\n\n${t('adm.bot.footerOutside', { where: whereAlt, out: outside, howToSee: asSee })}` : '';
+    const { show, where, here } = scope;
+    const items = show ? everyValue.filter(show) : everyValue;
+    const outside = everyValue.length - items.length;
+    const asSee = tip === 'todos' ? t('adm.bot.seeAllHint', { where }) : t('adm.bot.listUsersHint');
+    const footer = outside ? `\n\n${t('adm.bot.footerOutside', { where, out: outside, howToSee: asSee })}` : '';
     const title = show ? t('adm.bot.usersTitleScoped', { n: items.length, here }) : t('adm.bot.usersTitle', { n: items.length });
-    if (!items.length) return `${title}\n${t('adm.bot.nobody', { where: whereAlt })}${footer}`;
+    if (!items.length) return `${title}\n${t('adm.bot.nobody', { where })}${footer}`;
 
-    const linesAlt = await Promise.all(items.map(async (item) => {
-        const freshAlt = freshAlt3.includes(item) ? ' ✅' : '';
+    const lines = await Promise.all(items.map(async (item) => {
+        const fresh = freshAlt3.includes(item) ? ' ✅' : '';
         // The +cmd|-cmd rule below (admin uses everything: without it)
         const rule = !admins.includes(item) && ruleOf(item);
-        const limits = admins.includes(item) ? [] : [...limitsAlt(item)].map(([c, l]) => `${c} ${describeLimit(l)}`);
-        return `• ${marks(item, admins, users).join(' ')} · ${await describeItem(item, scope)}${freshAlt}` +
+        const limits = admins.includes(item) ? [] : [...limitsOf(item)].map(([c, l]) => `${c} ${describeLimit(l)}`);
+        return `• ${marks(item, admins, users).join(' ')} · ${await describeItem(item, scope)}${fresh}` +
             (rule ? `\n → ${describeRule(rule)}` : '') +
             (limits.length ? `\n ⏱️ ${limits.join(', ')}` : '');
     }));
 
     const owner = items.some(i => !readItem(i).soEm && isOOwner(i));
-    return `${title}\n${linesAlt.join('\n')}\n\n${permissions({ owner })}${footer}`;
+    return `${title}\n${lines.join('\n')}\n\n${permissions({ owner })}${footer}`;
 }
 
 // What each mark means (the owner's, with only you in the list; the no-permission one, in /whois)
@@ -229,9 +229,9 @@ async function usersText(chat) {
 
 // /bot without an option and -status: the state at the top, the report, the users and the daily send
 async function report(chat) {
-    const usersAlt = await usersList(await chatScope(chat));
-    const textAlt = await statusText(Date.now(), { botState: botState(), users: usersAlt });
-    return `${textAlt}\n\n${t('adm.bot.moreInfo')}`;
+    const users = await usersList(await chatScope(chat));
+    const text = await statusText(Date.now(), { botState: botState(), users });
+    return `${text}\n\n${t('adm.bot.moreInfo')}`;
 }
 
 // +a/-a (bot.admins), +u/-u (bot.users) and +cmd/-cmd (each user's commands), in any
@@ -247,14 +247,14 @@ const SHORTCUT_LIST = { a: 'bot.admins', u: 'bot.users' };
  * The shortcut text: the operation (+a/-a/+u/-u), +cmd/-cmd and its commands,
  * -list-users all (the reply with everyone; without all is the normal one) and the rest (who).
  */
-function readShortcut(textAlt) {
-    let rest = ` ${textAlt} `;
+function readShortcut(text) {
+    let rest = ` ${text} `;
     const remove = (re) => {
         const m = rest.match(re);
         if (m) rest = rest.slice(0, m.index) + m[1] + rest.slice(m.index + m[0].length);
         return m;
     };
-    const allAlt2 = Boolean(remove(/(^|\s)-(?:list-users|lu)\s+all(?=\s|$)/));
+    const everyValue = Boolean(remove(/(^|\s)-(?:list-users|lu)\s+all(?=\s|$)/));
     remove(/(^|\s)-(?:list-users|lu)(?=\s|$)/);
     const limit = remove(OPTION_LIMIT);
     const cmd = remove(OPTION_CMD);
@@ -265,14 +265,14 @@ function readShortcut(textAlt) {
         limit: limit ? { sign: limit[2], text: limit[3] ?? '' } : null,
         op: op ? { sign: op[2], letter: op[3] } : null,
         cmd: cmd ? { sign: cmd[2], text: cmd[3] ?? '' } : null,
-        all: allAlt2,
+        all: everyValue,
         who: rest.trim()
     };
 }
 
 // "/stocks,/crypto meme" → ['/stocks', '/crypto', '/meme']; "all" → ['all']; invalid: throws
-function readCommands(textAlt) {
-    const names = textAlt.split(/[\s,]+/).filter(Boolean);
+function readCommands(text) {
+    const names = text.split(/[\s,]+/).filter(Boolean);
     if (!names.length) throw new Error(t('adm.bot.needCommands'));
     if (names.length === 1 && /^all$/i.test(names[0])) return ['all'];
     return [...new Set(names.map(userCommand))];
@@ -296,12 +296,12 @@ async function chatItems(msg, key, { chatId, isGroup }) {
         return null;
     }
 
-    const phoneAlt = ids.find(i => i.endsWith('@c.us'));
-    if (!phoneAlt) {
+    const phone = ids.find(i => i.endsWith('@c.us'));
+    if (!phone) {
         await msg.reply(t('adm.bot.noPhone'));
         return null;
     }
-    return [phoneAlt.split('@')[0]];
+    return [phone.split('@')[0]];
 }
 
 /*
@@ -309,8 +309,8 @@ async function chatItems(msg, key, { chatId, isGroup }) {
  * group, a person's +u applies only in that group ("phone:group").
  * @returns {Promise<string[]|null>} null: already replied the error
  */
-async function textItems(msg, key, textAlt, { chatId, isGroup }) {
-    const raw = await peopleItems(msg, key, textAlt);
+async function textItems(msg, key, text, { chatId, isGroup }) {
+    const raw = await peopleItems(msg, key, text);
     if (raw === null) return null;
 
     let items;
@@ -334,10 +334,10 @@ async function textItems(msg, key, textAlt, { chatId, isGroup }) {
  * private, all of the person's (the general one and each group's).
  */
 function aRemove(item, current, { isGroup }) {
-    const { number: numberAlt, soEm: soIn } = readItem(item);
-    if (soIn && isGroup) return current.includes(item) ? [item] : current.filter(i => i === numberAlt);
+    const { number, soEm: soIn } = readItem(item);
+    if (soIn && isGroup) return current.includes(item) ? [item] : current.filter(i => i === number);
     if (readItem(item).isGroup) return current.filter(i => i === item);
-    return current.filter(i => readItem(i).number === numberAlt);
+    return current.filter(i => readItem(i).number === number);
 }
 
 /*
@@ -378,7 +378,7 @@ async function changeList(msg, key, items, append, chat) {
         if (key === 'bot.users') {
             for (const i of removed) {
                 await recordRule(i, null);
-                for (const c of limitsAlt(i).keys()) await recordLimitAlt(i, c, null);
+                for (const c of limitsOf(i).keys()) await recordLimit(i, c, null);
             }
         }
     }
@@ -431,7 +431,7 @@ async function commandsOfPerson(msg, whoText, chat) {
     const users = getSetting('bot.users');
     const admins = getSetting('bot.admins');
     const names = activeCommands().filter(c => c.role !== LEVEL.OWNER).map(c => c.cmd).sort();
-    const limitsText = (item) => [...limitsAlt(item)].map(([c, l]) => `${c} ${describeLimit(l)}`).join(', ');
+    const limitsText = (item) => [...limitsOf(item)].map(([c, l]) => `${c} ${describeLimit(l)}`).join(', ');
     const parts = [];
 
     for (const number of numbers) {
@@ -486,7 +486,7 @@ async function commandsOfPerson(msg, whoText, chat) {
  *         "Todos, menos" esses; "Todos, menos" ganha esses.
  * In a group, the person is the one there ("phone:group") or, without it, the one from any chat.
  */
-async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, chat, afterRecord = null) {
+async function changeCommands(msg, items, { sign: signal, commands, withV }, chat, afterRecord = null) {
     const users = getSetting('bot.users');
     if (users.includes('all')) {
         await msg.reply(t('adm.bot.everyoneAlready'));
@@ -503,8 +503,8 @@ async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, 
     const targets = [];
 
     for (const item of items) {
-        const { number: numberAlt, soEm: soIn } = readItem(item);
-        const target = !users.includes(item) && soIn && users.includes(numberAlt) ? numberAlt : item;
+        const { number, soEm: soIn } = readItem(item);
+        const target = !users.includes(item) && soIn && users.includes(number) ? number : item;
         targets.push(target);
         const isUser = users.includes(target);
         const rule = ruleOf(target);
@@ -515,8 +515,8 @@ async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, 
         let fresh;
 
         if (withV) {
-            fresh = all ? null : { only: signalAlt === '+', commands };
-        } else if (signalAlt === '+') {
+            fresh = all ? null : { only: signal === '+', commands };
+        } else if (signal === '+') {
             if (!isUser || all) fresh = all ? null : { only: true, commands };
             else if (!rule?.only && admins.length) {
                 notices.push(t('adm.bot.adminNeedsOnly', { who, admins: admins.join(', '), ex: admins[0] }));
@@ -541,8 +541,8 @@ async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, 
 
         // +cmd all on the person (not on a group or on "phone:group"): back to all the common ones everywhere, so
         // what they had only in a group (the entry, its rule and its limits) goes too
-        const stray = all && signalAlt === '+' && !readItem(target).soEm && !readItem(target).isGroup
-            ? users.filter(u => readItem(u).soEm && readItem(u).number === numberAlt) : [];
+        const stray = all && signal === '+' && !readItem(target).soEm && !readItem(target).isGroup
+            ? users.filter(u => readItem(u).soEm && readItem(u).number === number) : [];
 
         const same = JSON.stringify(fresh) === JSON.stringify(rule);
         if (isUser && same && !stray.length) {
@@ -553,7 +553,7 @@ async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, 
         await recordRule(target, fresh);
         for (const u of stray) {
             await recordRule(u, null);
-            for (const c of limitsAlt(u).keys()) await recordLimitAlt(u, c, null);
+            for (const c of limitsOf(u).keys()) await recordLimit(u, c, null);
             dropped.add(u);
         }
         changed.push(target);
@@ -566,7 +566,7 @@ async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, 
         await msg.reply(notices.join('\n'));
         return;
     }
-    printInfo(`/bot: bot.users.cmds ${signalAlt}cmd ${commands.join(',')} → ${JSON.stringify(changed)}`);
+    printInfo(`/bot: bot.users.cmds ${signal}cmd ${commands.join(',')} → ${JSON.stringify(changed)}`);
 
     const list = await usersList(scope, { added: changed, hint: 'usuarios' });
     const listOutside = changed.filter(i => scope.show && !scope.show(i));
@@ -574,7 +574,7 @@ async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, 
         ...notices,
         ...(await Promise.all(listOutside.map(async i => {
             const rule = ruleOf(i);
-            const limits = [...limitsAlt(i)].map(([c, l]) => `${c} ${describeLimit(l)}`);
+            const limits = [...limitsOf(i)].map(([c, l]) => `${c} ${describeLimit(l)}`);
             return `✅ ${await describeItem(i, scope)}${rule ? `\n → ${describeRule(rule)}` : ''}` +
                 (limits.length ? `\n ⏱️ ${limits.join(', ')}` : '');
         })))
@@ -589,14 +589,14 @@ async function changeCommands(msg, items, { sign: signalAlt, commands, withV }, 
 async function applyLimits(targets, limit, commands, chat) {
     const users = getSetting('bot.users');
     const scope = await chatScope(chat);
-    const limitAlt = readLimit(limit.text);
+    const parsedLimit = readLimit(limit.text);
     const notices = [];
     for (const target of targets) {
         if (!users.includes(target)) {
             notices.push(t('usage.notUser', { who: await describeItem(target, scope) }));
             continue;
         }
-        for (const cmd of commands) await recordLimitAlt(target, cmd, limitAlt);
+        for (const cmd of commands) await recordLimit(target, cmd, parsedLimit);
     }
     printInfo(`/bot: bot.users.limits +limit ${limit.text} ${commands.join(',')} → ${JSON.stringify(targets)}`);
     return notices;
@@ -605,44 +605,44 @@ async function applyLimits(targets, limit, commands, chat) {
 async function changeLimits(msg, items, limit, commands, chat) {
     const users = getSetting('bot.users');
     const scope = await chatScope(chat);
-    const linesAlt = [];
+    const lines = [];
 
     if (limit.sign === '+') {
-        const limitAlt = readLimit(limit.text);
+        const parsedLimit = readLimit(limit.text);
         for (const cmd of commands) {
             if (!commandLimitable(cmd)) throw new Error(t('usage.notLimitable', { cmd }));
         }
         for (const item of items) {
-            const { number: numberAlt, soEm: soIn } = readItem(item);
-            const target = !users.includes(item) && soIn && users.includes(numberAlt) ? numberAlt : item;
+            const { number, soEm: soIn } = readItem(item);
+            const target = !users.includes(item) && soIn && users.includes(number) ? number : item;
             if (!users.includes(target)) {
-                linesAlt.push(t('usage.notUser', { who: await describeItem(target, scope) }));
+                lines.push(t('usage.notUser', { who: await describeItem(target, scope) }));
                 continue;
             }
-            for (const cmd of commands) await recordLimitAlt(target, cmd, limitAlt);
-            linesAlt.push(`⏱️ ${await describeItem(target, scope)}\n → ${commands.join(', ')}: ${describeLimit(limitAlt)}`);
+            for (const cmd of commands) await recordLimit(target, cmd, parsedLimit);
+            lines.push(`⏱️ ${await describeItem(target, scope)}\n → ${commands.join(', ')}: ${describeLimit(parsedLimit)}`);
         }
     } else {
         for (const item of items) {
-            const { number: numberAlt, soEm: soIn } = readItem(item);
-            const target = limitsAlt(item).size || !soIn ? item : numberAlt;
-            const own = [...limitsAlt(target).keys()];
+            const { number, soEm: soIn } = readItem(item);
+            const target = limitsOf(item).size || !soIn ? item : number;
+            const own = [...limitsOf(target).keys()];
             const remove = commands.includes('all') ? own : commands.filter(c => own.includes(c));
-            for (const cmd of remove) await recordLimitAlt(target, cmd, null);
-            linesAlt.push(remove.length
+            for (const cmd of remove) await recordLimit(target, cmd, null);
+            lines.push(remove.length
                 ? `✅ ${await describeItem(target, scope)}\n → ${t('usage.removed', { cmds: remove.join(', ') })}`
                 : t('usage.nothingToRemove', { who: await describeItem(target, scope) }));
         }
     }
     printInfo(`/bot: bot.users.limits ${limit.sign}limit → ${JSON.stringify(items)}`);
-    await msg.reply(linesAlt.join('\n'));
+    await msg.reply(lines.join('\n'));
 }
 
-async function runShortcut(msg, textAlt, chatCurrent, info = {}) {
-    const { op, cmd, limit, reset, all: allAlt2, who } = readShortcut(textAlt);
+async function runShortcut(msg, text, chatCurrent, info = {}) {
+    const { op, cmd, limit, reset, all: everyValue, who } = readShortcut(text);
     info.op = op;
     const key = SHORTCUT_LIST[op?.letter ?? 'u'];
-    const chat = { ...chatCurrent, all: allAlt2 };
+    const chat = { ...chatCurrent, all: everyValue };
 
     // Owner only: an extra admin promotes nobody (not even themselves)
     if (!msg.fromMe) {
@@ -740,7 +740,7 @@ function ruleNotice(item) {
     let text = '';
     if (rule?.only) text = rule.commands.length <= 10 ? t('adm.bot.noticeOnly', { list: rule.commands.join(', ') }) : '';
     else if (rule) text = t('adm.bot.noticeAllBut', { list: rule.commands.join(', ') });
-    const limits = [...limitsAlt(item)].map(([c, l]) => `${c} ${describeLimit(l)}`).join(', ');
+    const limits = [...limitsOf(item)].map(([c, l]) => `${c} ${describeLimit(l)}`).join(', ');
     return { text, limites: limits ? `\n${t('adm.bot.noticeLimits', { list: limits })}` : '' };
 }
 
@@ -748,10 +748,10 @@ function ruleNotice(item) {
  * /bot +u|-u|+cmd|-cmd|+limit typed in another chat (the person's private or a group): instead of the list of users, a
  * notice for whoever is there: they are now a user and how to see what they can use. In your own private, the list.
  */
-async function handleShortcut(msg, textAlt, chatCurrent) {
+async function handleShortcut(msg, text, chatCurrent) {
     // With -lu (-list-users) or -mask you asked for the list: it comes
-    if (!msg.fromMe || contextDebug().maskPhones || /(^|\s)-(?:list-users|lu)(?=\s|$)/.test(textAlt) || await isOwnPrivate(chatCurrent)) {
-        return runShortcut(msg, textAlt, chatCurrent);
+    if (!msg.fromMe || contextDebug().maskPhones || /(^|\s)-(?:list-users|lu)(?=\s|$)/.test(text) || await isOwnPrivate(chatCurrent)) {
+        return runShortcut(msg, text, chatCurrent);
     }
 
     const snapshot = () => ({ users: getSetting('bot.users'), cmds: getSetting('bot.users.cmds'), limits: getSetting('bot.users.limits') });
@@ -761,7 +761,7 @@ async function handleShortcut(msg, textAlt, chatCurrent) {
     const info = {};
     msg.reply = async (content) => { replies.push(content); };
     try {
-        await runShortcut(msg, textAlt, chatCurrent, info);
+        await runShortcut(msg, text, chatCurrent, info);
     } finally {
         msg.reply = original;
     }
@@ -807,9 +807,9 @@ async function resetUser(msg, items, chat) {
     const gone = async (targets) => {
         const notices = [];
         for (const target of targets) {
-            const limits = [...limitsAlt(target).keys()];
+            const limits = [...limitsOf(target).keys()];
             if (!limits.length) continue;
-            for (const c of limits) await recordLimitAlt(target, c, null);
+            for (const c of limits) await recordLimit(target, c, null);
             notices.push(t('adm.bot.resetLimitsGone', { who: await describeItem(target, await chatScope(chat)), list: limits.join(', ') }));
         }
         return notices;
@@ -833,8 +833,8 @@ async function handleStatus(msg, values, { destinationsText, withDestination, ch
             return;
         }
         // Outward, the report goes without the list of who uses it
-        const textAlt = await statusText(Date.now(), { botState: botState() });
-        await sendToDestinations(destinations, textAlt, { subject: t('adm.bot.statusSubject') })
+        const text = await statusText(Date.now(), { botState: botState() });
+        await sendToDestinations(destinations, text, { subject: t('adm.bot.statusSubject') })
             .then(() => msg.reply(t('adm.bot.statusSent', { where: describeDestinations(destinations) })))
             .catch(err => msg.reply(t('adm.bot.statusFail', { error: err.message })));
         return;
@@ -860,8 +860,8 @@ async function handleStatus(msg, values, { destinationsText, withDestination, ch
 
     const next = await scheduleStatusDaily(hour, Date.now(), destinations);
     const two = (n) => String(n).padStart(2, '0');
-    const whereAlt = whereGoes(statusDestinations(await schedulingDaily()));
-    await msg.reply(t('adm.bot.dailySet', { hour: `${two(hour.h)}:${two(hour.m)}`, where: whereAlt, next: fmtWhen(next) }));
+    const where = whereGoes(statusDestinations(await schedulingDaily()));
+    await msg.reply(t('adm.bot.dailySet', { hour: `${two(hour.h)}:${two(hour.m)}`, where, next: fmtWhen(next) }));
 }
 
 // What each -reset puts back to default (the daily send of -status always stays)
@@ -888,14 +888,14 @@ async function reset(msg, { chatId, full: complete, sim: yes = false }) {
         const question = await msg.reply(t(complete ? 'adm.bot.askFull' : 'adm.bot.ask', { seconds }));
         const confirmed = await waitConfirmation(chatId, {
             ms: CONFIRM_RESET_MS,
-            author: authorAlt(msg),
+            author: author(msg),
             onExpire: () => completeNotice(msg, question, t('adm.bot.resetExpired', { seconds }))
         });
         if (confirmed === false) await msg.reply(t('adm.bot.nothingChangedShort'));
         if (!confirmed) return;
     }
 
-    const usersAlt = getSetting('bot.users').length;
+    const users = getSetting('bot.users').length;
     for (const key of complete ? RESET_COMPLETE : DO_RESET) await setSetting(key, SETTINGS_SCHEMA[key].default);
 
     if (complete) {
@@ -903,28 +903,28 @@ async function reset(msg, { chatId, full: complete, sim: yes = false }) {
         await msg.reply(t('adm.bot.resetFullDone', { state: botState() }));
         return;
     }
-    printInfo(`/bot -reset: ${usersAlt} user(s) and their limits removed`);
-    await msg.reply(t('adm.bot.resetDone', { n: usersAlt, state: botState() }));
+    printInfo(`/bot -reset: ${users} user(s) and their limits removed`);
+    await msg.reply(t('adm.bot.resetDone', { n: users, state: botState() }));
 }
 
 // -flush-email: counts the Sent and Trash messages; with -yes (-y), deletes everything (owner only)
-async function cleanEmail(msg, { erase: removeAlt }) {
-    if (removeAlt && !msg.fromMe) {
+async function cleanEmail(msg, { erase: remove }) {
+    if (remove && !msg.fromMe) {
         await msg.reply(t('adm.bot.flushOwner'));
         return;
     }
 
-    const notice = removeAlt ? await msg.reply(t('adm.bot.flushing')) : null;
+    const notice = remove ? await msg.reply(t('adm.bot.flushing')) : null;
     try {
-        const { sent, trash } = await boxes({ erase: removeAlt });
-        printInfo(`/bot -flush-email${removeAlt ? ' -yes' : ''}: Sent ${sent}, Trash ${trash}`);
-        const textAlt = removeAlt
+        const { sent, trash } = await boxes({ erase: remove });
+        printInfo(`/bot -flush-email${remove ? ' -yes' : ''}: Sent ${sent}, Trash ${trash}`);
+        const text = remove
             ? t('adm.bot.flushed', { sent, trash, total: sent + trash })
             : t('adm.bot.flushCount', { sent, trash });
-        await (removeAlt ? completeNotice(msg, notice, textAlt) : msg.reply(textAlt));
+        await (remove ? completeNotice(msg, notice, text) : msg.reply(text));
     } catch (err) {
-        const textAlt = t('adm.bot.flushFail', { error: err.message });
-        await (removeAlt ? completeNotice(msg, notice, textAlt) : msg.reply(textAlt));
+        const text = t('adm.bot.flushFail', { error: err.message });
+        await (remove ? completeNotice(msg, notice, text) : msg.reply(text));
     }
 }
 
@@ -932,11 +932,11 @@ async function cleanEmail(msg, { erase: removeAlt }) {
  * /bot -denied: with nothing, shows the notice; on|off turns it on and off; reset goes back to the default text; any other
  * text becomes the message ($cmd and $admin are swapped at notice time).
  */
-async function handleNoticeDenied(valueAlt) {
-    const v = valueAlt.toLowerCase();
+async function handleNoticeDenied(value) {
+    const v = value.toLowerCase();
     if (v === 'on' || v === 'off') await setSetting('bot.denied.enabled', v === 'on');
     else if (v === 'reset') await setSetting('bot.denied.message', '');
-    else if (valueAlt) await setSetting('bot.denied.message', valueAlt);
+    else if (value) await setSetting('bot.denied.message', value);
     return t('adm.bot.denied', {
         state: t(getSetting('bot.denied.enabled') ? 'adm.bot.denied.on' : 'adm.bot.denied.off'),
         text: noticeModel()
@@ -947,8 +947,8 @@ async function handleNoticeDenied(valueAlt) {
  * /bot -flood: the flood protection (settings bot.flood.maxCommandRepeated and bot.flood.intervalCommand). With nothing,
  * shows; off turns off (0 repetitions); on goes back to the defaults; N[/seconds] changes the max (and the window).
  */
-async function handleFlood(valueAlt) {
-    const v = valueAlt.toLowerCase().trim();
+async function handleFlood(value) {
+    const v = value.toLowerCase().trim();
     const max = 'bot.flood.maxCommandRepeated';
     const window = 'bot.flood.intervalCommand';
     try {
@@ -987,13 +987,13 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
     const opts = withDestination ? GetOptFromCommand(rest, findCommand('/bot')) : commandOpts;
     const { on, off } = opts.opt;
     // -list-users [all]: without all, those of this chat; with it, everyone
-    const listAlt = opts.given.has('list-users');
-    const allAlt2 = listAlt && /^all$/i.test(opts.opt['list-users'] ?? '');
-    if (listAlt && opts.opt['list-users'] && !allAlt2) {
+    const list = opts.given.has('list-users');
+    const everyValue = list && /^all$/i.test(opts.opt['list-users'] ?? '');
+    if (list && opts.opt['list-users'] && !everyValue) {
         await msg.reply(t('adm.bot.listUsersUse'));
         return;
     }
-    const chat = { chatId, isGroup, all: allAlt2 };
+    const chat = { chatId, isGroup, all: everyValue };
 
     // -list-commands [/person/]: the commands by level or everything one person uses (and their limits)
     if (opts.given.has('list-commands')) {
@@ -1043,10 +1043,10 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
         if (!opts.given.has(alone)) continue;
         const other = ALONE.filter(o => o !== alone);
         // The value of -reset: nothing or force (-flush-email has no value: -yes deletes)
-        const valueAlt = alone === 'reset' ? opts.opt[alone] : null;
-        const force = alone === 'reset' && /^force$/i.test(valueAlt ?? '');
-        const combined = on || off || listAlt || opts.given.has('status') || other.some(o => opts.given.has(o)) || (yes && alone !== 'reset' && alone !== 'flush-email');
-        if (combined || opts.argv.length || (valueAlt && !force)) {
+        const value = alone === 'reset' ? opts.opt[alone] : null;
+        const force = alone === 'reset' && /^force$/i.test(value ?? '');
+        const combined = on || off || list || opts.given.has('status') || other.some(o => opts.given.has(o)) || (yes && alone !== 'reset' && alone !== 'flush-email');
+        if (combined || opts.argv.length || (value && !force)) {
             await msg.reply(t('adm.bot.noCombine', { option: alone }));
             return;
         }
@@ -1061,7 +1061,7 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
 
     // -status [<time>|off] [-to ...]: the parser takes one value; "às 18h" leaves the rest in argv
     if (opts.given.has('status')) {
-        if (on || off || listAlt) {
+        if (on || off || list) {
             await msg.reply(t('adm.bot.statusNoCombine'));
             return;
         }
@@ -1077,10 +1077,10 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
 
     // -on|-off: only turns on and off (the lists stay); -list-users [all]: the users
     if (on || off) await setSetting('bot.paused', off);
-    if (on || off || listAlt) {
-        const partsAlt = [(on || off) && botState(), listAlt && await usersText(chat)]
+    if (on || off || list) {
+        const parts = [(on || off) && botState(), list && await usersText(chat)]
             .filter(Boolean);
-        await msg.reply(partsAlt.join('\n\n'));
+        await msg.reply(parts.join('\n\n'));
         return;
     }
 

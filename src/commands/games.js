@@ -4,7 +4,7 @@
 
 const GAMES = require('./games.json');
 const { language, t } = require('../i18n');
-const { permissionHere, levelAlt } = require('../permissions');
+const { permissionHere, level: levelOf } = require('../permissions');
 const { ROLES, answer } = require('../roles');
 const { getSetting } = require('../settings');
 
@@ -27,21 +27,21 @@ const GAME_MS = 30 * 60 * 1000;
 const games = new Map();   // bot message id → { game, expires }
 const TRIVIA_MS = 5 * 60 * 1000;
 const LETTERS = ['A', 'B', 'C', 'D'];
-const openAlt = new Map();   // chatId → { correct, text, expires }
+const openGames = new Map();   // chatId → { correct, text, expires }
 
-const list = (nameAlt) => (GAMES[language()] ?? GAMES.en_US)[nameAlt];
+const list = (name) => (GAMES[language()] ?? GAMES.en_US)[name];
 const draw = (items) => items[Math.floor(Math.random() * items.length)];
 
 // Replies and remembers the bot's message, so its reply continues the game
-async function send(msg, textAlt, game) {
-    const sent = await msg.reply(textAlt);
+async function send(msg, text, game) {
+    const sent = await msg.reply(text);
     const id = sent?.id?._serialized;
     if (id) games.set(id, { game, expires: Date.now() + GAME_MS });
 }
 
 function ask(chatId) {
     const q = draw(list('trivia'));
-    openAlt.set(chatId, { correct: q.a, answer: q.o[q.a], expires: Date.now() + TRIVIA_MS });
+    openGames.set(chatId, { correct: q.a, answer: q.o[q.a], expires: Date.now() + TRIVIA_MS });
     return t('games.trivia', {
         question: q.q,
         options: q.o.map((o, i) => `${LETTERS[i]}) ${o}`).join('\n'),
@@ -49,22 +49,22 @@ function ask(chatId) {
     });
 }
 
-function replyAlt(chatId, letter) {
+function reply(chatId, letter) {
     const i = LETTERS.indexOf(String(letter).trim().toUpperCase());
     if (i < 0) return t('games.triviaBadAnswer');
 
-    const open = openAlt.get(chatId);
+    const open = openGames.get(chatId);
     if (!open || open.expires < Date.now()) {
-        openAlt.delete(chatId);
+        openGames.delete(chatId);
         return t('games.triviaNone');
     }
 
-    openAlt.delete(chatId);
+    openGames.delete(chatId);
     const right = `${LETTERS[open.correct]}) ${open.answer}`;
     return t(i === open.correct ? 'games.triviaRight' : 'games.triviaWrong', { answer: right });
 }
 
-const ball = (question) => t('games.ball', { question: question, answer: draw(list('ball')) });
+const ball = (question) => t('games.ball', { question, answer: draw(list('ball')) });
 const truth = () => t('games.truth', { text: draw(list('truth')) });
 const challenge = () => t('games.dare', { text: draw(list('dare')) });
 
@@ -81,7 +81,7 @@ async function cmdGames({ msg, opts, chatId, quotedMsg }) {
     } else if (opt.dare) {
         await send(msg, challenge(), 'dare');
     } else if (opt.trivia) {
-        if (argv.length) await msg.reply(replyAlt(chatId, argv[0]));
+        if (argv.length) await msg.reply(reply(chatId, argv[0]));
         else await send(msg, ask(chatId), 'trivia');
     } else {
         await msg.reply(t('games.usage'));
@@ -96,21 +96,21 @@ async function cmdGames({ msg, opts, chatId, quotedMsg }) {
 async function replyGame(msg, chatId, body, { senderNumber, isGroup }) {
     if (!games.size || !msg.hasQuotedMsg || !body || body.startsWith('/')) return false;
 
-    const nowAlt = Date.now();
-    for (const [id, j] of games) if (j.expires < nowAlt) games.delete(id);
+    const now = Date.now();
+    for (const [id, j] of games) if (j.expires < now) games.delete(id);
 
     const quoted = await msg.getQuotedMessage().catch(() => null);
     const game = games.get(quoted?.id?._serialized)?.game;
     if (!game || getSetting('bot.paused')) return false;
 
     const permission = permissionHere({ number: senderNumber, chatId, isGroup });
-    const level = levelAlt({ fromMe: msg.fromMe, number: senderNumber, permission });
+    const level = levelOf({ fromMe: msg.fromMe, number: senderNumber, permission });
     if (!answer(level, ROLES.ADMIN) && !permission.can('/games')) return false;
 
     if (game === 'trivia') {
         const letter = body.match(/^\s*([abcd])\s*[).]?\s*$/i)?.[1];
         if (!letter) return false;
-        await msg.reply(replyAlt(chatId, letter));
+        await msg.reply(reply(chatId, letter));
     } else if (game === 'ball') {
         await send(msg, ball(body), 'ball');
     } else if (/^\s*(next|another|other|outra|outro|pular|passo|pass)\b/i.test(body)) {
@@ -123,4 +123,4 @@ async function replyGame(msg, chatId, body, { senderNumber, isGroup }) {
     return true;
 }
 
-module.exports = { GAMES, openAlt, cmdGames, games, replyGame };
+module.exports = { GAMES, openGames, cmdGames, games, replyGame };

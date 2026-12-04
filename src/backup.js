@@ -55,7 +55,7 @@ const REASONS_IN_SCREEN = {
     [REASONS.manual]: 'adm.backup.reasonManual',
     [REASONS.restore]: 'adm.backup.reasonRestore'
 };
-const reasonText = (reasonAlt) => (REASONS_IN_SCREEN[reasonAlt] ? t(REASONS_IN_SCREEN[reasonAlt]) : reasonAlt);
+const reasonText = (reason) => (REASONS_IN_SCREEN[reason] ? t(REASONS_IN_SCREEN[reason]) : reason);
 
 const two = (n) => String(n).padStart(2, '0');
 
@@ -81,22 +81,22 @@ async function sendBackupOnChat(b, id) {
     });
 }
 
-async function sendBackupAutomatic(b, valueAlt) {
-    const list = /^-to(?:\s|$)/.test(valueAlt) ? extractDestinations(valueAlt) : null;
+async function sendBackupAutomatic(b, value) {
+    const list = /^-to(?:\s|$)/.test(value) ? extractDestinations(value) : null;
     if (list?.rest) throw new Error(t('adm.backup.toUsage'));
-    const texts = list ? list.destinations : [valueAlt.replace(/^(["'/])(.*)\1$/, '$2')];
+    const texts = list ? list.destinations : [value.replace(/^(["'/])(.*)\1$/, '$2')];
     const destinations = [];
     const failures = [];
 
-    for (const textAlt of texts) {
+    for (const text of texts) {
         try {
-            const d = await resolveDestination(textAlt, { acceptsEmail: true });
+            const d = await resolveDestination(text, { acceptsEmail: true });
             if (d.error) throw new Error(d.error);
             // Without someone to pick a number: an ambiguous name does not win a coin toss.
             if (d.options) throw new Error(t('adm.backup.ambiguous'));
             if (!destinations.some(x => d.email ? x.email === d.email : x.id === d.id)) destinations.push(d);
         } catch (err) {
-            failures.push(`${textAlt ?? t('adm.backup.emptyTo')}: ${err.message}`);
+            failures.push(`${text ?? t('adm.backup.emptyTo')}: ${err.message}`);
         }
     }
 
@@ -111,7 +111,7 @@ async function sendBackupAutomatic(b, valueAlt) {
             .catch(err => failures.push(`${describeDestination(d)}: ${err.message}`));
     }
     if (failures.length) throw new Error(failures.join('; '));
-    printInfo(`Daily backup ${b.name} sent to ${valueAlt}`);
+    printInfo(`Daily backup ${b.name} sent to ${value}`);
 }
 
 // Database tables (without SQLite's internal ones)
@@ -143,13 +143,13 @@ async function contactsPhotos() {
 }
 
 // Free name for a backup created now (Brasília time in the name)
-function nameNew(nowAlt) {
-    const p = partsInBrasilia(nowAlt);
+function nameNew(now) {
+    const p = partsInBrasilia(now);
     const base = `${PREFIX}${p.year}${two(p.mes)}${two(p.day)}-${two(p.h)}${two(p.m)}${two(p.s)}`;
 
-    let nameAlt = base;
-    for (let i = 2; fs.existsSync(path.join(BACKUP_DIR, nameAlt + EXT)); i++) nameAlt = `${base}-${i}`;
-    return nameAlt;
+    let name = base;
+    for (let i = 2; fs.existsSync(path.join(BACKUP_DIR, name + EXT)); i++) name = `${base}-${i}`;
+    return name;
 }
 
 /**
@@ -163,16 +163,16 @@ async function listBackups() {
     for (const f of await fs.readdir(BACKUP_DIR)) {
         if (!f.startsWith(PREFIX) || !f.endsWith(EXT)) continue;
 
-        const nameAlt = f.slice(0, -EXT.length);
-        const fileAlt = path.join(BACKUP_DIR, f);
-        const fileNotes = path.join(BACKUP_DIR, nameAlt + EXT_NOTES);
-        const fileContacts = path.join(BACKUP_DIR, nameAlt + EXT_CONTACTS);
-        const stat = await fs.stat(fileAlt);
-        const meta = await fs.readJson(path.join(BACKUP_DIR, `${nameAlt}.json`)).catch(() => ({}));
+        const name = f.slice(0, -EXT.length);
+        const file = path.join(BACKUP_DIR, f);
+        const fileNotes = path.join(BACKUP_DIR, name + EXT_NOTES);
+        const fileContacts = path.join(BACKUP_DIR, name + EXT_CONTACTS);
+        const stat = await fs.stat(file);
+        const meta = await fs.readJson(path.join(BACKUP_DIR, `${name}.json`)).catch(() => ({}));
 
         list.push({
-            name: nameAlt,
-            file: fileAlt,
+            name,
+            file,
             bytes: stat.size,
             createdAt: meta.createdAt ?? stat.mtimeMs,
             reason: meta.reason ?? '?',
@@ -194,40 +194,40 @@ async function listBackups() {
  * Creates a backup now.
  * @param {string} reason  one of the MOTIVOS
  */
-async function createBackup(reasonAlt = REASONS.manual, nowAlt = Date.now()) {
+async function createBackup(reason = REASONS.manual, now = Date.now()) {
     await dbReady;
     await fs.ensureDir(BACKUP_DIR);
     await fs.ensureDir(TMP_DIR);
 
-    const nameAlt = nameNew(nowAlt);
-    const copy = path.join(TMP_DIR, `${nameAlt}.db`);
-    const fileAlt = path.join(BACKUP_DIR, nameAlt + EXT);
+    const name = nameNew(now);
+    const copy = path.join(TMP_DIR, `${name}.db`);
+    const file = path.join(BACKUP_DIR, name + EXT);
 
     try {
         await dbRun('VACUUM INTO ?', [copy]);
         const inputs = await countInputs();
         const bytesDb = (await fs.stat(copy)).size;
 
-        await pipeline(fs.createReadStream(copy), zlib.createGzip(), fs.createWriteStream(fileAlt));
+        await pipeline(fs.createReadStream(copy), zlib.createGzip(), fs.createWriteStream(file));
         const images = await notesImages();
         if (images.length) {
-            await tar('tar', ['-czf', path.join(BACKUP_DIR, nameAlt + EXT_NOTES), '-C', NOTES_DIR, '.']);
+            await tar('tar', ['-czf', path.join(BACKUP_DIR, name + EXT_NOTES), '-C', NOTES_DIR, '.']);
         }
         const photos = await contactsPhotos();
         if (photos.length) {
-            await tar('tar', ['-czf', path.join(BACKUP_DIR, nameAlt + EXT_CONTACTS), '-C', CONTACTS_DIR, '.']);
+            await tar('tar', ['-czf', path.join(BACKUP_DIR, name + EXT_CONTACTS), '-C', CONTACTS_DIR, '.']);
         }
-        await fs.writeJson(path.join(BACKUP_DIR, `${nameAlt}.json`),
-            { createdAt: nowAlt, reason: reasonAlt, version: versionWithCommit(), bytesDatabase: bytesDb, inputs, images: images.length, photos: photos.length },
+        await fs.writeJson(path.join(BACKUP_DIR, `${name}.json`),
+            { createdAt: now, reason, version: versionWithCommit(), bytesDatabase: bytesDb, inputs, images: images.length, photos: photos.length },
             { spaces: 2 });
 
-        printInfo(`Backup ${nameAlt} created (${reasonAlt})`);
+        printInfo(`Backup ${name} created (${reason})`);
     } finally {
         await fs.remove(copy);
     }
 
     await applyRetention();
-    return (await listBackups()).find(b => b.name === nameAlt);
+    return (await listBackups()).find(b => b.name === name);
 }
 
 // Deletes the automatic ones and those from before a restore beyond the 'backup.keep' most recent
@@ -320,10 +320,10 @@ async function restoreBackup(b) {
  */
 let doingBackup = false;
 
-async function checkBackupDaily(nowAlt = Date.now()) {
+async function checkBackupDaily(now = Date.now()) {
     if (doingBackup || !getSetting('backup.enabled')) return null;
 
-    const today = partsInBrasilia(nowAlt);
+    const today = partsInBrasilia(now);
     if (today.h < getSetting('backup.hour')) return null;
 
     const sameDay = (ms) => {
@@ -336,7 +336,7 @@ async function checkBackupDaily(nowAlt = Date.now()) {
         const jaDone = (await listBackups()).some(b => b.reason === REASONS.automatic && sameDay(b.createdAt));
         if (jaDone) return null;
 
-        const b = await createBackup(REASONS.automatic, nowAlt);
+        const b = await createBackup(REASONS.automatic, now);
         const destination = getSetting('backup.to').trim();
         if (destination) {
             try {
@@ -358,13 +358,13 @@ async function checkBackupDaily(nowAlt = Date.now()) {
 }
 
 // Next automatic backup (for /backup)
-function nextBackupDaily(nowAlt = Date.now(), doneToday = false) {
-    const p = partsInBrasilia(nowAlt);
+function nextBackupDaily(now = Date.now(), doneToday = false) {
+    const p = partsInBrasilia(now);
     const hour = getSetting('backup.hour');
     const today = instantInBrasilia(p.year, p.mes, p.day, hour, 0);
 
-    if (!doneToday && nowAlt < today) return today;
-    if (!doneToday) return nowAlt; // already past the time: goes out on the next check
+    if (!doneToday && now < today) return today;
+    if (!doneToday) return now; // already past the time: goes out on the next check
     return instantInBrasilia(p.year, p.mes, p.day + 1, hour, 0);
 }
 

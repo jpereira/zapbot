@@ -8,18 +8,18 @@ const { language } = require('../i18n');
 const localeCurrent = () => (language() === 'pt_BR' ? 'pt-BR' : 'en-US');
 
 // Timestamp stored in seconds (WhatsApp) or milliseconds (Date.now())
-function toMillis(valueAlt) {
-    const n = Number(valueAlt);
+function toMillis(value) {
+    const n = Number(value);
     return n < 10_000_000_000 ? n * 1000 : n;
 }
 
-function formatData(valueAlt) {
-    return new Date(toMillis(valueAlt)).toLocaleString(localeCurrent(), { timeZone: 'America/Sao_Paulo', hourCycle: 'h23' });
+function formatData(value) {
+    return new Date(toMillis(value)).toLocaleString(localeCurrent(), { timeZone: 'America/Sao_Paulo', hourCycle: 'h23' });
 }
 
 // "14/10/2026 13:03": the date and the hour, without the seconds (for lists)
-function formatDataShort(valueAlt) {
-    return new Date(toMillis(valueAlt)).toLocaleString(localeCurrent(), { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(', ', ' ');
+function formatDataShort(value) {
+    return new Date(toMillis(value)).toLocaleString(localeCurrent(), { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(', ', ' ');
 }
 
 // A pause, at most MAX_WAIT_MS (a setting or a typed number never holds the bot for longer)
@@ -38,8 +38,8 @@ const fmtInA = (n) => Number(n).toLocaleString(localeCurrent());
 // Without accents and lowercase: comparisons that do not tell "promoção" from "PROMOCAO"
 const withoutAccents = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-const summarizeText = (textAlt, max = 100) => {
-    const t = String(textAlt ?? '').replace(/\s+/g, ' ').trim();
+const summarizeText = (text, max = 100) => {
+    const t = String(text ?? '').replace(/\s+/g, ' ').trim();
     return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 };
 
@@ -48,7 +48,7 @@ const summarizeText = (textAlt, max = 100) => {
  * (after a space or at the start). The free-text commands call this when using the text,
  * after removing the options; the options' regexes no longer catch the "\-foo" (they require a space before the "-").
  */
-const unescape = (textAlt) => String(textAlt ?? '').replace(/(^|\s)\\(?=-)/g, '$1');
+const unescape = (text) => String(text ?? '').replace(/(^|\s)\\(?=-)/g, '$1');
 
 /*
  * A command typed over several lines: a "\" at the end of a line joins it with the next one (the indentation of the

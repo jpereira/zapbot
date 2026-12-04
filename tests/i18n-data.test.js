@@ -15,7 +15,7 @@ beforeEach(async () => {
     await setSetting('zapbot.lang', 'en_US');
 });
 
-const my = (line) => bot.replyAlt(line, { chat: OWNER.jid });
+const my = (line) => bot.reply(line, { chat: OWNER.jid });
 
 test('/stats em inglês: sem dados, ranking e os atalhos', async () => {
     assert.match((await my('/stats'))[0], /^📊 No statistics for this chat in the last 7 days\./);
@@ -48,6 +48,6 @@ test('/cache em inglês: resumo do cache', async () => {
 });
 
 test('/show em inglês: sem apagadas e o cache vazio', async () => {
-    assert.match((await bot.replyAlt('/show', { chat: GROUP }))[0], /^♻️ No deleted messages recorded in this chat\./);
+    assert.match((await bot.reply('/show', { chat: GROUP }))[0], /^♻️ No deleted messages recorded in this chat\./);
     assert.match((await my('/show -l'))[0], /^🗄️ \*Messages in the cache\*/);
 });

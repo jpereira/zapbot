@@ -45,8 +45,8 @@ function errorTranslation(err) {
 }
 
 async function listLanguages(msg) {
-    const languagesAlt = [...CODES.values()].map(c => `${c} ${languages[c]}`);
-    await msg.reply(t('translate.languages', { n: languagesAlt.length, list: languagesAlt.join('\n'), fallback: getSetting('translate.lang') }));
+    const languageLines = [...CODES.values()].map(c => `${c} ${languages[c]}`);
+    await msg.reply(t('translate.languages', { n: languageLines.length, list: languageLines.join('\n'), fallback: getSetting('translate.lang') }));
 }
 
 async function cmdTranslate({ msg, args, opts, quotedMsg }) {
@@ -66,21 +66,21 @@ async function cmdTranslate({ msg, args, opts, quotedMsg }) {
 
         // Command text as typed (with the line breaks), without -to; without it, the replied message's
         const typed = String(args ?? '').replace(/(^|\s)-(to|p)(\s+\S+)?(?=\s|$)/i, '$1').trim();
-        const textAlt = unescape(typed) || quotedMsg?.body?.trim() || '';
+        const text = unescape(typed) || quotedMsg?.body?.trim() || '';
 
-        if (!textAlt) {
+        if (!text) {
             await msg.reply(commandUsage('/translate'));
             return;
         }
 
-        if (textAlt.length > MAX_CHARS) {
-            await msg.reply(t('translate.tooLong', { n: textAlt.length, max: MAX_CHARS }));
+        if (text.length > MAX_CHARS) {
+            await msg.reply(t('translate.tooLong', { n: text.length, max: MAX_CHARS }));
             return;
         }
 
-        const resultAlt = await translate(textAlt, { to: target, requestFunction: withTimeLimit });
-        const origin = resultAlt.from?.language?.iso;
-        let reply = t('translate.result', { origin: origin ?? '?', target, text: resultAlt.text });
+        const result = await translate(text, { to: target, requestFunction: withTimeLimit });
+        const origin = result.from?.language?.iso;
+        let reply = t('translate.result', { origin: origin ?? '?', target, text: result.text });
 
         if (origin && origin.toLowerCase() === target.toLowerCase().split('-')[0]) {
             reply += t('translate.sameLang', { target });

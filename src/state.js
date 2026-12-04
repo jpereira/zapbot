@@ -8,7 +8,7 @@
  * startBot() could restart the client at the same time, corrupting the session
  * and generating QR Codes after authentication.
  */
-const stateAlt = {
+const state = {
     authenticatedAt: 0,       // when it authenticated (0 = not authenticated); used by /uptime
     ready: false,          // 'ready' event received and no drop since
     restarting: false,     // restartClient() in progress
@@ -20,5 +20,5 @@ const stateAlt = {
 };
 
 module.exports = {
-    state: stateAlt
+    state
 };

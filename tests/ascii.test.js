@@ -13,11 +13,11 @@ beforeEach(bot.restart);
 const widthMax = (art) => Math.max(...art.split('\n').map(l => l.length));
 
 test('gera as 5 linhas dentro de um bloco de código', async () => {
-    const [r] = await bot.replyAlt('/ascii Jorge!');
+    const [r] = await bot.reply('/ascii Jorge!');
     assert.match(r, /^```\n[\s\S]+\n```$/);
-    const linesAlt = r.replace(/```/g, '').trim().split('\n');
-    assert.equal(linesAlt.length, 5);
-    assert.ok(linesAlt.every(l => l.length <= 30), 'cabe nas 30 colunas');
+    const lines = r.replace(/```/g, '').trim().split('\n');
+    assert.equal(lines.length, 5);
+    assert.ok(lines.every(l => l.length <= 30), 'cabe nas 30 colunas');
     assert.equal(generateAscii('Oi'), ['### ###', '# #  #', '# #  #', '# #  #', '### ###'].join('\n'));
 });
 
@@ -28,9 +28,9 @@ test('maiúsculas e acentos valem igual; o que não tem desenho é ignorado', ()
 });
 
 test('quebra em linhas de letras separadas por uma linha em branco, sem passar da largura', () => {
-    for (const widthAlt of [10, 20, 30, 60]) {
-        const art = generateAscii('Feliz aniversario para voce', { width: widthAlt });
-        assert.ok(widthMax(art) <= widthAlt, `largura ${widthAlt}`);
+    for (const width of [10, 20, 30, 60]) {
+        const art = generateAscii('Feliz aniversario para voce', { width });
+        assert.ok(widthMax(art) <= width, `largura ${width}`);
     }
     const art = generateAscii('Feliz aniversario', { width: 20 });
     assert.ok(art.split('\n\n').length > 1);
@@ -42,40 +42,40 @@ test('quebra em linhas de letras separadas por uma linha em branco, sem passar d
 });
 
 test('-width, -char e o texto da mensagem respondida', async () => {
-    const [narrow] = await bot.replyAlt('/ascii -w 10 Jorge');
+    const [narrow] = await bot.reply('/ascii -w 10 Jorge');
     assert.ok(widthMax(narrow.replace(/```/g, '').trim()) <= 10);
     assert.ok(narrow.includes('\n\n'));
 
-    const [arroba] = await bot.replyAlt('/ascii -c @ Oi');
+    const [arroba] = await bot.reply('/ascii -c @ Oi');
     assert.match(arroba, /@@@ @@@/);
     assert.doesNotMatch(arroba, /#/);
-    assert.match((await bot.replyAlt('/ascii -c . Oi'))[0], /\.\.\. \.\.\./);
+    assert.match((await bot.reply('/ascii -c . Oi'))[0], /\.\.\. \.\.\./);
 
-    const quoted = bot.createMessage({ de: bot.OTHERAlt.jid, text: 'Oi' });
-    assert.equal((await bot.replyAlt('/ascii', { quoted }))[0], (await bot.replyAlt('/ascii Oi'))[0]);
+    const quoted = bot.createMessage({ de: bot.OTHER.jid, text: 'Oi' });
+    assert.equal((await bot.reply('/ascii', { quoted }))[0], (await bot.reply('/ascii Oi'))[0]);
 });
 
 test('ascii.defaultChar muda o traço padrão; -char tem prioridade', async () => {
     await bot.setSetting('ascii.defaultChar', '*');
-    const [defaults] = await bot.replyAlt('/ascii Oi');
+    const [defaults] = await bot.reply('/ascii Oi');
     assert.match(defaults, /\*\*\* \*\*\*/);
     assert.doesNotMatch(defaults, /#/);
-    assert.match((await bot.replyAlt('/ascii -c @ Oi'))[0], /@@@ @@@/);
+    assert.match((await bot.reply('/ascii -c @ Oi'))[0], /@@@ @@@/);
     await bot.setSetting('ascii.defaultChar', '#');
 });
 
 test('erros: sem texto, texto grande, largura e caractere inválidos, nada desenhável', async () => {
-    assert.match((await bot.replyAlt('/ascii'))[0], /^\*Uso\*\n`\/ascii/);
-    assert.match((await bot.replyAlt(`/ascii ${'a'.repeat(41)}`))[0], /no máximo 40 caracteres/);
+    assert.match((await bot.reply('/ascii'))[0], /^\*Uso\*\n`\/ascii/);
+    assert.match((await bot.reply(`/ascii ${'a'.repeat(41)}`))[0], /no máximo 40 caracteres/);
     for (const w of ['9', '61', 'x'])
-        assert.match((await bot.replyAlt(`/ascii -w ${w} Oi`))[0], /^❌ -width precisa de um número de 10 a 60/);
-    assert.match((await bot.replyAlt('/ascii -c ab Oi'))[0], /^❌ -char precisa de um único caractere/);
-    assert.match((await bot.replyAlt('/ascii #$%'))[0], /^❌ Nada para desenhar/);
+        assert.match((await bot.reply(`/ascii -w ${w} Oi`))[0], /^❌ -width precisa de um número de 10 a 60/);
+    assert.match((await bot.reply('/ascii -c ab Oi'))[0], /^❌ -char precisa de um único caractere/);
+    assert.match((await bot.reply('/ascii #$%'))[0], /^❌ Nada para desenhar/);
 });
 
 test('qualquer pessoa com permissão usa (não é admin)', async () => {
     await bot.setSetting('bot.users', true);
-    assert.match((await bot.replyAlt('/ascii Oi', { de: bot.OTHERAlt.jid }))[0], /^```/);
+    assert.match((await bot.reply('/ascii Oi', { de: bot.OTHER.jid }))[0], /^```/);
 });
 
 test('\\n (digitado) e quebra de linha começam uma nova linha de letras', () => {
@@ -92,9 +92,9 @@ test('texto grande quebra nos espaços (a palavra inteira desce); só a palavra 
     assert.equal(groups(generateAscii('jorge pereira', { width: 30 })).length, 2);
 
     // Larger than the line: split into equal pieces, without a lone letter left over
-    const partsAlt = groups(generateAscii('nazareno', { width: 20 }));
-    assert.equal(partsAlt.length, 2);
-    for (const part of partsAlt) assert.ok(Math.max(...part.split('\n').map(l => l.length)) >= 14, 'pedaços de 4 letras');
+    const parts = groups(generateAscii('nazareno', { width: 20 }));
+    assert.equal(parts.length, 2);
+    for (const part of parts) assert.ok(Math.max(...part.split('\n').map(l => l.length)) >= 14, 'pedaços de 4 letras');
 
     // No line goes past the width
     for (const w of [10, 20, 30, 60]) {

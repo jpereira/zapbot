@@ -11,8 +11,8 @@ const { applyPatches } = require('../scripts/apply-patches');
 
 test('o lock não instala braces nem a cadeia de patch-package do alerta #36', () => {
     const lock = require('../package-lock.json');
-    for (const nameAlt of Object.keys(lock.packages)) {
-        assert.doesNotMatch(nameAlt, /(?:^|\/)node_modules\/(braces|patch-package)$/);
+    for (const name of Object.keys(lock.packages)) {
+        assert.doesNotMatch(name, /(?:^|\/)node_modules\/(braces|patch-package)$/);
     }
 });
 
@@ -27,16 +27,16 @@ test('patches reais são aplicados sem repositório, repetíveis e recusam arqui
         'node_modules/whatwg-url/lib/url-state-machine.js',
         'node_modules/whatsapp-web.js/src/Client.js'
     ];
-    for (const fileAlt of files) {
-        const destination = path.join(root, fileAlt);
+    for (const file of files) {
+        const destination = path.join(root, file);
         fs.mkdirSync(path.dirname(destination), { recursive: true });
-        fs.copyFileSync(path.join(project, fileAlt), destination);
+        fs.copyFileSync(path.join(project, file), destination);
     }
     for (const patch of fs.readdirSync(path.join(root, 'patches'))) {
-        const resultAlt = spawnSync('git', ['apply', '--reverse', path.join('patches', patch)], {
+        const result = spawnSync('git', ['apply', '--reverse', path.join('patches', patch)], {
             cwd: root, encoding: 'utf8'
         });
-        assert.equal(resultAlt.status, 0, resultAlt.stderr);
+        assert.equal(result.status, 0, result.stderr);
     }
     applyPatches(root);
     const content = files.map(a => fs.readFileSync(path.join(root, a), 'utf8'));
@@ -55,7 +55,7 @@ test('patches reais são aplicados sem repositório, repetíveis e recusam arqui
 });
 
 test('WhatsApp e URLs internacionais carregam sem o punycode nativo', () => {
-    const codeAlt = `
+    const code = `
         const assert = require('node:assert/strict');
         const Module = require('node:module');
         const carregar = Module._load;
@@ -71,10 +71,10 @@ test('WhatsApp e URLs internacionais carregam sem o punycode nativo', () => {
         assert.equal(require('tr46').toASCII('mañana.com'), 'xn--maana-pta.com');
         assert.equal(new URL('https://exemplo.com/chuva').pathname, '/chuva');
     `;
-    const resultAlt = spawnSync(process.execPath, ['--throw-deprecation', '-e', codeAlt], {
+    const result = spawnSync(process.execPath, ['--throw-deprecation', '-e', code], {
         cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 15000
     });
-    assert.equal(resultAlt.error, undefined);
-    assert.equal(resultAlt.status, 0, resultAlt.stderr);
-    assert.doesNotMatch(resultAlt.stderr, /DEP0040|punycode.*deprecated/i);
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stderr, /DEP0040|punycode.*deprecated/i);
 });

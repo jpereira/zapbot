@@ -48,20 +48,20 @@ async function flushCopiesDebug() {
             if (!cfg.enabled || !cfg.copyTo || paused) { queue = []; return; }
             // Settings may be loaded before the connection is ready at boot.
             if (!require('./state').state.ready) return;
-            const linesAlt = [];
+            const lines = [];
             let size = 0;
             if (discarded) {
-                linesAlt.push(`(${discarded} blocos descartados: fila de logs cheia)`);
+                lines.push(`(${discarded} blocos descartados: fila de logs cheia)`);
                 discarded = 0;
             }
             while (queue.length && size + queue[0].length <= SIZE_BATCH) {
                 const line = queue.shift();
-                linesAlt.push(line);
+                lines.push(line);
                 size += line.length + 1;
             }
             try {
                 const { client } = require('./client');
-                await client.sendMessage(cfg.copyTo, PREFIX_COPY + linesAlt.join('\n'),
+                await client.sendMessage(cfg.copyTo, PREFIX_COPY + lines.join('\n'),
                     { linkPreview: false });
             } catch (err) {
                 if (current === generation) { paused = true; queue = []; }
@@ -80,6 +80,6 @@ async function flushCopiesDebug() {
     }
 }
 
-const logIsCopy = (textAlt) => String(textAlt ?? '').startsWith(PREFIX_COPY);
+const logIsCopy = (text) => String(text ?? '').startsWith(PREFIX_COPY);
 
 module.exports = { copyLog, logIsCopy, flushCopiesDebug, cleanCopiesDebug };

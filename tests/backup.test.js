@@ -19,15 +19,15 @@ beforeEach(async () => {
     fs.rmSync(BACKUP_DIR, { recursive: true, force: true });
 });
 
-const countAlt = async (table) => (await bot.dbGet(`SELECT COUNT(*) AS n FROM ${table}`)).n;
+const count = async (table) => (await bot.dbGet(`SELECT COUNT(*) AS n FROM ${table}`)).n;
 const names = async () => (await listBackups()).map(b => b.name);
 
 describe('/backup', () => {
     test('-now: banco compactado em cache/backups, com o .json das entradas', async () => {
         await bot.setSetting('watch.rules', 'promoção');
-        await bot.deliver(bot.createMessage({ text: 'oi', de: bot.OTHERAlt.jid }));
+        await bot.deliver(bot.createMessage({ text: 'oi', de: bot.OTHER.jid }));
 
-        const [r] = await bot.replyAlt('/backup -now');
+        const [r] = await bot.reply('/backup -now');
         assert.match(r, /^💾 \*Backup criado\*\n📄 zapbot-\d{8}-\d{6}\n📦 [\d,.]+ \w+\n_.*messages 2.*settings \d+/);
 
         const [b] = await listBackups();
@@ -51,19 +51,19 @@ describe('/backup', () => {
         fs.writeFileSync(photo, 'conteudo da imagem');
 
         try {
-            const [r] = await bot.replyAlt('/backup -now');
+            const [r] = await bot.reply('/backup -now');
             assert.match(r, /🖼️ [\d,.]+ \w+ de imagens do \/notes/);
             const [b] = await listBackups();
             assert.ok(fs.existsSync(b.notesFile));
             assert.equal(b.images, 1);
-            assert.match((await bot.replyAlt('/backup -l'))[0], new RegExp(`1\\. .* \\+ 🖼️ [\\d,.]+ \\w+ · manual`));
+            assert.match((await bot.reply('/backup -l'))[0], new RegExp(`1\\. .* \\+ 🖼️ [\\d,.]+ \\w+ · manual`));
 
             fs.rmSync(photo);
-            assert.match((await bot.replyAlt(`/backup -r ${b.name}`))[0], /imagens do \/notes deste backup voltam/);
-            await bot.replyAlt(`/backup -r ${b.name} -yes`);
+            assert.match((await bot.reply(`/backup -r ${b.name}`))[0], /imagens do \/notes deste backup voltam/);
+            await bot.reply(`/backup -r ${b.name} -yes`);
             assert.equal(fs.readFileSync(photo, 'utf8'), 'conteudo da imagem');
 
-            await bot.replyAlt(`/backup -rm ${b.name}`);
+            await bot.reply(`/backup -rm ${b.name}`);
             assert.ok(!fs.existsSync(b.notesFile), '-rm leva o tar junto');
         } finally {
             fs.rmSync(photo, { force: true });
@@ -71,38 +71,38 @@ describe('/backup', () => {
     });
 
     test('sem opção: banco atual, último backup e o próximo automático', async () => {
-        let [r] = await bot.replyAlt('/backup');
+        let [r] = await bot.reply('/backup');
         assert.match(r, /💾 \*Backup\*\n\n• 🗄️ \*Banco atual:\* .*\n   ◦ .*\n(   ◦ .*\n)*• 📦 \*Backups:\* 0 em .*backups\n• 🕐 \*Último:\* nenhum\n• ⏭️ \*Próximo automático:\* .* _\(todo dia às 3h, guarda 7\)_/);
 
         await createBackup();
-        [r] = await bot.replyAlt('/backup');
+        [r] = await bot.reply('/backup');
         assert.match(r, /📦 \*Backups:\* 1 \(/);
         assert.match(r, /• 🕐 \*Último:\* [a-zá]{3} \d\d\/\d\d \d\d:\d\d \(manual, /);
 
         await bot.setSetting('backup.enabled', false);
-        assert.match((await bot.replyAlt('/backup'))[0], /• ⏭️ \*Backup automático:\* desligado/);
+        assert.match((await bot.reply('/backup'))[0], /• ⏭️ \*Backup automático:\* desligado/);
     });
 
     test('-l numera do mais novo para o mais antigo; -i compara com o banco atual', async () => {
         await createBackup('manual', Date.now() - 3600_000);
-        await bot.deliver(bot.createMessage({ text: 'depois', de: bot.OTHERAlt.jid }));
+        await bot.deliver(bot.createMessage({ text: 'depois', de: bot.OTHER.jid }));
         await createBackup('automático');
 
-        const [list] = await bot.replyAlt('/backup -l');
+        const [list] = await bot.reply('/backup -l');
         assert.match(list, /💾 \*Backups\* \(2\)\n\n1\. \*[^*]+\* · [^·]+ · automático\n2\. \*[^*]+\* · [^·]+ · manual/);
 
-        await bot.deliver(bot.createMessage({ text: 'mais uma', de: bot.OTHERAlt.jid }));
-        const [info] = await bot.replyAlt('/backup -i 2');
+        await bot.deliver(bot.createMessage({ text: 'mais uma', de: bot.OTHER.jid }));
+        const [info] = await bot.reply('/backup -i 2');
         assert.match(info, /💾 \*Backup 2\*\n📄 zapbot-\d{8}-\d{6}\n🕐 .* · manual · ZapBot [\d.]+(?: \(devel\))? \(git\+[0-9a-f]{7}\/[\w.-]+\)\n/);
         assert.match(info, /messages: 0 → 4/); // 2 received + the 2 /backup commands
 
-        assert.match((await bot.replyAlt('/backup -i 9'))[0], /❌ Backup 9 não existe/);
+        assert.match((await bot.reply('/backup -i 9'))[0], /❌ Backup 9 não existe/);
     });
 
     test('-r pede confirmação; com -yes restaura tudo e guarda o estado de antes', async () => {
         await bot.setSetting('watch.rules', 'promoção');
         await bot.setSetting('weather.city', 'Recife');
-        await bot.replyAlt('/cron -reminder +2h antes do backup');
+        await bot.reply('/cron -reminder +2h antes do backup');
         const b = await createBackup();
 
         // After the backup
@@ -110,7 +110,7 @@ describe('/backup', () => {
         await bot.setSetting('weather.city', 'Lisboa');
         await bot.dbRun('DELETE FROM schedules');
 
-        const [question] = await bot.replyAlt('/backup -r 1');
+        const [question] = await bot.reply('/backup -r 1');
         assert.match(question, /⚠️ \*Restaurar o backup de [^?]+\?\*[\s\S]*Para confirmar: \/backup -r zapbot-\d{8}-\d{6} -yes$/);
         assert.equal(bot.getSetting('weather.city'), 'Lisboa', 'sem -yes nada muda');
 
@@ -120,13 +120,13 @@ describe('/backup', () => {
         assert.equal(GetOptFromCommand('-r 1 -y', def).opt.yes, true);
         assert.equal(GetOptFromCommand('-r 1 -yes', def).opt.yes, true);
 
-        const [r] = await bot.replyAlt(`/backup -r ${b.name} -yes`);
+        const [r] = await bot.reply(`/backup -r ${b.name} -yes`);
         assert.match(r, /♻️ \*Backup restaurado:\*[\s\S]*💾 O estado anterior ficou no backup (zapbot-\S+): para desfazer, \/backup -r \1 -yes/);
 
         // Settings reloaded into memory, and the tables back
         assert.equal(bot.getSetting('weather.city'), 'Recife');
         assert.deepEqual(bot.getSetting('watch.rules'), ['promoção']);
-        assert.equal(await countAlt('schedules'), 1);
+        assert.equal(await count('schedules'), 1);
 
         const list = await listBackups();
         assert.equal(list.length, 2);
@@ -134,15 +134,15 @@ describe('/backup', () => {
     });
 
     test('restaura um backup de uma versão anterior (sem uma tabela e sem uma coluna)', async () => {
-        await bot.deliver(bot.createMessage({ text: 'velha', de: bot.OTHERAlt.jid }));
+        await bot.deliver(bot.createMessage({ text: 'velha', de: bot.OTHER.jid }));
         const b = await createBackup();
 
         await bot.dbRun('CREATE TABLE teste_nova (id INTEGER PRIMARY KEY, x TEXT)');
         await bot.dbRun("INSERT INTO teste_nova (x) VALUES ('nova')");
         await bot.dbRun('ALTER TABLE messages ADD COLUMN extra_test TEXT');
         try {
-            await bot.replyAlt(`/backup -r ${b.name} -yes`);
-            assert.equal(await countAlt('teste_nova'), 0, 'tabela que não existia no backup fica vazia');
+            await bot.reply(`/backup -r ${b.name} -yes`);
+            assert.equal(await count('teste_nova'), 0, 'tabela que não existia no backup fica vazia');
             assert.deepEqual((await bot.dbAll('SELECT body, extra_test FROM messages')).map(m => [m.body, m.extra_test]), [['velha', null]]);
         } finally {
             await bot.dbRun('DROP TABLE teste_nova');
@@ -161,11 +161,11 @@ describe('/backup', () => {
         assert.equal(r[0].options.sendMediaAsDocument, true);
         assert.equal(r[1].text, '💾 Backup enviado no seu privado.');
 
-        assert.match((await bot.replyAlt('/backup -rm 1'))[0], /🗑️ Backup removido:/);
+        assert.match((await bot.reply('/backup -rm 1'))[0], /🗑️ Backup removido:/);
         assert.equal((await listBackups()).length, 1);
-        assert.deepEqual(await bot.replyAlt('/backup -rm all'), ['🗑️ 1 backup removido.']);
+        assert.deepEqual(await bot.reply('/backup -rm all'), ['🗑️ 1 backup removido.']);
         assert.equal((await names()).length, 0);
-        assert.deepEqual(await bot.replyAlt('/backup -l'), ['💾 Nenhum backup ainda. Crie um com /backup -n']);
+        assert.deepEqual(await bot.reply('/backup -l'), ['💾 Nenhum backup ainda. Crie um com /backup -n']);
     });
 
     test('-s -to e-mails: anexo pelo SMTP do bot; "email" usa o QRCODE_EMAIL_SMTP_TO; a forma antiga vale', async () => {
@@ -176,7 +176,7 @@ describe('/backup', () => {
             await createBackup('manual', Date.now() - 60_000);
             const b = await createBackup();
 
-            assert.match((await bot.replyAlt('/backup -s -to "fulano@x.com, ciclano@y.com"'))[0], /^📧 Backup de .* enviado para fulano@x\.com, ciclano@y\.com\.$/);
+            assert.match((await bot.reply('/backup -s -to "fulano@x.com, ciclano@y.com"'))[0], /^📧 Backup de .* enviado para fulano@x\.com, ciclano@y\.com\.$/);
             const [m] = emails;
             assert.equal(m.to, 'fulano@x.com, ciclano@y.com');
             assert.equal(m.from, 'ZapBot <bot@exemplo.com>');
@@ -184,35 +184,35 @@ describe('/backup', () => {
             assert.match(m.text, /Código antiphishing: Frase42/);
             assert.deepEqual(m.attachments, [{ filename: `${b.name}.db.gz`, path: b.file }]);
 
-            await bot.replyAlt('/backup -s 2 -to email');
+            await bot.reply('/backup -s 2 -to email');
             assert.equal(emails[1].to, 'eu@exemplo.com');
             assert.notEqual(emails[1].attachments[0].filename, `${b.name}.db.gz`, 'o nº 2 é o mais antigo');
 
             // The old form: the emails straight in -s
-            await bot.replyAlt('/backup -s 2 email');
+            await bot.reply('/backup -s 2 email');
             assert.equal(emails[2].to, 'eu@exemplo.com');
-            assert.match((await bot.replyAlt('/backup -s fulano@'))[0], /❌ E-mail inválido: fulano@/);
-            assert.match((await bot.replyAlt('/backup -s a@b.com -to email'))[0], /❌ Informe o destino só no -to/);
+            assert.match((await bot.reply('/backup -s fulano@'))[0], /❌ E-mail inválido: fulano@/);
+            assert.match((await bot.reply('/backup -s a@b.com -to email'))[0], /❌ Informe o destino só no -to/);
 
             nodemailer.fail = true;
-            assert.match((await bot.replyAlt('/backup -s a@b.com', { expectedError: true }))[0], /❌ Não consegui enviar o e-mail: SMTP fora do ar/);
+            assert.match((await bot.reply('/backup -s a@b.com', { expectedError: true }))[0], /❌ Não consegui enviar o e-mail: SMTP fora do ar/);
         } finally {
             nodemailer.fail = false;
             for (const k of Object.keys(env)) delete process.env[k];
         }
 
         await createBackup();
-        assert.match((await bot.replyAlt('/backup -s a@b.com', { expectedError: true }))[0], /❌ Não consegui enviar o e-mail: SMTP não configurado/);
+        assert.match((await bot.reply('/backup -s a@b.com', { expectedError: true }))[0], /❌ Não consegui enviar o e-mail: SMTP não configurado/);
     });
 
     test('-s -to outro chat: pede -yes (o banco tem as mensagens de todos os chats)', async () => {
         await createBackup();
 
-        const [notice] = await bot.replyAlt('/backup -s -to /Fulano/');
+        const [notice] = await bot.reply('/backup -s -to /Fulano/');
         assert.match(notice, /^⚠️ O backup tem o banco inteiro: .*\nPara enviar mesmo em 👤 Fulano, repita com -yes: \/backup -s -to Fulano -yes$/);
 
         const r = await bot.execute('/backup -s 1 -to +5521911111111 -yes');
-        assert.equal(r[0].chatId, bot.OTHERAlt.jid);
+        assert.equal(r[0].chatId, bot.OTHER.jid);
         assert.ok(r[0].content instanceof MessageMedia);
         assert.equal(r[1].text, '💾 Backup enviado em 👤 Fulano.');
 
@@ -221,7 +221,7 @@ describe('/backup', () => {
         const eu = await bot.execute('/backup -s -to +5521900000000');
         assert.equal(eu[0].chatId, OWNER.jid);
         assert.equal(eu[1].text, '💾 Backup enviado no seu privado.');
-        assert.match((await bot.replyAlt('/backup -to email'))[0], /❌ O -to é do -send/);
+        assert.match((await bot.reply('/backup -to email'))[0], /❌ O -to é do -send/);
     });
 
     test('-s com vários -to: o -yes repete todos; os chats, um a um, e os e-mails num e-mail só', async () => {
@@ -229,11 +229,11 @@ describe('/backup', () => {
         bot.createGroup(L200, 'Grupo sobre L200', [OWNER.jid]);
         await createBackup();
 
-        const [notice] = await bot.replyAlt('/backup -s -to /Fulano/ -to /Grupo L200/ -to /Fulano/');
+        const [notice] = await bot.reply('/backup -s -to /Fulano/ -to /Grupo L200/ -to /Fulano/');
         assert.match(notice, /\nPara enviar mesmo em 👤 Fulano, 👥 Grupo sobre L200, repita com -yes: \/backup -s -to Fulano -to \/Grupo L200\/ -to Fulano -yes$/);
 
         const r = await bot.execute('/backup -s -to Fulano -to /Grupo L200/ -yes');
-        assert.deepEqual(r.slice(0, 2).map(e => e.chatId), [bot.OTHERAlt.jid, L200]);
+        assert.deepEqual(r.slice(0, 2).map(e => e.chatId), [bot.OTHER.jid, L200]);
         assert.ok(r.slice(0, 2).every(e => e.content instanceof MessageMedia));
         assert.equal(r[2].text, '💾 Backup enviado em 👤 Fulano, 👥 Grupo sobre L200.');
 
@@ -243,7 +243,7 @@ describe('/backup', () => {
             const m = await bot.execute('/backup -s -to email -to outro@x.com -to /Fulano/ -yes');
             assert.equal(emails.at(-1).to, 'eu@exemplo.com, outro@x.com');
             assert.match(m[0].text, /^📧 Backup de .* enviado para eu@exemplo\.com, outro@x\.com\.$/);
-            assert.equal(m[1].chatId, bot.OTHERAlt.jid);
+            assert.equal(m[1].chatId, bot.OTHER.jid);
             assert.equal(m[2].text, '💾 Backup enviado em 👤 Fulano.');
         } finally {
             for (const k of Object.keys(env)) delete process.env[k];
@@ -258,7 +258,7 @@ describe('/backup', () => {
             const line = '/backup -s -to /Grupo L200/ -to Fulano -yes';
             const f = await bot.execute(line, { expectedError: true });
             assert.equal(f[0].text, '❌ Não consegui enviar o backup em 👥 Grupo sobre L200: fora do ar');
-            assert.equal(f[1].chatId, bot.OTHERAlt.jid);
+            assert.equal(f[1].chatId, bot.OTHER.jid);
             assert.ok(f[1].content instanceof MessageMedia);
             assert.equal(f[2].text, '💾 Backup enviado em 👤 Fulano.');
         } finally {
@@ -267,7 +267,7 @@ describe('/backup', () => {
     });
 
     test('só o dono', async () => {
-        assert.deepEqual(await bot.replyAlt('/backup -n', { de: bot.OTHERAlt.jid }), []);
+        assert.deepEqual(await bot.reply('/backup -n', { de: bot.OTHER.jid }), []);
     });
 });
 
@@ -304,7 +304,7 @@ describe('backup diário', () => {
 
     test('backup.to email: anexo do arquivo local, uma vez por dia', async (t) => {
         smtp(t);
-        await bot.replyAlt('/set backup.to email');
+        await bot.reply('/set backup.to email');
         bot.client.sent.length = 0;
         const b = await checkBackupDaily(day(1, 3));
         assert.ok(fs.existsSync(b.file));
@@ -321,9 +321,9 @@ describe('backup diário', () => {
     });
 
     test('o -to aparece na ajuda e backup.to, no status; anexo grande não é enviado por e-mail', async () => {
-        assert.match((await bot.replyAlt('/backup -h'))[0], /\n`-to <destino>` · /);
+        assert.match((await bot.reply('/backup -h'))[0], /\n`-to <destino>` · /);
         await bot.setSetting('backup.to', 'Fulano');
-        assert.match((await bot.replyAlt('/backup'))[0], /• 📤 \*Destino automático:\* Fulano/);
+        assert.match((await bot.reply('/backup'))[0], /• 📤 \*Destino automático:\* Fulano/);
         const { MAX_ATTACHMENT_BYTES, sendBackupPerEmail } = bot.src('backup');
         await assert.rejects(sendBackupPerEmail({ bytes: MAX_ATTACHMENT_BYTES + 1 }, ['eu@x.com']),
             /limite de 20 MB/);
@@ -332,12 +332,12 @@ describe('backup diário', () => {
 
     test('backup.to: contato, grupo e número recebem o documento sem -yes', async () => {
         const destinations = [
-            ['/Fulano/', bot.OTHERAlt.jid],
+            ['/Fulano/', bot.OTHER.jid],
             ['/Família/', bot.GROUP],
-            ['+5521911111111', bot.OTHERAlt.jid]
+            ['+5521911111111', bot.OTHER.jid]
         ];
-        for (const [i, [valueAlt, id]] of destinations.entries()) {
-            await bot.replyAlt(`/set backup.to ${valueAlt}`);
+        for (const [i, [value, id]] of destinations.entries()) {
+            await bot.reply(`/set backup.to ${value}`);
             bot.client.sent.length = 0;
             const b = await checkBackupDaily(day(i + 1, 3));
             const [sending] = bot.client.sent;
@@ -353,17 +353,17 @@ describe('backup diário', () => {
 
     test('vários destinos: deduplica chats e e-mails, mantendo a cópia local', async (t) => {
         smtp(t);
-        const valueAlt = '-to email -to eu@exemplo.com -to /Família/ -to /Fulano/ -to Fulano';
-        await bot.replyAlt(`/set backup.to "${valueAlt}"`);
-        assert.equal(bot.getSetting('backup.to'), valueAlt);
+        const value = '-to email -to eu@exemplo.com -to /Família/ -to /Fulano/ -to Fulano';
+        await bot.reply(`/set backup.to "${value}"`);
+        assert.equal(bot.getSetting('backup.to'), value);
         bot.client.sent.length = 0;
         const b = await checkBackupDaily(day(1, 3));
         assert.equal(emails.length, 1);
         assert.equal(emails[0].to, 'eu@exemplo.com');
-        assert.deepEqual(bot.client.sent.map(e => e.chatId), [bot.GROUP, bot.OTHERAlt.jid]);
+        assert.deepEqual(bot.client.sent.map(e => e.chatId), [bot.GROUP, bot.OTHER.jid]);
         assert.ok(fs.existsSync(b.file));
         assert.equal((await listBackups()).length, 1);
-        await bot.replyAlt('/set backup.to ""');
+        await bot.reply('/set backup.to ""');
         assert.equal(bot.getSetting('backup.to'), '');
         const sendings = bot.client.sent.length;
         await checkBackupDaily(day(2, 3));
@@ -373,13 +373,13 @@ describe('backup diário', () => {
 
     test('destino ausente ou ambíguo: preserva o backup e não escolhe alguém sozinho', async () => {
         bot.createContact('5521922222222@c.us', 'Fulano Dois');
-        for (const [i, valueAlt] of ['Ninguém Aqui', 'Ful', '-to'].entries()) {
-            await bot.setSetting('backup.to', valueAlt);
-            const beforeAlt = bot.logs.length;
+        for (const [i, value] of ['Ninguém Aqui', 'Ful', '-to'].entries()) {
+            await bot.setSetting('backup.to', value);
+            const before = bot.logs.length;
             const b = await checkBackupDaily(day(i + 1, 3));
             assert.ok(fs.existsSync(b.file));
             assert.deepEqual(bot.client.sent, []);
-            assert.match(bot.errorsInLog(beforeAlt).join('\n'), /Sending the daily backup failed/);
+            assert.match(bot.errorsInLog(before).join('\n'), /Sending the daily backup failed/);
             assert.equal(await checkBackupDaily(day(i + 1, 4)), null);
         }
     });
@@ -391,11 +391,11 @@ describe('backup diário', () => {
             ? Promise.reject(new Error('fora do ar'))
             : send.call(bot.client, id, ...rest);
         await bot.setSetting('backup.to', '-to /Família/ -to Fulano');
-        const beforeAlt = bot.logs.length;
+        const before = bot.logs.length;
         const b = await checkBackupDaily(day(1, 3));
         assert.ok(fs.existsSync(b.file));
-        assert.equal(bot.client.sent[0].chatId, bot.OTHERAlt.jid);
-        assert.match(bot.errorsInLog(beforeAlt).join('\n'), /Família: fora do ar/);
+        assert.equal(bot.client.sent[0].chatId, bot.OTHER.jid);
+        assert.match(bot.errorsInLog(before).join('\n'), /Família: fora do ar/);
         assert.equal(await checkBackupDaily(day(1, 4)), null);
         assert.equal(bot.client.sent.length, 1);
     });
@@ -404,10 +404,10 @@ describe('backup diário', () => {
         smtp(t);
         nodemailer.fail = true;
         await bot.setSetting('backup.to', 'email');
-        const beforeAlt = bot.logs.length;
+        const before = bot.logs.length;
         const b = await checkBackupDaily(day(1, 3));
         assert.ok(fs.existsSync(b.file));
-        assert.match(bot.errorsInLog(beforeAlt).join('\n'), /e-mail: SMTP fora do ar/);
+        assert.match(bot.errorsInLog(before).join('\n'), /e-mail: SMTP fora do ar/);
         assert.equal((await listBackups()).length, 1);
     });
 

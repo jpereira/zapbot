@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const axios = require('axios');
 
 const { t } = require('../i18n');
-const { base58Decode, keyAlt, addressPda, readAccounts, u128 } = require('./solana');
+const { base58Decode, key, addressPda, readAccounts, u128 } = require('./solana');
 
 /*
  * Everything is read on-chain, at the same instant (position, pool and the tick arrays of the
@@ -28,22 +28,22 @@ const MOD128 = 1n << 128n;
 const Q64 = 1n << 64n;
 
 // Anchor discriminators: sha256("account:<Name>")[0..8]
-const discriminator = (nameAlt) => crypto.createHash('sha256').update(`account:${nameAlt}`).digest().subarray(0, 8);
+const discriminator = (name) => crypto.createHash('sha256').update(`account:${name}`).digest().subarray(0, 8);
 const DISC = {
     position: discriminator('Position'),
     pool: discriminator('Whirlpool'),
     tickArray: discriminator('TickArray'),
     tickArrayDynamic: discriminator('DynamicTickArray')
 };
-const typeIs = (dataAlt, type) => dataAlt.subarray(0, 8).equals(DISC[type]);
+const typeIs = (data, type) => data.subarray(0, 8).equals(DISC[type]);
 
 /*
  * Account layouts (bytes) of the Whirlpool program
  */
 function decodePosition(b) {
     return {
-        whirlpool: keyAlt(b, 8),
-        mint: keyAlt(b, 40),
+        whirlpool: key(b, 8),
+        mint: key(b, 40),
         liquidity: u128(b, 72),
         tickInferior: b.readInt32LE(88),
         tickSuperior: b.readInt32LE(92),
@@ -66,14 +66,14 @@ function decodePool(b) {
         liquidity: u128(b, 49),
         sqrtPrice: u128(b, 65),
         currentTick: b.readInt32LE(81),
-        mintA: keyAlt(b, 101),
+        mintA: key(b, 101),
         rateGrowthA: u128(b, 165),
-        mintB: keyAlt(b, 181),
+        mintB: key(b, 181),
         rateGrowthB: u128(b, 245),
         rewardUpdatedAt: Number(b.readBigUInt64LE(261)),
         rewards: [0, 1, 2].map(i => {
             const o = 269 + i * 128;
-            return { mint: keyAlt(b, o), emissionsX64: u128(b, o + 96), growthX64: u128(b, o + 112) };
+            return { mint: key(b, o), emissionsX64: u128(b, o + 96), growthX64: u128(b, o + 112) };
         })
     };
 }
@@ -143,7 +143,7 @@ const aCollect = (due, inside, checkpoint, liquidity) =>
  * Amounts and values to collect from a position, in minimum units (BigInt).
  * Pure function: receives the accounts already decoded.
  */
-function calculatePosition({ position, pool, tickInf, tickSup, now: nowAlt = Date.now() }) {
+function calculatePosition({ position, pool, tickInf, tickSup, now = Date.now() }) {
     const L = Number(position.liquidity);
     const sa = Math.pow(1.0001, position.tickInferior / 2);
     const sb = Math.pow(1.0001, position.tickSuperior / 2);
@@ -167,7 +167,7 @@ function calculatePosition({ position, pool, tickInf, tickSup, now: nowAlt = Dat
         position.checkpointRateB, position.liquidity);
 
     // Rewards: the global growth moves with emissions since the pool's last update
-    const elapsed = BigInt(Math.max(0, Math.floor(nowAlt / 1000) - pool.rewardUpdatedAt));
+    const elapsed = BigInt(Math.max(0, Math.floor(now / 1000) - pool.rewardUpdatedAt));
     const rewards = pool.rewards.map((r, i) => {
         if (r.mint === '11111111111111111111111111111111') return null; // slot without a reward
 
@@ -209,13 +209,13 @@ async function validatePosition({ address, nft = null, pool = null }) {
     return { position };
 }
 
-const orcaApi = async (pathAlt) => (await axios.get(`${ORCA_API}/${pathAlt}`, { timeout: API_TIMEOUT_MS })).data.data;
+const orcaApi = async (path) => (await axios.get(`${ORCA_API}/${path}`, { timeout: API_TIMEOUT_MS })).data.data;
 
 /**
  * Everything /defi shows about a position. Two RPC reads: the
  * position with the pool (stored in the registration) and the limit tick arrays.
  */
-async function positionDetails(address, addressPool, nowAlt = Date.now()) {
+async function positionDetails(address, addressPool, now = Date.now()) {
     const [accountPosition, accountPool] = await readAccounts([address, addressPool]);
     if (!accountPosition || !typeIs(accountPosition.data, 'position')) throw new Error(t('defi.err.orcaGone'));
     if (!accountPool || !typeIs(accountPool.data, 'pool')) throw new Error(t('defi.err.orcaPoolGone'));
@@ -233,7 +233,7 @@ async function positionDetails(address, addressPool, nowAlt = Date.now()) {
         return arr ? arr.ticks[(tick - arr.start) / pool.tickSpacing] : TICK_EMPTY;
     };
 
-    const calculation = calculatePosition({ position, pool, tickInf: tickDe(position.tickInferior), tickSup: tickDe(position.tickSuperior), now: nowAlt });
+    const calculation = calculatePosition({ position, pool, tickInf: tickDe(position.tickInferior), tickSup: tickDe(position.tickSuperior), now });
 
     // Metadata and prices: Orca API
     const [infoPool, tokenA, tokenB, ...tokensReward] = await Promise.all([

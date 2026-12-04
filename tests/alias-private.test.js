@@ -6,75 +6,75 @@ const bot = require('./helpers/bot');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt, OWNER } = bot;
+const { OTHER, OWNER } = bot;
 const { aliasNameOf } = bot.src('zb');
 
-const FULANO = { de: OTHERAlt.jid };
+const FULANO = { de: OTHER.jid };
 const OWNER_CHAT = { chat: OWNER.jid };
 
 beforeEach(async () => {
     await bot.restart();
-    await bot.setSetting('bot.users', [OTHERAlt.user]);
+    await bot.setSetting('bot.users', [OTHER.user]);
 });
 
 describe('/alias -p', () => {
     test('cria privado (com -q, em qualquer ordem), torna privado o que existe e -public tira o cadeado', async () => {
-        assert.match((await bot.replyAlt('/alias -q -p /meu /me só eu vejo isso'))[0], /^🔗 Alias salvo: \/meu → \/me só eu vejo isso\n🔇 quiet\n🔒 private$/);
-        assert.match((await bot.replyAlt('/alias -p -q /meu2 /me outro'))[0], /🔇 quiet\n🔒 private/);
-        assert.match((await bot.replyAlt('/alias /meu3 -p /me depois do nome'))[0], /🔒 private/);
-        assert.match((await bot.replyAlt('/alias /meu'))[0], /^\*\/meu\* 🔇 🔒\n→ \/me só eu vejo isso$/);
+        assert.match((await bot.reply('/alias -q -p /meu /me só eu vejo isso'))[0], /^🔗 Alias salvo: \/meu → \/me só eu vejo isso\n🔇 quiet\n🔒 private$/);
+        assert.match((await bot.reply('/alias -p -q /meu2 /me outro'))[0], /🔇 quiet\n🔒 private/);
+        assert.match((await bot.reply('/alias /meu3 -p /me depois do nome'))[0], /🔒 private/);
+        assert.match((await bot.reply('/alias /meu'))[0], /^\*\/meu\* 🔇 🔒\n→ \/me só eu vejo isso$/);
 
-        await bot.replyAlt('/alias /moeda /uptime');
-        assert.doesNotMatch((await bot.replyAlt('/alias /moeda'))[0], /🔒/);
-        assert.deepEqual(await bot.replyAlt('/alias -p /moeda'), ['🔒 O /moeda agora é privado: só você o vê e o executa.']);
-        assert.match((await bot.replyAlt('/alias /moeda'))[0], /\*\/moeda\* 🔒/);
-        assert.deepEqual(await bot.replyAlt('/alias -public /moeda'), ['🔓 O /moeda deixou de ser privado.']);
-        assert.doesNotMatch((await bot.replyAlt('/alias /moeda'))[0], /🔒/);
-        assert.match((await bot.replyAlt('/alias -p /naoexiste'))[0], /não encontrado/);
+        await bot.reply('/alias /moeda /uptime');
+        assert.doesNotMatch((await bot.reply('/alias /moeda'))[0], /🔒/);
+        assert.deepEqual(await bot.reply('/alias -p /moeda'), ['🔒 O /moeda agora é privado: só você o vê e o executa.']);
+        assert.match((await bot.reply('/alias /moeda'))[0], /\*\/moeda\* 🔒/);
+        assert.deepEqual(await bot.reply('/alias -public /moeda'), ['🔓 O /moeda deixou de ser privado.']);
+        assert.doesNotMatch((await bot.reply('/alias /moeda'))[0], /🔒/);
+        assert.match((await bot.reply('/alias -p /naoexiste'))[0], /não encontrado/);
     });
 
     test('o usuário não o vê: nem no /help, nem pelo nome, nem por prefixo; o público continua; -public devolve', async () => {
-        await bot.replyAlt('/alias -q /moeda /uptime');
-        await bot.replyAlt('/alias -q -p /meu /joke');
-        const [section] = await bot.replyAlt('/help aliases', FULANO);
+        await bot.reply('/alias -q /moeda /uptime');
+        await bot.reply('/alias -q -p /meu /joke');
+        const [section] = await bot.reply('/help aliases', FULANO);
         assert.match(section, /\*\/moeda\*/);
         assert.doesNotMatch(section, /\/meu/);
         // For the user it is a command that does not exist (the same answer as for any other name)
-        assert.deepEqual(await bot.replyAlt('/meu', FULANO), ["⚠️ Comando '/meu' desconhecido, tente: /help"]);
-        assert.equal((await bot.replyAlt('/meu', OWNER_CHAT)).length > 0, true, 'o dono o executa');
+        assert.deepEqual(await bot.reply('/meu', FULANO), ["⚠️ Comando '/meu' desconhecido, tente: /help"]);
+        assert.equal((await bot.reply('/meu', OWNER_CHAT)).length > 0, true, 'o dono o executa');
 
-        await bot.replyAlt('/alias -p /moeda');
-        assert.deepEqual(await bot.replyAlt('/moeda', FULANO), ["⚠️ Comando '/moeda' desconhecido, tente: /help"]);
-        assert.doesNotMatch((await bot.replyAlt('/help', FULANO))[0], /\/help aliases ·/);
-        assert.equal((await bot.replyAlt('/moeda', OWNER_CHAT)).length > 0, true);
-        await bot.replyAlt('/alias -public /moeda');
-        assert.equal((await bot.replyAlt('/moeda', FULANO)).length > 0, true, 'público de novo');
+        await bot.reply('/alias -p /moeda');
+        assert.deepEqual(await bot.reply('/moeda', FULANO), ["⚠️ Comando '/moeda' desconhecido, tente: /help"]);
+        assert.doesNotMatch((await bot.reply('/help', FULANO))[0], /\/help aliases ·/);
+        assert.equal((await bot.reply('/moeda', OWNER_CHAT)).length > 0, true);
+        await bot.reply('/alias -public /moeda');
+        assert.equal((await bot.reply('/moeda', FULANO)).length > 0, true, 'público de novo');
     });
 
     test('o admin extra não o vê nem o altera; só o dono usa -p e -public; o nome fica ocupado', async () => {
-        await bot.setSetting('bot.admins', [OTHERAlt.user]);
-        await bot.replyAlt('/alias -q /moeda /uptime');
-        await bot.replyAlt('/alias -q -p /meu /joke');
+        await bot.setSetting('bot.admins', [OTHER.user]);
+        await bot.reply('/alias -q /moeda /uptime');
+        await bot.reply('/alias -q -p /meu /joke');
 
-        assert.doesNotMatch((await bot.replyAlt('/alias', FULANO))[0], /\/meu/, 'a lista');
-        assert.match((await bot.replyAlt('/alias', FULANO))[0], /\/moeda/);
-        assert.match((await bot.replyAlt('/alias /meu', FULANO))[0], /não encontrado/);
-        assert.match((await bot.replyAlt('/alias -rm /meu', FULANO))[0], /não encontrado/);
-        assert.match((await bot.replyAlt('/alias /meu /joke', FULANO))[0], /já existe/i, 'não sobrescreve');
-        assert.match((await bot.replyAlt('/alias -m /meu /outro', FULANO))[0], /não encontrado/);
-        assert.match((await bot.replyAlt('/alias -p /moeda', FULANO))[0], /^⛔ Só o dono do bot torna um alias privado/);
-        assert.match((await bot.replyAlt('/alias -q -p /dele /joke', FULANO))[0], /^⛔ Só o dono do bot/);
-        assert.match((await bot.replyAlt('/alias -rm all', FULANO))[0], /1/, 'só os públicos saem');
-        assert.match((await bot.replyAlt('/alias /meu', OWNER_CHAT))[0], /\*\/meu\* 🔇 🔒/, 'o privado continua lá');
+        assert.doesNotMatch((await bot.reply('/alias', FULANO))[0], /\/meu/, 'a lista');
+        assert.match((await bot.reply('/alias', FULANO))[0], /\/moeda/);
+        assert.match((await bot.reply('/alias /meu', FULANO))[0], /não encontrado/);
+        assert.match((await bot.reply('/alias -rm /meu', FULANO))[0], /não encontrado/);
+        assert.match((await bot.reply('/alias /meu /joke', FULANO))[0], /já existe/i, 'não sobrescreve');
+        assert.match((await bot.reply('/alias -m /meu /outro', FULANO))[0], /não encontrado/);
+        assert.match((await bot.reply('/alias -p /moeda', FULANO))[0], /^⛔ Só o dono do bot torna um alias privado/);
+        assert.match((await bot.reply('/alias -q -p /dele /joke', FULANO))[0], /^⛔ Só o dono do bot/);
+        assert.match((await bot.reply('/alias -rm all', FULANO))[0], /1/, 'só os públicos saem');
+        assert.match((await bot.reply('/alias /meu', OWNER_CHAT))[0], /\*\/meu\* 🔇 🔒/, 'o privado continua lá');
     });
 
     test('dentro do texto de outra pessoa ele não existe; o dono o usa em um /me normalmente', async () => {
-        await bot.replyAlt('/alias -q -p /meu /uptime');
-        await bot.replyAlt('/alias -q /pub /uptime');
-        const user = await bot.replyAlt('/me ola {/meu}', FULANO);
+        await bot.reply('/alias -q -p /meu /uptime');
+        await bot.reply('/alias -q /pub /uptime');
+        const user = await bot.reply('/me ola {/meu}', FULANO);
         assert.match(user.join('\n'), /não existe|⚠️|❌/i);
-        assert.doesNotMatch((await bot.replyAlt('/me ola {/pub}', FULANO)).join('\n'), /não existe/i);
-        assert.doesNotMatch((await bot.replyAlt('/me ola {/meu}', OWNER_CHAT)).join('\n'), /não existe/i);
+        assert.doesNotMatch((await bot.reply('/me ola {/pub}', FULANO)).join('\n'), /não existe/i);
+        assert.doesNotMatch((await bot.reply('/me ola {/meu}', OWNER_CHAT)).join('\n'), /não existe/i);
     });
 
     test('arquivo .zb: o loader aceita -p/-private antes do nome e cria o alias privado', async () => {
@@ -110,7 +110,7 @@ describe('uma mensagem com o comando em várias linhas (\\ no fim da linha)', ()
         const text = '/alias -q -p /stash.view -desc "Unlocks the protected tag #stash and shows its notes: asks the password in your private chat ' +
             '(or /stash.view password, less safe: it travels in a normal command, the bot deletes it and hides it from logs and history). ' +
             'Never opens in a group or with -to; locks again after notes.lockMinutes without use" \\\n    /notes -v -lock $1 #stash';
-        const [reply] = await bot.replyAlt(text, OWNER_CHAT);
+        const [reply] = await bot.reply(text, OWNER_CHAT);
         assert.match(reply, /^🔗 Alias salvo: \/stash\.view → \/notes -v -lock \$1 #stash\n📝 Unlocks the protected tag #stash/);
         assert.match(reply, /\n🔇 quiet\n🔒 private$/);
         const row = await bot.dbGet('SELECT command, description, quiet, owner_only FROM command_aliases WHERE name = ?', ['/stash.view']);

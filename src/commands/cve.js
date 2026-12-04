@@ -27,14 +27,14 @@ const CVE_DAYS_RECENT = 2;
 // The NVD wants ISO-8601 without the 'Z'
 const nvdData = (d) => d.toISOString().replace('Z', '');
 
-const periodDays = (daysAlt) => t('cve.period', { n: daysAlt });
+const periodDays = (days) => t('cve.period', { n: days });
 
 // Preferred score: CVSS v3.1 > v4.0 > v3.0 > v2 (Primary metric, otherwise the first)
 function noteCvss(cve) {
     const m = cve.metrics ?? {};
 
-    for (const keyAlt of ['cvssMetricV31', 'cvssMetricV40', 'cvssMetricV30', 'cvssMetricV2']) {
-        const metric = m[keyAlt]?.find(x => x.type === 'Primary') ?? m[keyAlt]?.[0];
+    for (const key of ['cvssMetricV31', 'cvssMetricV40', 'cvssMetricV30', 'cvssMetricV2']) {
+        const metric = m[key]?.find(x => x.type === 'Primary') ?? m[key]?.[0];
         if (metric?.cvssData?.baseScore != null) {
             return { score: metric.cvssData.baseScore, severity: metric.cvssData.baseSeverity ?? metric.baseSeverity ?? '' };
         }
@@ -60,10 +60,10 @@ async function searchFinal(filter, max) {
     return { total: totalResults, cves: vulnerabilities.map(v => v.cve).reverse() };
 }
 
-async function searchCvesRecent({ days: daysAlt, max, critical = false }) {
+async function searchCvesRecent({ days, max, critical = false }) {
     const end = new Date();
     const filter = {
-        pubStartDate: nvdData(new Date(end.getTime() - daysAlt * DAY_MS)),
+        pubStartDate: nvdData(new Date(end.getTime() - days * DAY_MS)),
         pubEndDate: nvdData(end),
         noRejected: '',
         ...(critical && { cvssV3Severity: 'CRITICAL' })
@@ -73,7 +73,7 @@ async function searchCvesRecent({ days: daysAlt, max, critical = false }) {
 }
 
 // The `max` most recent CVEs that mention the text (at any time), and how many there are in total
-const searchPerText = (textAlt, max) => searchFinal({ keywordSearch: textAlt, noRejected: '' }, max);
+const searchPerText = (text, max) => searchFinal({ keywordSearch: text, noRejected: '' }, max);
 
 const EMOJI_SEVERITY = { CRITICAL: '🔴', HIGH: '🟠', MEDIUM: '🟡', LOW: '🟢' };
 
@@ -91,8 +91,8 @@ function formatResult(cve) {
 }
 
 // "CVE-2026-1234", "cve-2026-1234" or "2026-1234" → "CVE-2026-1234" (null if it is not an id)
-function normalizeId(textAlt) {
-    const m = String(textAlt).trim().match(/^(?:cve-)?(\d{4}-\d{4,})$/i);
+function normalizeId(text) {
+    const m = String(text).trim().match(/^(?:cve-)?(\d{4}-\d{4,})$/i);
     return m ? `CVE-${m[1]}` : null;
 }
 
@@ -117,10 +117,10 @@ function formatCve(cve) {
 }
 
 async function cmdCve({ msg, opts }) {
-    const textAlt = opts.argv.filter(Boolean).join(' ').trim();
-    if (textAlt) {
+    const text = opts.argv.filter(Boolean).join(' ').trim();
+    if (text) {
         try {
-            const id = normalizeId(textAlt);
+            const id = normalizeId(text);
             if (id) {
                 const cve = await searchCve(id);
                 await msg.reply(cve ? formatCve(cve) : t('cve.notFound', { id }), null, { linkPreview: false });
@@ -128,15 +128,15 @@ async function cmdCve({ msg, opts }) {
             }
 
             const max = getSetting('cve.max');
-            const { total, cves } = await searchPerText(textAlt, max);
+            const { total, cves } = await searchPerText(text, max);
             if (!cves.length) {
-                await msg.reply(t('cve.noneText', { text: textAlt }));
+                await msg.reply(t('cve.noneText', { text }));
                 return;
             }
 
             const more = total > cves.length
                 ? '\n\n' + t('cve.more', { n: total - cves.length }) : '';
-            await msg.reply(`${t('cve.searchTitle', { n: cves.length, total, text: textAlt })}\n\n` +
+            await msg.reply(`${t('cve.searchTitle', { n: cves.length, total, text })}\n\n` +
                 `${cves.map(formatResult).join('\n\n')}${more}`, null, { linkPreview: false });
         } catch (err) {
             printError('/cve:', err.response?.status ?? '', err.message);
@@ -146,29 +146,29 @@ async function cmdCve({ msg, opts }) {
     }
 
     const critical = opts.given.has('highscore');
-    const daysAlt = critical ? getSetting('cve.maxDays') : CVE_DAYS_RECENT;
+    const days = critical ? getSetting('cve.maxDays') : CVE_DAYS_RECENT;
 
     // the given <max> (/cve -high 5) overrides the cve.max setting
-    const { max: limitAlt } = SETTINGS_SCHEMA['cve.max'];
-    const valueAlt = opts.opt.highscore ?? getSetting('cve.max');
-    const max = Number(valueAlt);
+    const { max: limit } = SETTINGS_SCHEMA['cve.max'];
+    const value = opts.opt.highscore ?? getSetting('cve.max');
+    const max = Number(value);
 
-    if (!Number.isInteger(max) || max < 1 || max > limitAlt) {
-        await msg.reply(t('cve.invalidCount', { value: valueAlt, max: limitAlt }));
+    if (!Number.isInteger(max) || max < 1 || max > limit) {
+        await msg.reply(t('cve.invalidCount', { value, max: limit }));
         return;
     }
 
     try {
-        const cves = await searchCvesRecent({ days: daysAlt, max, critical });
+        const cves = await searchCvesRecent({ days, max, critical });
 
         if (!cves.length) {
-            await msg.reply(t(critical ? 'cve.noneCritical' : 'cve.noneRecent', { period: periodDays(daysAlt) }));
+            await msg.reply(t(critical ? 'cve.noneCritical' : 'cve.noneRecent', { period: periodDays(days) }));
             return;
         }
 
         const title = critical
-            ? t('cve.titleCritical', { n: cves.length, period: periodDays(daysAlt) })
-            : t('cve.titleRecent', { n: cves.length, period: periodDays(daysAlt) });
+            ? t('cve.titleCritical', { n: cves.length, period: periodDays(days) })
+            : t('cve.titleRecent', { n: cves.length, period: periodDays(days) });
 
         await msg.reply(`${title}\n\n${cves.map(formatCve).join('\n\n')}`, null, { linkPreview: false });
     } catch (err) {

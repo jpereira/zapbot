@@ -29,17 +29,17 @@ async function cleanCacheOld(
 ) {
     await dbReady;
 
-    const nowAlt = Date.now();
+    const now = Date.now();
     const filter = `
         (revoked = 0 AND timestamp < ?)
         OR (revoked = 1 AND COALESCE(revoked_at, timestamp) < ?)
     `;
-    const params = [nowAlt - Math.max(retentionMessages, maxDeleteWin), nowAlt - retentionDeleted];
+    const params = [now - Math.max(retentionMessages, maxDeleteWin), now - retentionDeleted];
 
     try {
         // A regular message's media goes out on its own schedule, even if the text stays longer (the media_path disappears)
         const deadlineOutside = 'revoked = 0 AND timestamp < ? AND media_path IS NOT NULL';
-        const limitMedia = nowAlt - Math.max(retentionMedia, maxDeleteWin);
+        const limitMedia = now - Math.max(retentionMedia, maxDeleteWin);
         const old = await dbAll(`SELECT media_path FROM messages WHERE ${deadlineOutside}`, [limitMedia]);
         for (const row of old) {
             if (mediaIsPath(row.media_path) && fs.existsSync(row.media_path)) {
@@ -83,7 +83,7 @@ async function cleanAll() {
     await dbReady;
 
     const bytesBefore = getDirSize(CACHE_DIR);
-    const { total, deleted: deletedAlt } = await dbGet(
+    const { total, deleted } = await dbGet(
         'SELECT COUNT(*) AS total, COALESCE(SUM(revoked), 0) AS deleted FROM messages'
     );
 
@@ -99,7 +99,7 @@ async function cleanAll() {
     const { backups } = await deleteAllBackups();
     await dbRun('VACUUM');
 
-    return { total, deleted: deletedAlt, edited, reactions, backups, allowed: Math.max(0, bytesBefore - getDirSize(CACHE_DIR)) };
+    return { total, deleted, edited, reactions, backups, allowed: Math.max(0, bytesBefore - getDirSize(CACHE_DIR)) };
 }
 
 // /cache -clean: what is past the retention windows, at once (the same as the periodic cleanup)
@@ -133,19 +133,19 @@ async function cleanMedia() {
     let files = 0;
     let bytes = 0;
 
-    const countAlt = (dir) => {
-        for (const inputAlt of fs.readdirSync(dir, { withFileTypes: true })) {
-            const pathAlt = path.join(dir, inputAlt.name);
-            if (inputAlt.isDirectory()) countAlt(pathAlt);
-            else if (inputAlt.isFile()) {
+    const count = (dir) => {
+        for (const input of fs.readdirSync(dir, { withFileTypes: true })) {
+            const filePath = path.join(dir, input.name);
+            if (input.isDirectory()) count(filePath);
+            else if (input.isFile()) {
                 files++;
-                bytes += fs.statSync(pathAlt).size;
+                bytes += fs.statSync(filePath).size;
             }
         }
     };
 
     if (fs.existsSync(MEDIA_DIR)) {
-        countAlt(MEDIA_DIR);
+        count(MEDIA_DIR);
         cleanContentDirectory(MEDIA_DIR);
     }
 
@@ -179,9 +179,9 @@ async function cleanReactionsOld() {
     await dbReady;
 
     try {
-        const limitAlt = Date.now() - getSetting('cache.reactionRetentionDays') * DAY_MS;
-        const res = await dbRun('DELETE FROM reaction_changes WHERE changed_at < ?', [limitAlt]);
-        await dbRun('DELETE FROM reactions WHERE reacted_at < ?', [limitAlt]);
+        const limit = Date.now() - getSetting('cache.reactionRetentionDays') * DAY_MS;
+        const res = await dbRun('DELETE FROM reaction_changes WHERE changed_at < ?', [limit]);
+        await dbRun('DELETE FROM reactions WHERE reacted_at < ?', [limit]);
 
         if (res.changes > 0) {
             printInfo(`Cleanup: ${res.changes} old reactions removed.`);
@@ -212,9 +212,9 @@ async function cleanPollsOld() {
     await dbReady;
 
     try {
-        const limitAlt = Date.now() - getSetting('poll.retentionDays') * DAY_MS;
-        await dbRun('DELETE FROM poll_votes WHERE poll_id IN (SELECT id FROM polls WHERE created_at < ?)', [limitAlt]);
-        const res = await dbRun('DELETE FROM polls WHERE created_at < ?', [limitAlt]);
+        const limit = Date.now() - getSetting('poll.retentionDays') * DAY_MS;
+        await dbRun('DELETE FROM poll_votes WHERE poll_id IN (SELECT id FROM polls WHERE created_at < ?)', [limit]);
+        const res = await dbRun('DELETE FROM polls WHERE created_at < ?', [limit]);
 
         if (res.changes > 0) {
             printInfo(`Cleanup: ${res.changes} old polls removed.`);
@@ -231,9 +231,9 @@ async function cleanIgnoredOld() {
     await dbReady;
 
     try {
-        const limitAlt = Date.now() - MUTE_HITS_DAYS * DAY_MS;
-        const res = await dbRun('DELETE FROM mute_hits WHERE at < ?', [limitAlt]);
-        const notices = await dbRun('DELETE FROM alerts WHERE created_at < ?', [limitAlt]);
+        const limit = Date.now() - MUTE_HITS_DAYS * DAY_MS;
+        const res = await dbRun('DELETE FROM mute_hits WHERE at < ?', [limit]);
+        const notices = await dbRun('DELETE FROM alerts WHERE created_at < ?', [limit]);
         const total = res.changes + notices.changes;
         if (total > 0) printInfo(`Cleanup: ${total} old /mute records removed.`);
     } catch (err) {

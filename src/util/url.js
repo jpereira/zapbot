@@ -78,7 +78,7 @@ async function isUrlPublic(str) {
  * same scheme before being followed. Only applies to the fetches made by the
  * Node itself; external processes (yt-dlp) need network isolation.
  */
-async function httpGetSafe(urlInitial, { maxRedirects = 3, ...optionsAlt } = {}) {
+async function httpGetSafe(urlInitial, { maxRedirects = 3, ...options } = {}) {
     let url = urlInitial;
 
     for (let jump = 0; jump <= maxRedirects; jump++) {
@@ -94,13 +94,13 @@ async function httpGetSafe(urlInitial, { maxRedirects = 3, ...optionsAlt } = {})
         const familia = net.isIPv6(ip) ? 6 : 4;
         // fixed lookup: the socket connects to the verified IP, not to a new resolution
         // The new Node calls lookup with { all: true } and expects a list of addresses
-        const lookup = (_host, optionsAlt, cb) => (optionsAlt?.all ? cb(null, [{ address: ip, family: familia }]) : cb(null, ip, familia));
+        const lookup = (_host, options, cb) => (options?.all ? cb(null, [{ address: ip, family: familia }]) : cb(null, ip, familia));
         const agent = parsed.protocol === 'https:'
             ? new https.Agent({ lookup })
             : new http.Agent({ lookup });
 
         const resp = await axios.get(url, {
-            ...optionsAlt,
+            ...options,
             maxRedirects: 0,
             httpAgent: agent,
             httpsAgent: agent,

@@ -28,8 +28,8 @@ const BOLD = 1.06;  // Helvetica-Bold is a bit wider: spare for safety
 const SWAPS = { '“': '"', '”': '"', '‘': "'", '’': "'", '–': '-', '—': '-', '…': '...', '•': '\x95', '\t': '    ' };
 
 // Text → only characters that WinAnsi has (Latin-1); emojis and the like disappear
-function clean(textAlt) {
-    return String(textAlt ?? '')
+function clean(text) {
+    return String(text ?? '')
         .replace(/[“”‘’–—…•\t]/g, c => SWAPS[c])
         .replace(/\r/g, '')
         .replace(/‍|️|⃣/g, '')
@@ -67,9 +67,9 @@ const ICONS = {
         `0.2 0.45 0.75 RG ${[0.3, 0.5, 0.7].map(h => `${x + t * 0.28} ${y + t * h} m ${x + t * 0.72} ${y + t * h} l S `).join('')}Q\n`
 };
 
-function width(textAlt, size, bold = false) {
+function width(text, size, bold = false) {
     let w = 0;
-    for (const c of textAlt) {
+    for (const c of text) {
         const base = c.normalize('NFD')[0];
         const cod = base.charCodeAt(0);
         w += cod >= 32 && cod <= 126 ? WIDTHS[cod - 32] : 556;
@@ -79,28 +79,28 @@ function width(textAlt, size, bold = false) {
 
 // Breaks a paragraph into the words that fit `max` points (a huge word is cut)
 function lineBreak(paragraph, size, max, bold = false) {
-    const linesAlt = [];
+    const lines = [];
     let current = '';
 
     for (let word of paragraph.split(' ')) {
         while (width(word, size, bold) > max) {
             let n = word.length;
             while (n > 1 && width(word.slice(0, n), size, bold) > max) n--;
-            if (current) linesAlt.push(current);
-            linesAlt.push(word.slice(0, n));
+            if (current) lines.push(current);
+            lines.push(word.slice(0, n));
             current = '';
             word = word.slice(n);
         }
         const test = current ? `${current} ${word}` : word;
         if (current && width(test, size, bold) > max) {
-            linesAlt.push(current);
+            lines.push(current);
             current = word;
         } else {
             current = test;
         }
     }
-    linesAlt.push(current);
-    return linesAlt;
+    lines.push(current);
+    return lines;
 }
 
 const escape = (t) => t.replace(/[\\()]/g, '\\$&');
@@ -126,7 +126,7 @@ function generatePdf({ title, right = '', footer = '', blocks }) {
 
     const imageHeight = (b) => b.height * Math.min(1, IMAGE_MAX_L / b.width, IMAGE_MAX_A / b.height);
 
-    for (const [indexAlt, b] of blocks.entries()) {
+    for (const [index, b] of blocks.entries()) {
         if (b.type === 'space') {
             y -= b.height ?? 8;
             continue;
@@ -145,18 +145,18 @@ function generatePdf({ title, right = '', footer = '', blocks }) {
         }
         const e = STYLES[b.type ?? 'text'];
         const indent = b.indent ?? 0;
-        const linesAlt = clean(b.text).split('\n')
+        const lines = clean(b.text).split('\n')
             .flatMap(p => lineBreak(p, e.size, WIDTH - 2 * MARGIN - indent - (b.icon && ICONS[b.icon] ? e.size + 3 : 0), e.source === 'F2'));
 
         const shift = b.icon && ICONS[b.icon] ? e.size + 3 : 0;
         y -= e.before;
         // A title is never left alone at the end of the page (nor the text before an image)
-        const image = blocks[indexAlt + 1]?.type === 'image' ? imageHeight(blocks[indexAlt + 1]) + 6 : 0;
+        const image = blocks[index + 1]?.type === 'image' ? imageHeight(blocks[index + 1]) + 6 : 0;
         if (y - e.between * (b.type === 'title' ? 3 : 1) - image < BASE_BODY && y !== TOP_BODY) {
             pages.push([]);
             y = TOP_BODY;
         }
-        for (const [i, line] of linesAlt.entries()) {
+        for (const [i, line] of lines.entries()) {
             if (y - e.between < BASE_BODY) {
                 pages.push([]);
                 y = TOP_BODY;
@@ -174,44 +174,44 @@ function generatePdf({ title, right = '', footer = '', blocks }) {
     const rod = clean(footer);
 
     const objects = [];  // 1-indexed by the object number
-    const freshAlt = (content) => objects.push(content);
-    freshAlt('<< /Type /Catalog /Pages 2 0 R >>');
-    freshAlt(null);  // /Pages, preenchido abaixo
-    freshAlt('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-    freshAlt('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const fresh = (content) => objects.push(content);
+    fresh('<< /Type /Catalog /Pages 2 0 R >>');
+    fresh(null);  // /Pages, preenchido abaixo
+    fresh('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    fresh('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
 
     // Each image becomes a single object, even if the page cites it
     for (const it of pages.flat().filter(x => x.image)) {
         const b = it.image;
-        b.object ??= freshAlt(`<< /Type /XObject /Subtype /Image /Width ${b.width} /Height ${b.height} ` +
+        b.object ??= fresh(`<< /Type /XObject /Subtype /Image /Width ${b.width} /Height ${b.height} ` +
             `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.jpeg.length} >>\n` +
             `stream\n${b.jpeg.toString('latin1')}\nendstream`);
     }
 
-    const textAlt = (sourceAlt, tam, color, x, y, t) =>
-        `BT /${sourceAlt} ${tam} Tf ${color} rg ${x.toFixed(2)} ${y.toFixed(2)} Td (${escape(t)}) Tj ET\n`;
+    const text = (source, tam, color, x, y, t) =>
+        `BT /${source} ${tam} Tf ${color} rg ${x.toFixed(2)} ${y.toFixed(2)} Td (${escape(t)}) Tj ET\n`;
     const lineHorizontal = (y) => `0.7 0.7 0.7 RG 0.5 w ${MARGIN} ${y} m ${WIDTH - MARGIN} ${y} l S\n`;
     const children = [];
 
     pages.forEach((items, i) => {
-        let c = textAlt('F2', 11, '0.1 0.3 0.5', MARGIN, HEIGHT - 45, cab);
-        c += textAlt('F1', 9, '0.4 0.4 0.4', WIDTH - MARGIN - width(dir, 9), HEIGHT - 45, dir);
+        let c = text('F2', 11, '0.1 0.3 0.5', MARGIN, HEIGHT - 45, cab);
+        c += text('F1', 9, '0.4 0.4 0.4', WIDTH - MARGIN - width(dir, 9), HEIGHT - 45, dir);
         c += lineHorizontal(HEIGHT - 55);
         for (const it of items) {
             if (it.icon) c += ICONS[it.icon](it.x, it.y, it.size);
             else if (it.image) c += `q ${it.w.toFixed(2)} 0 0 ${it.h.toFixed(2)} ${it.x} ${it.y.toFixed(2)} cm /Im${it.image.object} Do Q\n`;
-            else c += textAlt(it.source, it.size, it.color, it.x, it.y, it.text);
+            else c += text(it.source, it.size, it.color, it.x, it.y, it.text);
         }
         c += lineHorizontal(52);
         const pageLabel = t('pdf.pagina', { n: i + 1, total });
-        c += textAlt('F1', 8, '0.4 0.4 0.4', MARGIN, 38, rod);
-        c += textAlt('F1', 8, '0.4 0.4 0.4', WIDTH - MARGIN - width(pageLabel, 8), 38, pageLabel);
+        c += text('F1', 8, '0.4 0.4 0.4', MARGIN, 38, rod);
+        c += text('F1', 8, '0.4 0.4 0.4', WIDTH - MARGIN - width(pageLabel, 8), 38, pageLabel);
 
         const bytes = Buffer.from(c, 'latin1');
-        const content = freshAlt(`<< /Length ${bytes.length} >>\nstream\n${bytes.toString('latin1')}endstream`);
+        const content = fresh(`<< /Length ${bytes.length} >>\nstream\n${bytes.toString('latin1')}endstream`);
         const used = [...new Set(items.filter(x => x.image).map(x => x.image.object))];
         const images = used.length ? ` /XObject << ${used.map(o => `/Im${o} ${o} 0 R`).join(' ')} >>` : '';
-        const page = freshAlt(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${WIDTH} ${HEIGHT}] ` +
+        const page = fresh(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${WIDTH} ${HEIGHT}] ` +
             `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${images} >> /Contents ${content} 0 R >>`);
         children.push(`${page} 0 R`);
     });

@@ -27,42 +27,42 @@ const { wait } = require('../util/format');
 // What to send from a message: { text, media, type } or { error }
 async function content(m) {
     const type = m.type;
-    let textAlt = String(m.body ?? '').trim();
-    let mediaAlt = null;
+    let text = String(m.body ?? '').trim();
+    let media = null;
 
     if (m.hasMedia) {
-        mediaAlt = await m.downloadMedia().catch(() => null);
-        if (!mediaAlt?.data) return { error: t('forward.download') };
+        media = await m.downloadMedia().catch(() => null);
+        if (!media?.data) return { error: t('forward.download') };
     } else if (type === 'location' && m.location) {
         const { latitude, longitude, description } = m.location;
-        textAlt = [description, `https://maps.google.com/?q=${latitude},${longitude}`].filter(Boolean).join('\n');
+        text = [description, `https://maps.google.com/?q=${latitude},${longitude}`].filter(Boolean).join('\n');
     } else if (m.pollName) {
-        textAlt = `📊 ${m.pollName}\n${(m.pollOptions ?? []).map(o => `• ${o.name ?? o}`).join('\n')}`;
+        text = `📊 ${m.pollName}\n${(m.pollOptions ?? []).map(o => `• ${o.name ?? o}`).join('\n')}`;
     }
 
-    if (!textAlt && !mediaAlt) return { error: t('forward.empty') };
-    return { text: textAlt, media: mediaAlt, type };
+    if (!text && !media) return { error: t('forward.empty') };
+    return { text, media, type };
 }
 
 // Audio, voice note and sticker do not accept a caption: the text goes before, in another message
 const WITHOUT_CAPTION = new Set(['audio', 'ptt', 'sticker']);
 
-async function sendOnChat(id, { text: textAlt, media: mediaAlt, type }) {
-    if (!mediaAlt) {
-        await client.sendMessage(id, textAlt);
+async function sendOnChat(id, { text, media, type }) {
+    if (!media) {
+        await client.sendMessage(id, text);
     } else if (WITHOUT_CAPTION.has(type)) {
-        if (textAlt) await client.sendMessage(id, textAlt);
-        await client.sendMessage(id, mediaAlt, { sendAudioAsVoice: type === 'ptt', sendMediaAsSticker: type === 'sticker' });
+        if (text) await client.sendMessage(id, text);
+        await client.sendMessage(id, media, { sendAudioAsVoice: type === 'ptt', sendMediaAsSticker: type === 'sticker' });
     } else {
-        await client.sendMessage(id, mediaAlt, textAlt ? { caption: textAlt } : {});
+        await client.sendMessage(id, media, text ? { caption: text } : {});
     }
 }
 
 // A single email, with the header (if any), the texts in sequence and all the media attached
 async function sendPerEmail(email, contents, header) {
-    const attachments = contents.filter(c => c.media).map(({ media: mediaAlt }, i) => {
-        const extension = String(mediaAlt.mimetype ?? '').split(';')[0].split('/')[1] || 'bin';
-        return { filename: mediaAlt.filename || `anexo${i ? `-${i + 1}` : ''}.${extension}`, content: Buffer.from(mediaAlt.data, 'base64'), contentType: mediaAlt.mimetype };
+    const attachments = contents.filter(c => c.media).map(({ media }, i) => {
+        const extension = String(media.mimetype ?? '').split(';')[0].split('/')[1] || 'bin';
+        return { filename: media.filename || `anexo${i ? `-${i + 1}` : ''}.${extension}`, content: Buffer.from(media.data, 'base64'), contentType: media.mimetype };
     });
     await sendEmail({
         to: email.split(/\s*,\s*/),
@@ -78,16 +78,16 @@ async function sendPerEmail(email, contents, header) {
  */
 const SELECTION = /^(?:-\d+(?:\.\.-?\d+)?(?:\s*,\s*|\s+|$))+/;
 
-function readPositions(textAlt) {
-    const m = textAlt.match(SELECTION);
-    if (!m) return { positions: [], rest: textAlt };
+function readPositions(text) {
+    const m = text.match(SELECTION);
+    if (!m) return { positions: [], rest: text };
 
     const positions = new Set();
     for (const [, start, until] of m[0].matchAll(/-(\d+)(?:\.\.-?(\d+))?/g)) {
         const [a, b] = [Number(start), Number(until ?? start)];
         for (let p = Math.min(a, b); p <= Math.max(a, b); p++) positions.add(p);
     }
-    return { positions: [...positions].sort((x, y) => x - y), rest: textAlt.slice(m[0].length).trim() };
+    return { positions: [...positions].sort((x, y) => x - y), rest: text.slice(m[0].length).trim() };
 }
 
 // They are not people's messages: WhatsApp notices (joined, left...), calls, deleted ones
@@ -111,8 +111,8 @@ async function messagesAbove(msg, positions) {
 
     // Only what came before the command
     const idCommand = msg.id?._serialized;
-    const beforeAlt = searched.findIndex(m => m.id?._serialized === idCommand);
-    const candidates = (beforeAlt >= 0 ? searched.slice(0, beforeAlt) : searched)
+    const before = searched.findIndex(m => m.id?._serialized === idCommand);
+    const candidates = (before >= 0 ? searched.slice(0, before) : searched)
         .filter(m => !SYSTEM_TYPES.has(m.type) && !sentByBot(m));
 
     const chosen = [];
@@ -128,29 +128,29 @@ async function messagesAbove(msg, positions) {
 // The resolved loose ones plus those from the lists, without repeats; over forward.maxRecipients, it does not send.
 // Whoever in a #list is the command's own chat (the conversation the message came from) stays out:
 // .ignored says who. The loose ones you typed always count.
-async function recipients(msg, texts, listsAlt) {
+async function recipients(msg, texts, lists) {
     const standalone = texts.length ? await resolveDestinations(msg, texts, { acceptsEmail: true }) : [];
     if (!standalone) return null;
 
     const chatCurrent = String(msg.id?.remote ?? msg.from ?? '').split('@')[0];
     const isOChat = (d) => Boolean(chatCurrent) && d.id?.split('@')[0] === chatCurrent;
-    const ignored = listsAlt.filter(d => isOChat(d) && !standalone.some(a => a.id === d.id));
+    const ignored = lists.filter(d => isOChat(d) && !standalone.some(a => a.id === d.id));
 
-    const allAlt2 = listsAlt.filter(d => !ignored.includes(d));
-    for (const d of standalone) if (!allAlt2.some(x => (x.email ?? x.id) === (d.email ?? d.id))) allAlt2.push(d);
+    const everyValue = lists.filter(d => !ignored.includes(d));
+    for (const d of standalone) if (!everyValue.some(x => (x.email ?? x.id) === (d.email ?? d.id))) everyValue.push(d);
 
-    if (!allAlt2.length && ignored.length) {
+    if (!everyValue.length && ignored.length) {
         await msg.reply(t('forward.onlyThisChat', { list: ignored.map(describeDestination).join(', ') }));
         return null;
     }
 
     const max = getSetting('forward.maxRecipients');
-    if (allAlt2.length > max) {
-        await msg.reply(t('forward.tooManyRecipients', { n: allAlt2.length, max }));
+    if (everyValue.length > max) {
+        await msg.reply(t('forward.tooManyRecipients', { n: everyValue.length, max }));
         return null;
     }
-    allAlt2.ignored = ignored;
-    return allAlt2;
+    everyValue.ignored = ignored;
+    return everyValue;
 }
 
 /*
@@ -275,10 +275,10 @@ async function cmdForward({ msg, args: typed, opts, quotedMsg }) {
     }
     const pause = getSetting('forward.delayMs');
 
-    const linesAlt = [];
+    const lines = [];
     let failed = 0;
     for (const d of destinations) {
-        const nameAlt = d.email ?? d.name;
+        const name = d.email ?? d.name;
         const who = describeDestination(d);
         try {
             if (d.email) {
@@ -290,12 +290,12 @@ async function cmdForward({ msg, args: typed, opts, quotedMsg }) {
                     await sendOnChat(d.id, c);
                 }
             }
-            linesAlt.push(who);
-            printInfo(`/forward: ${contents.length} message(s) to ${nameAlt}`);
+            lines.push(who);
+            printInfo(`/forward: ${contents.length} message(s) to ${name}`);
         } catch (err) {
             failed++;
-            printError(`/forward: failed for ${nameAlt}:`, err.message);
-            linesAlt.push(`${who} · ❌ ${err.message}`);
+            printError(`/forward: failed for ${name}:`, err.message);
+            lines.push(`${who} · ❌ ${err.message}`);
         }
     }
 
@@ -304,11 +304,11 @@ async function cmdForward({ msg, args: typed, opts, quotedMsg }) {
 
     // Success: "✉️ ... com sucesso!" and the list of who received it
     if (!failed) {
-        await completeNotice(msg, notice, t('forward.doneList', { n: contents.length, list: linesAlt.join('\n') }));
+        await completeNotice(msg, notice, t('forward.doneList', { n: contents.length, list: lines.join('\n') }));
         return;
     }
-    const keyAlt = failed === destinations.length ? 'forward.allFailed' : 'forward.partial';
-    await completeNotice(msg, notice, t(keyAlt, { n: destinations.length, ok: destinations.length - failed, list: linesAlt.join('\n') }));
+    const key = failed === destinations.length ? 'forward.allFailed' : 'forward.partial';
+    await completeNotice(msg, notice, t(key, { n: destinations.length, ok: destinations.length - failed, list: lines.join('\n') }));
 }
 
 module.exports = { cmdForward, readPositions, separateText };

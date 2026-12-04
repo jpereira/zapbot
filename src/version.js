@@ -39,9 +39,9 @@ const HASH = /^[0-9a-f]{40}$/;
 
 function gitReader(root) {
     const git = path.join(root, '.git');
-    return (fileAlt, binary = false) => {
+    return (file, binary = false) => {
         try {
-            const content = fs.readFileSync(path.join(git, fileAlt));
+            const content = fs.readFileSync(path.join(git, file));
             return binary ? content : content.toString('utf8').trim();
         } catch {
             return null;
@@ -77,11 +77,11 @@ function readTags(read, root) {
             return;
         }
         for (const e of inputs) {
-            const nameAlt = `${prefix}${e.name}`;
-            if (e.isDirectory()) loose(path.join(dir, e.name), `${nameAlt}/`);
+            const name = `${prefix}${e.name}`;
+            if (e.isDirectory()) loose(path.join(dir, e.name), `${name}/`);
             else {
-                const ref = read(`refs/tags/${nameAlt}`);
-                if (ref && HASH.test(ref)) tags.set(nameAlt, { ref, commit: null });
+                const ref = read(`refs/tags/${name}`);
+                if (ref && HASH.test(ref)) tags.set(name, { ref, commit: null });
             }
         }
     };
@@ -97,8 +97,8 @@ function objectTagCommit(read, hash) {
 
     try {
         // "tag <size>\0object <commit>\ntype commit\n..."
-        const textAlt = zlib.inflateSync(raw).toString('utf8');
-        return textAlt.startsWith('tag ') ? (textAlt.match(/\0object ([0-9a-f]{40})\n/)?.[1] ?? null) : null;
+        const text = zlib.inflateSync(raw).toString('utf8');
+        return text.startsWith('tag ') ? (text.match(/\0object ([0-9a-f]{40})\n/)?.[1] ?? null) : null;
     } catch {
         return null;
     }
@@ -136,7 +136,7 @@ function readGit(root = ROOT_DIR) {
     const tags = readTags(read, root);
     const daTag = [...tags.entries()]
         .filter(([, t]) => t.ref === commit || t.commit === commit || objectTagCommit(read, t.ref) === commit)
-        .map(([nameAlt]) => nameAlt)
+        .map(([name]) => name)
         // More than one tag on the same commit: the higher version (v1.10.0 after v1.9.0)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 

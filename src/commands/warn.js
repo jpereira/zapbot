@@ -21,7 +21,7 @@ const { commandUsage } = require('./base');
 const PERSON_IN_START = /^\s*(\/[^/\n]+\/|@\S+|\+\d[\d()-]*)/;
 
 // The group participant who is this person (the group id may be their @lid)
-async function participantAlt(group, id) {
+async function findParticipant(group, id) {
     const user = id.split('@')[0];
     const direct = group.participants.find(p => p.id._serialized === id || p.id.user === user);
     if (direct) return direct;
@@ -37,8 +37,8 @@ const isAdmin = (p) => Boolean(p?.isAdmin || p?.isSuperAdmin);
 /**
  * "@Fulano spam de link" → { person: "@Fulano", reason: "spam de link" }; without a person at the start, everything is the reason.
  */
-function readTargetAndReason(textAlt) {
-    const t0 = String(textAlt ?? '').trim();
+function readTargetAndReason(text) {
+    const t0 = String(text ?? '').trim();
     const m = t0.match(PERSON_IN_START);
     if (!m) return { person: '', reason: t0 };
     return { person: m[1], reason: t0.slice(m[0].length).trim() };
@@ -49,7 +49,7 @@ async function targetInGroup({ msg, group, personText, quotedMsg, cmd }) {
     const person = await readPerson(msg, withoutDelimiters(personText), personText ? null : quotedMsg, cmd);
     if (!person) return null;
 
-    const participant = await participantAlt(group, person.id);
+    const participant = await findParticipant(group, person.id);
     if (!participant) {
         await msg.reply(t('grp.admin.notMember', { name: person.name }));
         return null;
@@ -57,33 +57,33 @@ async function targetInGroup({ msg, group, personText, quotedMsg, cmd }) {
     return { person, participant, key: participant.id.user };
 }
 
-async function totalDe(chatId, keyAlt) {
-    return (await dbGet('SELECT COUNT(*) AS n FROM warns WHERE chat_id = ? AND person = ?', [chatId, keyAlt])).n;
+async function totalDe(chatId, key) {
+    return (await dbGet('SELECT COUNT(*) AS n FROM warns WHERE chat_id = ? AND person = ?', [chatId, key])).n;
 }
 
 /**
  * Adds a warning and, if it reached the limit, removes the person. Used by /warn and by whoever warns on their own (/antilink).
  * @returns {Promise<{ n: number, max: number, removed: boolean, noAdmin: boolean }>}
  */
-async function notify({ group, participant, name: nameAlt, reason: reasonAlt, by }) {
+async function notify({ group, participant, name, reason, by }) {
     await dbReady;
     const chatId = group.id._serialized;
-    const keyAlt = participant.id.user;
+    const key = participant.id.user;
     await dbRun('INSERT INTO warns (chat_id, person, person_name, reason, by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        [chatId, keyAlt, nameAlt, reasonAlt || null, by || null, Date.now()]);
+        [chatId, key, name, reason || null, by || null, Date.now()]);
 
-    const n = await totalDe(chatId, keyAlt);
+    const n = await totalDe(chatId, key);
     const max = getSetting('warn.max');
     const r = { n, max, removed: false, noAdmin: false };
     if (!max || n < max) return r;
 
-    const eu = await participantAlt(group, client.info.wid._serialized);
+    const eu = await findParticipant(group, client.info.wid._serialized);
     if (!isAdmin(eu)) return { ...r, noAdmin: true };
 
     try {
         const res = await group.removeParticipants([participant.id._serialized]);
         if (res?.status && res.status !== 200) throw new Error(`status ${res.status}`);
-        await dbRun('DELETE FROM warns WHERE chat_id = ? AND person = ?', [chatId, keyAlt]);
+        await dbRun('DELETE FROM warns WHERE chat_id = ? AND person = ?', [chatId, key]);
         return { ...r, removed: true };
     } catch (err) {
         printError('/warn: not removed:', err.message);
@@ -91,23 +91,23 @@ async function notify({ group, participant, name: nameAlt, reason: reasonAlt, by
     }
 }
 
-function noticeText(nameAlt, reasonAlt, r) {
-    const base = t('grp.warn.warned', { name: nameAlt, n: r.n, max: r.max || '∞', reason: reasonAlt ? t('grp.warn.reason', { reason: reasonAlt }) : '' });
-    if (r.removed) return `${base}\n${t('grp.warn.removed', { name: nameAlt, max: r.max })}`;
-    if (r.noAdmin) return `${base}\n${t('grp.warn.noAdmin', { name: nameAlt, max: r.max })}`;
+function noticeText(name, reason, r) {
+    const base = t('grp.warn.warned', { name, n: r.n, max: r.max || '∞', reason: reason ? t('grp.warn.reason', { reason }) : '' });
+    if (r.removed) return `${base}\n${t('grp.warn.removed', { name, max: r.max })}`;
+    if (r.noAdmin) return `${base}\n${t('grp.warn.noAdmin', { name, max: r.max })}`;
     return base;
 }
 
-async function listAlt(msg, group, target) {
+async function list(msg, group, target) {
     const chatId = group.id._serialized;
     if (target) {
-        const linesAlt = await dbAll('SELECT reason, created_at FROM warns WHERE chat_id = ? AND person = ? ORDER BY id', [chatId, target.key]);
-        if (!linesAlt.length) {
+        const lines = await dbAll('SELECT reason, created_at FROM warns WHERE chat_id = ? AND person = ? ORDER BY id', [chatId, target.key]);
+        if (!lines.length) {
             await msg.reply(t('grp.warn.noneOf', { name: target.person.name }));
             return;
         }
-        const items = linesAlt.map((l, i) => `${i + 1}. ${fmtWhen(l.created_at)}${l.reason ? ` · ${l.reason}` : ''}`).join('\n');
-        await msg.reply(t('grp.warn.listOf', { name: target.person.name, n: linesAlt.length, max: getSetting('warn.max') || '∞', list: items }));
+        const items = lines.map((l, i) => `${i + 1}. ${fmtWhen(l.created_at)}${l.reason ? ` · ${l.reason}` : ''}`).join('\n');
+        await msg.reply(t('grp.warn.listOf', { name: target.person.name, n: lines.length, max: getSetting('warn.max') || '∞', list: items }));
         return;
     }
 
@@ -130,15 +130,15 @@ async function cmdWarn({ msg, opts, quotedMsg, isGroup, senderNumber }) {
         return;
     }
 
-    const textAlt = opts.argv.join(' ').trim();
+    const text = opts.argv.join(' ').trim();
     const listing = opts.given.has('list');
     const zeroing = opts.given.has('clear');
-    const { person: personText, reason: reasonAlt } = readTargetAndReason(textAlt);
+    const { person: personText, reason } = readTargetAndReason(text);
 
     // Nobody: -l lists the whole group; the other forms need a person
     if (!personText && !quotedMsg) {
         if (listing) {
-            await listAlt(msg, group, null);
+            await list(msg, group, null);
             return;
         }
         await msg.reply(commandUsage('/warn'));
@@ -149,7 +149,7 @@ async function cmdWarn({ msg, opts, quotedMsg, isGroup, senderNumber }) {
     if (!target) return;
 
     if (listing) {
-        await listAlt(msg, group, target);
+        await list(msg, group, target);
         return;
     }
 
@@ -169,8 +169,8 @@ async function cmdWarn({ msg, opts, quotedMsg, isGroup, senderNumber }) {
         return;
     }
 
-    const r = await notify({ group, participant: target.participant, name: target.person.name, reason: reasonAlt, by: senderNumber || 'dono' });
-    await msg.reply(noticeText(target.person.name, reasonAlt, r));
+    const r = await notify({ group, participant: target.participant, name: target.person.name, reason, by: senderNumber || 'dono' });
+    await msg.reply(noticeText(target.person.name, reason, r));
 }
 
 module.exports = { notify, cmdWarn, readTargetAndReason, noticeText };

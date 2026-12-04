@@ -5,6 +5,6 @@
  */
 const { t } = require('../i18n');
 
-const countAlt = (keyAlt, count, vars = {}) => t(keyAlt, { ...vars, n: count === 1 ? 1 : 2, count });
+const count = (key, count, vars = {}) => t(key, { ...vars, n: count === 1 ? 1 : 2, count });
 
-module.exports = { countAlt };
+module.exports = { count };

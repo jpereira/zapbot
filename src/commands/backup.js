@@ -43,8 +43,8 @@ const backupLine = (b, i) => `${i + 1}. *${fmtWhen(b.createdAt)}* · ${humanSize
     `${b.notesBytes ? ` + 🖼️ ${humanSize(b.notesBytes)}` : ''}${b.contactsBytes ? ` + 📇 ${humanSize(b.contactsBytes)}` : ''} · ${reasonText(b.reason)}`;
 
 // "2" (list number) or the file name (with or without .db.gz)
-function findBackup(list, valueAlt) {
-    const v = String(valueAlt ?? '').trim();
+function findBackup(list, value) {
+    const v = String(value ?? '').trim();
     if (/^\d+$/.test(v)) return list[Number(v) - 1] ?? null;
     return list.find(b => b.name === v.replace(/\.db\.gz$/, '')) ?? null;
 }
@@ -82,9 +82,9 @@ async function status(msg) {
             : t('adm.backup.autoOff'),
         t('adm.backup.autoTo', { value: getSetting('backup.to') || t('adm.backup.localOnly') })
     ];
-    const textAlt = `${t('adm.backup.title')}\n\n${items.map(i => `• ${i}`).join('\n')}\n`;
+    const text = `${t('adm.backup.title')}\n\n${items.map(i => `• ${i}`).join('\n')}\n`;
 
-    await msg.reply(`${textAlt}\n${t('adm.backup.tips')}`, null, { linkPreview: false });
+    await msg.reply(`${text}\n${t('adm.backup.tips')}`, null, { linkPreview: false });
 }
 
 async function cmdBackup({ msg, opts: commandOpts, args }) {
@@ -138,12 +138,12 @@ async function cmdBackup({ msg, opts: commandOpts, args }) {
 
         const current = await countInputs();
         const names = [...new Set([...Object.keys(b.inputs ?? {}), ...Object.keys(current)])].sort();
-        const linesAlt = names.map(table => `${table}: ${fmtInA(b.inputs?.[table] ?? 0)} → ${fmtInA(current[table] ?? 0)}`);
+        const lines = names.map(table => `${table}: ${fmtInA(b.inputs?.[table] ?? 0)} → ${fmtInA(current[table] ?? 0)}`);
 
         await msg.reply(`${t('adm.backup.infoHead', { n: list.indexOf(b) + 1 })}\n` +
             `📄 ${b.name}\n🕐 ${fmtWhen(b.createdAt)} · ${reasonText(b.reason)} · ZapBot ${b.version}\n📦 ${humanSize(b.bytes)}\n` +
             `${b.notesBytes ? t('adm.backup.infoNotes', { size: humanSize(b.notesBytes), images: b.images ? ` (${b.images})` : '' }) : ''}\n` +
-            `${t('adm.backup.infoEntries')}\n\`\`\`${linesAlt.join('\n')}\`\`\``);
+            `${t('adm.backup.infoEntries')}\n\`\`\`${lines.join('\n')}\`\`\``);
         return;
     }
 
@@ -179,9 +179,9 @@ async function cmdBackup({ msg, opts: commandOpts, args }) {
     if (opts.given.has('send')) {
         const values = [o.send, ...opts.argv].filter(Boolean).flatMap(v => String(v).split(','))
             .map(v => v.trim()).filter(Boolean);
-        const numberAlt = values.find(v => /^\d+$/.test(v));
+        const number = values.find(v => /^\d+$/.test(v));
         // The old form: the emails straight in -send (/backup -s 2 email)
-        const old = values.filter(v => v !== numberAlt);
+        const old = values.filter(v => v !== number);
 
         if (old.length && withDestination) {
             await msg.reply(t('adm.backup.destOnlyTo'));
@@ -198,9 +198,9 @@ async function cmdBackup({ msg, opts: commandOpts, args }) {
             return;
         }
 
-        const b = numberAlt ? findBackup(list, numberAlt) : list[0];
+        const b = number ? findBackup(list, number) : list[0];
         if (!b) {
-            await msg.reply(list.length ? t('adm.backup.notFound', { n: numberAlt }) : withoutBackups);
+            await msg.reply(list.length ? t('adm.backup.notFound', { n: number }) : withoutBackups);
             return;
         }
 
@@ -220,7 +220,7 @@ async function cmdBackup({ msg, opts: commandOpts, args }) {
             const tos = destinationsText.map(d => `-to ${/\s/.test(d) ? `/${d}/` : d}`).join(' ');
             await msg.reply(t('adm.backup.sendConfirm', {
                 where: describeDestinations(otherChats),
-                number: numberAlt ? ` ${numberAlt}` : '',
+                number: number ? ` ${number}` : '',
                 tos
             }));
             return;
@@ -254,17 +254,17 @@ async function cmdBackup({ msg, opts: commandOpts, args }) {
                 sentAlt3.push(d);
             } catch (err) {
                 printError(`/backup -send to ${d.id}:`, err.message);
-                const whereAlt = d.id === myId ? t('adm.backup.myPrivate') : describeDestinations([d]);
-                await msg.reply(t('adm.backup.chatFail', { where: whereAlt, error: err.message }));
+                const where = d.id === myId ? t('adm.backup.myPrivate') : describeDestinations([d]);
+                await msg.reply(t('adm.backup.chatFail', { where, error: err.message }));
             }
         }
 
         // "in your private chat" only if the command did not come from there (or if it came together with other chats)
         const other = sentAlt3.filter(d => d.id !== myId);
         const inPrivate = sentAlt3.some(d => d.id === myId) && (other.length || msg.id?.remote !== myId);
-        const whereAlt = [inPrivate && t('adm.backup.inPrivate'), other.length && t('adm.backup.inChats', { where: describeDestinations(other) })]
+        const where = [inPrivate && t('adm.backup.inPrivate'), other.length && t('adm.backup.inChats', { where: describeDestinations(other) })]
             .filter(Boolean);
-        if (whereAlt.length) await msg.reply(t('adm.backup.sent', { where: whereAlt.join(t('adm.backup.and')) }));
+        if (where.length) await msg.reply(t('adm.backup.sent', { where: where.join(t('adm.backup.and')) }));
         return;
     }
 

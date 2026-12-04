@@ -9,7 +9,7 @@ const path = require('path');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { CACHE_DIR, MessageMedia, OTHERAlt, processes, network } = bot;
+const { CACHE_DIR, MessageMedia, OTHER, processes, network } = bot;
 const { isUrlPublic, isValidHttpUrl, extractFirstUrl } = bot.src('util/url');
 const cleanup = bot.src('cleanup');
 
@@ -34,7 +34,7 @@ async function withPublicDns(fn) {
 beforeEach(bot.restart);
 
 const binaries = () => processes.calls.map(c => path.basename(c.bin));
-const argsDo = (nameAlt) => processes.calls.find(c => path.basename(c.bin) === nameAlt).args;
+const argsDo = (name) => processes.calls.find(c => path.basename(c.bin) === name).args;
 const filesTemporary = () => fs.readdirSync(TMP_DIR).filter(f => !f.startsWith('.'));
 
 describe('URLs (anti-SSRF do /get)', () => {
@@ -64,7 +64,7 @@ describe('/get', () => {
 
     test('com get.showAsMedia desligado, envia vídeo como documento', async () => {
         await bot.setSetting('get.showAsMedia', false);
-        const r = await bot.execute(`/get ${URL}`, { de: OTHERAlt.jid });
+        const r = await bot.execute(`/get ${URL}`, { de: OTHER.jid });
         assert.ok(r[1].content instanceof MessageMedia);
         assert.equal(r[1].options.sendMediaAsDocument, true);
         assert.equal(r[1].options.caption, '📥 Aqui está a mídia para download.');
@@ -85,7 +85,7 @@ describe('/get', () => {
         network.responder('get', 'cdn.syndication.twimg.com/tweet-result', {
             text: 'Texto do post no X', mediaDetails: [{ type: 'video' }]
         });
-        const r = await withPublicDns(() => bot.execute(`/get ${url}`, { de: OTHERAlt.jid }));
+        const r = await withPublicDns(() => bot.execute(`/get ${url}`, { de: OTHER.jid }));
         const sent = r.find(x => x.content instanceof MessageMedia);
         assert.ok(sent);
         assert.equal(sent.options.sendMediaAsDocument, undefined);
@@ -99,7 +99,7 @@ describe('/get', () => {
         const url = 'https://x.com/Since_Crypto/status/2124900959814090815?a=EgG_s--zszlIvMnvGiY&s=20';
         await bot.setSetting('get.showAsMedia', false);
         network.responder('get', 'cdn.syndication.twimg.com/tweet-result', { text: 'Legenda do post' });
-        const r = await withPublicDns(() => bot.execute(`/get ${url}`, { de: OTHERAlt.jid }));
+        const r = await withPublicDns(() => bot.execute(`/get ${url}`, { de: OTHER.jid }));
         const sent = r.find(x => x.content instanceof MessageMedia);
         assert.equal(sent.options.sendMediaAsDocument, true);
         assert.ok(r.some(x => x.content === 'Legenda do post'));
@@ -130,7 +130,7 @@ describe('/get', () => {
 
     test('vários links: um depois do outro, com 🔗 i/n e as mesmas opções; mais de 10 é recusado', async () => {
         const URL2 = 'http://8.8.4.4/outro';
-        const r = await bot.execute(`/get -a ${URL} ${URL2}`, { de: OTHERAlt.jid });
+        const r = await bot.execute(`/get -a ${URL} ${URL2}`, { de: OTHER.jid });
         assert.deepEqual(r.filter(x => typeof x.content === 'string' && x.content.includes('🔗 📥')).map(x => x.content),
             [`1/2 🔗 📥 ${URL}`, `2/2 🔗 📥 ${URL2}`]);
         assert.equal(r.filter(x => x.content instanceof MessageMedia).length, 2, 'duas mídias');
@@ -141,15 +141,15 @@ describe('/get', () => {
         // What picks a piece of one link is refused with several (-audio and -stt are fine); /sticker takes one
         processes.calls.length = 0;
         for (const opt of ['-ss 10', '-es 20', '-photo 2', '-st', '-pos top', '-pc']) {
-            assert.match((await bot.replyAlt(`/get ${opt} ${URL} ${URL2}`))[0], /^❌ Com vários links -\w+.* não valem/, opt);
+            assert.match((await bot.reply(`/get ${opt} ${URL} ${URL2}`))[0], /^❌ Com vários links -\w+.* não valem/, opt);
         }
-        assert.match((await bot.replyAlt(`/sticker ${URL} ${URL2}`))[0], /^❌ O \/sticker recebe um link por vez\./);
+        assert.match((await bot.reply(`/sticker ${URL} ${URL2}`))[0], /^❌ O \/sticker recebe um link por vez\./);
         assert.equal(processes.calls.length, 0, 'nada rodou');
 
         // Above the limit: nothing runs
         processes.calls.length = 0;
         const links = Array.from({ length: 11 }, (_, i) => `http://8.8.8.${i + 1}/v`).join(' ');
-        assert.match((await bot.replyAlt(`/get ${links}`))[0], /^❌ 11 links: no máximo 10 por vez\./);
+        assert.match((await bot.reply(`/get ${links}`))[0], /^❌ 11 links: no máximo 10 por vez\./);
         assert.equal(processes.calls.length, 0);
     });
 
@@ -287,11 +287,11 @@ describe('/get', () => {
 
     test('negativo: início e final que não formam um trecho, e valores inválidos', async () => {
         processes.duration = 100;
-        const errorAlt = async (line) => (await bot.execute(line, { expectedError: true }))[0].text;
-        assert.match(await errorAlt(`/get -ss -10 -es -20 ${URL}`), /❌ O segundo final \(-es\)/);
-        assert.match(await errorAlt(`/get -ss 95 -es -10 ${URL}`), /O trecho pedido ficou vazio: o vídeo tem 100 s/);
-        assert.match(await errorAlt(`/get -ss -0 ${URL}`), /❌ -startSec precisa de um tempo[\s\S]*conta do final/);
-        assert.match(await errorAlt(`/get -ss -1:75 ${URL}`), /precisa de um tempo/);
+        const error = async (line) => (await bot.execute(line, { expectedError: true }))[0].text;
+        assert.match(await error(`/get -ss -10 -es -20 ${URL}`), /❌ O segundo final \(-es\)/);
+        assert.match(await error(`/get -ss 95 -es -10 ${URL}`), /O trecho pedido ficou vazio: o vídeo tem 100 s/);
+        assert.match(await error(`/get -ss -0 ${URL}`), /❌ -startSec precisa de um tempo[\s\S]*conta do final/);
+        assert.match(await error(`/get -ss -1:75 ${URL}`), /precisa de um tempo/);
     });
 
     test('o site não deixa baixar o trecho: baixa o vídeo inteiro e o ffmpeg corta', async () => {
@@ -341,42 +341,42 @@ describe('/get', () => {
     });
 
     test('cortes inválidos e áudio junto com figurinha são recusados antes de baixar', async () => {
-        for (const optionsAlt of ['-ss', '-es', '-ss abc', '-ss -0', '-ss -abc', '-es -1:60', '-es 0', '-ss 10 -es 5',
+        for (const options of ['-ss', '-es', '-ss abc', '-ss -0', '-ss -abc', '-es -1:60', '-es 0', '-ss 10 -es 5',
             '-ss 3 -es 3', '-ss Infinity', '-ss 1e309', '-ss 1:60', '-ss 1:60:00', '-ss :30',
             '-ss 1:', '-ss 1:2:3:4', '-ss 09:45 -es 09:33', '-a -st']) {
-            assert.match((await bot.replyAlt(`/get ${URL} ${optionsAlt}`))[0], /^❌/);
+            assert.match((await bot.reply(`/get ${URL} ${options}`))[0], /^❌/);
         }
         assert.deepEqual(processes.calls, []);
     });
 
     test('link da mensagem respondida', async () => {
-        const quoted = bot.createMessage({ text: `veja ${URL}`, de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: `veja ${URL}`, de: OTHER.jid });
         await bot.execute('/get', { quoted });
         assert.equal(argsDo('yt-dlp').at(-1), URL);
     });
 
     test('opção desconhecida é recusada (sem isto, viraria a URL)', async () => {
-        assert.deepEqual(await bot.replyAlt(`/get -x ${URL}`), ['❌ Opção desconhecida: -x\n💡 _Veja as opções com /get -h_']);
-        assert.deepEqual(await bot.replyAlt('/sticker -x', { quoted: bot.createMessage({ text: URL, de: OTHERAlt.jid }) }),
+        assert.deepEqual(await bot.reply(`/get -x ${URL}`), ['❌ Opção desconhecida: -x\n💡 _Veja as opções com /get -h_']);
+        assert.deepEqual(await bot.reply('/sticker -x', { quoted: bot.createMessage({ text: URL, de: OTHER.jid }) }),
             ['❌ Opção desconhecida: -x\n💡 _Veja as opções com /sticker -h_']);
         assert.deepEqual(processes.calls, []);
     });
 
     test('a URL digitada vale mais que a mensagem respondida', async () => {
-        const quoted = bot.createMessage({ text: 'http://1.1.1.1/outro', de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'http://1.1.1.1/outro', de: OTHER.jid });
         await bot.execute(`/get ${URL}`, { quoted });
         assert.equal(argsDo('yt-dlp').at(-1), URL);
     });
 
     test('mensagem respondida sem mídia nem link', async () => {
-        assert.deepEqual(await bot.replyAlt('/get', { quoted: bot.createMessage({ text: 'só texto', de: OTHERAlt.jid }) }),
+        assert.deepEqual(await bot.reply('/get', { quoted: bot.createMessage({ text: 'só texto', de: OTHER.jid }) }),
             ['❌ A mensagem respondida não tem mídia nem link.']);
     });
 
     test('sem URL mostra a sintaxe; URL inválida ou privada é recusada', async () => {
-        assert.match((await bot.replyAlt('/get'))[0], /^\*Uso\*\n`\/get/);
-        assert.match((await bot.replyAlt('/get ftp://x.com', { expectedError: true }))[0], /A URL 'ftp:\/\/x\.com' é inválida/);
-        assert.match((await bot.replyAlt('/get http://127.0.0.1:2375/', { expectedError: true }))[0], /aponta para um endereço não permitido/);
+        assert.match((await bot.reply('/get'))[0], /^\*Uso\*\n`\/get/);
+        assert.match((await bot.reply('/get ftp://x.com', { expectedError: true }))[0], /A URL 'ftp:\/\/x\.com' é inválida/);
+        assert.match((await bot.reply('/get http://127.0.0.1:2375/', { expectedError: true }))[0], /aponta para um endereço não permitido/);
         assert.deepEqual(processes.calls, []);
     });
 
@@ -459,7 +459,7 @@ describe('/get respondendo uma mídia do WhatsApp', () => {
     const video = { mimetype: 'video/mp4', data: Buffer.from('mp4').toString('base64'), filename: 'v.mp4' };
     const photo = { mimetype: 'image/jpeg', data: Buffer.from('jpg').toString('base64') };
     const audio = { mimetype: 'audio/ogg; codecs=opus', data: Buffer.from('ogg').toString('base64') };
-    const replying = (mediaAlt) => ({ quoted: bot.createMessage({ de: OTHERAlt.jid, media: mediaAlt }) });
+    const replying = (media) => ({ quoted: bot.createMessage({ de: OTHER.jid, media }) });
 
     test('sem opção: o arquivo original como documento, sem yt-dlp nem ffmpeg', async () => {
         const r = await bot.execute('/get', replying(video));
@@ -547,8 +547,8 @@ describe('/get respondendo uma mídia do WhatsApp', () => {
         assert.equal(Buffer.from(st.content.data, 'base64').toString(), 'webp-enquadrado');
         assert.equal(st.options.sendMediaAsSticker, true);
 
-        assert.deepEqual(await bot.replyAlt('/get -st -ss 1', replying(photo)), ['❌ O -ss e o -es só valem para vídeo.']);
-        assert.deepEqual(await bot.replyAlt('/get -a', replying(photo)), ['❌ A imagem respondida não tem áudio.']);
+        assert.deepEqual(await bot.reply('/get -st -ss 1', replying(photo)), ['❌ O -ss e o -es só valem para vídeo.']);
+        assert.deepEqual(await bot.reply('/get -a', replying(photo)), ['❌ A imagem respondida não tem áudio.']);
         assert.deepEqual(processes.calls, []);
     });
 
@@ -558,35 +558,35 @@ describe('/get respondendo uma mídia do WhatsApp', () => {
         assert.match(ff[ff.indexOf('-i') + 1], /_original\.ogg$/);
         assert.match(ff.at(-1), /_output\.mp3$/);
 
-        assert.deepEqual(await bot.replyAlt('/get -st', replying(audio)), ['❌ Não dá para fazer figurinha de um áudio.']);
+        assert.deepEqual(await bot.reply('/get -st', replying(audio)), ['❌ Não dá para fazer figurinha de um áudio.']);
     });
 
     test('outro tipo de arquivo ou mídia que não baixa', async () => {
         const pdf = { mimetype: 'application/pdf', data: 'AA==' };
-        assert.deepEqual(await bot.replyAlt('/get', replying(pdf)), ['❌ A mídia respondida não é imagem, vídeo nem áudio.']);
+        assert.deepEqual(await bot.reply('/get', replying(pdf)), ['❌ A mídia respondida não é imagem, vídeo nem áudio.']);
 
-        const quoted = bot.createMessage({ de: OTHERAlt.jid, extras: { hasMedia: true, async downloadMedia() { throw new Error('sumiu'); } } });
-        assert.deepEqual(await bot.replyAlt('/get -st', { quoted, expectedError: true }),
+        const quoted = bot.createMessage({ de: OTHER.jid, extras: { hasMedia: true, async downloadMedia() { throw new Error('sumiu'); } } });
+        assert.deepEqual(await bot.reply('/get -st', { quoted, expectedError: true }),
             ['❌ Não consegui baixar a mídia respondida: ela pode não estar mais disponível no WhatsApp.']);
     });
 });
 
 describe('cache dos downloads (get.cache.tmp)', () => {
-    const savedAlt = () => filesTemporary().filter(f => f.endsWith('_original.mp4'));
+    const saved = () => filesTemporary().filter(f => f.endsWith('_original.mp4'));
 
     test('ligado (padrão): o mesmo link não baixa de novo e o original fica em cache/tmp', async () => {
         await bot.setSetting('get.showAsMedia', false);
         const r = await bot.execute(`/get ${URL}`);
         assert.equal(r[0].text, '✅ Mídia baixada com sucesso!');
         assert.deepEqual(binaries(), ['yt-dlp', 'ffmpeg']);
-        assert.match(savedAlt()[0] ?? '', /^[0-9a-f]{40}_original\.mp4$/);
+        assert.match(saved()[0] ?? '', /^[0-9a-f]{40}_original\.mp4$/);
         assert.equal(filesTemporary().length, 1, 'só o original: a saída e o log são apagados');
 
         processes.calls.length = 0;
         const monday = await bot.execute(`/get -a ${URL}`);
         assert.equal(monday[0].text, '✅ Mídia baixada com sucesso!');
         assert.deepEqual(binaries(), ['ffmpeg'], 'sem yt-dlp: veio do cache');
-        assert.equal(savedAlt().length, 1);
+        assert.equal(saved().length, 1);
         assert.equal(monday[1].options.sendMediaAsDocument, true);
     });
 
@@ -599,19 +599,19 @@ describe('cache dos downloads (get.cache.tmp)', () => {
         processes.calls.length = 0;
         await bot.execute(`/get ${URL}?outro`);
         assert.deepEqual(binaries(), ['yt-dlp', 'ffmpeg']);
-        assert.equal(savedAlt().length, 2);
+        assert.equal(saved().length, 2);
     });
 
     test('imagem com a legenda /sticker (sem responder ninguém) vira figurinha', async () => {
-        const mediaAlt = { mimetype: 'image/png', data: Buffer.from('png').toString('base64'), filename: 'foto.png' };
-        const r = await bot.execute('/sticker', { type: 'image', media: mediaAlt });
+        const media = { mimetype: 'image/png', data: Buffer.from('png').toString('base64'), filename: 'foto.png' };
+        const r = await bot.execute('/sticker', { type: 'image', media });
         assert.ok(r.some(e => e.options?.sendMediaAsSticker), 'enviou a figurinha');
         assert.equal(processes.calls.length, 0, 'imagem não precisa de yt-dlp nem ffmpeg');
     });
 
     test('o trecho é parte da chave; o vídeo inteiro em cache serve a qualquer trecho', async () => {
         await bot.execute(`/get -ss 10 -es 25 ${URL}`);
-        assert.equal(savedAlt().length, 1);
+        assert.equal(saved().length, 1);
 
         processes.calls.length = 0;
         await bot.execute(`/get -ss 10 -es 25 ${URL}`);
@@ -623,7 +623,7 @@ describe('cache dos downloads (get.cache.tmp)', () => {
         processes.calls.length = 0;
         await bot.execute(`/get -ss 30 -es 40 ${URL}`);
         assert.deepEqual(binaries(), ['yt-dlp', 'ffmpeg'], 'outro trecho baixa');
-        assert.equal(savedAlt().length, 2);
+        assert.equal(saved().length, 2);
 
         // The whole downloaded video serves any snippet (ffmpeg cuts)
         await bot.execute(`/get ${URL}?inteiro`);
@@ -647,15 +647,15 @@ describe('cache dos downloads (get.cache.tmp)', () => {
 
     test('a mídia respondida não vai para o cache', async () => {
         const video = new MessageMedia('video/mp4', Buffer.from('video').toString('base64'), 'v.mp4');
-        await bot.execute('/get -a', { quoted: bot.createMessage({ de: OTHERAlt.jid, media: video }) });
+        await bot.execute('/get -a', { quoted: bot.createMessage({ de: OTHER.jid, media: video }) });
         assert.deepEqual(filesTemporary(), []);
     });
 });
 
 describe('/cache', () => {
     test('sem opção: conteúdo do cache e contagem de mensagens', async () => {
-        await bot.execute('oi', { de: OTHERAlt.jid });
-        const [r] = await bot.replyAlt('/cache');
+        await bot.execute('oi', { de: OTHER.jid });
+        const [r] = await bot.reply('/cache');
         assert.match(r, new RegExp(`🗂️ Exibindo conteúdo de ${CACHE_DIR}`));
         assert.match(r, /🗄️ 2 mensagens no cache\.\n🗑️ 0 apagadas\.\n✏️ 0 edições\.\n😶 0 reações removidas ou trocadas\.\n📦 Backups: 0 \(veja \/backup\)\.$/);
         assert.match(r, /\n─+\nTotal: +\d/);
@@ -663,13 +663,13 @@ describe('/cache', () => {
     });
 
     test('contagens separadas com singular e backups', async () => {
-        const [empty] = await bot.replyAlt('/cache');
+        const [empty] = await bot.reply('/cache');
         assert.match(empty, /🗄️ 1 mensagem no cache\./);
         await bot.dbRun("INSERT INTO messages (id, revoked) VALUES ('apagada', 1)");
         await bot.dbRun("INSERT INTO message_edits (message_id) VALUES ('editada')");
         const backup = await createBackup('manual');
         try {
-            const [r] = await bot.replyAlt('/cache');
+            const [r] = await bot.reply('/cache');
             assert.match(r, /🗑️ 1 apagada\.\n✏️ 1 edição\.\n😶 0 reações removidas ou trocadas\.\n📦 Backups: 1 \(veja \/backup\)\.$/);
         } finally {
             await removeBackup(backup);
@@ -677,23 +677,23 @@ describe('/cache', () => {
     });
 
     test('-c: limpa só o que passou das janelas de retenção', async () => {
-        const oldAlt2 = Date.now() - 73 * 60 * 60 * 1000;
-        await bot.dbRun("INSERT INTO messages (id, timestamp, revoked) VALUES ('velha', ?, 0), ('nova', ?, 0)", [oldAlt2, Date.now()]);
-        await bot.dbRun("INSERT INTO messages (id, timestamp, revoked, revoked_at) VALUES ('apagada', ?, 1, ?)", [oldAlt2, oldAlt2]);
+        const previous = Date.now() - 73 * 60 * 60 * 1000;
+        await bot.dbRun("INSERT INTO messages (id, timestamp, revoked) VALUES ('velha', ?, 0), ('nova', ?, 0)", [previous, Date.now()]);
+        await bot.dbRun("INSERT INTO messages (id, timestamp, revoked, revoked_at) VALUES ('apagada', ?, 1, ?)", [previous, previous]);
 
-        assert.deepEqual(await bot.replyAlt('/cache -c'), ['🧹 Cache limpo (itens fora da janela de retenção).']);
+        assert.deepEqual(await bot.reply('/cache -c'), ['🧹 Cache limpo (itens fora da janela de retenção).']);
         // (the own message "/cache -c" is also in the database: we only check the test's)
         const ids = (await bot.dbAll("SELECT id FROM messages WHERE id IN ('velha', 'nova', 'apagada') ORDER BY id")).map(r => r.id);
         assert.deepEqual(ids, ['apagada', 'nova'], 'a apagada fica 30 dias; a comum sai em 3 dias');
     });
 
     test('-a: apaga tudo (mensagens, edições, mídias, temporários e backups)', async () => {
-        await bot.execute('oi', { de: OTHERAlt.jid, media: { mimetype: 'image/png', data: 'AA==' } });
+        await bot.execute('oi', { de: OTHER.jid, media: { mimetype: 'image/png', data: 'AA==' } });
         await bot.dbRun("INSERT INTO message_edits (message_id, edited_at) VALUES ('x', 1)");
         fs.writeFileSync(path.join(TMP_DIR, 'lixo.mp4'), 'x');
         await createBackup();
 
-        const [r] = await bot.replyAlt('/cache -all');
+        const [r] = await bot.reply('/cache -all');
         assert.match(r, new RegExp(`🧹 \\*Limpeza geral concluída\\* _\\(${CACHE_DIR}\\)_\\n\\n🗄️ Mensagens removidas: \\*\\d+\\* _\\(0 apagadas\\)_\\n✏️ Edições removidas: \\*1\\*\\n😶 Reações removidas: \\*0\\*\\n📦 Backups removidos: \\*1\\*`));
         assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM messages')).n, 0);
         assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM message_edits')).n, 0);
@@ -705,21 +705,21 @@ describe('/cache', () => {
     test('-b: apaga só os backups; junta com -c e -m', async () => {
         await createBackup();
         await createBackup();
-        await bot.execute('oi', { de: OTHERAlt.jid });
+        await bot.execute('oi', { de: OTHER.jid });
 
-        const [r] = await bot.replyAlt('/cache -backup');
+        const [r] = await bot.reply('/cache -backup');
         assert.match(r, new RegExp(`^📦 Backups apagados de ${BACKUP_DIR}: \\*2\\* _\\([\\d.]+ \\w+\\)_$`));
         assert.deepEqual(await listBackups(), []);
         assert.ok((await bot.dbGet('SELECT COUNT(*) AS n FROM messages')).n > 0, 'as mensagens ficam');
 
-        assert.match((await bot.replyAlt('/cache -c -m -b'))[0], /^🧹 Cache limpo .*\n🖼️ Mídias apagadas .*\n📦 Backups apagados .*: \*0\*/);
+        assert.match((await bot.reply('/cache -c -m -b'))[0], /^🧹 Cache limpo .*\n🖼️ Mídias apagadas .*\n📦 Backups apagados .*: \*0\*/);
     });
 
     test('-m: apaga as mídias baixadas; as mensagens ficam, sem o arquivo', async () => {
-        await bot.execute('foto', { de: OTHERAlt.jid, id: 'COMFOTO', media: { mimetype: 'image/png', data: Buffer.alloc(2048).toString('base64') } });
+        await bot.execute('foto', { de: OTHER.jid, id: 'COMFOTO', media: { mimetype: 'image/png', data: Buffer.alloc(2048).toString('base64') } });
         fs.writeFileSync(path.join(TMP_DIR, 'temporario.mp4'), 'x');
 
-        const [r] = await bot.replyAlt('/cache -media');
+        const [r] = await bot.reply('/cache -media');
         assert.equal(r, `🖼️ Mídias apagadas de ${MEDIA_DIR}: *1* _(2.00 KB)_`);
         assert.deepEqual(fs.readdirSync(MEDIA_DIR), []);
         assert.deepEqual(fs.readdirSync(TMP_DIR), ['temporario.mp4'], 'os temporários não são mídias');
@@ -730,21 +730,21 @@ describe('/cache', () => {
     });
 
     test('-c e -m juntos: limpeza por retenção e mídias', async () => {
-        const [r] = await bot.replyAlt('/cache -c -m');
+        const [r] = await bot.reply('/cache -c -m');
         assert.match(r, /^🧹 Cache limpo \(itens fora da janela de retenção\)\.\n🖼️ Mídias apagadas de .*: \*0\*/);
     });
 
     test('só o dono usa', async () => {
-        assert.deepEqual(await bot.replyAlt('/cache -a', { de: OTHERAlt.jid }), []);
-        assert.deepEqual(await bot.replyAlt('/cache -m', { de: OTHERAlt.jid }), []);
+        assert.deepEqual(await bot.reply('/cache -a', { de: OTHER.jid }), []);
+        assert.deepEqual(await bot.reply('/cache -m', { de: OTHER.jid }), []);
     });
 });
 
 describe('limpeza periódica', () => {
     test('editadas, ocorrências do /watch e contadores do /stats fora da retenção', async () => {
-        const oldAlt = Date.now() - 40 * DAY;
-        await bot.dbRun('INSERT INTO message_edits (message_id, edited_at) VALUES (?, ?), (?, ?)', ['velha', oldAlt, 'nova', Date.now()]);
-        await bot.dbRun('INSERT INTO watch_hits (rule, message_id, timestamp) VALUES (?, ?, ?), (?, ?, ?)', ['r', 'velha', oldAlt, 'r', 'nova', Date.now()]);
+        const old = Date.now() - 40 * DAY;
+        await bot.dbRun('INSERT INTO message_edits (message_id, edited_at) VALUES (?, ?), (?, ?)', ['velha', old, 'nova', Date.now()]);
+        await bot.dbRun('INSERT INTO watch_hits (rule, message_id, timestamp) VALUES (?, ?, ?), (?, ?, ?)', ['r', 'velha', old, 'r', 'nova', Date.now()]);
         await bot.dbRun("INSERT INTO stats (chat_id, day, hour, sender_id, msgs) VALUES ('c', '2020-01-01', 1, 's', 1), ('c', '2999-01-01', 1, 's', 1)");
 
         await cleanup.cleanEditedOld();
@@ -757,14 +757,14 @@ describe('limpeza periódica', () => {
     });
 
     test('mensagem comum antiga sai com a mídia; a apagada fica com a dela', async () => {
-        const oldAlt2 = Date.now() - 73 * 60 * 60 * 1000;
+        const previous = Date.now() - 73 * 60 * 60 * 1000;
         const old = path.join(MEDIA_DIR, 'velha.jpg');
         const saved = path.join(MEDIA_DIR, 'guardada.jpg');
         fs.mkdirSync(MEDIA_DIR, { recursive: true });
         fs.writeFileSync(old, 'x');
         fs.writeFileSync(saved, 'x');
         await bot.dbRun('INSERT INTO messages (id, timestamp, revoked, revoked_at, media_path) VALUES (?, ?, 0, NULL, ?), (?, ?, 1, ?, ?)',
-            ['velha', oldAlt2, old, 'guardada', oldAlt2, Date.now(), saved]);
+            ['velha', previous, old, 'guardada', previous, Date.now(), saved]);
 
         await cleanup.cleanCacheOld();
         assert.ok(!fs.existsSync(old));
@@ -774,11 +774,11 @@ describe('limpeza periódica', () => {
 
     test('cache.messageRetentionDays guarda o texto; a mídia tem o seu prazo (cache.messageMediaRetentionDays)', async () => {
         const hour = 60 * 60 * 1000;
-        const create = (nameAlt) => {
-            const fileAlt = path.join(MEDIA_DIR, nameAlt);
+        const create = (name) => {
+            const file = path.join(MEDIA_DIR, name);
             fs.mkdirSync(MEDIA_DIR, { recursive: true });
-            fs.writeFileSync(fileAlt, 'x');
-            return fileAlt;
+            fs.writeFileSync(file, 'x');
+            return file;
         };
         const middle = create('meio.jpg');
         const longe = create('longe.jpg');
@@ -812,8 +812,8 @@ describe('limpeza periódica', () => {
 
     test('a limpeza periódica roda 1 minuto depois do boot e a cada 10', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-        const oldAlt = Date.now() - 40 * DAY;
-        const insertOld = () => bot.dbRun('INSERT INTO message_edits (message_id, edited_at) VALUES (?, ?)', [`v${Math.random()}`, oldAlt]);
+        const old = Date.now() - 40 * DAY;
+        const insertOld = () => bot.dbRun('INSERT INTO message_edits (message_id, edited_at) VALUES (?, ?)', [`v${Math.random()}`, old]);
         const remaining = async () => (await bot.dbGet('SELECT COUNT(*) AS n FROM message_edits')).n;
         const run = async (ms) => {
             t.mock.timers.tick(ms);
@@ -833,36 +833,36 @@ describe('limpeza periódica', () => {
     });
 
     test('temporários com mais de 2 h são apagados', async () => {
-        const oldAlt = path.join(TMP_DIR, 'velho.mp4');
-        const freshAlt = path.join(TMP_DIR, 'novo.mp4');
-        fs.writeFileSync(oldAlt, 'x');
-        fs.writeFileSync(freshAlt, 'x');
+        const old = path.join(TMP_DIR, 'velho.mp4');
+        const fresh = path.join(TMP_DIR, 'novo.mp4');
+        fs.writeFileSync(old, 'x');
+        fs.writeFileSync(fresh, 'x');
         const threeHoursBack = new Date(Date.now() - 3 * 60 * 60 * 1000);
-        fs.utimesSync(oldAlt, threeHoursBack, threeHoursBack);
+        fs.utimesSync(old, threeHoursBack, threeHoursBack);
 
         await cleanup.cleanFilesOld();
         assert.deepEqual(fs.readdirSync(TMP_DIR), ['novo.mp4']);
-        fs.unlinkSync(freshAlt);
+        fs.unlinkSync(fresh);
     });
 
     test('downloads em cache duram get.cache.maxDays dias (2 por padrão); com o cache desligado, 2 h', async () => {
         const hours = (h) => new Date(Date.now() - h * 60 * 60 * 1000);
-        const fileAlt = (nameAlt, ageHours) => {
-            const pathAlt = path.join(TMP_DIR, nameAlt);
-            fs.writeFileSync(pathAlt, 'x');
-            fs.utimesSync(pathAlt, hours(ageHours), hours(ageHours));
+        const file = (name, ageHours) => {
+            const tmpPath = path.join(TMP_DIR, name);
+            fs.writeFileSync(tmpPath, 'x');
+            fs.utimesSync(tmpPath, hours(ageHours), hours(ageHours));
         };
         const [a, b, c] = ['a', 'b', 'c'].map(l => `${l.repeat(40)}_original.mp4`);
 
-        fileAlt(a, 47); // within 2 days
-        fileAlt(b, 49); // went over 2 days
-        fileAlt('temporario_original.mp4', 3); // is not from the cache (uuid): 2 h
+        file(a, 47); // within 2 days
+        file(b, 49); // went over 2 days
+        file('temporario_original.mp4', 3); // is not from the cache (uuid): 2 h
         await cleanup.cleanFilesOld();
         assert.deepEqual(fs.readdirSync(TMP_DIR), [a]);
 
         await bot.setSetting('get.cache.maxDays', 3);
-        fileAlt(b, 71);
-        fileAlt(c, 73);
+        file(b, 71);
+        file(c, 73);
         await cleanup.cleanFilesOld();
         assert.deepEqual(fs.readdirSync(TMP_DIR).sort(), [a, b]);
 
@@ -876,7 +876,7 @@ describe('/get -stt', () => {
     beforeEach(() => bot.setSetting('get.cache.tmp', false));
 
     test('de um link: baixa só o áudio mais leve, converte para wav 16 kHz mono e responde o texto', async () => {
-        const r = await bot.execute(`/get -t ${URL}`, { de: OTHERAlt.jid });
+        const r = await bot.execute(`/get -t ${URL}`, { de: OTHER.jid });
         assert.equal(r[0].text, '📝 *Transcrição* · 🗣️ pt · 1:40\n\nolá mundo, isto é um teste\n\n💡 _Transcrito por faster-whisper_', 'o aviso vira o texto');
         assert.equal(r.length, 1, 'nenhum arquivo é enviado');
 
@@ -910,14 +910,14 @@ describe('/get -stt', () => {
 
     test('respondendo um áudio do WhatsApp: transcreve sem baixar nada', async () => {
         const audio = { mimetype: 'audio/ogg; codecs=opus', data: Buffer.from('ogg').toString('base64') };
-        const r = await bot.execute('/get -t', { quoted: bot.createMessage({ de: OTHERAlt.jid, media: audio }) });
+        const r = await bot.execute('/get -t', { quoted: bot.createMessage({ de: OTHER.jid, media: audio }) });
         assert.match(r[0].text, /olá mundo/);
         assert.deepEqual(binaries(), ['ffmpeg', 'ffprobe', 'python']);
     });
 
     test('respondendo uma foto: recusa', async () => {
         const photo = { mimetype: 'image/jpeg', data: Buffer.from('jpg').toString('base64') };
-        const r = await bot.execute('/get -t', { quoted: bot.createMessage({ de: OTHERAlt.jid, media: photo }) });
+        const r = await bot.execute('/get -t', { quoted: bot.createMessage({ de: OTHER.jid, media: photo }) });
         assert.match(r[0].text, /responda um vídeo ou um áudio/);
         assert.deepEqual(binaries(), []);
     });
@@ -995,7 +995,7 @@ describe('/stt', () => {
     });
 
     test('respondendo outra mensagem: o link digitado vale mais que o link da resposta', async () => {
-        const quoted = bot.createMessage({ text: 'veja https://example.org/outro-video', de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'veja https://example.org/outro-video', de: OTHER.jid });
         await bot.execute(`/stt ${URL}`, { quoted });
         const asked = processes.calls.find(c => c.bin.endsWith('yt-dlp'));
         assert.ok(asked.args.includes(URL), 'baixou o link digitado');
@@ -1113,8 +1113,8 @@ describe('/stt', () => {
     test('respondendo qualquer vídeo, áudio ou arquivo de mídia (documento): transcreve sem baixar', async () => {
         for (const mimetype of ['video/mp4', 'audio/mpeg', 'application/octet-stream']) {
             processes.calls.length = 0;
-            const mediaAlt = { mimetype, data: Buffer.from('x').toString('base64') };
-            const r = await bot.execute('/stt', { quoted: bot.createMessage({ de: OTHERAlt.jid, media: mediaAlt }) });
+            const media = { mimetype, data: Buffer.from('x').toString('base64') };
+            const r = await bot.execute('/stt', { quoted: bot.createMessage({ de: OTHER.jid, media }) });
             assert.match(r[0].text, /olá mundo/, mimetype);
             assert.deepEqual(binaries(), ['ffmpeg', 'ffprobe', 'python'], mimetype);
         }
@@ -1122,8 +1122,8 @@ describe('/stt', () => {
 
     test('respondendo uma imagem ou um PDF: recusa', async () => {
         for (const mimetype of ['image/jpeg', 'application/pdf']) {
-            const mediaAlt = { mimetype, data: Buffer.from('x').toString('base64') };
-            const r = await bot.execute('/stt', { quoted: bot.createMessage({ de: OTHERAlt.jid, media: mediaAlt }) });
+            const media = { mimetype, data: Buffer.from('x').toString('base64') };
+            const r = await bot.execute('/stt', { quoted: bot.createMessage({ de: OTHER.jid, media }) });
             assert.match(r[0].text, /responda um vídeo ou um áudio/, mimetype);
         }
         assert.deepEqual(binaries(), []);
@@ -1157,12 +1157,12 @@ describe('/get de um post só de fotos (carrossel)', () => {
         for (let i = 0; i < 3; i++) network.responder('get', photo(i), jpeg(i));
 
         const r = await bot.execute(`/get ${URL}`);
-        const mediaAltAlt = r.filter(x => x.content instanceof MessageMedia);
-        assert.equal(mediaAltAlt.length, 3);
-        assert.equal(mediaAltAlt[0].options.caption, '🖼️ Imagem 1/3');
-        assert.equal(mediaAltAlt[1].options.caption, '🖼️ Imagem 2/3');
-        assert.equal(mediaAltAlt[2].options.caption, '🖼️ Imagem 3/3\n\nEnquanto Suzane vê sua história virar filme...', 'o texto do post na última');
-        assert.equal(Buffer.from(mediaAltAlt[0].content.data, 'base64').toString(), 'jpeg-0');
+        const mediaList = r.filter(x => x.content instanceof MessageMedia);
+        assert.equal(mediaList.length, 3);
+        assert.equal(mediaList[0].options.caption, '🖼️ Imagem 1/3');
+        assert.equal(mediaList[1].options.caption, '🖼️ Imagem 2/3');
+        assert.equal(mediaList[2].options.caption, '🖼️ Imagem 3/3\n\nEnquanto Suzane vê sua história virar filme...', 'o texto do post na última');
+        assert.equal(Buffer.from(mediaList[0].content.data, 'base64').toString(), 'jpeg-0');
         assert.ok(network.calls.every(c => !/pequena/.test(c.url)), 'só a maior de cada item');
         assert.equal(r[0].text, '✅ 3 fotos enviadas!', 'o aviso vira a confirmação');
         assert.deepEqual(binaries().filter(b => b === 'ffmpeg'), [], 'nada de ffmpeg');
@@ -1211,11 +1211,11 @@ describe('/get de um post só de fotos (carrossel)', () => {
         processes.post = post(1, 'x'.repeat(1500));
         network.responder('get', photo(0), jpeg(0));
         const r = await bot.execute(`/get ${URL}`);
-        const mediaAlt = r.find(x => x.content instanceof MessageMedia);
+        const media = r.find(x => x.content instanceof MessageMedia);
         // "🖼️ Imagem 1/1" + blank line + the text, all within 1000 characters; the rest goes after
-        assert.equal(mediaAlt.options.caption.length, 1000);
-        assert.ok(mediaAlt.options.caption.startsWith('🖼️ Imagem 1/1\n\nxxx') && mediaAlt.options.caption.endsWith('…'));
-        const inside = mediaAlt.options.caption.length - '🖼️ Imagem 1/1\n\n'.length - 1;
+        assert.equal(media.options.caption.length, 1000);
+        assert.ok(media.options.caption.startsWith('🖼️ Imagem 1/1\n\nxxx') && media.options.caption.endsWith('…'));
+        const inside = media.options.caption.length - '🖼️ Imagem 1/1\n\n'.length - 1;
         assert.ok(r.some(x => x.text === 'x'.repeat(1500 - inside)), 'o resto em outra mensagem');
     });
 

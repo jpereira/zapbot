@@ -23,11 +23,11 @@ const { appendMentions, resolveMessageMentions } = require('../mentions');
  * 'show.alert.edited'); o /show -e reexibe sob demanda.
  */
 async function sendMessageEdited(destination, row, info, { title = t('editadas.titulo') } = {}) {
-    let textAlt = `${title}\n\n`;
+    let text = `${title}\n\n`;
     // In a group the author is in: "@Name" (the link), with no number
     const mention = await authorMention(destination, { phone: info.senderNumber || row.sender_number });
 
-    textAlt += headerOrigin({
+    text += headerOrigin({
         chatId: row.chat_id, chatName: info.chatName, isGroup: row.is_group,
         senderName: info.senderName, senderNumber: info.senderNumber, mention
     }) +
@@ -38,7 +38,7 @@ async function sendMessageEdited(destination, row, info, { title = t('editadas.t
         });
 
     // Records where it came from (/mute replying to the notice)
-    const sent = await client.sendMessage(destination, textAlt, { linkPreview: false, ...(mention && { mentions: [mention] }) });
+    const sent = await client.sendMessage(destination, text, { linkPreview: false, ...(mention && { mentions: [mention] }) });
     const sender = info.senderNumber || row.sender_number;
     await registerNotice(sent, { chatId: row.chat_id, sender });
 }
@@ -56,9 +56,9 @@ client.on('message_edit', async (msg, newBody, prevBody) => {
         // (the web interface shows them), but they do not notify you: you know what you edited
         if (msg.fromMe && sentByBot(msg)) return;
 
-        const beforeAlt = String(prevBody ?? '');
-        const afterAlt = String(newBody ?? '');
-        if (beforeAlt === afterAlt) return;
+        const before = String(prevBody ?? '');
+        const after = String(newBody ?? '');
+        if (before === after) return;
 
         const messageId = msg.id?.id;
         const chatId = channelId(msg.from, msg.id?.remote, msg.to) || msg.id?.remote || msg.from;
@@ -81,8 +81,8 @@ client.on('message_edit', async (msg, newBody, prevBody) => {
             sender_name: original?.sender_name || null,
             sender_number: original?.sender_number || null,
             type: msg.type,
-            old_body: beforeAlt,
-            new_body: afterAlt,
+            old_body: before,
+            new_body: after,
             timestamp: original?.timestamp || msg.timestamp,
             edited_at: Number(msg.latestEditSenderTimestampMs) || Date.now()
         };
@@ -105,7 +105,7 @@ client.on('message_edit', async (msg, newBody, prevBody) => {
         if (!res.changes) return;
 
         // If the message is deleted later, /show shows the final text
-        await dbRun('UPDATE messages SET body = ? WHERE id = ? AND revoked = 0', [afterAlt, messageId]);
+        await dbRun('UPDATE messages SET body = ? WHERE id = ? AND revoked = 0', [after, messageId]);
         // The edit may tag new people: their ids go along with the message's
         await appendMentions(messageId, msg.mentionedIds);
 

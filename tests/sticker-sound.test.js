@@ -9,7 +9,7 @@ const path = require('path');
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt, processes, client, network } = bot;
+const { OTHER, processes, client, network } = bot;
 const URL = 'http://8.8.8.8/video';
 
 const STICKER_AUDIO = { directPath: '/v/t62/x', mediaKey: 'a'.repeat(44), filehash: 'h', encFilehash: 'e', size: 9, mimetype: 'audio/ogg; codecs=opus', duration: 2 };
@@ -71,7 +71,7 @@ describe('WhatsApp takes sound stickers', () => {
 
     test('replying to a voice note with -txt: the replied audio is the sound', async () => {
         const audio = { mimetype: 'audio/ogg; codecs=opus', data: Buffer.from('ogg').toString('base64') };
-        const r = await bot.execute('/sticker -txt KKK', { quoted: bot.createMessage({ de: OTHERAlt.jid, type: 'ptt', media: audio }) });
+        const r = await bot.execute('/sticker -txt KKK', { quoted: bot.createMessage({ de: OTHER.jid, type: 'ptt', media: audio }) });
         assert.ok(r.find(isSticker).options.extra.stickerAudio);
     });
 });
@@ -93,11 +93,11 @@ describe('-tts with the /tts options: -gpt is ChatGPT\'s voice', () => {
     });
 
     test('-gpt with no key, or for a user with no limit: refused, nothing is spoken', async () => {
-        assert.match((await bot.replyAlt('/sticker -tts -gpt oi'))[0], /API key da OpenAI não encontrada/);
+        assert.match((await bot.reply('/sticker -tts -gpt oi'))[0], /API key da OpenAI não encontrada/);
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        await bot.setSetting('bot.users', [OTHERAlt.user]);
-        await bot.setSetting('bot.users.cmds', [`${OTHERAlt.user}=/sticker`]);
-        assert.match((await bot.replyAlt('/sticker -tts -gpt oi', { de: OTHERAlt.jid }))[0], /limite|admin/i);
+        await bot.setSetting('bot.users', [OTHER.user]);
+        await bot.setSetting('bot.users.cmds', [`${OTHER.user}=/sticker`]);
+        assert.match((await bot.reply('/sticker -tts -gpt oi', { de: OTHER.jid }))[0], /limite|admin/i);
         assert.ok(!network.calls.some(c => c.url.endsWith('/v1/audio/speech')));
     });
 });
@@ -135,11 +135,11 @@ describe('WhatsApp Web takes it but does not deliver it', () => {
 
 describe('the mistakes', () => {
     test('-tts without text, two sounds, -audio with -txt, a replied audio with no image', async () => {
-        assert.match((await bot.replyAlt('/sticker -txt KKK -tts'))[0], /precisa do texto/);
-        assert.match((await bot.replyAlt(`/sticker ${URL} -audio -tts oi`))[0], /Um som por figurinha/);
-        assert.match((await bot.replyAlt('/sticker -audio -txt KKK'))[0], /não combina com o -txt/);
+        assert.match((await bot.reply('/sticker -txt KKK -tts'))[0], /precisa do texto/);
+        assert.match((await bot.reply(`/sticker ${URL} -audio -tts oi`))[0], /Um som por figurinha/);
+        assert.match((await bot.reply('/sticker -audio -txt KKK'))[0], /não combina com o -txt/);
         const audio = { mimetype: 'audio/ogg; codecs=opus', data: Buffer.from('ogg').toString('base64') };
-        assert.match((await bot.replyAlt('/sticker', { quoted: bot.createMessage({ de: OTHERAlt.jid, type: 'ptt', media: audio }) }))[0], /falta a imagem/);
+        assert.match((await bot.reply('/sticker', { quoted: bot.createMessage({ de: OTHER.jid, type: 'ptt', media: audio }) }))[0], /falta a imagem/);
     });
 });
 
@@ -152,7 +152,7 @@ describe('-a, the short of -audio', () => {
 });
 
 describe('replying to a text: an empty -txt and -tts take it', () => {
-    const replyingText = (text) => ({ quoted: bot.createMessage({ de: OTHERAlt.jid, text }) });
+    const replyingText = (text) => ({ quoted: bot.createMessage({ de: OTHER.jid, text }) });
 
     test('/sticker -txt -tts: the replied text is the sticker and the sound', async () => {
         client.pupPage = { evaluate: async () => ({ stickerAudio: STICKER_AUDIO }) };
@@ -189,7 +189,7 @@ describe('-tts with no image: the spoken text is also the sticker', () => {
         const typed = await bot.execute('/sticker -tts pega e mama');
         assert.equal(processes.spoken, 'pega e mama');
         assert.ok(typed.find(isSticker).options.extra.stickerAudio);
-        const replied = await bot.execute('/sticker -tts', { quoted: bot.createMessage({ de: OTHERAlt.jid, text: 'Fodase!' }) });
+        const replied = await bot.execute('/sticker -tts', { quoted: bot.createMessage({ de: OTHER.jid, text: 'Fodase!' }) });
         assert.equal(processes.spoken, 'Fodase!');
         assert.ok(replied.find(isSticker).options.extra.stickerAudio);
     });
@@ -197,7 +197,7 @@ describe('-tts with no image: the spoken text is also the sticker', () => {
 
 describe('replying to a photo', () => {
     const photo = { mimetype: 'image/jpeg', data: Buffer.from('jpg').toString('base64') };
-    const replyingPhoto = () => ({ quoted: bot.createMessage({ de: OTHERAlt.jid, type: 'image', media: photo }) });
+    const replyingPhoto = () => ({ quoted: bot.createMessage({ de: OTHER.jid, type: 'image', media: photo }) });
 
     test('/sticker -tts frase: the sticker of the photo with the spoken audio (the photo is the image, not the text)', async () => {
         client.pupPage = { evaluate: async () => ({ stickerAudio: STICKER_AUDIO }) };
@@ -209,7 +209,7 @@ describe('replying to a photo', () => {
     });
 
     test('-audio on a photo: it has no sound to take', async () => {
-        const r = await bot.replyAlt('/sticker -a', replyingPhoto());
+        const r = await bot.reply('/sticker -a', replyingPhoto());
         assert.match(r.at(-1), /❌/);
         assert.ok(!r.some(m => /webp/.test(m ?? '')));
     });
@@ -232,7 +232,7 @@ describe('-tts takes the /tts options: everything after it is a /tts line', () =
     test('a photo that came in a pipe (/profile | ...) with the /tts options', async () => {
         client.pupPage = { evaluate: async () => ({ stickerAudio: STICKER_AUDIO }) };
         const photo = { mimetype: 'image/jpeg', data: Buffer.from('jpg').toString('base64') };
-        const r = await bot.execute('/sticker -tts -v cadu -sp 120 pega e mama', { quoted: bot.createMessage({ de: OTHERAlt.jid, type: 'image', media: photo }) });
+        const r = await bot.execute('/sticker -tts -v cadu -sp 120 pega e mama', { quoted: bot.createMessage({ de: OTHER.jid, type: 'image', media: photo }) });
         assert.equal(processes.spoken, 'pega e mama');
         const sticker = r.find(isSticker);
         assert.equal(Buffer.from(sticker.content.data, 'base64').toString(), 'webp-enquadrado');
@@ -240,7 +240,7 @@ describe('-tts takes the /tts options: everything after it is a /tts line', () =
     });
 
     test('a voice that does not exist is told before anything is made', async () => {
-        const [reply] = await bot.replyAlt('/sticker -txt KKK -tts -v naoexiste oi');
+        const [reply] = await bot.reply('/sticker -txt KKK -tts -v naoexiste oi');
         assert.match(reply, /naoexiste/);
         assert.equal(processes.spoken ?? null, null);
     });

@@ -29,33 +29,33 @@ const search = (sym) => (isCurrency(sym) ? searchQuote(sym).then((c) => ({ type:
 
 // A currency's block (the same output the old rates command had): "🇺🇸 USD/BRL (Dollar)"
 function currencyBlock(sym, c) {
-    const { icon: iconAlt, name: nameAlt } = QUOTE_SUPPORTED[sym];
-    const dayAlt = fmtChange(c.current, c.closing);
+    const { icon, name } = QUOTE_SUPPORTED[sym];
+    const day = fmtChange(c.current, c.closing);
     const sinceOpening = fmtChange(c.current, c.opening);
 
-    let textAlt = `\n${iconAlt} *${sym}/BRL* _(${nameAlt})_\n`;
-    textAlt += `   💰 *${fmtReal(c.current)}*${dayAlt ? `  ${dayAlt}` : ''}\n`;
-    textAlt += `   🔔 ${t('stocks.open')}: ${c.opening ? fmtReal(c.opening) : '—'}${sinceOpening ? ` _(${t('stocks.sinceOpen', { change: sinceOpening })})_` : ''}\n`;
-    textAlt += `   🏁 ${t('stocks.prevClose')}: ${c.closing ? fmtReal(c.closing) : '—'}\n`;
-    if (c.max && c.min) textAlt += `   ${t('stocks.maxMin', { max: fmtReal(c.max), min: fmtReal(c.min) })}\n`;
-    return textAlt;
+    let text = `\n${icon} *${sym}/BRL* _(${name})_\n`;
+    text += `   💰 *${fmtReal(c.current)}*${day ? `  ${day}` : ''}\n`;
+    text += `   🔔 ${t('stocks.open')}: ${c.opening ? fmtReal(c.opening) : '—'}${sinceOpening ? ` _(${t('stocks.sinceOpen', { change: sinceOpening })})_` : ''}\n`;
+    text += `   🏁 ${t('stocks.prevClose')}: ${c.closing ? fmtReal(c.closing) : '—'}\n`;
+    if (c.max && c.min) text += `   ${t('stocks.maxMin', { max: fmtReal(c.max), min: fmtReal(c.min) })}\n`;
+    return text;
 }
 
 // The block of a stock, ETF or index, in the asset's currency
 function actionBlock(c) {
     const p = (v) => fmtPrice(v, c.currency);
-    const dayAlt = fmtChange(c.current, c.closing);
+    const day = fmtChange(c.current, c.closing);
     const sinceOpening = fmtChange(c.current, c.opening);
-    const whereAlt = [c.name, c.exchange].filter(Boolean).join(' · ');
+    const where = [c.name, c.exchange].filter(Boolean).join(' · ');
 
-    let textAlt = `\n🏢 *${c.ticker}*${whereAlt ? ` _(${whereAlt})_` : ''}\n`;
-    textAlt += `   💰 *${p(c.current)}*${dayAlt ? `  ${dayAlt}` : ''}\n`;
-    textAlt += `   🔔 ${t('stocks.open')}: ${c.opening ? p(c.opening) : '—'}${sinceOpening ? ` _(${t('stocks.sinceOpen', { change: sinceOpening })})_` : ''}\n`;
-    textAlt += `   🏁 ${t('stocks.prevClose')}: ${c.closing ? p(c.closing) : '—'}\n`;
-    if (c.max && c.min) textAlt += `   ${t('stocks.maxMin', { max: p(c.max), min: p(c.min) })}\n`;
-    if (c.volume) textAlt += `   📊 ${t('stocks.volume')}: ${fmtVolume(c.volume)}\n`;
-    if (c.max52 && c.min52) textAlt += `   🗓️ ${t('stocks.week52', { min: p(c.min52), max: p(c.max52) })}\n`;
-    return textAlt;
+    let text = `\n🏢 *${c.ticker}*${where ? ` _(${where})_` : ''}\n`;
+    text += `   💰 *${p(c.current)}*${day ? `  ${day}` : ''}\n`;
+    text += `   🔔 ${t('stocks.open')}: ${c.opening ? p(c.opening) : '—'}${sinceOpening ? ` _(${t('stocks.sinceOpen', { change: sinceOpening })})_` : ''}\n`;
+    text += `   🏁 ${t('stocks.prevClose')}: ${c.closing ? p(c.closing) : '—'}\n`;
+    if (c.max && c.min) text += `   ${t('stocks.maxMin', { max: p(c.max), min: p(c.min) })}\n`;
+    if (c.volume) text += `   📊 ${t('stocks.volume')}: ${fmtVolume(c.volume)}\n`;
+    if (c.max52 && c.min52) text += `   🗓️ ${t('stocks.week52', { min: p(c.min52), max: p(c.max52) })}\n`;
+    return text;
 }
 
 async function cmdStocks(ctx) {
@@ -76,14 +76,14 @@ async function cmdStocks(ctx) {
             .map(([s, m]) => `${m.icon} ${s} — ${m.name}${assets.includes(s) ? ' ✅' : ''}`).join('\n');
         await msg.reply(t('stocks.enabledList', {
             list: assets.length ? assets.map(line).join('\n') : t('stocks.listNone'),
-            currencies: currencies
+            currencies
         }));
         return;
     }
 
     if (opts.given.has('add') || opts.given.has('del')) {
-        const addAlt = opts.given.has('add');
-        const raw = addAlt ? opts.opt.add : opts.opt.del;
+        const add = opts.given.has('add');
+        const raw = add ? opts.opt.add : opts.opt.del;
         if (!String(raw ?? '').trim()) {
             await msg.reply(commandUsage('/stocks'));
             return;
@@ -94,7 +94,7 @@ async function cmdStocks(ctx) {
             return;
         }
 
-        if (!addAlt) {
+        if (!add) {
             if (!assets.includes(sym)) {
                 await msg.reply(t('stocks.notEnabled', { sym }));
                 return;
@@ -155,24 +155,24 @@ async function cmdStocks(ctx) {
         return;
     }
 
-    const sourcesAlt = new Set();
-    let textAlt = t('stocks.title') + '\n';
+    const sources = new Set();
+    let text = t('stocks.title') + '\n';
     requests.forEach((sym, i) => {
         const r = results[i];
         if (r.status === 'rejected') {
             if (r.reason?.message !== 'notfound') printError(`/stocks ${sym}:`, r.reason?.message);
-            textAlt += `\n${isCurrency(sym) ? `${QUOTE_SUPPORTED[sym].icon} *${sym}/BRL* _(${QUOTE_SUPPORTED[sym].name})_` : `🏢 *${sym}*`}\n   ⚠️ _${t(r.reason?.message === 'notfound' ? 'stocks.lineNotFound' : 'stocks.lineUnavailable')}_\n`;
+            text += `\n${isCurrency(sym) ? `${QUOTE_SUPPORTED[sym].icon} *${sym}/BRL* _(${QUOTE_SUPPORTED[sym].name})_` : `🏢 *${sym}*`}\n   ⚠️ _${t(r.reason?.message === 'notfound' ? 'stocks.lineNotFound' : 'stocks.lineUnavailable')}_\n`;
             return;
         }
-        sourcesAlt.add(r.value.source);
-        textAlt += r.value.type === 'moeda' ? currencyBlock(sym, r.value) : actionBlock(r.value);
+        sources.add(r.value.source);
+        text += r.value.type === 'moeda' ? currencyBlock(sym, r.value) : actionBlock(r.value);
     });
 
-    const nowAlt = new Date().toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
-    textAlt += `\n🕐 _${nowAlt}${sourcesAlt.size ? ` · ${[...sourcesAlt].join(', ')}` : ''}_\n`;
-    textAlt += t('stocks.footer');
+    const now = new Date().toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+    text += `\n🕐 _${now}${sources.size ? ` · ${[...sources].join(', ')}` : ''}_\n`;
+    text += t('stocks.footer');
 
-    await msg.reply(textAlt);
+    await msg.reply(text);
 }
 
 module.exports = { cmdStocks };

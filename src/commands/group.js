@@ -24,23 +24,23 @@ const isAdmin = (p) => Boolean(p?.isAdmin || p?.isSuperAdmin);
 const TEXT_NAMES = ['name', 'desc'];
 
 // "admins" | "all" (also accepts "all" and "admin", as people say) → true = admins only; another value: null
-function readWho(valueAlt) {
-    const v = String(valueAlt ?? '').trim().toLowerCase();
+function readWho(value) {
+    const v = String(value ?? '').trim().toLowerCase();
     if (['admins', 'admin'].includes(v)) return true;
     if (['all', 'todos', 'everyone'].includes(v)) return false;
     return null;
 }
 
 // The name and the description may have spaces: the 1st piece is the option value, the rest falls into argv
-const text = (opts, nameAlt) => [opts.opt[nameAlt], ...opts.argv].filter((p) => p != null && p !== '').join(' ').trim();
+const text = (opts, name) => [opts.opt[name], ...opts.argv].filter((p) => p != null && p !== '').join(' ').trim();
 
 async function participantName(p) {
     const jid = removeDeviceSuffix(p.id._serialized);
-    const phoneAlt = jid.endsWith('@lid') ? await resolveLidToPhone(jid) : jid;
-    const contactAlt = await client.getContactById(phoneAlt || jid).catch(() => null);
-    const nameAlt = contactName(contactAlt) || t('grp.unknown');
-    const numberAlt = phoneAlt?.endsWith('@c.us') ? `+${phoneAlt.split('@')[0]}` : t('grp.hiddenNumber');
-    return `${numberAlt} - ${nameAlt}`;
+    const phone = jid.endsWith('@lid') ? await resolveLidToPhone(jid) : jid;
+    const contact = await client.getContactById(phone || jid).catch(() => null);
+    const name = contactName(contact) || t('grp.unknown');
+    const number = phone?.endsWith('@c.us') ? `+${phone.split('@')[0]}` : t('grp.hiddenNumber');
+    return `${number} - ${name}`;
 }
 
 const who = (soAdmins) => t(soAdmins ? 'grp.group.admins' : 'grp.group.all');
@@ -65,9 +65,9 @@ async function showInfo(msg, group) {
 
 async function showAdmins(msg, group) {
     const admins = group.participants.filter(isAdmin);
-    const linesAlt = [];
-    for (const p of admins) linesAlt.push(`${p.isSuperAdmin ? '👑' : '⭐'} ${await participantName(p)}`);
-    await msg.reply(t('grp.group.adminList', { name: group.name, n: admins.length, list: linesAlt.join('\n') }));
+    const lines = [];
+    for (const p of admins) lines.push(`${p.isSuperAdmin ? '👑' : '⭐'} ${await participantName(p)}`);
+    await msg.reply(t('grp.group.adminList', { name: group.name, n: admins.length, list: lines.join('\n') }));
 }
 
 // The photo image: the replied one or the message's own (command in the caption)
@@ -93,14 +93,14 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
 
     // The values of -send, -edit and -add (admins|all) and of -for
     const actions = [];
-    for (const nameAlt of ['send', 'edit', 'add']) {
-        if (!opts.given.has(nameAlt)) continue;
-        const soAdmins = readWho(opts.opt[nameAlt]);
+    for (const name of ['send', 'edit', 'add']) {
+        if (!opts.given.has(name)) continue;
+        const soAdmins = readWho(opts.opt[name]);
         if (soAdmins === null) {
-            await msg.reply(t('grp.group.badWho', { name: nameAlt, value: opts.opt[nameAlt] ?? '' }));
+            await msg.reply(t('grp.group.badWho', { name, value: opts.opt[name] ?? '' }));
             return;
         }
-        actions.push({ name: nameAlt, soAdmins });
+        actions.push({ name, soAdmins });
     }
     let ms = null;
     if (opts.given.has('for')) {
@@ -145,12 +145,12 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
     };
 
     if (opts.given.has('name')) {
-        const nameAlt = text(opts, 'name');
-        if (!nameAlt) {
+        const name = text(opts, 'name');
+        if (!name) {
             await msg.reply(t('grp.group.needText', { name: 'name' }));
             return;
         }
-        if (await attempt('name', () => group.setSubject(nameAlt))) replies.push(t('grp.group.nameDone', { name: nameAlt }));
+        if (await attempt('name', () => group.setSubject(name))) replies.push(t('grp.group.nameDone', { name }));
     }
     if (opts.given.has('desc')) {
         // Without text, deletes the description
@@ -167,16 +167,16 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
     }
     if (opts.given.has('rmpic') && await attempt('rmpic', () => group.deletePicture())) replies.push(t('grp.group.picRemoved'));
 
-    for (const { name: nameAlt, soAdmins } of actions) {
-        const fn = { send: 'setMessagesAdminsOnly', edit: 'setInfoAdminsOnly', add: 'setAddMembersAdminsOnly' }[nameAlt];
-        if (!(await attempt(nameAlt, () => group[fn](soAdmins)))) continue;
+    for (const { name, soAdmins } of actions) {
+        const fn = { send: 'setMessagesAdminsOnly', edit: 'setInfoAdminsOnly', add: 'setAddMembersAdminsOnly' }[name];
+        if (!(await attempt(name, () => group[fn](soAdmins)))) continue;
 
-        if (nameAlt === 'send' && soAdmins && ms) {
+        if (name === 'send' && soAdmins && ms) {
             await scheduleReopening(group.id._serialized, ms);
             replies.push(t('grp.group.sendLockedFor', { until: fmtWhen(Date.now() + ms) }));
         } else {
-            if (nameAlt === 'send') await cancelReopening(group.id._serialized);
-            replies.push(t(`grp.group.${nameAlt}Done`, { who: who(soAdmins) }));
+            if (name === 'send') await cancelReopening(group.id._serialized);
+            replies.push(t(`grp.group.${name}Done`, { who: who(soAdmins) }));
         }
     }
 

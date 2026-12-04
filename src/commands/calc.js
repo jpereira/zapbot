@@ -8,7 +8,7 @@
  */
 
 const { commandUsage } = require('./base');
-const { group, round, format, totalDeclared, valuesAlt } = require('../calculator');
+const { group, round, format, totalDeclared, valuesIn } = require('../calculator');
 const { language, t } = require('../i18n');
 
 const MAX_LINES = 40;      // the tape and -group cut here
@@ -25,15 +25,15 @@ const money = (n, pt, currency, places) => (currency ? `${n < 0 ? '-' : ''}${cur
 
 // How many decimals the whole list uses: none if it only has integers; otherwise 2 (or more, if some value has)
 const decimals = (n) => { const s = String(round(n)); const i = s.indexOf('.'); return i < 0 ? 0 : s.length - i - 1; };
-const placesAlt = (values, currency) => {
+const decimalPlaces = (values, currency) => {
     const max = Math.max(0, ...values.map((v) => decimals(v.value)));
     return currency || max > 0 ? Math.min(6, Math.max(2, max)) : 0;
 };
 
 async function cmdCalc({ msg, args, opts, quotedMsg }) {
     const pt = language() === 'pt_BR';
-    const textAlt = [withoutOptions(args), String(quotedMsg?.body ?? '').trim()].filter(Boolean).join('\n');
-    if (!textAlt) {
+    const text = [withoutOptions(args), String(quotedMsg?.body ?? '').trim()].filter(Boolean).join('\n');
+    if (!text) {
         await msg.reply(commandUsage('/calc'));
         return;
     }
@@ -49,13 +49,13 @@ async function cmdCalc({ msg, args, opts, quotedMsg }) {
 
     let values;
     try {
-        values = valuesAlt(textAlt, { all: opts.opt.all, column, pt });
+        values = valuesIn(text, { all: opts.opt.all, column, pt });
     } catch (err) {
-        await msg.reply(t(err.message === 'divzero' ? 'calc.divZero' : 'calc.badExpr', { expr: textAlt }));
+        await msg.reply(t(err.message === 'divzero' ? 'calc.divZero' : 'calc.badExpr', { expr: text }));
         return;
     }
     if (!values.length) {
-        await msg.reply(t(/[\d]/.test(textAlt) ? 'calc.badExpr' : 'calc.none', { expr: textAlt }));
+        await msg.reply(t(/[\d]/.test(text) ? 'calc.badExpr' : 'calc.none', { expr: text }));
         return;
     }
 
@@ -69,7 +69,7 @@ async function cmdCalc({ msg, args, opts, quotedMsg }) {
 
     // All with the same currency (R$): the values come out with it
     const currency = values.every((v) => v.currency && v.currency === values[0].currency) ? values[0].currency : null;
-    const places = placesAlt(values, currency);
+    const places = decimalPlaces(values, currency);
     const fmt = (n) => money(n, pt, currency, places);
     // The average with 2 decimals (or the list's, if whole)
     const fmtMedia = (n) => { const m = Math.round(n * 100) / 100; return money(m, pt, currency, Number.isInteger(m) ? places : Math.max(places, 2)); };
@@ -78,15 +78,15 @@ async function cmdCalc({ msg, args, opts, quotedMsg }) {
     const outputs = values.filter((v) => v.value < 0);
     const mixed = inputs.length > 0 && outputs.length > 0;
     const sum = (list) => list.reduce((s, v) => s + v.value, 0);
-    const cap = (textAlt) => textAlt.charAt(0).toUpperCase() + textAlt.slice(1);
+    const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-    const partsAlt = [t(mixed ? 'calc.balance' : 'calc.total', { total: fmt(total) })];
+    const parts = [t(mixed ? 'calc.balance' : 'calc.total', { total: fmt(total) })];
 
     // The text carries its own total ("R$664,89 = Total Divida"): it stays out of the sum and serves as a check
-    const declared = totalDeclared(textAlt, pt);
+    const declared = totalDeclared(text, pt);
     if (declared !== null && values.length > 1) {
         const difference = round(Math.abs(Math.abs(total) - declared));
-        partsAlt.push(difference < 0.005
+        parts.push(difference < 0.005
             ? t('calc.checkOk')
             : t('calc.checkDiff', { declared: fmt(declared), diff: fmt(difference) }));
     }
@@ -94,21 +94,21 @@ async function cmdCalc({ msg, args, opts, quotedMsg }) {
     // The tape: everything read as a number, in the same format, and the total below
     if (!opts.opt.short && values.length > 1) {
         const items = opts.opt.group ? group(values).map((g) => ({ value: g.total, label: g.label })) : values;
-        partsAlt.push('', tape(items.slice(0, MAX_LINES), total, { pt, currency, places, mixed, label: cap }));
-        if (items.length > MAX_LINES) partsAlt.push(t('calc.more', { n: items.length - MAX_LINES }));
+        parts.push('', tape(items.slice(0, MAX_LINES), total, { pt, currency, places, mixed, label: cap }));
+        if (items.length > MAX_LINES) parts.push(t('calc.more', { n: items.length - MAX_LINES }));
     }
 
     if (mixed) {
         // What came in, what went out and the biggest spend
-        partsAlt.push('');
-        partsAlt.push(t('calc.income', { value: fmt(sum(inputs)), count: inputs.length }));
-        partsAlt.push(t('calc.outgo', { value: fmt(Math.abs(sum(outputs))), count: outputs.length }));
+        parts.push('');
+        parts.push(t('calc.income', { value: fmt(sum(inputs)), count: inputs.length }));
+        parts.push(t('calc.outgo', { value: fmt(Math.abs(sum(outputs))), count: outputs.length }));
         const greater = outputs.reduce((a, b) => (b.value < a.value ? b : a));
-        if (outputs.length > 1) partsAlt.push(t('calc.biggest', { label: cap(greater.label || greater.line), value: fmt(Math.abs(greater.value)) }));
+        if (outputs.length > 1) parts.push(t('calc.biggest', { label: cap(greater.label || greater.line), value: fmt(Math.abs(greater.value)) }));
     } else if (values.length > 1) {
-        partsAlt.push(t('calc.stats', { count: values.length, avg: fmtMedia(total / values.length) }));
+        parts.push(t('calc.stats', { count: values.length, avg: fmtMedia(total / values.length) }));
     }
-    await msg.reply(partsAlt.join('\n'));
+    await msg.reply(parts.join('\n'));
 }
 
 /*
@@ -121,23 +121,23 @@ async function cmdCalc({ msg, args, opts, quotedMsg }) {
  */
 function tape(items, total, { pt, currency, places, mixed, label }) {
     // The numbers right-aligned, with the currency (R$) fixed on the left
-    const numberAlt = (n) => format(Math.abs(n), pt, places);
+    const number = (n) => format(Math.abs(n), pt, places);
     const prefix = currency ? `${currency} ` : '';
-    const values = items.map((it) => numberAlt(it.value));
-    const resultAlt = numberAlt(total);
-    const widthAlt = Math.max(resultAlt.length, ...values.map((v) => v.length));
-    const linesAlt = items.map((it, i) => {
+    const values = items.map((it) => number(it.value));
+    const result = number(total);
+    const width = Math.max(result.length, ...values.map((v) => v.length));
+    const lines = items.map((it, i) => {
         // With inflows and outflows, the inflow carries "+"; in a list of only inflows, only from the second on
-        const signalAlt = it.value < 0 ? '-' : (mixed || i > 0 ? '+' : ' ');
+        const signal = it.value < 0 ? '-' : (mixed || i > 0 ? '+' : ' ');
         // Several numbers on the same line (-all): the name only on the first
         const repeated = i > 0 && it.line && it.line === items[i - 1].line;
-        const nameAlt = repeated ? '' : label((it.label || '').replace(/`/g, "'"));
-        const short = nameAlt.length > MAX_NAME ? `${nameAlt.slice(0, MAX_NAME - 1)}…` : nameAlt;
-        return `${signalAlt} ${prefix}${values[i].padStart(widthAlt)}${short ? `  ${short}` : ''}`;
+        const name = repeated ? '' : label((it.label || '').replace(/`/g, "'"));
+        const short = name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name;
+        return `${signal} ${prefix}${values[i].padStart(width)}${short ? `  ${short}` : ''}`;
     });
     const signalTotal = total < 0 ? '-' : '=';
-    linesAlt.push('─'.repeat(widthAlt + prefix.length + 2), `${signalTotal} ${prefix}${resultAlt.padStart(widthAlt)}`);
-    return '```' + linesAlt.join('\n') + '```';
+    lines.push('─'.repeat(width + prefix.length + 2), `${signalTotal} ${prefix}${result.padStart(width)}`);
+    return '```' + lines.join('\n') + '```';
 }
 
 module.exports = { cmdCalc };

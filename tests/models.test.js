@@ -54,7 +54,7 @@ describe('/stt without the dash', () => {
     beforeEach(() => bot.restart());
 
     test('"/stt model large-v3-turbo" asks "did you mean -model?" instead of taking "model" as a link', async () => {
-        const [reply] = await bot.replyAlt('/stt model large-v3-turbo', { chat: bot.OWNER.jid });
+        const [reply] = await bot.reply('/stt model large-v3-turbo', { chat: bot.OWNER.jid });
         assert.match(reply, /-model/);
         assert.doesNotMatch(reply, /inválida|invalid/);
     });

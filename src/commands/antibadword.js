@@ -12,7 +12,7 @@ const { t } = require('../i18n');
 const { MODES, groupIsAdmin, recordRule, groupRule } = require('../moderation');
 const { WORDS_MAX, normalizeWord } = require('../groupRules');
 
-async function showAlt(msg, rule, group, { list = false } = {}) {
+async function show(msg, rule, group, { list = false } = {}) {
     const eu = group.participants.find((p) => p.id._serialized === client.info.wid._serialized || p.id.user === client.info.wid.user);
     const words = rule.data.words ?? [];
     await msg.reply(t('antibadword.status', { mode: t(`antilink.mode.${rule.mode}`), n: words.length }) +
@@ -43,11 +43,11 @@ async function cmdAntibadword({ msg, opts, isGroup }) {
         touched.push(t('antilink.setMode', { mode: t(`antilink.mode.${rule.mode}`) }));
     }
 
-    for (const [optionAlt, puts] of [['add', true], ['rm', false]]) {
-        if (!opts.given.has(optionAlt)) continue;
-        const word = normalizeWord(opts.opt[optionAlt]);
+    for (const [option, puts] of [['add', true], ['rm', false]]) {
+        if (!opts.given.has(option)) continue;
+        const word = normalizeWord(opts.opt[option]);
         if (!word) {
-            await msg.reply(t('antibadword.badWord', { value: opts.opt[optionAlt] ?? '' }));
+            await msg.reply(t('antibadword.badWord', { value: opts.opt[option] ?? '' }));
             return;
         }
         const has = rule.data.words.includes(word);
@@ -59,17 +59,17 @@ async function cmdAntibadword({ msg, opts, isGroup }) {
             rule.data.words.push(word);
         }
         if (!puts) rule.data.words = rule.data.words.filter((p) => p !== word);
-        touched.push(t(puts ? 'antibadword.added' : 'antibadword.removedWord', { word: word }));
+        touched.push(t(puts ? 'antibadword.added' : 'antibadword.removedWord', { word }));
     }
 
     if (!touched.length) {
-        await showAlt(msg, rule, group, { list: opts.given.has('list') });
+        await show(msg, rule, group, { list: opts.given.has('list') });
         return;
     }
 
     await recordRule(chatId, 'antibadword', rule);
     await msg.reply(touched.join('\n'));
-    await showAlt(msg, rule, group);
+    await show(msg, rule, group);
 }
 
 module.exports = { cmdAntibadword };

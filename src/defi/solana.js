@@ -12,9 +12,9 @@ const { getSetting } = require('../settings');
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const RPC_TIMEOUT_MS = 15000;
 
-function base58Decode(textAlt) {
+function base58Decode(text) {
     let n = 0n;
-    for (const c of textAlt) {
+    for (const c of text) {
         const i = ALPHABET.indexOf(c);
         if (i < 0) throw new Error(`caractere inválido em base58: ${c}`);
         n = n * 58n + BigInt(i);
@@ -25,7 +25,7 @@ function base58Decode(textAlt) {
         bytes.unshift(Number(n & 255n));
         n >>= 8n;
     }
-    for (const c of textAlt) {
+    for (const c of text) {
         if (c !== '1') break;
         bytes.unshift(0);
     }
@@ -34,22 +34,22 @@ function base58Decode(textAlt) {
 
 function base58Encode(bytes) {
     let n = BigInt(`0x${Buffer.from(bytes).toString('hex') || '0'}`);
-    let textAlt = '';
+    let text = '';
     while (n > 0n) {
-        textAlt = ALPHABET[Number(n % 58n)] + textAlt;
+        text = ALPHABET[Number(n % 58n)] + text;
         n /= 58n;
     }
     for (const b of bytes) {
         if (b !== 0) break;
-        textAlt = `1${textAlt}`;
+        text = `1${text}`;
     }
-    return textAlt;
+    return text;
 }
 
 // Account address: 32 bytes in base58
-function isAddressSolana(textAlt) {
+function isAddressSolana(text) {
     try {
-        return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(textAlt) && base58Decode(textAlt).length === 32;
+        return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(text) && base58Decode(text).length === 32;
     } catch {
         return false;
     }
@@ -119,12 +119,12 @@ async function readAccounts(addresses) {
 // Reading little-endian fields of an account
 const u128 = (b, o) => b.readBigUInt64LE(o) + (b.readBigUInt64LE(o + 8) << 64n);
 const i128 = (b, o) => BigInt.asIntN(128, u128(b, o));
-const keyAlt = (b, o) => base58Encode(b.subarray(o, o + 32));
+const key = (b, o) => base58Encode(b.subarray(o, o + 32));
 
 module.exports = {
     base58Encode,
     base58Decode,
-    keyAlt,
+    key,
     addressPda,
     i128,
     isAddressSolana,

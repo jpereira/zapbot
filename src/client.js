@@ -84,7 +84,7 @@ async function sendWaitingToSelf() {
  * BEFORE the send because the event may arrive before sendMessage resolves.
  */
 const SENT_TTL_MS = 60 * 1000;
-const sentByBotAlt = new Map(); // text -> [expires at, ...]
+const botSentTexts = new Map(); // text -> [expires at, ...]
 
 function sendingText(content, options = {}) {
     if (typeof content === 'string') return content;
@@ -100,10 +100,10 @@ const sentTexts = new Map(); // "chat|text" -> [expires at, ...]
 function markText(chatId, content) {
     const text = String(content ?? '').trim();
     if (!text) return;
-    const nowAlt = Date.now();
-    if (sentTexts.size > 500) for (const [k, v] of sentTexts) if (v.every(t => t <= nowAlt)) sentTexts.delete(k);
+    const now = Date.now();
+    if (sentTexts.size > 500) for (const [k, v] of sentTexts) if (v.every(t => t <= now)) sentTexts.delete(k);
     const key = `${chatId}|${text}`;
-    sentTexts.set(key, [...(sentTexts.get(key) ?? []).filter(t => t > nowAlt), nowAlt + SENT_TTL_MS]);
+    sentTexts.set(key, [...(sentTexts.get(key) ?? []).filter(t => t > now), now + SENT_TTL_MS]);
 }
 
 // true (and consumes the mark) if the bot sent this text in this chat
@@ -120,29 +120,29 @@ function wasBotText(chatId, content) {
     return true;
 }
 
-function markSentByBot(textAlt) {
-    textAlt = String(textAlt ?? '').trim();
-    if (!textAlt.startsWith('/')) return; // only what could become a command
+function markSentByBot(text) {
+    text = String(text ?? '').trim();
+    if (!text.startsWith('/')) return; // only what could become a command
 
-    const nowAlt = Date.now();
-    const validAlt = (sentByBotAlt.get(textAlt) ?? []).filter(t => t > nowAlt);
-    sentByBotAlt.set(textAlt, [...validAlt, nowAlt + SENT_TTL_MS]);
+    const now = Date.now();
+    const valid = (botSentTexts.get(text) ?? []).filter(t => t > now);
+    botSentTexts.set(text, [...valid, now + SENT_TTL_MS]);
 }
 
 // Consumes the mark: true if this message was sent by the bot
-function wasSentByBot(textAlt) {
-    textAlt = String(textAlt ?? '').trim();
+function wasSentByBot(text) {
+    text = String(text ?? '').trim();
 
-    const nowAlt = Date.now();
-    const validAlt = (sentByBotAlt.get(textAlt) ?? []).filter(t => t > nowAlt);
-    if (!validAlt.length) {
-        sentByBotAlt.delete(textAlt);
+    const now = Date.now();
+    const valid = (botSentTexts.get(text) ?? []).filter(t => t > now);
+    if (!valid.length) {
+        botSentTexts.delete(text);
         return false;
     }
 
-    validAlt.shift();
-    if (validAlt.length) sentByBotAlt.set(textAlt, validAlt);
-    else sentByBotAlt.delete(textAlt);
+    valid.shift();
+    if (valid.length) botSentTexts.set(text, valid);
+    else botSentTexts.delete(text);
     return true;
 }
 
@@ -154,18 +154,18 @@ function wasSentByBot(textAlt) {
 const botPerChatSendings = new Map(); // chatId -> [expires at, ...]
 
 function botMarkSending(chatId) {
-    const nowAlt = Date.now();
-    const validAlt = (botPerChatSendings.get(chatId) ?? []).filter(t => t > nowAlt);
-    botPerChatSendings.set(chatId, [...validAlt, nowAlt + SENT_TTL_MS]);
+    const now = Date.now();
+    const valid = (botPerChatSendings.get(chatId) ?? []).filter(t => t > now);
+    botPerChatSendings.set(chatId, [...valid, now + SENT_TTL_MS]);
 }
 
 function botConsumeSending(chatId) {
-    const nowAlt = Date.now();
-    const validAlt = (botPerChatSendings.get(chatId) ?? []).filter(t => t > nowAlt);
-    const found = validAlt.length > 0;
+    const now = Date.now();
+    const valid = (botPerChatSendings.get(chatId) ?? []).filter(t => t > now);
+    const found = valid.length > 0;
 
-    validAlt.shift();
-    if (validAlt.length) botPerChatSendings.set(chatId, validAlt);
+    valid.shift();
+    if (valid.length) botPerChatSendings.set(chatId, valid);
     else botPerChatSendings.delete(chatId);
     return found;
 }
@@ -197,9 +197,9 @@ const noStoreIds = new Set();
 
 function markNoStore(chatId, content, options = {}) {
     const key = `${chatId}|${String(sendingText(content, options) ?? '').trim() || `file:${content?.filename ?? ''}`}`;
-    const nowAlt = Date.now();
-    if (noStoreTexts.size > 200) for (const [k, v] of noStoreTexts) if (v.every(t => t <= nowAlt)) noStoreTexts.delete(k);
-    noStoreTexts.set(key, [...(noStoreTexts.get(key) ?? []).filter(t => t > nowAlt), nowAlt + SENT_TTL_MS]);
+    const now = Date.now();
+    if (noStoreTexts.size > 200) for (const [k, v] of noStoreTexts) if (v.every(t => t <= now)) noStoreTexts.delete(k);
+    noStoreTexts.set(key, [...(noStoreTexts.get(key) ?? []).filter(t => t > now), now + SENT_TTL_MS]);
 }
 
 /** true if the message that came back on 'message_create' is one the bot sent with a decrypted note (it must not be saved) */
@@ -267,33 +267,33 @@ client.sendMessage = (chatId, content, options = {}) => {
  * 'message_edit' does not save it as edited.
  * @returns {Promise<object|null>} the message with the conclusion
  */
-async function completeNotice(msg, notice, textAlt, options = {}) {
-    registerReply(textAlt);
-    if (contextDebug().maskPhones) textAlt = maskPhones(textAlt);
+async function completeNotice(msg, notice, text, options = {}) {
+    registerReply(text);
+    if (contextDebug().maskPhones) text = maskPhones(text);
     if (typeof notice?.edit === 'function') {
         try {
-            if (await notice.edit(textAlt, options)) return notice;
+            if (await notice.edit(text, options)) return notice;
         } catch (e) {
             printError(`Could not edit the notice: ${e.message}`);
         }
     }
-    return msg.reply(textAlt, null, options);
+    return msg.reply(text, null, options);
 }
 
 // Marks that never became 'message_create' (send failed) expire here
 function cleanMarksExpired() {
-    const nowAlt = Date.now();
-    for (const [textAlt, expirations] of sentByBotAlt) {
-        if (!expirations.some(t => t > nowAlt)) sentByBotAlt.delete(textAlt);
+    const now = Date.now();
+    for (const [text, expirations] of botSentTexts) {
+        if (!expirations.some(t => t > now)) botSentTexts.delete(text);
     }
     for (const [chatId, expirations] of botPerChatSendings) {
-        if (!expirations.some(t => t > nowAlt)) botPerChatSendings.delete(chatId);
+        if (!expirations.some(t => t > now)) botPerChatSendings.delete(chatId);
     }
 }
 
 // Forgets all the marks (the tests start each case with no pending sends)
 function cleanMarks() {
-    sentByBotAlt.clear();
+    botSentTexts.clear();
     botPerChatSendings.clear();
 }
 

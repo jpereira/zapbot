@@ -22,17 +22,17 @@ const SIDE_MAX = 1600; // a QR Code photo does not need more
 const withoutMode = (args) => args.replace(/(^|\s)-(?:decode|d)(?=\s|$)/g, ' ').trim();
 
 async function generate({ msg, args, quotedMsg }) {
-    const textAlt = withoutMode(args) || String(quotedMsg?.body ?? '').trim();
-    if (!textAlt) {
+    const text = withoutMode(args) || String(quotedMsg?.body ?? '').trim();
+    if (!text) {
         await msg.reply(commandUsage('/qr'));
         return;
     }
-    if (textAlt.length > MAX_CHARACTERS) {
-        await msg.reply(t('qr.tooLong', { n: textAlt.length, max: MAX_CHARACTERS }));
+    if (text.length > MAX_CHARACTERS) {
+        await msg.reply(t('qr.tooLong', { n: text.length, max: MAX_CHARACTERS }));
         return;
     }
 
-    const png = await qrcode.toBuffer(textAlt, { type: 'png', width: 512, margin: 2 });
+    const png = await qrcode.toBuffer(text, { type: 'png', width: 512, margin: 2 });
     await msg.reply(new MessageMedia('image/png', png.toString('base64'), 'qrcode.png'));
 }
 
@@ -56,16 +56,16 @@ async function read({ msg, quotedMsg }) {
         return;
     }
 
-    const mediaAlt = await origin.downloadMedia().catch(() => null);
-    if (!mediaAlt?.data) {
+    const media = await origin.downloadMedia().catch(() => null);
+    if (!media?.data) {
         await msg.reply(t('qr.download'));
         return;
     }
 
     try {
-        const textAlt = await readQr(Buffer.from(mediaAlt.data, 'base64'));
+        const text = await readQr(Buffer.from(media.data, 'base64'));
         // The 📱 in front also guarantees the reply never starts with "/" (see markSentByBot)
-        await msg.reply(textAlt ? `📱 ${textAlt}` : t('qr.notFound'));
+        await msg.reply(text ? `📱 ${text}` : t('qr.notFound'));
     } catch (err) {
         printError('/qr: could not read the image:', err.message);
         await msg.reply(t('qr.notFound'));

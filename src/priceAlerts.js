@@ -5,7 +5,7 @@
 const { loopGuard } = require('./util/loopGuard');
 const axios = require('axios');
 
-const { state: stateAlt } = require('./state');
+const { state } = require('./state');
 const { findCommand } = require('./commands/base');
 const { QUOTE_TIMEOUT_MS, searchQuote, fmtPriceCrypto, fmtReal, fmtChange } = require('./quotes');
 const { dbAll, dbGet, dbReady, dbRun } = require('./db');
@@ -80,8 +80,8 @@ const OPERATORS = {
 };
 
 // "5.30", "5,30" or "90000" (without a thousands separator)
-function readValueAlert(textAlt) {
-    const v = Number(String(textAlt).replace(',', '.'));
+function readValueAlert(text) {
+    const v = Number(String(text).replace(',', '.'));
     return Number.isFinite(v) && v > 0 ? v : null;
 }
 
@@ -89,8 +89,8 @@ function readValueAlert(textAlt) {
  * Reads "USD > 5.30", "USD>5,30" or "btc < 90000".
  * @returns {{sym: string, op: string, target: number} | null}
  */
-function readRuleAlert(textAlt) {
-    const m = String(textAlt).trim().match(/^([a-z0-9.^=-]+?)\s*([<>])\s*([\d.,]+)$/i);
+function readRuleAlert(text) {
+    const m = String(text).trim().match(/^([a-z0-9.^=-]+?)\s*([<>])\s*([\d.,]+)$/i);
     if (!m) return null;
 
     const target = readValueAlert(m[3]);
@@ -109,10 +109,10 @@ const alertDestinations = (a) => destinationsSaved(a.recipients, lineDestination
  */
 const MESSAGE = /(^|\s)-(?:msg|m)(?=\s|$)([\s\S]*)$/;
 
-function extractMessage(textAlt) {
-    const m = textAlt.match(MESSAGE);
-    if (!m) return { message: null, given: false, rest: textAlt };
-    const rest = textAlt.slice(0, m.index).trim();
+function extractMessage(text) {
+    const m = text.match(MESSAGE);
+    if (!m) return { message: null, given: false, rest: text };
+    const rest = text.slice(0, m.index).trim();
     return { message: m[2].trim() || null, given: true, rest };
 }
 
@@ -142,7 +142,7 @@ async function priceHandleAlert(kind, { msg, args, admin }) {
      */
     const { destinations: destinationsText, given: withDestination, rest: withoutDestination } =
         extractDestinations(args);
-    const { message: messageAlt, given: withMessage, rest } = extractMessage(withoutDestination);
+    const { message, given: withMessage, rest } = extractMessage(withoutDestination);
     const opts = GetOptFromCommand(rest, findCommand(type.cmd));
 
     // The notices use your account (in your private chat or in the -to chats): owner and admins only
@@ -156,9 +156,9 @@ async function priceHandleAlert(kind, { msg, args, admin }) {
     // -pause / -resume <no....|all>: the same numbers as -rm; a paused alert stays in the list, out of the check
     const pausing = opts.given.has('pause');
     if (pausing || opts.given.has('resume')) {
-        const partsAlt = [pausing ? opts.opt.pause : opts.opt.resume, ...opts.argv].join(' ').toLowerCase()
+        const parts = [pausing ? opts.opt.pause : opts.opt.resume, ...opts.argv].join(' ').toLowerCase()
             .split(/[\s,]+/).filter(Boolean);
-        const numbers = partsAlt.includes('all') ? alerts.map((_, i) => String(i + 1)) : [...new Set(partsAlt)].sort((a, b) => a - b);
+        const numbers = parts.includes('all') ? alerts.map((_, i) => String(i + 1)) : [...new Set(parts)].sort((a, b) => a - b);
         if (!numbers.length) return msg.reply(t('alerts.whichOnes', { cmd: type.cmd, opt: pausing ? 'pause' : 'resume' }));
         const missing = numbers.filter(n => !/^\d+$/.test(n) || !alerts[Number(n) - 1]);
         if (missing.length) {
@@ -181,16 +181,16 @@ async function priceHandleAlert(kind, { msg, args, admin }) {
     // -rm <no....|all>: -rm 2, -rm 1 2 3 or -rm 1,3 (the list numbers). Does any not exist? None is removed,
     // because removing halfway is worse than not removing
     if (opts.given.has('rm')) {
-        const partsAlt = [opts.opt.rm, ...opts.argv].join(' ').toLowerCase()
+        const parts = [opts.opt.rm, ...opts.argv].join(' ').toLowerCase()
             .split(/[\s,]+/).filter(Boolean);
 
-        if (partsAlt.includes('all')) {
+        if (parts.includes('all')) {
             await dbRun('DELETE FROM price_alerts WHERE kind = ?', [kind]);
             await msg.reply(t('alerts.removedAll', { count: plural(alerts.length, t('alerts.removedOne'), t('alerts.removedMany')) }));
             return;
         }
 
-        const numbers = [...new Set(partsAlt)].sort((a, b) => a - b);
+        const numbers = [...new Set(parts)].sort((a, b) => a - b);
         if (!numbers.length) return msg.reply(t('alerts.whichOnes', { cmd: type.cmd, opt: 'rm' }));
         const missing = numbers.filter(n => !/^\d+$/.test(n) || !alerts[Number(n) - 1]);
 
@@ -222,7 +222,7 @@ async function priceHandleAlert(kind, { msg, args, admin }) {
         return;
     }
 
-    if (withMessage && !messageAlt) {
+    if (withMessage && !message) {
         await msg.reply(t('alerts.msgEmpty', { cmd: type.cmd, example: type.example }));
         return;
     }
@@ -234,10 +234,10 @@ async function priceHandleAlert(kind, { msg, args, admin }) {
             return;
         }
 
-        const linesAlt = alerts.map((a, i) => t('alerts.listItem', { n: i + 1, alert: describeAlert(kind, a, { withDestinations: false }) + (a.paused ? t('alerts.paused') : ''), details: detailsAlert(kind, a), date: formatDataShort(a.created_at) }));
+        const lines = alerts.map((a, i) => t('alerts.listItem', { n: i + 1, alert: describeAlert(kind, a, { withDestinations: false }) + (a.paused ? t('alerts.paused') : ''), details: detailsAlert(kind, a), date: formatDataShort(a.created_at) }));
         await msg.reply(t('alerts.list', {
             cmd: type.cmd,
-            items: linesAlt.join('\n\n'),
+            items: lines.join('\n\n'),
             every: plural(alertSetting(type, 'intervalMin'), t('alerts.minute'), t('alerts.minutes'))
         }));
         return;
@@ -295,12 +295,12 @@ async function priceHandleAlert(kind, { msg, args, admin }) {
             recipients, message)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [kind, rule.sym, rule.op, rule.target, price, Date.now(), c.dest_id, c.dest_name, c.dest_is_group, c.dest_email,
-            recipientsDe(destinations), messageAlt]
+            recipientsDe(destinations), message]
     );
 
     await msg.reply(t('alerts.created', {
         alert: describeAlert(kind, { symbol: rule.sym, op: rule.op, target: rule.target }) +
-            describeDestinationsBlock(destinations, { whenEmpty: t('alerts.yourPrivate') }) + messageLine(kind, { message: messageAlt }),
+            describeDestinationsBlock(destinations, { whenEmpty: t('alerts.yourPrivate') }) + messageLine(kind, { message }),
         price: type.fmt(price, rule.sym),
         every: plural(alertSetting(type, 'intervalMin'), t('alerts.minute'), t('alerts.minutes'))
     }));
@@ -315,7 +315,7 @@ const lastCheckAlerts = {};
 const guard = loopGuard('price alerts');
 
 async function priceCheckAlerts({ force = false } = {}) {
-    if (guard.busy() || !stateAlt.ready) return;
+    if (guard.busy() || !state.ready) return;
     const now = Date.now();
     const due = Object.entries(ALERT_TYPES).filter(([kind, type]) =>
         force || now - (lastCheckAlerts[kind] ?? 0) >= alertSetting(type, 'intervalMin') * 60 * 1000);
@@ -330,18 +330,18 @@ async function priceCheckAlerts({ force = false } = {}) {
         const alerts = await dbAll('SELECT * FROM price_alerts WHERE COALESCE(paused, 0) = 0 ORDER BY id');
 
         for (const [kind, type] of due) {
-            const typeAlt = alerts.filter(a => a.kind === kind);
-            if (!typeAlt.length) continue;
+            const ofKind = alerts.filter(a => a.kind === kind);
+            if (!ofKind.length) continue;
 
             let prices;
             try {
-                prices = await type.prices([...new Set(typeAlt.map(a => a.symbol))]);
+                prices = await type.prices([...new Set(ofKind.map(a => a.symbol))]);
             } catch (err) {
                 printError(`${type.cmd} alerts: failed to fetch prices:`, err.message);
                 continue;
             }
 
-            for (const a of typeAlt) {
+            for (const a of ofKind) {
                 const price = prices[a.symbol];
                 if (!Number.isFinite(price) || !OPERATORS[a.op].test(price, a.target)) continue;
 
@@ -351,7 +351,7 @@ async function priceCheckAlerts({ force = false } = {}) {
                 const claimed = await dbRun('DELETE FROM price_alerts WHERE id = ? AND COALESCE(paused, 0) = 0', [a.id]);
                 if (!claimed.changes) continue;
 
-                const changeAlt = fmtChange(price, a.price_at_creation);
+                const change = fmtChange(price, a.price_at_creation);
                 const destinations = alertDestinations(a);
                 // The -msg message comes before everything
                 const prepend = alertSetting(type, 'msgPrepend');
@@ -363,7 +363,7 @@ async function priceCheckAlerts({ force = false } = {}) {
                         op: OPERATORS[a.op].text,
                         target: type.fmt(a.target, a.symbol),
                         price: type.fmt(price, a.symbol),
-                        change: changeAlt ? t('alerts.sinceCreation', { change: changeAlt }) : '',
+                        change: change ? t('alerts.sinceCreation', { change }) : '',
                         date: formatData(a.created_at)
                     });
                 const subject = t('alerts.subject', { pair: type.pair(a.symbol), op: OPERATORS[a.op].text, target: type.fmt(a.target, a.symbol) });

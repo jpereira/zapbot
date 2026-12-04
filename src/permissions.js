@@ -30,9 +30,9 @@ const isDelegable = (cmd) => {
 // "5521...=/a,/b" → { only: true, commands: ['/a', '/b'] }; "...=!/a" → { only: false }
 function readLine(line) {
     const i = line.lastIndexOf('=');
-    const valueAlt = line.slice(i + 1);
-    const only = !valueAlt.startsWith('!');
-    return [line.slice(0, i), { only, commands: (only ? valueAlt : valueAlt.slice(1)).split(',') }];
+    const value = line.slice(i + 1);
+    const only = !value.startsWith('!');
+    return [line.slice(0, i), { only, commands: (only ? value : value.slice(1)).split(',') }];
 }
 
 // item → the rule; without a rule: null (all the common ones)
@@ -66,22 +66,22 @@ const describeRule = (rule) =>
  * soInGroups: the groups where the person only has permission there (the private chat notice)
  * rules: those that limit here ([] = all the common ones)
  */
-function permissionHere({ number: numberAlt, chatId, isGroup }) {
+function permissionHere({ number, chatId, isGroup }) {
     const users = getSetting('bot.users');
-    const soInGroups = numberAlt
-        ? users.filter(u => u.startsWith(`${numberAlt}:`)).map(u => u.slice(u.indexOf(':') + 1))
+    const soInGroups = number
+        ? users.filter(u => u.startsWith(`${number}:`)).map(u => u.slice(u.indexOf(':') + 1))
         : [];
 
     if (users.includes('all')) {
         return { allowed: true, onlyInGroups: soInGroups, rules: [], can: (cmd) => (command(cmd)?.role ?? ROLES.USER) === ROLES.USER };
     }
 
-    const inputs = [numberAlt, isGroup && `${numberAlt}:${chatId}`, isGroup && chatId]
+    const inputs = [number, isGroup && `${number}:${chatId}`, isGroup && chatId]
         .filter(e => e && users.includes(e));
     if (!inputs.length) return { allowed: false, onlyInGroups: soInGroups, rules: [], can: () => false };
 
-    const allAlt = inputs.map(ruleOf);
-    const limit = allAlt.some(r => !r) ? [] : allAlt;
+    const all = inputs.map(ruleOf);
+    const limit = all.some(r => !r) ? [] : all;
     return {
         allowed: true,
         onlyInGroups: soInGroups,
@@ -91,7 +91,7 @@ function permissionHere({ number: numberAlt, chatId, isGroup }) {
             const role = entry?.role ?? ROLES.USER;
             if (role === ROLES.OWNER || (role === ROLES.ADMIN && !isDelegable(cmd))) return false;
             // delegable: only if some rule cites it (+cmd); without a rule or an "All, except" is not enough
-            if (role === ROLES.ADMIN) return allAlt.some(r => r?.only
+            if (role === ROLES.ADMIN) return all.some(r => r?.only
                 && (r.commands.includes(cmd) || r.commands.includes(entry.groupAction?.source.cmd)));
             return !limit.length || limit.some(r => allows(r, cmd));
         }
@@ -102,9 +102,9 @@ function permissionHere({ number: numberAlt, chatId, isGroup }) {
  * The typist's level: owner (the bot account), admin (bot.admins), user (bot.users, here) or
  * null (nobody: the bot ignores).
  */
-function levelAlt({ fromMe, number: numberAlt, permission }) {
+function level({ fromMe, number, permission }) {
     if (fromMe) return ROLES.OWNER;
-    if (numberAlt && getSetting('bot.admins').includes(numberAlt)) return ROLES.ADMIN;
+    if (number && getSetting('bot.admins').includes(number)) return ROLES.ADMIN;
     return permission.allowed ? ROLES.USER : null;
 }
 
@@ -120,7 +120,7 @@ function limitNotice(rulesThatLimit, cmd) {
 module.exports = {
     ALWAYS_RELEASED,
     isDelegable,
-    levelAlt,
+    level,
     limitNotice,
     describeRule,
     recordRule,

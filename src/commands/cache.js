@@ -10,7 +10,7 @@ const { cleanAll, cleanMedia, cleanRetention } = require('../cleanup');
 const { t } = require('../i18n');
 const { printError } = require('../log');
 const { humanSize, listCacheLevelOnly } = require('../util/files');
-const { countAlt } = require('../util/count');
+const { count } = require('../util/count');
 
 async function cmdCache({ msg, opts }) {
     try {
@@ -23,34 +23,34 @@ async function cmdCache({ msg, opts }) {
             textMsg = t('cache.allDone', {
                 dir: CACHE_DIR,
                 total: r.total,
-                deleted: countAlt('cache.deletedCount', r.deleted),
+                deleted: count('cache.deletedCount', r.deleted),
                 edited: r.edited,
                 reactions: r.reactions,
                 backups: r.backups,
                 freed: humanSize(r.allowed)
             });
         } else if (opts.opt.clean || opts.opt.media || opts.opt.backup) {
-            const partsAlt = [];
+            const parts = [];
 
             // Normal cleanup: only what is past the retention windows
             if (opts.opt.clean) {
                 await cleanRetention();
-                partsAlt.push(t('cache.cleaned'));
+                parts.push(t('cache.cleaned'));
             }
 
             if (opts.opt.media) {
                 const r = await cleanMedia();
-                partsAlt.push(t('cache.mediaDeleted', { dir: MEDIA_DIR, count: r.files, size: humanSize(r.bytes) }));
+                parts.push(t('cache.mediaDeleted', { dir: MEDIA_DIR, count: r.files, size: humanSize(r.bytes) }));
             }
 
             if (opts.opt.backup) {
                 const r = await deleteAllBackups();
-                partsAlt.push(t('cache.backupsDeleted', { dir: BACKUP_DIR, count: r.backups, size: humanSize(r.bytes) }));
+                parts.push(t('cache.backupsDeleted', { dir: BACKUP_DIR, count: r.backups, size: humanSize(r.bytes) }));
             }
 
-            textMsg = partsAlt.join('\n');
+            textMsg = parts.join('\n');
         } else {
-            const { total, deleted: deletedAlt } = await dbGet(
+            const { total, deleted } = await dbGet(
                 'SELECT COUNT(*) AS total, COALESCE(SUM(revoked), 0) AS deleted FROM messages'
             );
             const { edited } = await dbGet('SELECT COUNT(*) AS edited FROM message_edits');
@@ -58,10 +58,10 @@ async function cmdCache({ msg, opts }) {
 
             textMsg = t('cache.showing', { dir: CACHE_DIR });
             textMsg += '\n\n```' + listCacheLevelOnly(CACHE_DIR) + '```\n\n';
-            textMsg += t('cache.messages', { messages: countAlt('cache.messagesCount', total) });
-            textMsg += t('cache.deletedLine', { deleted: countAlt('cache.deletedCount', deletedAlt) });
-            textMsg += t('cache.editedLine', { edited: countAlt('cache.editsCount', edited) });
-            textMsg += t('cache.reactionsLine', { reactions: countAlt('cache.reactionsCount', reactions) });
+            textMsg += t('cache.messages', { messages: count('cache.messagesCount', total) });
+            textMsg += t('cache.deletedLine', { deleted: count('cache.deletedCount', deleted) });
+            textMsg += t('cache.editedLine', { edited: count('cache.editsCount', edited) });
+            textMsg += t('cache.reactionsLine', { reactions: count('cache.reactionsCount', reactions) });
             textMsg += t('cache.backupsLine', { count: (await listBackups()).length });
         }
 

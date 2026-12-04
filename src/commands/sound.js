@@ -27,9 +27,9 @@ const findCommand = (cmd) => require('./commands').commands.find(c => c.cmd === 
 const isLink = (word) => /^https?:\/\//i.test(word);
 
 // "75", "1:15" or "1:02:03" → seconds; null when absent; NaN when it is not a time
-function seconds(valueAlt) {
-    if (valueAlt == null || valueAlt === '') return null;
-    const parts = String(valueAlt).split(':');
+function seconds(value) {
+    if (value == null || value === '') return null;
+    const parts = String(value).split(':');
     if (parts.length > 3 || !parts.every(p => /^\d+(?:\.\d+)?$/.test(p))) return NaN;
     return parts.reduce((total, p) => total * 60 + Number(p), 0);
 }
@@ -49,8 +49,8 @@ async function list(msg) {
 }
 
 // The no. of the /sound -l list (the same order: by name) or the name
-async function byNumberOrName(textAlt) {
-    const typed = String(textAlt ?? '').trim();
+async function byNumberOrName(text) {
+    const typed = String(text ?? '').trim();
     if (/^\d{1,4}$/.test(typed)) {
         const sound = (await sounds.listSounds())[Number(typed) - 1];
         if (sound) return sound.name;
@@ -63,9 +63,9 @@ async function byNumberOrName(textAlt) {
  * downloads, and its description as the text before it
  */
 async function play(msg, typed, { asFile = false } = {}) {
-    const nameAlt = await byNumberOrName(typed);
-    const found = await sounds.soundAudio(nameAlt);
-    if (!found || nameAlt === '?') {
+    const name = await byNumberOrName(typed);
+    const found = await sounds.soundAudio(name);
+    if (!found || name === '?') {
         await msg.reply(t('sound.notFound', { name: typed }));
         return;
     }
@@ -115,11 +115,11 @@ async function save(ctx, name, link, desc) {
 }
 
 // The description: /sound -d <name> shows it, -d <name> <text> sets it, -d <name> -rm removes it
-async function describe(msg, textAlt) {
-    const [nameAlt, ...rest] = textAlt.split(/\s+/);
-    const sound = await sounds.findSound(nameAlt);
+async function describe(msg, description) {
+    const [name, ...rest] = description.split(/\s+/);
+    const sound = await sounds.findSound(name);
     if (!sound) {
-        await msg.reply(nameAlt ? t('sound.notFound', { name: nameAlt }) : t('sound.badName'));
+        await msg.reply(name ? t('sound.notFound', { name }) : t('sound.badName'));
         return;
     }
     const text = rest.join(' ').trim();

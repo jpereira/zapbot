@@ -13,25 +13,25 @@ const { envOuSetting, getSetting } = require('../settings');
 const TIMEOUT_MS = 15000;
 
 // 0x and up to 64 hex digits (the framework's 0x1 is 0x000…001)
-const isAddressAptos = (textAlt) => /^0x[0-9a-fA-F]{1,64}$/.test(String(textAlt ?? ''));
+const isAddressAptos = (text) => /^0x[0-9a-fA-F]{1,64}$/.test(String(text ?? ''));
 const normalizeAddress = (address) => `0x${address.replace(/^0x/i, '').toLowerCase().padStart(64, '0')}`;
 
 const headers = () => {
-    const keyAlt = envOuSetting('APTOS_API_KEY', 'defi.aptos.apikey');
-    return keyAlt ? { Authorization: `Bearer ${keyAlt}` } : {};
+    const key = envOuSetting('APTOS_API_KEY', 'defi.aptos.apikey');
+    return key ? { Authorization: `Bearer ${key}` } : {};
 };
 
 // The readable error from the fullnode ({ message, error_code }) or from axios
-function errorAptos(err, whereAlt) {
+function errorAptos(err, where) {
     const body = err.response?.data;
-    const reasonAlt = body?.message ?? body?.errors?.[0]?.message ?? err.message;
-    const e = new Error(t(whereAlt === 'RPC' ? 'defi.err.aptosRpc' : 'defi.err.aptosIndexer',
-        { reason: err.response?.status === 429 ? t('defi.err.rateLimited') : reasonAlt }));
+    const reason = body?.message ?? body?.errors?.[0]?.message ?? err.message;
+    const e = new Error(t(where === 'RPC' ? 'defi.err.aptosRpc' : 'defi.err.aptosIndexer',
+        { reason: err.response?.status === 429 ? t('defi.err.rateLimited') : reason }));
     e.status = err.response?.status;
     return e;
 }
 
-const url = (pathAlt) => `${getSetting('defi.aptos.rpc').replace(/\/+$/, '')}${pathAlt}`;
+const url = (path) => `${getSetting('defi.aptos.rpc').replace(/\/+$/, '')}${path}`;
 
 /**
  * A resource by exact type, or null if the account does not have it.
@@ -85,12 +85,12 @@ async function indexer(query, variables) {
 function typeArguments(type) {
     const start = type.indexOf('<');
     if (start < 0 || !type.endsWith('>')) return [];
-    const partsAlt = [];
+    const parts = [];
     let level = 0;
     let current = '';
     for (const c of type.slice(start + 1, -1)) {
         if (c === ',' && level === 0) {
-            partsAlt.push(current.trim());
+            parts.push(current.trim());
             current = '';
             continue;
         }
@@ -98,8 +98,8 @@ function typeArguments(type) {
         if (c === '>') level--;
         current += c;
     }
-    partsAlt.push(current.trim());
-    return partsAlt;
+    parts.push(current.trim());
+    return parts;
 }
 
 // "0x1::aptos_coin::AptosCoin" → "0x000…001::aptos_coin::AptosCoin" (the same type, written in full)

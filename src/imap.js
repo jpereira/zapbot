@@ -31,15 +31,15 @@ function open(host, port) {
         socket.setTimeout(TIMEOUT_MS, () => fail(new Error(t('imap.semResposta', { s: TIMEOUT_MS / 1000 }))));
         socket.on('error', fail);
 
-        const cmd = (textAlt) => new Promise((ok, errorAlt) => {
+        const cmd = (text) => new Promise((ok, error) => {
             const id = `A${++tag}`;
-            pending = { tag: id, lines: [], ok, error: errorAlt };
-            socket.write(`${id} ${textAlt}\r\n`);
+            pending = { tag: id, lines: [], ok, error };
+            socket.write(`${id} ${text}\r\n`);
         });
 
         let greeting = false;
-        socket.on('data', (dataAlt) => {
-            buffer += dataAlt.toString('utf8');
+        socket.on('data', (data) => {
+            buffer += data.toString('utf8');
             let i;
             while ((i = buffer.indexOf('\r\n')) >= 0) {
                 const line = buffer.slice(0, i);
@@ -71,19 +71,19 @@ function findFolders(linesList) {
     for (const line of linesList) {
         const m = line.match(/^\* LIST \(([^)]*)\) (?:"[^"]*"|NIL) (?:"((?:[^"\\]|\\.)*)"|(\S+))$/i);
         if (!m) continue;
-        const nameAlt = (m[2] ?? m[3]).replace(/\\(.)/g, '$1');
+        const name = (m[2] ?? m[3]).replace(/\\(.)/g, '$1');
         const attrs = m[1].toLowerCase();
-        for (const [keyAlt, re] of Object.entries(NAMES)) {
-            if (attrs.includes(`\\${keyAlt}`)) foundAlt3[keyAlt] = nameAlt;
-            else if (!foundAlt3[keyAlt] && re.test(nameAlt)) foundAlt3[keyAlt] = nameAlt;
+        for (const [key, re] of Object.entries(NAMES)) {
+            if (attrs.includes(`\\${key}`)) foundAlt3[key] = name;
+            else if (!foundAlt3[key] && re.test(name)) foundAlt3[key] = name;
         }
     }
     return foundAlt3;
 }
 
 async function messagesIn(cmd, folder) {
-    const linesAlt = await cmd(`STATUS ${quotes(folder)} (MESSAGES)`);
-    return Number(linesAlt.join('\n').match(/MESSAGES (\d+)/i)?.[1] ?? 0);
+    const lines = await cmd(`STATUS ${quotes(folder)} (MESSAGES)`);
+    return Number(lines.join('\n').match(/MESSAGES (\d+)/i)?.[1] ?? 0);
 }
 
 async function empty(cmd, folder) {
@@ -110,7 +110,7 @@ async function check() {
  * Connects, counts the Sent and Trash messages and, with `erase`, empties both (Sent first).
  * @returns {Promise<{sent: number, trash: number}>} how many messages there were in each
  */
-async function boxes({ erase: removeAlt = false } = {}) {
+async function boxes({ erase: remove = false } = {}) {
     if (!boxConfigured()) {
         throw new Error(t('imap.naoConfiguradoVars'));
     }
@@ -125,7 +125,7 @@ async function boxes({ erase: removeAlt = false } = {}) {
 
         const sent = await messagesIn(cmd, folders.sent);
         const trash = await messagesIn(cmd, folders.trash);
-        if (removeAlt) {
+        if (remove) {
             if (sent) await empty(cmd, folders.sent);
             if (trash) await empty(cmd, folders.trash);
         }

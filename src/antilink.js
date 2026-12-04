@@ -26,8 +26,8 @@ const LINK = new RegExp(
  * The domains of a text's links, lowercase and without "www.".
  * @returns {string[]}
  */
-function domainsAlt(textAlt) {
-    const foundAlt4 = String(textAlt ?? '').match(LINK) ?? [];
+function domainsIn(text) {
+    const foundAlt4 = String(text ?? '').match(LINK) ?? [];
     const domains = foundAlt4.map((l) => l.toLowerCase()
         .replace(/^https?:\/\//, '').replace(/^www\./, '')
         .split(/[/?#:]/)[0].replace(/[.,;!)\]]+$/, '')).filter(Boolean);
@@ -38,32 +38,32 @@ function domainsAlt(textAlt) {
 const home = (domain, released) => domain === released || domain.endsWith(`.${released}`);
 
 // The domains that are not on the allowed list
-const prohibited = (domains, releasedAlt) => domains.filter((d) => !releasedAlt.some((l) => home(d, l)));
+const prohibited = (domains, released) => domains.filter((d) => !released.some((l) => home(d, l)));
 
 // "https://www.YouTube.com/x" or "youtube.com" → "youtube.com"; no domain: null
-function normalizeDomain(textAlt) {
-    const d = String(textAlt ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#:]/)[0];
+function normalizeDomain(text) {
+    const d = String(text ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#:]/)[0];
     return /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+$/.test(d) ? d : null;
 }
 
 async function groupConfig(chatId) {
     await dbReady;
     const row = await dbGet('SELECT mode, allow FROM antilink WHERE chat_id = ?', [chatId]);
-    let releasedAlt;
+    let released;
     try {
-        releasedAlt = JSON.parse(row?.allow ?? '[]');
+        released = JSON.parse(row?.allow ?? '[]');
     } catch {
-        releasedAlt = [];
+        released = [];
     }
-    return { mode: row?.mode ?? 'off', allowed: releasedAlt };
+    return { mode: row?.mode ?? 'off', allowed: released };
 }
 
-async function recordConfig(chatId, { mode, allowed: releasedAlt }) {
+async function recordConfig(chatId, { mode, allowed: released }) {
     await dbReady;
     await dbRun(
         `INSERT INTO antilink (chat_id, mode, allow) VALUES (?, ?, ?)
          ON CONFLICT(chat_id) DO UPDATE SET mode = excluded.mode, allow = excluded.allow`,
-        [chatId, mode, JSON.stringify(releasedAlt)]
+        [chatId, mode, JSON.stringify(released)]
     );
 }
 
@@ -80,13 +80,13 @@ async function recordConfig(chatId, { mode, allowed: releasedAlt }) {
 async function checkAntilink({ msg, chatId, body, dismissed, senderName }) {
     if (dismissed || msg.fromMe || !chatId.endsWith('@g.us') || body.startsWith('/')) return false;
 
-    const domains = domainsAlt(body);
+    const domains = domainsIn(body);
     if (!domains.length) return false;
 
-    const { mode, allowed: releasedAlt } = await groupConfig(chatId);
+    const { mode, allowed: released } = await groupConfig(chatId);
     if (mode === 'off') return false;
 
-    const bad = prohibited(domains, releasedAlt);
+    const bad = prohibited(domains, released);
     if (!bad.length) return false;
 
     return applyMode({
@@ -102,7 +102,7 @@ async function checkAntilink({ msg, chatId, body, dismissed, senderName }) {
 module.exports = {
     MODES,
     groupConfig,
-    domainsAlt,
+    domainsIn,
     recordConfig,
     normalizeDomain,
     prohibited,

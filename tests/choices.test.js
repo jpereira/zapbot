@@ -11,7 +11,7 @@ const CHAT = bot.GROUP;
 
 beforeEach(() => bot.restart());
 
-const owner = (textAlt) => bot.createMessage({ text: textAlt, fromMe: true, chat: CHAT });
+const owner = (text) => bot.createMessage({ text, fromMe: true, chat: CHAT });
 
 test('um nº da lista escolhe; fora da lista pede de novo e a escolha segue de pé', async () => {
     const wait = waitChoice(CHAT, ['a', 'b']);

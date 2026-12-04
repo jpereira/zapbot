@@ -72,12 +72,12 @@ function listCacheLevelOnly(dir = CACHE_DIR) {
 
 // Pasta cache/media/year/mes/day
 function getFolderMedia() {
-    const nowAlt = new Date();
+    const now = new Date();
     const folderDestination = path.join(
         MEDIA_DIR,
-        String(nowAlt.getFullYear()),
-        String(nowAlt.getMonth() + 1).padStart(2, '0'),
-        String(nowAlt.getDate()).padStart(2, '0')
+        String(now.getFullYear()),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
     );
 
     fs.mkdirSync(folderDestination, { recursive: true });
@@ -88,12 +88,12 @@ function getFolderMedia() {
  * The message id and mimetype come from the sender's client: a client
  * modified could send "../../app/app" as the id. Only letters, numbers, _ and -.
  */
-const nameSafe = (valueAlt, defaults) => String(valueAlt ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || defaults;
+const nameSafe = (value, defaults) => String(value ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || defaults;
 
 // true if `file` is inside MEDIA_DIR (also applies to paths already stored in the database)
-function mediaIsPath(fileAlt) {
-    if (!fileAlt) return false;
-    const relative = path.relative(MEDIA_DIR, path.resolve(fileAlt));
+function mediaIsPath(file) {
+    if (!file) return false;
+    const relative = path.relative(MEDIA_DIR, path.resolve(file));
     return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 

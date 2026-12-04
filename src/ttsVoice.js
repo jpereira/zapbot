@@ -23,10 +23,10 @@ const LIMITS = {
 };
 
 // "120", "120%", "+3", "-2.5": a number (the % is optional)
-function readNumber(valueAlt, name) {
-    const n = Number(String(valueAlt).trim().replace(/%$/, ''));
+function readNumber(value, name) {
+    const n = Number(String(value).trim().replace(/%$/, ''));
     const { min, max } = LIMITS[name];
-    if (!Number.isFinite(n) || n < min || n > max) throw new Error(t('tts.badOption', { name: `-${name}`, value: valueAlt, min, max }));
+    if (!Number.isFinite(n) || n < min || n > max) throw new Error(t('tts.badOption', { name: `-${name}`, value, min, max }));
     return n;
 }
 

@@ -14,11 +14,11 @@ const { loadSettings } = require('./settings');
  * touches a table created by an earlier version.
  */
 async function addColumns(table, columns) {
-    const existingAlt = new Set((await dbAll(`PRAGMA table_info(${table})`)).map(c => c.name));
+    const existing = new Set((await dbAll(`PRAGMA table_info(${table})`)).map(c => c.name));
     const created = [];
 
     for (const [column, type] of Object.entries(columns)) {
-        if (existingAlt.has(column)) continue;
+        if (existing.has(column)) continue;
         await dbRun(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
         printInfo(`Column ${table}.${column} created`);
         created.push(column);
@@ -70,8 +70,8 @@ async function migrateDefiForAddressAndWallet() {
     await dbRun(CREATE_DEFI_POSITIONS);
     await addColumns('defi_positions', ALERT_DEFI_COLUMNS);
 
-    const freshAlt2 = new Set((await dbAll('PRAGMA table_info(defi_positions)')).map(c => c.name));
-    const equal = columns.filter(c => c !== 'position' && freshAlt2.has(c)).join(', ');
+    const newColumns = new Set((await dbAll('PRAGMA table_info(defi_positions)')).map(c => c.name));
+    const equal = columns.filter(c => c !== 'position' && newColumns.has(c)).join(', ');
     await dbRun(`
         INSERT INTO defi_positions (${equal}, address, wallet)
         SELECT ${equal},

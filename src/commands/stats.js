@@ -7,11 +7,11 @@ const { completeNotice } = require('../client');
 const { DAY_MS } = require('../constants');
 const { chatCurrentIds } = require('../contacts');
 const { dbAll, dbGet, dbReady, dbRun } = require('../db');
-const { waitChoice, authorAlt } = require('../choices');
+const { waitChoice, authorOf: author } = require('../choices');
 const { t } = require('../i18n');
 const { getSetting } = require('../settings');
 const { dayAndHour, myIdStats } = require('../stats');
-const { countAlt } = require('../util/count');
+const { count } = require('../util/count');
 const { fmtInA, withoutAccents } = require('../util/format');
 
 /*
@@ -47,24 +47,24 @@ async function textTimesStats(filter, params) {
 
     const peak = byHour.reduce((a, b) => (b.msgs > a.msgs ? b : a));
 
-    let textAlt = t('stats.hourTitle');
+    let text = t('stats.hourTitle');
     for (const f of ranges) {
         const bar = '█'.repeat(Math.round((f.msgs / greater) * 10)) || (f.msgs ? '▏' : '');
-        textAlt += `${String(f.marker).padStart(2, '0')}–${String(f.marker + 3).padStart(2, '0')}h ${bar.padEnd(10)} ${f.msgs}\n`;
+        text += `${String(f.marker).padStart(2, '0')}–${String(f.marker + 3).padStart(2, '0')}h ${bar.padEnd(10)} ${f.msgs}\n`;
     }
-    textAlt += '```\n';
-    textAlt += t('stats.peakHour', { from: peak.hour, to: (peak.hour + 1) % 24, msgs: msgs(peak.msgs) });
+    text += '```\n';
+    text += t('stats.peakHour', { from: peak.hour, to: (peak.hour + 1) % 24, msgs: msgs(peak.msgs) });
 
     if (byDay?.msgs) {
         const [a, m, d] = byDay.day.split('-');
-        textAlt += t('stats.busiestDay', { date: `${d}/${m}/${a}`, msgs: msgs(byDay.msgs) });
+        text += t('stats.busiestDay', { date: `${d}/${m}/${a}`, msgs: msgs(byDay.msgs) });
     }
 
-    return textAlt;
+    return text;
 }
 
 // A chat's ranking: who talks, deletes and edits the most
-async function chatTextStats(filter, params, daysAlt) {
+async function chatTextStats(filter, params, days) {
     const people = await dbAll(
         `SELECT sender_id,
                 MAX(sender_name) AS name,
@@ -83,24 +83,24 @@ async function chatTextStats(filter, params, daysAlt) {
 
     const { name: nameChat } = await dbGet(`SELECT MAX(chat_name) AS name FROM stats WHERE ${filter}`, params);
     const speakers = people.filter(p => p.msgs > 0).sort((a, b) => b.msgs - a.msgs);
-    const mediaAlt = people.reduce((s, p) => s + p.media, 0);
+    const media = people.reduce((s, p) => s + p.media, 0);
 
-    let textAlt = t('stats.chatHeader', {
+    let text = t('stats.chatHeader', {
         chat: nameChat ? t('stats.of', { name: nameChat }) : '',
-        days: countAlt('stats.days', daysAlt),
+        days: count('stats.days', days),
         total: fmtInA(total),
-        avg: fmtInA(Math.round(total / daysAlt)),
-        media: fmtInA(mediaAlt),
+        avg: fmtInA(Math.round(total / days)),
+        media: fmtInA(media),
         active: speakers.length
     });
 
     if (speakers.length) {
-        textAlt += t('stats.topTalkers');
+        text += t('stats.topTalkers');
         speakers.slice(0, 10).forEach((p, i) => {
             const pct = Math.round((p.msgs / total) * 100);
-            textAlt += `${MEDALS[i] || `${i + 1}.`} ${p.name || p.sender_id} — *${fmtInA(p.msgs)}* _(${pct}%)_\n`;
+            text += `${MEDALS[i] || `${i + 1}.`} ${p.name || p.sender_id} — *${fmtInA(p.msgs)}* _(${pct}%)_\n`;
         });
-        if (speakers.length > 10) textAlt += t('stats.morePeople', { count: speakers.length - 10 });
+        if (speakers.length > 10) text += t('stats.morePeople', { count: speakers.length - 10 });
     }
 
     // Who deletes / edits the most (only shows if someone deleted/edited)
@@ -108,15 +108,15 @@ async function chatTextStats(filter, params, daysAlt) {
         const list = people.filter(p => p[field] > 0).sort((a, b) => b[field] - a[field]).slice(0, 5);
         if (!list.length) continue;
 
-        textAlt += `\n${title}\n`;
-        list.forEach((p, i) => { textAlt += `${i + 1}. ${p.name || p.sender_id} — *${fmtInA(p[field])}*\n`; });
+        text += `\n${title}\n`;
+        list.forEach((p, i) => { text += `${i + 1}. ${p.name || p.sender_id} — *${fmtInA(p[field])}*\n`; });
     }
 
-    return textAlt + await textTimesStats(filter, params);
+    return text + await textTimesStats(filter, params);
 }
 
 // Your messages: in which chats you talk the most (or in a single chat, with -c)
-async function textStatsMy(filter, params, daysAlt, umChat) {
+async function textStatsMy(filter, params, days, umChat) {
     const chats = await dbAll(
         `SELECT chat_id,
                 MAX(chat_name) AS name,
@@ -131,35 +131,35 @@ async function textStatsMy(filter, params, daysAlt, umChat) {
     );
 
     const total = chats.reduce((s, c) => s + c.msgs, 0);
-    const deletedAlt = chats.reduce((s, c) => s + c.deleted, 0);
-    if (!total && !deletedAlt) return null;
+    const deleted = chats.reduce((s, c) => s + c.deleted, 0);
+    if (!total && !deleted) return null;
 
-    const mediaAlt = chats.reduce((s, c) => s + c.media, 0);
+    const media = chats.reduce((s, c) => s + c.media, 0);
     const assets = chats.filter(c => c.msgs > 0).sort((a, b) => b.msgs - a.msgs);
 
-    let textAlt = t('stats.myHeader', {
+    let text = t('stats.myHeader', {
         chat: umChat && chats[0]?.name ? t('stats.in', { name: chats[0].name }) : '',
-        days: countAlt('stats.days', daysAlt),
+        days: count('stats.days', days),
         scope: umChat ? '' : t('stats.allChatsScope'),
         total: fmtInA(total),
-        avg: fmtInA(Math.round(total / daysAlt)),
-        media: fmtInA(mediaAlt)
+        avg: fmtInA(Math.round(total / days)),
+        media: fmtInA(media)
     });
 
-    if (deletedAlt) textAlt += t('stats.deletedByYou', { count: fmtInA(deletedAlt) });
+    if (deleted) text += t('stats.deletedByYou', { count: fmtInA(deleted) });
 
     if (!umChat && assets.length) {
-        textAlt += t('stats.activeChats', { count: assets.length });
-        textAlt += t('stats.whereTalk');
+        text += t('stats.activeChats', { count: assets.length });
+        text += t('stats.whereTalk');
         assets.slice(0, 10).forEach((c, i) => {
             const pct = Math.round((c.msgs / total) * 100);
-            const iconAlt = c.is_group ? '👥' : '👤';
-            textAlt += `${MEDALS[i] || `${i + 1}.`} ${iconAlt} ${c.name || c.chat_id.split('@')[0]} — *${fmtInA(c.msgs)}* _(${pct}%)_\n`;
+            const icon = c.is_group ? '👥' : '👤';
+            text += `${MEDALS[i] || `${i + 1}.`} ${icon} ${c.name || c.chat_id.split('@')[0]} — *${fmtInA(c.msgs)}* _(${pct}%)_\n`;
         });
-        if (assets.length > 10) textAlt += t('stats.moreChats', { count: assets.length - 10 });
+        if (assets.length > 10) text += t('stats.moreChats', { count: assets.length - 10 });
     }
 
-    return textAlt + await textTimesStats(filter, params);
+    return text + await textTimesStats(filter, params);
 }
 
 // The target comes between slashes or quotes (with spaces) or as the rest of the words; -flush takes the chat as its value
@@ -208,7 +208,7 @@ async function findChat(msg, target) {
         match.slice(0, 10).map((c, i) => `${i + 1}. ${describeChat(c)}`).join('\n') +
         t('stats.multiMatchFooter'));
     return waitChoice(msg.id?.remote ?? msg.from, match.slice(0, 10), {
-        author: authorAlt(msg),
+        author: author(msg),
         onExpire: () => completeNotice(msg, question, t('stats.choiceExpired', { text: target }))
     });
 }
@@ -221,7 +221,7 @@ async function listChats(msg) {
     }
 
     const data = (day) => day.split('-').reverse().slice(0, 2).join('/');
-    await msg.reply(t('stats.listHeader', { count: chats.length, days: countAlt('stats.days', getSetting('stats.retentionDays')) }) +
+    await msg.reply(t('stats.listHeader', { count: chats.length, days: count('stats.days', getSetting('stats.retentionDays')) }) +
         chats.map((c, i) => t('stats.listLine', { n: i + 1, chat: describeChat(c), msgs: fmtInA(c.msgs), date: data(c.last) })).join('\n') +
         t('stats.listFooter'));
 }
@@ -239,7 +239,7 @@ async function cmdStats({ msg, opts, chatId }) {
     if (r.flushAll) {
         const { n } = await dbGet('SELECT COUNT(DISTINCT chat_id) AS n FROM stats');
         await dbRun('DELETE FROM stats');
-        await msg.reply(t('stats.flushedAll', { chats: countAlt('stats.chats', n) }));
+        await msg.reply(t('stats.flushedAll', { chats: count('stats.chats', n) }));
         return;
     }
 
@@ -264,13 +264,13 @@ async function cmdStats({ msg, opts, chatId }) {
     }
 
     const maxDays = getSetting('stats.retentionDays');
-    const daysAlt = Math.min(r.days ?? 7, maxDays);
-    if (daysAlt < 1) {
+    const days = Math.min(r.days ?? 7, maxDays);
+    if (days < 1) {
         await msg.reply(commandUsage('/stats'));
         return;
     }
 
-    const { day: since } = dayAndHour(Date.now() - (daysAlt - 1) * DAY_MS);
+    const { day: since } = dayAndHour(Date.now() - (days - 1) * DAY_MS);
     const conditions = ['day >= ?'];
     const params = [since];
 
@@ -285,21 +285,21 @@ async function cmdStats({ msg, opts, chatId }) {
     }
 
     const filter = conditions.join(' AND ');
-    let textAlt = r.me
-        ? await textStatsMy(filter, params, daysAlt, Boolean(chat))
-        : await chatTextStats(filter, params, daysAlt);
+    let text = r.me
+        ? await textStatsMy(filter, params, days, Boolean(chat))
+        : await chatTextStats(filter, params, days);
 
-    if (!textAlt) {
-        const whereAlt = r.me ? (chat ? t('stats.whereMineIn', { chat: describeChat(chat) }) : t('stats.whereMine')) : chat ? t('stats.whereOf', { chat: describeChat(chat) }) : t('stats.whereHere');
-        await msg.reply(t('stats.noneIn', { where: whereAlt, days: countAlt('stats.days', daysAlt) }) +
+    if (!text) {
+        const where = r.me ? (chat ? t('stats.whereMineIn', { chat: describeChat(chat) }) : t('stats.whereMine')) : chat ? t('stats.whereOf', { chat: describeChat(chat) }) : t('stats.whereHere');
+        await msg.reply(t('stats.noneIn', { where, days: count('stats.days', days) }) +
             (getSetting('stats.enable') ? '' : t('stats.countingOff')));
         return;
     }
 
-    textAlt += t('stats.footerPeriod', { max: maxDays }) +
+    text += t('stats.footerPeriod', { max: maxDays }) +
         (r.me ? '' : t('stats.footerMe')) +
         t('stats.footerList');
-    await msg.reply(textAlt);
+    await msg.reply(text);
 }
 
 module.exports = {

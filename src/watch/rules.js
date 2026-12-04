@@ -43,7 +43,7 @@ function compileSearch(search, options) {
     }
 
     const target = withoutAccents(search);
-    return (textAlt) => withoutAccents(textAlt).includes(target);
+    return (text) => withoutAccents(text).includes(target);
 }
 
 /**

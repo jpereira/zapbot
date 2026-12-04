@@ -13,16 +13,16 @@ beforeEach(bot.restart);
 
 test('/ascii, /giphy e /sticker respondem em inglês', async () => {
     await setSetting('zapbot.lang', 'en_US');
-    assert.match((await bot.replyAlt('/ascii -w 3 x'))[0], /^❌ -width needs a number from \d+ to \d+$/);
-    assert.match((await bot.replyAlt('/giphy'))[0], /⚠️ GIPHY key not set/);
-    assert.equal((await bot.replyAlt('/sticker -txt'))[0], 'Provide the text: /sticker -txt "Good morning!"');
-    assert.match((await bot.replyAlt('/sticker -bg #FFF'))[0], /^❌ -bg and -fg belong to -txt/);
+    assert.match((await bot.reply('/ascii -w 3 x'))[0], /^❌ -width needs a number from \d+ to \d+$/);
+    assert.match((await bot.reply('/giphy'))[0], /⚠️ GIPHY key not set/);
+    assert.equal((await bot.reply('/sticker -txt'))[0], 'Provide the text: /sticker -txt "Good morning!"');
+    assert.match((await bot.reply('/sticker -bg #FFF'))[0], /^❌ -bg and -fg belong to -txt/);
 });
 
 test('/gpt, /tldr e /draw sem chave respondem em inglês', async () => {
     await setSetting('zapbot.lang', 'en_US');
     for (const cmd of ['/gpt oi', '/tldr', '/draw gato']) {
-        const [r] = await bot.replyAlt(cmd);
+        const [r] = await bot.reply(cmd);
         assert.match(r, /OpenAI API key not found: .* is disabled\./, cmd);
     }
 });

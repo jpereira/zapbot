@@ -59,14 +59,14 @@ function sttSettings(o = {}) {
     };
 }
 
-const transcriptionArgs = (fileAlt, o = {}) => {
+const transcriptionArgs = (file, o = {}) => {
     const s = sttSettings(o);
-    return [SCRIPT_STT, '--input', fileAlt, '--model', s.model, '--dir', WHISPER_DIR, '--language', s.language,
+    return [SCRIPT_STT, '--input', file, '--model', s.model, '--dir', WHISPER_DIR, '--language', s.language,
         '--beam', String(s.beam), ...(s.vad ? [] : ['--no-vad'])];
 };
 
 // The full command, for -verbose
-const transcriptionCommand = (fileAlt, o = {}) => [BIN_PYTHON, ...transcriptionArgs(fileAlt, o)].join(' ');
+const transcriptionCommand = (file, o = {}) => [BIN_PYTHON, ...transcriptionArgs(file, o)].join(' ');
 
 /**
  * Transcribes an audio file with the model and the language of the call or of the stt.* settings.
@@ -74,11 +74,11 @@ const transcriptionCommand = (fileAlt, o = {}) => [BIN_PYTHON, ...transcriptionA
  * @param {object} [o]  see readSttOptions
  * @returns {Promise<{ text: string, language: string, duration: number }>}
  */
-async function transcribeFile(fileAlt, o = {}) {
-    const outputAlt = await captureOutput(BIN_PYTHON, transcriptionArgs(fileAlt, o), TRANSCRIPTION_TIMEOUT_MS, { log: true });
+async function transcribeFile(file, o = {}) {
+    const output = await captureOutput(BIN_PYTHON, transcriptionArgs(file, o), TRANSCRIPTION_TIMEOUT_MS, { log: true });
 
     // faster-whisper may write warnings before: the JSON is the last line
-    const json = JSON.parse(outputAlt.split('\n').at(-1));
+    const json = JSON.parse(output.split('\n').at(-1));
     return { text: json.text, language: json.language, duration: json.duration };
 }
 

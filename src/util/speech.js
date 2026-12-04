@@ -4,11 +4,11 @@
  */
 
 /**
- * @param {string} textAlt
+ * @param {string} text
  * @returns {string}
  */
-function speakable(textAlt) {
-    return String(textAlt ?? '')
+function speakable(text) {
+    return String(text ?? '')
         .replace(/```[\s\S]*?```/g, ' ')                          // code blocks
         .replace(/https?:\/\/\S+/gi, ' ')                          // links
         .replace(/\s*<\+?\d[\d\s()-]{7,}>/g, '')                  // a phone in <+5521...> (the /profile caption)

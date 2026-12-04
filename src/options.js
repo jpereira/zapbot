@@ -4,15 +4,15 @@
 
 function tokenizeCommand(input) {
     const tokens = [];
-    let textAlt = input.trim();
-    while (textAlt) {
-        const delimiter = textAlt[0];
+    let text = input.trim();
+    while (text) {
+        const delimiter = text[0];
         if (['/', '"', "'"].includes(delimiter)) {
             let end = 1;
             let escaped = false;
             let kind = false;
-            for (; end < textAlt.length; end++) {
-                const c = textAlt[end];
+            for (; end < text.length; end++) {
+                const c = text[end];
                 if (escaped) { escaped = false; continue; }
                 if (c === '\\') { escaped = true; continue; }
                 if (delimiter === '/') {
@@ -21,22 +21,22 @@ function tokenizeCommand(input) {
                 }
                 if (c === delimiter && !kind) break;
             }
-            let afterAlt = end + 1;
+            let after = end + 1;
             if (delimiter === '/') {
-                while (afterAlt < textAlt.length && /[a-z]/i.test(textAlt[afterAlt])) afterAlt++;
+                while (after < text.length && /[a-z]/i.test(text[after])) after++;
             }
-            if (end < textAlt.length && (!textAlt[afterAlt] || /\s/.test(textAlt[afterAlt]))) {
-                const raw = textAlt.slice(0, afterAlt);
-                const valueAlt = delimiter === '/' ? raw : textAlt.slice(1, end);
-                tokens.push({ value: valueAlt, option: false });
-                textAlt = textAlt.slice(afterAlt).trimStart();
+            if (end < text.length && (!text[after] || /\s/.test(text[after]))) {
+                const raw = text.slice(0, after);
+                const value = delimiter === '/' ? raw : text.slice(1, end);
+                tokens.push({ value, option: false });
+                text = text.slice(after).trimStart();
                 continue;
             }
         }
         // Paths and texts without a closing delimiter remain ordinary arguments.
-        const valueAlt = textAlt.match(/^\S+/)[0];
-        tokens.push({ value: valueAlt, option: true });
-        textAlt = textAlt.slice(valueAlt.length).trimStart();
+        const value = text.match(/^\S+/)[0];
+        tokens.push({ value, option: true });
+        text = text.slice(value.length).trimStart();
     }
     return tokens;
 }
@@ -57,9 +57,9 @@ const isTimeNegative = (token) => /^-\d[\d:.]*$/.test(token);
  * An option typed by half (-phot for -photo): when it is the start (2+ letters) of the name of one
  * single option, that one. Two or more matches (or none) leave it as unknown.
  */
-function uniquePrefix(optionMap, nameAlt) {
-    if (!/^[A-Za-z]{2,}$/.test(nameAlt)) return undefined;
-    const found = [...optionMap.keys()].filter((k) => k.toLowerCase().startsWith(nameAlt.toLowerCase()));
+function uniquePrefix(optionMap, name) {
+    if (!/^[A-Za-z]{2,}$/.test(name)) return undefined;
+    const found = [...optionMap.keys()].filter((k) => k.toLowerCase().startsWith(name.toLowerCase()));
     const canon = new Set(found.map((k) => optionMap.get(k).canonicalName));
     return canon.size === 1 ? optionMap.get(found[0]) : undefined;
 }
@@ -114,9 +114,9 @@ function GetOptFromCommand(input, config = {}) {
 
     // `input` is only the arguments (without the "/command"): a 1st argument starting with "/" is an argument
     for (let i = 0; i < tokens.length; i++) {
-        const { value: token, option: optionAlt } = tokens[i];
+        const { value: token, option: parsedOption } = tokens[i];
 
-        if (!optionAlt || !isOption(token)) {
+        if (!parsedOption || !isOption(token)) {
             argv.push(normalizeArg(token));
             continue;
         }

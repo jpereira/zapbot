@@ -71,7 +71,7 @@ function rangeBar(current, inferior, superior) {
 
 const PROTOCOLS = { aave: 'Aave', liquidswap: 'Liquidswap', morpho: 'Morpho', orca: 'Orca', prjx: 'Project X' };
 // Protocol variables in the messages: {protocol}, {of} (of Orca), {in} (in Orca), {In} and {the} (the Orca)
-const protocolAlt = (p) => ({
+const protocolInfo = (p) => ({
     protocol: PROTOCOLS[p],
     of: t(`defi.of.${p}`),
     in: t(`defi.in.${p}`),
@@ -84,7 +84,7 @@ const WALLET = ['aave', 'liquidswap', 'morpho', 'prjx'];
 const WITH_RANGE = ['orca', 'prjx'];
 
 // The registration address: the position (address, from Orca) or the wallet (wallet)
-const addressAlt2 = (p) => p.address ?? p.wallet;
+const walletAddress = (p) => p.address ?? p.wallet;
 
 /*
  * "Orca · ime1…VPcg", "Project X · wallet 0x12…5678" or, with -name,
@@ -113,7 +113,7 @@ const MAX_NAME = 40;
 /**
  * "Position Details" text of a Project X position (from walletPositions).
  */
-function positionPrjxText(x, nameAlt = null, m = SHOW) {
+function positionPrjxText(x, name = null, m = SHOW) {
     const usd = (q, price, show = m) =>
         (price === null ? '' : ` (${show(fmtUsd(q * price))})`);
     const total = (a, b, show = m) =>
@@ -124,7 +124,7 @@ function positionPrjxText(x, nameAlt = null, m = SHOW) {
         : t('defi.outOfRange', { dir: t(x.price < x.inferior ? 'defi.below' : 'defi.above') });
 
     return `🌊 *Project X · ${x.symbol0}/${x.symbol1}* · ${t('defi.fee', { fee: (x.rate / 10000).toLocaleString('en-US', { maximumFractionDigits: 2 }) })}\n` +
-        `📍 #${x.id}${nameAlt ? ` · 👛 ${nameAlt}` : ''} · ${status}\n\n` +
+        `📍 #${x.id}${name ? ` · 👛 ${name}` : ''} · ${status}\n\n` +
         `${t('defi.l.balance')}${total(x.qty0, x.qty1)}\n` +
         `   • ${qty(x.qty0)} ${x.symbol0}${usd(x.qty0, x.usd0)}\n` +
         `   • ${qty(x.qty1)} ${x.symbol1}${usd(x.qty1, x.usd1)}\n\n` +
@@ -140,7 +140,7 @@ function positionPrjxText(x, nameAlt = null, m = SHOW) {
  * Text of a Liquidswap position (from positionsLiquidswap). In an AMM, the fees
  * enter the pool: there is no range nor fees to collect.
  */
-function positionLiquidswapText(x, nameAlt = null, m = SHOW) {
+function positionLiquidswapText(x, name = null, m = SHOW) {
     const usd = (q, price) => (price === null ? '' : ` (${m(fmtUsd(q * price))})`);
     const total = x.usdY === null ? '' : ` ${m(fmtUsd(x.qtyX * x.usdX + x.qtyY * x.usdY))}`;
     const tvl = x.usdY === null ? '' : `TVL ${fmtCompact(x.reserveX * x.usdX + x.reserveY * x.usdY)} · `;
@@ -148,7 +148,7 @@ function positionLiquidswapText(x, nameAlt = null, m = SHOW) {
 
     return `🌊 *Liquidswap · ${x.symbolX}/${x.symbolY}* · ${t('defi.fee', { fee: x.rate.toLocaleString('en-US', { maximumFractionDigits: 2 }) })}` +
         ` · ${x.version} ${t(x.stable ? 'defi.stable' : 'defi.uncorrelated')}\n` +
-        `📍 ${nameAlt ? `👛 ${nameAlt} · ` : ''}${t('defi.poolShare', { pct: m(slice) })}\n\n` +
+        `📍 ${name ? `👛 ${name} · ` : ''}${t('defi.poolShare', { pct: m(slice) })}\n\n` +
         `${t('defi.l.balance')}${total}\n` +
         `   • ${m(fmtQty(x.qtyX))} ${x.symbolX}${usd(x.qtyX, x.usdX)}\n` +
         `   • ${m(fmtQty(x.qtyY))} ${x.symbolY}${usd(x.qtyY, x.usdY)}\n\n` +
@@ -193,12 +193,12 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
     }
 
     const d = await positionDetails(p.address, p.pool);
-    const textAlt = positionText(d, end, p.name, m);
+    const text = positionText(d, end, p.name, m);
     const inUsd = (qty, token) => (Number(qty) / 10 ** token.decimals) * Number(token.priceUsdc ?? 0);
     return {
         inRange: d.calculation.inRange,
-        texts: [textAlt],
-        outOfRange: d.calculation.inRange ? [] : [textAlt],
+        texts: [text],
+        outOfRange: d.calculation.inRange ? [] : [text],
         ratesUsd: inUsd(d.calculation.rateA, d.tokenA) + inUsd(d.calculation.rateB, d.tokenB)
     };
 }
@@ -232,7 +232,7 @@ function orcaNumbers(d) {
 /**
  * "Position Details" text of an Orca position.
  */
-function positionText(d, end = short, nameAlt = null, m = SHOW) {
+function positionText(d, end = short, name = null, m = SHOW) {
     const { calculation: c, infoPool } = d;
     const { simA, simB, usdA, usdB, current, inferior, superior, qtyA, qtyB, rateA, rateB } = orcaNumbers(d);
 
@@ -240,8 +240,8 @@ function positionText(d, end = short, nameAlt = null, m = SHOW) {
         ? t('defi.inRange')
         : t('defi.outOfRange', { dir: t(current < inferior ? 'defi.below' : 'defi.above') });
 
-    let textAlt = `🌊 *Orca · ${simA}/${simB}* · ${t('defi.fee', { fee: (d.pool.feeRate / 10000).toLocaleString('en-US', { maximumFractionDigits: 2 }) })}\n` +
-        `📍 ${nameAlt ? `${nameAlt} (${end(d.address)})` : end(d.address)} · ${status}\n\n` +
+    let text = `🌊 *Orca · ${simA}/${simB}* · ${t('defi.fee', { fee: (d.pool.feeRate / 10000).toLocaleString('en-US', { maximumFractionDigits: 2 }) })}\n` +
+        `📍 ${name ? `${name} (${end(d.address)})` : end(d.address)} · ${status}\n\n` +
         `${t('defi.l.balance')} ${m(fmtUsd(qtyA * usdA + qtyB * usdB))}\n` +
         `   • ${m(fmtQty(qtyA))} ${simA} (${m(fmtUsd(qtyA * usdA))})\n` +
         `   • ${m(fmtQty(qtyB))} ${simB} (${m(fmtUsd(qtyB * usdB))})\n\n` +
@@ -259,7 +259,7 @@ function positionText(d, end = short, nameAlt = null, m = SHOW) {
         .filter(r => r.quantity > 0n && r.token);
 
     if (rewards.length) {
-        textAlt += t('defi.rewards') + '\n' + rewards.map(r => {
+        text += t('defi.rewards') + '\n' + rewards.map(r => {
             const qty = Number(r.quantity) / 10 ** r.token.decimals;
             return `   • ${m(fmtQty(qty))} ${r.token.metadata?.symbol ?? short(r.mint)} (${m(fmtUsd(qty * Number(r.token.priceUsdc ?? 0)))})`;
         }).join('\n') + '\n';
@@ -274,31 +274,31 @@ function positionText(d, end = short, nameAlt = null, m = SHOW) {
     if (c.inRange && d.pool.liquidity > 0n && Number(s24.fees) > 0) {
         const slice = Number(d.position.liquidity) / Number(d.pool.liquidity);
         const ofLps = Number(s24.fees) * (1 - d.pool.protocolRate / 10000);
-        textAlt += t('defi.yield', {
+        text += t('defi.yield', {
             usd: m(fmtUsd(slice * ofLps)),
             pct: (slice * 100).toLocaleString('en-US', { maximumSignificantDigits: 3 })
         }) + '\n';
     }
 
-    textAlt += '\n' + t('defi.poolLine', {
+    text += '\n' + t('defi.poolLine', {
         tvl: fmtCompact(infoPool.tvlUsdc ?? 0),
         volume: fmtCompact(s24.volume ?? 0),
         fees: fmtCompact(s24.fees ?? 0)
     });
 
-    return textAlt;
+    return text;
 }
 
 const examples = () => t('defi.examples');
 
 // The protocol word: /defi orca, /defi prjx -wallet ..., /defi morpho, /defi liqswp (= liquidswap)
 const WORDS = { aave: 'aave', liqswp: 'liquidswap', liquidswap: 'liquidswap', morpho: 'morpho', orca: 'orca', prjx: 'prjx' };
-const protocolAlt2 = (word) => WORDS[String(word ?? '').toLowerCase()] ?? null;
+const protocolOfWord = (word) => WORDS[String(word ?? '').toLowerCase()] ?? null;
 
 async function limitOrRepeated(msg, protocol, address, end) {
     const column = WALLET.includes(protocol) ? 'wallet' : 'address';
     if (await dbGet(`SELECT 1 AS ok FROM defi_positions WHERE protocol = ? AND lower(${column}) = lower(?)`, [protocol, address])) {
-        await msg.reply(t('defi.alreadyRegistered', { addr: end(address), cmd: protocol, ...protocolAlt(protocol) }));
+        await msg.reply(t('defi.alreadyRegistered', { addr: end(address), cmd: protocol, ...protocolInfo(protocol) }));
         return true;
     }
     if ((await dbGet('SELECT COUNT(*) AS n FROM defi_positions')).n >= MAX_POSITIONS) {
@@ -318,12 +318,12 @@ const READ_WALLET = {
     liquidswap: async (wallet) => ({ open: (await positionsLiquidswap(wallet)).length }),
     morpho: async (wallet) => {
         const r = await positionsMorpho(wallet);
-        return { open: r.positions.length, text: (end, nameAlt, { m }) => textMorpho(r, end, nameAlt, m) };
+        return { open: r.positions.length, text: (end, name, { m }) => textMorpho(r, end, name, m) };
     },
     aave: async (wallet) => {
         const r = await positionsAave(wallet);
-        const openAlt = r.networks.reduce((s, x) => s + x.provided.length + x.debts.length, 0);
-        return { open: openAlt, text: (end, nameAlt, optionsAlt) => textAave(r, end, nameAlt, optionsAlt) };
+        const open = r.networks.reduce((s, x) => s + x.provided.length + x.debts.length, 0);
+        return { open, text: (end, name, options) => textAave(r, end, name, options) };
     }
 };
 const WALLET_TIP = {
@@ -352,7 +352,7 @@ const WALLETS = {
         example: '0x12b2C3d4E5f60718293A4b5C6d7E8f9012345678'
     }
 };
-const walletAlt = (protocol) => WALLETS[protocol === 'liquidswap' ? 'aptos' : 'evm'];
+const walletOf = (protocol) => WALLETS[protocol === 'liquidswap' ? 'aptos' : 'evm'];
 
 /*
  * Morpho and Aave already show the position in the registration (with -full, Aave's
@@ -361,7 +361,7 @@ const walletAlt = (protocol) => WALLETS[protocol === 'liquidswap' ? 'aptos' : 'e
  */
 async function registerWallet(msg, o, protocol, end) {
     const typed = String(o.wallet ?? '').trim().replace(/^<(.*)>$/, '$1');
-    const type = walletAlt(protocol);
+    const type = walletOf(protocol);
     const nickname = o.name || null;
 
     if (!typed) {
@@ -385,10 +385,10 @@ async function registerWallet(msg, o, protocol, end) {
     }
     if (await limitOrRepeated(msg, protocol, shown, end)) return;
 
-    let openAlt;
-    let textAlt;
+    let open;
+    let text;
     try {
-        ({ open: openAlt, text: textAlt } = await READ_WALLET[protocol](shown));
+        ({ open, text } = await READ_WALLET[protocol](shown));
     } catch (err) {
         printError(`/defi ${protocol} ${shown}:`, err.message);
         await msg.reply(t('defi.walletReadFailed', { reason: err.reason ?? `${err.message}.`, tip: tip(WALLET_TIP, protocol) }));
@@ -397,12 +397,12 @@ async function registerWallet(msg, o, protocol, end) {
 
     await dbRun('INSERT INTO defi_positions (protocol, wallet, name, created_at) VALUES (?, ?, ?, ?)',
         [protocol, wallet, nickname, Date.now()]);
-    await msg.reply(t('defi.walletRegistered', { ...protocolAlt(protocol), addr: nickname ? `${nickname} (${end(shown)})` : end(shown) }) + '\n' +
-        (openAlt
-            ? `📍 ${plural(openAlt, t('defi.openPosition'), t('defi.openPositions'))}.`
+    await msg.reply(t('defi.walletRegistered', { ...protocolInfo(protocol), addr: nickname ? `${nickname} (${end(shown)})` : end(shown) }) + '\n' +
+        (open
+            ? `📍 ${plural(open, t('defi.openPosition'), t('defi.openPositions'))}.`
             : t('defi.noOpenPosition', { cmd: protocol })) +
         '\n' + t('defi.seeWith', { cmd: protocol }));
-    if (openAlt && textAlt) await msg.reply(textAlt(end, nickname, { full: Boolean(o.full), m: o.mask ? HIDE : SHOW }));
+    if (open && text) await msg.reply(text(end, nickname, { full: Boolean(o.full), m: o.mask ? HIDE : SHOW }));
     return wallet;
 }
 
@@ -417,7 +417,7 @@ async function register(msg, { opt: o, given }, protocol, end) {
     }
     if (WALLET.includes(protocol)) {
         if (given.has('address')) {
-            await msg.reply(t('defi.walletGoesInWallet', { ...protocolAlt(protocol), cmd: protocol }));
+            await msg.reply(t('defi.walletGoesInWallet', { ...protocolInfo(protocol), cmd: protocol }));
             return null;
         }
         return registerWallet(msg, o, protocol, end);
@@ -458,7 +458,7 @@ async function register(msg, { opt: o, given }, protocol, end) {
     await dbRun('INSERT INTO defi_positions (protocol, address, name, nft, pool, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         ['orca', address, o.name || null, r.position.mint, r.position.whirlpool, Date.now()]);
 
-    const registered = positionWithName({ address: address, name: o.name || null }, end);
+    const registered = positionWithName({ address, name: o.name || null }, end);
     await msg.reply(t('defi.orcaRegistered', { addr: registered }));
     return address;
 }
@@ -469,14 +469,14 @@ const TIP_RPC = {
     prjx: 'defi.tipHyperevm'
 };
 
-async function showAlt(msg, positions, end, { full = false, m = SHOW } = {}) {
+async function showPositions(msg, positions, end, { full = false, m = SHOW } = {}) {
     for (const p of positions) {
         try {
             const { texts } = await readRegistration(p, end, { full, m });
             if (!texts.length) await msg.reply(t('defi.noOpen', { desc: describe(p, end) }));
-            for (const textAlt of texts) await msg.reply(textAlt);
+            for (const text of texts) await msg.reply(text);
         } catch (err) {
-            printError(`/defi ${addressAlt2(p)}:`, err.response?.status ?? '', err.message);
+            printError(`/defi ${walletAddress(p)}:`, err.response?.status ?? '', err.message);
             // Morpho and Aave already bring the readable reason (and the details stayed in the log)
             await msg.reply(err.reason
                 ? t('defi.readFailed', { desc: describe(p, end), reason: err.reason, tip: tip(WALLET_TIP, p.protocol) })
@@ -510,7 +510,7 @@ function fmtQtyToken(qty, t) {
     return qty.toLocaleString('en-US', { minimumFractionDigits: Math.min(2, max), maximumFractionDigits: max });
 }
 
-const tokenIcon = (symbolAlt) => (/BTC/i.test(symbolAlt) ? '₿' : STABLE.test(symbolAlt) ? '💵' : /ETH/i.test(symbolAlt) ? 'Ξ' : '🪙');
+const tokenIcon = (symbol) => (/BTC/i.test(symbol) ? '₿' : STABLE.test(symbol) ? '💵' : /ETH/i.test(symbol) ? 'Ξ' : '🪙');
 
 // The token: amount and value (only what the API brought)
 function itemText(item, label = '', m = SHOW) {
@@ -548,16 +548,16 @@ function positionMorphoText(p, { hfAtRisk: hfInRisk, m = SHOW }) {
 
     // Risk: only makes sense with debt or collateral
     if (p.borrowed || p.collateral) {
-        const linesAlt = [];
-        if (hfInRisk) linesAlt.push(`Health Rate: \`${fmtHf(p.hf)}\``);
-        if (p.borrowed && p.ltv !== null) linesAlt.push(`${t('defi.currentLtv')}: \`${fmtPct(p.ltv)}\``);
-        linesAlt.push(`LLTV: \`${fmtPct(p.lltv)}\``);
+        const lines = [];
+        if (hfInRisk) lines.push(`Health Rate: \`${fmtHf(p.hf)}\``);
+        if (p.borrowed && p.ltv !== null) lines.push(`${t('defi.currentLtv')}: \`${fmtPct(p.ltv)}\``);
+        lines.push(`LLTV: \`${fmtPct(p.lltv)}\``);
 
         const inLoan = (v) => `${fmtQtyToken(v, { symbol: p.loanSymbol, decimals: 8 })} ${p.loanSymbol}`;
-        if (p.oraclePrice !== null) linesAlt.push(t('defi.oraclePrice', { symbol: p.collateralSymbol, value: inLoan(p.oraclePrice) }));
-        if (p.liquidationPrice !== null) linesAlt.push(`${t('defi.liquidationPrice')}: \`${inLoan(p.liquidationPrice)}\``);
-        if (p.utilization !== null) linesAlt.push(`${t('defi.utilization')}: \`${fmtPct(p.utilization)}\``);
-        blocks.push(`${t('defi.riskTitle')}\n\n${linesAlt.join('\n')}`);
+        if (p.oraclePrice !== null) lines.push(t('defi.oraclePrice', { symbol: p.collateralSymbol, value: inLoan(p.oraclePrice) }));
+        if (p.liquidationPrice !== null) lines.push(`${t('defi.liquidationPrice')}: \`${inLoan(p.liquidationPrice)}\``);
+        if (p.utilization !== null) lines.push(`${t('defi.utilization')}: \`${fmtPct(p.utilization)}\``);
+        blocks.push(`${t('defi.riskTitle')}\n\n${lines.join('\n')}`);
     }
 
     return blocks;
@@ -568,8 +568,8 @@ const positionTitle = (p) => (p.type === 'vault'
     : `${p.collateralSymbol}/${p.loanSymbol} · ${p.network}`);
 
 // The footer: the wallet, the network(s) and the time of the reading
-const walletFooter = (r, end, nameAlt, networks, several) =>
-    `👛 ${t('defi.walletLabel')}: ${nameAlt ? `${nameAlt} · ` : ''}\`${end(r.wallet)}\`\n` +
+const walletFooter = (r, end, name, networks, several) =>
+    `👛 ${t('defi.walletLabel')}: ${name ? `${name} · ` : ''}\`${end(r.wallet)}\`\n` +
     `🌐 ${t(several ? 'defi.networks' : 'defi.network')}: \`${networks}\`\n` +
     `🕐 ${t('defi.updated')}: \`${new Date(r.when).toLocaleTimeString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', { timeZone: 'America/Sao_Paulo' })}\``;
 
@@ -577,9 +577,9 @@ const walletFooter = (r, end, nameAlt, networks, several) =>
  * The /defi morpho message: with one position, it directly; with several, the
  * totals and each with its own Health Rate (one market's does not apply to another).
  */
-function textMorpho(r, end = short, nameAlt = null, m = SHOW) {
+function textMorpho(r, end = short, name = null, m = SHOW) {
     const { positions, totals: tot } = r;
-    const footer = walletFooter(r, end, nameAlt, [...new Set(positions.map(p => p.network))].join(', '), positions.length > 1);
+    const footer = walletFooter(r, end, name, [...new Set(positions.map(p => p.network))].join(', '), positions.length > 1);
     const withoutPrice = tot.noPrice.length ? '\n' + t('defi.noUsdPrice', { list: tot.noPrice.join(', ') }) : '';
 
     if (positions.length === 1) {
@@ -672,7 +672,7 @@ function sectionsAave(x, { full, title, m = SHOW }) {
  * The /defi aave message: on a single network, it directly; on several, the total
  * global and each network with its own Health Factor.
  */
-function textAave(r, end = short, nameAlt = null, { full = false, m = SHOW } = {}) {
+function textAave(r, end = short, name = null, { full = false, m = SHOW } = {}) {
     const title = `🟣 *AAVE V3${full ? ' — FULL' : ''}*`;
     const networks = r.networks;
     const sections = [];
@@ -689,7 +689,7 @@ function textAave(r, end = short, nameAlt = null, { full = false, m = SHOW } = {
         sections.push(r.failures.map(f => `⚠️ *${f.network}*: ${f.reason}`).join('\n'));
     }
 
-    sections.push(walletFooter(r, end, nameAlt, networks.map(x => x.network).join(', ') || '-', networks.length > 1));
+    sections.push(walletFooter(r, end, name, networks.map(x => x.network).join(', ') || '-', networks.length > 1));
 
     return sections.join(`\n\n${SEPARATOR}\n\n`);
 }
@@ -709,11 +709,11 @@ const DO_ENV = {
         name: 'Aave', env: 'AAVE_WALLET_ADDRESS', setting: 'defi.aave.wallet', read: positionsAave,
         empty: (r) => !r.networks.length && !r.failures.length,
         noPosition: (end, wallet) => t('defi.noPosition', { head: '🟣 *AAVE V3*', wallet: end(wallet), chains: getSetting('defi.aave.chains').join(', ') }),
-        text: (r, end, optionsAlt) => textAave(r, end, null, optionsAlt)
+        text: (r, end, options) => textAave(r, end, null, options)
     }
 };
 
-async function envShow(msg, protocol, end, optionsAlt) {
+async function envShow(msg, protocol, end, options) {
     const d = DO_ENV[protocol];
     const wallet = envOuSetting(d.env, d.setting);
     if (!wallet) {
@@ -730,7 +730,7 @@ async function envShow(msg, protocol, end, optionsAlt) {
         return;
     }
 
-    await msg.reply(d.empty(r) ? d.noPosition(end, wallet) : d.text(r, end, optionsAlt));
+    await msg.reply(d.empty(r) ? d.noPosition(end, wallet) : d.text(r, end, options));
 }
 
 /*
@@ -818,7 +818,7 @@ async function handleAlert(msg, opts, positions, { withDestination, destinations
     }
     const withoutRange = chosen.find(p => !WITH_RANGE.includes(p.protocol));
     if (withoutRange) {
-        await msg.reply(t('defi.rangeOnlyPos', { n: positions.indexOf(withoutRange) + 1, ...protocolAlt(withoutRange.protocol) }));
+        await msg.reply(t('defi.rangeOnlyPos', { n: positions.indexOf(withoutRange) + 1, ...protocolInfo(withoutRange.protocol) }));
         return;
     }
 
@@ -843,13 +843,13 @@ async function handleAlert(msg, opts, positions, { withDestination, destinations
     const [destination = {}] = destinations;
 
     // The current state becomes the reference: the notice goes out when the position goes from inside to outside
-    const linesAlt = [];
+    const lines = [];
     for (const p of chosen) {
-        const limitAlt = rates === undefined ? p.alert_fees : rates;
+        const limit = rates === undefined ? p.alert_fees : rates;
         const inRange = await readRegistration(p, end)
             .then(({ inRange: f }) => (f === null ? null : f ? 1 : 0))
             .catch((err) => {
-                printError(`/defi -alert ${addressAlt2(p)}:`, err.response?.status ?? '', err.message);
+                printError(`/defi -alert ${walletAddress(p)}:`, err.response?.status ?? '', err.message);
                 return null;
             });
 
@@ -857,16 +857,16 @@ async function handleAlert(msg, opts, positions, { withDestination, destinations
             alert_dest_is_group = ?, alert_email = ?, alert_recipients = ?, alert_fees = ?, fees_notified = 0, in_range = ?
             WHERE id = ?`,
         [destination.id ?? null, destination.email ? null : destination.name ?? null, destination.group ? 1 : 0, destination.email ?? null,
-            recipientsDe(destinations), limitAlt ?? null, inRange, p.id]);
+            recipientsDe(destinations), limit ?? null, inRange, p.id]);
 
-        const updated = { ...p, in_range: inRange, alert_fees: limitAlt };
-        linesAlt.push(`${positions.indexOf(p) + 1}. ${describe(p, end)} · ${rangeState(updated)}${ratesLimit(updated)}` +
+        const updated = { ...p, in_range: inRange, alert_fees: limit };
+        lines.push(`${positions.indexOf(p) + 1}. ${describe(p, end)} · ${rangeState(updated)}${ratesLimit(updated)}` +
             (inRange === 0 ? ' ' + t('defi.warnWhenBack') : ''));
     }
 
     const whereWarn = destinations.length ? describeDestinations(destinations) : t('defi.yourPrivate');
 
-    await msg.reply(`${t('defi.alertOn', { n: chosen.length })}\n\n${linesAlt.join('\n')}\n\n` +
+    await msg.reply(`${t('defi.alertOn', { n: chosen.length })}\n\n${lines.join('\n')}\n\n` +
         t('defi.alertNotice', { where: whereWarn }) +
         (rates ? t('defi.alertNoticeFees', { fees: fmtUsd(rates) }) : '') +
         t('defi.alertNoticeEvery', { every: eachMinutes() }) + '\n' +
@@ -879,15 +879,15 @@ async function handleAlert(msg, opts, positions, { withDestination, destinations
  */
 async function registerWithAlert(msg, opts, protocol, destination, end) {
     const o = opts.opt;
-    let limitAlt = null;
+    let limit = null;
     if (opts.given.has('alert') && protocol && !WITH_RANGE.includes(protocol)) {
-        await msg.reply(t('defi.rangeOnlyProto', protocolAlt(protocol)));
+        await msg.reply(t('defi.rangeOnlyProto', protocolInfo(protocol)));
         return;
     }
     if (opts.given.has('alert')) {
         const v = String(o.alert ?? '').trim().replace(/^\$/, '').replace(',', '.');
-        limitAlt = v ? Number(v) : null;
-        if (v && !(limitAlt > 0)) {
+        limit = v ? Number(v) : null;
+        if (v && !(limit > 0)) {
             await msg.reply(t('defi.alertFeesInvalid'));
             return;
         }
@@ -897,8 +897,8 @@ async function registerWithAlert(msg, opts, protocol, destination, end) {
     if (!address || !opts.given.has('alert')) return;
 
     const positions = await dbAll('SELECT * FROM defi_positions ORDER BY id');
-    const n = positions.findIndex(p => p.protocol === protocol && addressAlt2(p).toLowerCase() === address.toLowerCase()) + 1;
-    const rates = o.fees ?? (limitAlt ? String(limitAlt) : null);
+    const n = positions.findIndex(p => p.protocol === protocol && walletAddress(p).toLowerCase() === address.toLowerCase()) + 1;
+    const rates = o.fees ?? (limit ? String(limit) : null);
     await handleAlert(msg, {
         opt: { ...o, alert: String(n), fees: rates },
         given: new Set(['alert', ...(rates ? ['fees'] : [])]),
@@ -915,17 +915,17 @@ async function registerWithAlert(msg, opts, protocol, destination, end) {
 const WITH_RATES = ['orca', 'prjx', 'liquidswap'];
 
 // The position in the summary format: token 0/1, range in 1 per 0 and the fees (usd null: no price)
-function orcaRates(d, whereAlt) {
+function orcaRates(d, where) {
     const x = orcaNumbers(d);
     return {
-        title: `Orca · ${x.simA}/${x.simB}`, where: whereAlt, inRange: d.calculation.inRange,
+        title: `Orca · ${x.simA}/${x.simB}`, where, inRange: d.calculation.inRange,
         sym0: x.simA, sym1: x.simB, price: x.current, inferior: x.inferior, superior: x.superior,
         rate0: x.rateA, rate1: x.rateB, usd0: x.usdA, usd1: x.usdB
     };
 }
 
-const prjxRates = (x, nameAlt) => ({
-    title: `Project X · ${x.symbol0}/${x.symbol1}`, where: `#${x.id}${nameAlt ? ` · 👛 ${nameAlt}` : ''}`, inRange: x.inRange,
+const prjxRates = (x, name) => ({
+    title: `Project X · ${x.symbol0}/${x.symbol1}`, where: `#${x.id}${name ? ` · 👛 ${name}` : ''}`, inRange: x.inRange,
     sym0: x.symbol0, sym1: x.symbol1, price: x.price, inferior: x.inferior, superior: x.superior,
     rate0: x.rate0, rate1: x.rate1, usd0: x.usd0, usd1: x.usd1
 });
@@ -1012,7 +1012,7 @@ async function summarizeRates(msg, positions, protocol, end, { withAlert = false
                     else blocks[blocks.length - 1] += `\n${alert}`;
                 }
             } catch (err) {
-                printError(`/defi -fees ${addressAlt2(p)}:`, err.response?.status ?? '', err.message);
+                printError(`/defi -fees ${walletAddress(p)}:`, err.response?.status ?? '', err.message);
                 blocks.push(t('defi.cantReadNow', { desc: describe(p, end), reason: err.reason ?? `${err.message}.` }));
                 totalOutside.push(t('defi.notRead', { desc: describe(p, end) }));
             }
@@ -1022,25 +1022,25 @@ async function summarizeRates(msg, positions, protocol, end, { withAlert = false
 
     const total = byProtocol.reduce((s, [, v]) => s + v, 0);
     const when = formatData(Date.now()).replace(/,? (\d\d:\d\d):\d\d$/, (_, hour) => ` ${t('defi.at')} ${hour}`);
-    const detail = byProtocol.length > 1 ? `\n${byProtocol.map(([nameAlt, v]) => `   • ${nameAlt}: ${fmtUsd(v)}`).join('\n')}` : '';
+    const detail = byProtocol.length > 1 ? `\n${byProtocol.map(([name, v]) => `   • ${name}: ${fmtUsd(v)}`).join('\n')}` : '';
     const outside = totalOutside.length ? '\n' + t('defi.outOfTotal', { list: totalOutside.join(', ') }) : '';
 
-    await msg.reply(`${t('defi.feesSummary', { when: when })}\n\n${blocks.join('\n\n')}\n\n${SEPARATOR}\n` +
+    await msg.reply(`${t('defi.feesSummary', { when })}\n\n${blocks.join('\n\n')}\n\n${SEPARATOR}\n` +
         `${t('defi.totalToCollect', { total: fmtUsd(total) })}${detail}${outside}`);
 }
 
 // -rm 2, -rm 1 3 5, -rm 1,3 (the numbers from the previous list) or all; if any does not exist: none is removed
-async function removeAlt2(msg, o, argv, positions, end) {
-    const partsAlt = [o.rm, ...argv].join(' ').toLowerCase().split(/[\s,]+/).filter(Boolean);
+async function removePosition(msg, o, argv, positions, end) {
+    const parts = [o.rm, ...argv].join(' ').toLowerCase().split(/[\s,]+/).filter(Boolean);
 
-    if (partsAlt.includes('all')) {
+    if (parts.includes('all')) {
         await dbRun('DELETE FROM defi_positions');
         await msg.reply(`🗑️ ${plural(positions.length, t('defi.registryRemoved'), t('defi.registriesRemoved'))}.`);
         return;
     }
 
     // "x" is not a number: it is reported as typed (Number("x") showed "Nº NaN")
-    const numbers = [...new Set(partsAlt)].sort((a, b) => a - b);
+    const numbers = [...new Set(parts)].sort((a, b) => a - b);
     const missing = numbers.filter(n => !/^\d+$/.test(n) || !positions[Number(n) - 1]);
     if (!numbers.length || missing.length) {
         await msg.reply(t(missing.length > 1 ? 'defi.numbersNotFoundMany' : 'defi.numbersNotFoundOne', { list: missing.join(', ') || '?' }));
@@ -1089,9 +1089,9 @@ async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
     }
 
     // The protocol comes as a word: /defi orca, /defi prjx -wallet ...
-    const word = opts.argv.find(protocolAlt2);
+    const word = opts.argv.find(protocolOfWord);
     const argv = opts.argv.filter(a => a !== word);
-    const protocol = protocolAlt2(word);
+    const protocol = protocolOfWord(word);
 
     /*
      * -name: the position or wallet name, with spaces (-n Carteira Hare,
@@ -1099,17 +1099,17 @@ async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
      * of the name.
      */
     if (opts.given.has('name')) {
-        const nameAlt = [o.name, ...argv].filter(Boolean).join(' ').trim();
+        const name = [o.name, ...argv].filter(Boolean).join(' ').trim();
         argv.length = 0;
-        const errorAlt = !opts.given.has('wallet') && !opts.given.has('address')
+        const error = !opts.given.has('wallet') && !opts.given.has('address')
             ? t('defi.nameWithRegistration')
-            : !nameAlt ? t('defi.nameMissing')
-                : nameAlt.length > MAX_NAME ? t('defi.nameTooLong', { max: MAX_NAME }) : null;
-        if (errorAlt) {
-            await msg.reply(errorAlt);
+            : !name ? t('defi.nameMissing')
+                : name.length > MAX_NAME ? t('defi.nameTooLong', { max: MAX_NAME }) : null;
+        if (error) {
+            await msg.reply(error);
             return;
         }
-        o.name = nameAlt;
+        o.name = name;
     }
 
     if (opts.given.has('address') || opts.given.has('wallet')) {
@@ -1129,18 +1129,18 @@ async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
     }
 
     if (opts.given.has('rm')) {
-        await removeAlt2(msg, o, argv, positions, end);
+        await removePosition(msg, o, argv, positions, end);
         return;
     }
 
     // -fees without -alert: the summary of fees to collect
     if (opts.given.has('fees')) {
-        const errorAlt = o.fees
+        const error = o.fees
             ? t('defi.feesWithValue')
             : protocol && !WITH_RATES.includes(protocol)
-                ? t('defi.noFeesFor', protocolAlt(protocol))
+                ? t('defi.noFeesFor', protocolInfo(protocol))
                 : argv.length ? t('defi.notProtocolFees', { word: argv[0] }) : null;
-        if (errorAlt) await msg.reply(errorAlt);
+        if (error) await msg.reply(error);
         else await summarizeRates(msg, positions, protocol, end, { withAlert: summaryWithAlert });
         return;
     }
@@ -1170,10 +1170,10 @@ async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
     }
 
     if (!chosen.length) {
-        await msg.reply(protocol ? t('defi.nothingRegistered', { ...protocolAlt(protocol), examples: examples() }) : empty);
+        await msg.reply(protocol ? t('defi.nothingRegistered', { ...protocolInfo(protocol), examples: examples() }) : empty);
         return;
     }
-    await showAlt(msg, chosen, end, show);
+    await showPositions(msg, chosen, end, show);
 }
 
 module.exports = {
@@ -1181,7 +1181,7 @@ module.exports = {
     cmdDefi,
     describe,
     alertDescribeDestination,
-    addressAlt2,
+    walletAddress,
     alertDestinations,
     fmtUsd,
     readRegistration,

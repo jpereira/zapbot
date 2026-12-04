@@ -40,10 +40,10 @@ for (const tagExisting of [false, true]) {
         git('config', 'commit.gpgsign', 'false');
         git('config', 'tag.gpgsign', 'false');
         git('add', '.');
-        const messageAlt = path.join(root, '.git', 'fixture-message');
-        fs.writeFileSync(messageAlt, 'Fixture\n');
-        assert.equal(run('awk', ['length > 100', messageAlt]), '');
-        git('commit', '-q', '-F', messageAlt);
+        const message = path.join(root, '.git', 'fixture-message');
+        fs.writeFileSync(message, 'Fixture\n');
+        assert.equal(run('awk', ['length > 100', message]), '');
+        git('commit', '-q', '-F', message);
         git('tag', 'v2.1.0');
         if (tagExisting) git('tag', 'v2.2.0');
         const original = git('rev-parse', 'HEAD').trim();
@@ -51,7 +51,7 @@ for (const tagExisting of [false, true]) {
         assert.equal(git('rev-parse', 'HEAD').trim(), original);
         assert.equal(git('status', '--porcelain'), '');
         run('bash', ['scripts/bump.sh']);
-        const read = nameAlt => fs.readFileSync(path.join(root, nameAlt), 'utf8');
+        const read = name => fs.readFileSync(path.join(root, name), 'utf8');
         assert.equal(JSON.parse(read('package.json')).version, '2.2.1');
         assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '2.2.1');
         assert.match(read('README.md'), /ZapBot 2\.2\.1 \(devel\) \(git\+abc1234\/HEAD\)/);

@@ -6,20 +6,20 @@ const bot = require('./helpers/bot');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OWNER, GROUP, OTHERAlt } = bot;
+const { OWNER, GROUP, OTHER } = bot;
 const CICLANO = { jid: '5521922222222@c.us', name: 'Ciclano' };
 
 beforeEach(async () => {
     await bot.restart();
     bot.createContact(CICLANO.jid, CICLANO.name);
-    bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHERAlt.jid, CICLANO.jid]);
+    bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHER.jid, CICLANO.jid]);
 });
 
 // The whatsapp-web.js event (GroupNotification) and what the bot sent because of it
-async function event(nameAlt, recipientIds, chatId = GROUP) {
-    const beforeAlt = bot.client.sent.length;
-    for (const h of bot.client.listeners(nameAlt)) await h({ chatId, recipientIds });
-    return bot.client.sent.slice(beforeAlt);
+async function event(name, recipientIds, chatId = GROUP) {
+    const before = bot.client.sent.length;
+    for (const h of bot.client.listeners(name)) await h({ chatId, recipientIds });
+    return bot.client.sent.slice(before);
 }
 
 test('sem configurar, entrar e sair não manda nada', async () => {
@@ -28,7 +28,7 @@ test('sem configurar, entrar e sair não manda nada', async () => {
 });
 
 test('/welcome <texto> liga: {name} vira a menção de quem entrou e {group}, o nome do grupo', async () => {
-    const [r] = await bot.replyAlt('/welcome Boas-vindas ao {group}, {name}! 🎉');
+    const [r] = await bot.reply('/welcome Boas-vindas ao {group}, {name}! 🎉');
     assert.match(r, /^✅ A mensagem de boas-vindas está ligada neste grupo:\n\nBoas-vindas ao \{group\}, \{name\}! 🎉$/);
 
     const [e] = await event('group_join', [CICLANO.jid]);
@@ -38,40 +38,40 @@ test('/welcome <texto> liga: {name} vira a menção de quem entrou e {group}, o 
 });
 
 test('mais de uma pessoa entrando: uma mensagem para cada', async () => {
-    await bot.replyAlt('/welcome Oi {name}');
-    const sentAlt2 = await event('group_join', [CICLANO.jid, OTHERAlt.jid]);
-    assert.deepEqual(sentAlt2.map(e => e.content), ['Oi @5521922222222', 'Oi @5521911111111']);
+    await bot.reply('/welcome Oi {name}');
+    const sentMsgs = await event('group_join', [CICLANO.jid, OTHER.jid]);
+    assert.deepEqual(sentMsgs.map(e => e.content), ['Oi @5521922222222', 'Oi @5521911111111']);
 });
 
 test('o bot entrando num grupo não se cumprimenta', async () => {
-    await bot.replyAlt('/welcome Oi {name}');
+    await bot.reply('/welcome Oi {name}');
     assert.deepEqual(await event('group_join', [OWNER.jid]), []);
 });
 
 test('o texto é por grupo: outro grupo sem a mensagem fica quieto', async () => {
     const OTHER_GROUP = '120363000000000002@g.us';
     bot.createGroup(OTHER_GROUP, 'Trabalho', [OWNER.jid]);
-    await bot.replyAlt('/welcome Oi {name}');
+    await bot.reply('/welcome Oi {name}');
     assert.deepEqual(await event('group_join', [CICLANO.jid], OTHER_GROUP), []);
 });
 
 test('/welcome -on usa o texto padrão do idioma', async () => {
-    const [r] = await bot.replyAlt('/welcome -on');
+    const [r] = await bot.reply('/welcome -on');
     assert.match(r, /Boas-vindas ao \{group\}, \{name\}!/);
     const [e] = await event('group_join', [CICLANO.jid]);
     assert.equal(e.content, '👋 Boas-vindas ao Família, @5521922222222!');
 });
 
 test('/welcome sem nada mostra a mensagem do grupo (ou diz que não tem)', async () => {
-    assert.match((await bot.replyAlt('/welcome'))[0], /Este grupo não tem mensagem de boas-vindas\./);
-    await bot.replyAlt('/welcome Oi {name}');
-    const [r] = await bot.replyAlt('/welcome');
+    assert.match((await bot.reply('/welcome'))[0], /Este grupo não tem mensagem de boas-vindas\./);
+    await bot.reply('/welcome Oi {name}');
+    const [r] = await bot.reply('/welcome');
     assert.match(r, /A mensagem de boas-vindas deste grupo \(ligada\):\n\nOi \{name\}/);
 });
 
 test('/welcome -off desliga', async () => {
-    await bot.replyAlt('/welcome Oi {name}');
-    assert.deepEqual(await bot.replyAlt('/welcome -off'), ['🔕 A mensagem de boas-vindas está desligada neste grupo.']);
+    await bot.reply('/welcome Oi {name}');
+    assert.deepEqual(await bot.reply('/welcome -off'), ['🔕 A mensagem de boas-vindas está desligada neste grupo.']);
     assert.deepEqual(await event('group_join', [CICLANO.jid]), []);
 });
 
@@ -79,31 +79,31 @@ test('/welcome -test manda como ficaria, com você no lugar de quem entra, sem g
     const [e] = await bot.execute('/welcome -test Oi {name}, bem-vindo ao {group}', { de: OWNER.jid });
     assert.equal(e.text, `Oi @${OWNER.user}, bem-vindo ao Família`);
     assert.deepEqual(e.options.mentions, [OWNER.jid]);
-    assert.match((await bot.replyAlt('/welcome'))[0], /Este grupo não tem mensagem/);
+    assert.match((await bot.reply('/welcome'))[0], /Este grupo não tem mensagem/);
 });
 
 test('texto com várias linhas e grande demais', async () => {
-    await bot.replyAlt('/welcome Linha 1\nLinha 2 {name}');
+    await bot.reply('/welcome Linha 1\nLinha 2 {name}');
     const [e] = await event('group_join', [CICLANO.jid]);
     assert.equal(e.content, 'Linha 1\nLinha 2 @5521922222222');
 
-    assert.match((await bot.replyAlt(`/welcome ${'a'.repeat(1001)}`))[0], /❌ O texto tem 1001 caracteres: até 1000\./);
+    assert.match((await bot.reply(`/welcome ${'a'.repeat(1001)}`))[0], /❌ O texto tem 1001 caracteres: até 1000\./);
 });
 
 test('/goodbye: {name} é o nome da agenda (sem menção) de quem saiu', async () => {
-    assert.match((await bot.replyAlt('/goodbye -on'))[0], /A mensagem de despedida está ligada/);
+    assert.match((await bot.reply('/goodbye -on'))[0], /A mensagem de despedida está ligada/);
     const [e] = await event('group_leave', [CICLANO.jid]);
     assert.equal(e.content, '👋 Ciclano saiu do Família.');
     assert.deepEqual(e.options, {});
 
-    await bot.replyAlt('/goodbye Tchau, {name}!');
+    await bot.reply('/goodbye Tchau, {name}!');
     assert.equal((await event('group_leave', ['5521933333333@c.us']))[0].content, 'Tchau, +5521933333333!');
 
-    await bot.replyAlt('/goodbye -off');
+    await bot.reply('/goodbye -off');
     assert.deepEqual(await event('group_leave', [CICLANO.jid]), []);
 });
 
 test('fora de grupo', async () => {
-    assert.deepEqual(await bot.replyAlt('/welcome Oi', { chat: OTHERAlt.jid }), ['Apenas utilizado dentro de grupos.']);
-    assert.deepEqual(await bot.replyAlt('/goodbye -on', { chat: OTHERAlt.jid }), ['Apenas utilizado dentro de grupos.']);
+    assert.deepEqual(await bot.reply('/welcome Oi', { chat: OTHER.jid }), ['Apenas utilizado dentro de grupos.']);
+    assert.deepEqual(await bot.reply('/goodbye -on', { chat: OTHER.jid }), ['Apenas utilizado dentro de grupos.']);
 });

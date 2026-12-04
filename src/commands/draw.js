@@ -41,16 +41,16 @@ async function gifParaMp4(gif) {
     fs.mkdirSync(folder, { recursive: true });
 
     try {
-        const inputAlt = path.join(folder, 'entrada.gif');
-        const outputAlt = path.join(folder, 'saida.mp4');
-        fs.writeFileSync(inputAlt, gif);
+        const input = path.join(folder, 'entrada.gif');
+        const output = path.join(folder, 'saida.mp4');
+        fs.writeFileSync(input, gif);
         await runCommand(BIN_FFMPEG, [
-            '-y', '-loglevel', 'error', '-i', inputAlt,
+            '-y', '-loglevel', 'error', '-i', input,
             '-movflags', 'faststart', '-pix_fmt', 'yuv420p',
             '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-an',
-            outputAlt
+            output
         ], 'ignore', 60_000);
-        return fs.readFileSync(outputAlt);
+        return fs.readFileSync(output);
     } finally {
         fs.rmSync(folder, { recursive: true, force: true });
     }
@@ -67,9 +67,9 @@ const QUOTED_COMMAND = /^\s*\/\w/;
 
 // The caption shows the people by name: whoever is in the chat stays a real mention (@number plus
 // the id in `mentions`, which WhatsApp shows as the name), and whoever is not becomes @Name
-async function captionMentions(msg, textAlt) {
-    const users = [...new Set([...textAlt.matchAll(/@(\d{6,})/g)].map(m => m[1]))];
-    if (!users.length) return { text: textAlt, mentions: [] };
+async function captionMentions(msg, text) {
+    const users = [...new Set([...text.matchAll(/@(\d{6,})/g)].map(m => m[1]))];
+    if (!users.length) return { text, mentions: [] };
 
     const ids = (msg.mentionedIds ?? []).map(m => typeof m === 'string' ? m : m?._serialized).filter(Boolean);
     const chat = await msg.getChat().catch(() => null);
@@ -84,23 +84,23 @@ async function captionMentions(msg, textAlt) {
             mentions.push(jid);
             continue;
         }
-        const nameAlt = await mentionName(user, ids);
-        if (nameAlt) textAlt = textAlt.replaceAll(`@${user}`, `@${nameAlt}`);
+        const name = await mentionName(user, ids);
+        if (name) text = text.replaceAll(`@${user}`, `@${name}`);
     }
-    return { text: textAlt, mentions };
+    return { text, mentions };
 }
 
 // The GIF goes as a looping video; if ffmpeg fails, the .gif still arrives, as a document
-async function sendGif(msg, b64, captionAlt, cmd, mentions = []) {
+async function sendGif(msg, b64, caption, cmd, mentions = []) {
     let mp4;
     try {
         mp4 = await gifParaMp4(Buffer.from(b64, 'base64'));
     } catch (err) {
         printError(`${cmd} -gif: ffmpeg failed:`, err.message);
-        await msg.reply(new MessageMedia('image/gif', b64, 'desenho.gif'), null, { caption: captionAlt, mentions, sendMediaAsDocument: true });
+        await msg.reply(new MessageMedia('image/gif', b64, 'desenho.gif'), null, { caption, mentions, sendMediaAsDocument: true });
         return;
     }
-    await msg.reply(new MessageMedia('video/mp4', mp4.toString('base64'), 'desenho.mp4'), null, { caption: captionAlt, mentions, sendVideoAsGif: true });
+    await msg.reply(new MessageMedia('video/mp4', mp4.toString('base64'), 'desenho.mp4'), null, { caption, mentions, sendVideoAsGif: true });
 }
 
 /**
@@ -117,7 +117,7 @@ async function sendGif(msg, b64, captionAlt, cmd, mentions = []) {
  * @param {string} [o.size]     -size: auto, square, landscape, portrait or WxH (without it: the gpt.image.size setting)
  * @param {string} [o.shown]    the caption's request (without it, `request`): /draw keeps the -p people in it
  */
-async function drawAlt({ msg, cmd, request, quotedMsg = null, gif = null, profiles = [], noRequest: withoutRequest, quiet = false, quality = null, size = null, shown = null }) {
+async function drawImage({ msg, cmd, request, quotedMsg = null, gif = null, profiles = [], noRequest: withoutRequest, quiet = false, quality = null, size = null, shown = null }) {
     const base = await referencePhoto(msg, quotedMsg, cmd);
     if (base?.error) {
         await msg.reply(base.error);
@@ -129,8 +129,8 @@ async function drawAlt({ msg, cmd, request, quotedMsg = null, gif = null, profil
 
     // Replying to a message, its text (on a photo, the caption) goes before the request
     const quotedText = QUOTED_COMMAND.test(quotedMsg?.body ?? '') ? '' : quotedMsg?.body;
-    const textAlt = [quotedText, request].filter(Boolean).join('\n\n').trim();
-    if (!textAlt && !(gif && photo)) {
+    const text = [quotedText, request].filter(Boolean).join('\n\n').trim();
+    if (!text && !(gif && photo)) {
         await msg.reply(withoutRequest);
         return;
     }
@@ -142,10 +142,10 @@ async function drawAlt({ msg, cmd, request, quotedMsg = null, gif = null, profil
     const context = imagesContext({ withMessagePhoto: Boolean(base?.image), profiles });
     const withContext = (x) => [x, context].filter(Boolean).join('\n\n');
     const prompt = animation && photo
-        ? withContext(t('draw.animatePrompt', { text: textAlt || t('draw.animateDefault') }))
-        : withContext(textAlt);
+        ? withContext(t('draw.animatePrompt', { text: text || t('draw.animateDefault') }))
+        : withContext(text);
     const { text: captionText, mentions } = await captionMentions(msg, [quotedText, shown ?? request].filter(Boolean).join('\n\n').trim());
-    const captionAlt = `${animation ? '🎞️' : '🎨'} ${captionText.length > CAPTION_MAX ? `${captionText.slice(0, CAPTION_MAX)}…` : captionText}`.trim();
+    const caption = `${animation ? '🎞️' : '🎨'} ${captionText.length > CAPTION_MAX ? `${captionText.slice(0, CAPTION_MAX)}…` : captionText}`.trim();
 
     const notice = await msg.reply(engineProcessing('draw', CHATGPT), null, { linkPreview: false });
     try {
@@ -155,23 +155,23 @@ async function drawAlt({ msg, cmd, request, quotedMsg = null, gif = null, profil
         });
         // Media does not become an edit of the notice: it says the result comes below (and stays), and the media goes out afterward
         await completeNotice(msg, notice, withEngineTip(t(animation ? 'draw.gifBelow' : 'draw.imageBelow'), 'draw', CHATGPT, { sep: '\n', quiet, command: cmd.slice(1) }));
-        if (animation) await sendGif(msg, b64, captionAlt, cmd, mentions);
-        else await msg.reply(new MessageMedia('image/png', b64, 'desenho.png'), null, { caption: captionAlt, mentions });
+        if (animation) await sendGif(msg, b64, caption, cmd, mentions);
+        else await msg.reply(new MessageMedia('image/png', b64, 'desenho.png'), null, { caption, mentions });
         await replyConsumption(msg);
     } catch (err) {
-        const messageAlt = err.response?.data?.error?.message ?? '';
+        const message = err.response?.data?.error?.message ?? '';
         await completeNotice(msg, notice, await modelError(err, animation ? GIF_MODEL : IMAGE_MODEL, cmd) ||
-            (animation && /gif|preview/i.test(messageAlt)
-                ? t('draw.gifDenied', { message: messageAlt })
+            (animation && /gif|preview/i.test(message)
+                ? t('draw.gifDenied', { message })
                 : errorOpenAi(err, cmd)));
     }
 }
 
 // -frames/-ms: integer within the limits of the setting that override them; null if absent; throws if invalid
-function readInteger(valueAlt, { min, max }, nameAlt) {
-    if (valueAlt == null) return null;
-    const n = Number(valueAlt);
-    if (!Number.isInteger(n) || n < min || n > max) throw new Error(t('draw.intRange', { name: nameAlt, min, max }));
+function readInteger(value, { min, max }, name) {
+    if (value == null) return null;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < min || n > max) throw new Error(t('draw.intRange', { name, min, max }));
     return n;
 }
 
@@ -227,7 +227,7 @@ async function draw({ msg, args, opts, quotedMsg, chatId, isGroup }) {
         if (!profiles) return;
     }
 
-    await drawAlt({ msg, cmd: '/draw', request, quotedMsg, gif, profiles, noRequest: commandUsage('/draw'), quiet: opts?.opt?.quiet, quality, size, shown });
+    await drawImage({ msg, cmd: '/draw', request, quotedMsg, gif, profiles, noRequest: commandUsage('/draw'), quiet: opts?.opt?.quiet, quality, size, shown });
 }
 
 // The -status|-s (or the gpt.status setting) shows the call usage in the footer
@@ -235,5 +235,5 @@ const cmdDraw = (ctx) => measureConsumption(ctx.opts?.given.has('status'), () =>
 
 module.exports = {
     cmdDraw,
-    drawAlt
+    drawImage
 };

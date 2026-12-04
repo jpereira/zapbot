@@ -6,12 +6,12 @@ const bot = require('./helpers/bot');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OTHERAlt } = bot;
-const { round, evaluate, format, toNumber, looksAccount, totalDeclared, valuesAlt } = bot.src('calculator');
+const { OTHER } = bot;
+const { round, evaluate, format, toNumber, looksAccount, totalDeclared, valuesIn } = bot.src('calculator');
 
 beforeEach(bot.restart);
 
-const sum = (textAlt, o = {}) => valuesAlt(textAlt, { pt: true, ...o }).reduce((s, v) => s + v.value, 0);
+const sum = (text, o = {}) => valuesIn(text, { pt: true, ...o }).reduce((s, v) => s + v.value, 0);
 
 test('números: vírgula e ponto, milhar e decimal, nos dois idiomas', () => {
     assert.equal(toNumber('1.234,56', true), 1234.56);
@@ -76,41 +76,41 @@ test('formatar: milhar e decimal do idioma, sem ruído de ponto flutuante', () =
 });
 
 test('/calc respondendo a lista: o total, a soma e as estatísticas', async () => {
-    const quoted = bot.createMessage({ text: '437 maromba\n351 corrida', de: OTHERAlt.jid });
-    const [r] = await bot.replyAlt('/calc', { quoted });
+    const quoted = bot.createMessage({ text: '437 maromba\n351 corrida', de: OTHER.jid });
+    const [r] = await bot.reply('/calc', { quoted });
     assert.equal(r, '🧮 *Total: 788*\n\n```  437  Maromba\n+ 351  Corrida\n─────\n= 788```\n_2 números · média 394_');
 });
 
 test('/calc e os apelidos /math e /sum; a conta digitada e a lista no próprio texto', async () => {
-    assert.deepEqual(await bot.replyAlt('/calc 437 + 351 * 2'), ['🧮 437 + 351 * 2 = *1.139*']);
-    assert.deepEqual(await bot.replyAlt('/math (2+3)*4'), ['🧮 (2+3)*4 = *20*']);
-    assert.match((await bot.replyAlt('/sum 1.234,50 - 200'))[0], /= \*1\.034,5\*/);
-    assert.match((await bot.replyAlt('/calc 10 a\n20 b'))[0], /Total: 30\*/);
+    assert.deepEqual(await bot.reply('/calc 437 + 351 * 2'), ['🧮 437 + 351 * 2 = *1.139*']);
+    assert.deepEqual(await bot.reply('/math (2+3)*4'), ['🧮 (2+3)*4 = *20*']);
+    assert.match((await bot.reply('/sum 1.234,50 - 200'))[0], /= \*1\.034,5\*/);
+    assert.match((await bot.reply('/calc 10 a\n20 b'))[0], /Total: 30\*/);
 });
 
 test('-group soma por nome; -list mostra cada linha; -all e -col escolhem os números', async () => {
-    const quoted = bot.createMessage({ text: '437 maromba\n351 corrida\n200 maromba\n80 corrida', de: OTHERAlt.jid });
-    assert.equal((await bot.replyAlt('/calc -group', { quoted }))[0],
+    const quoted = bot.createMessage({ text: '437 maromba\n351 corrida\n200 maromba\n80 corrida', de: OTHER.jid });
+    assert.equal((await bot.reply('/calc -group', { quoted }))[0],
         '🧮 *Total: 1.068*\n\n```    637  Maromba\n+   431  Corrida\n───────\n= 1.068```\n_4 números · média 267_');
-    assert.equal((await bot.replyAlt('/calc -short', { quoted }))[0], '🧮 *Total: 1.068*\n_4 números · média 267_');
-    assert.match((await bot.replyAlt('/calc', { quoted }))[0], /```    437  Maromba\n\+   351  Corrida\n\+   200  Maromba\n\+    80  Corrida\n───────\n= 1\.068```/);
+    assert.equal((await bot.reply('/calc -short', { quoted }))[0], '🧮 *Total: 1.068*\n_4 números · média 267_');
+    assert.match((await bot.reply('/calc', { quoted }))[0], /```    437  Maromba\n\+   351  Corrida\n\+   200  Maromba\n\+    80  Corrida\n───────\n= 1\.068```/);
 
-    const daysAlt = bot.createMessage({ text: 'Dia 1 - 437\nDia 2 - 351', de: OTHERAlt.jid });
-    assert.match((await bot.replyAlt('/calc -col -1', { quoted: daysAlt }))[0], /Total: 788\*/);
-    assert.match((await bot.replyAlt('/calc -all', { quoted: daysAlt }))[0], /Total: 791\*/);
-    assert.match((await bot.replyAlt('/calc -col 0', { quoted: daysAlt }))[0], /O -col precisa de um número inteiro/);
+    const days = bot.createMessage({ text: 'Dia 1 - 437\nDia 2 - 351', de: OTHER.jid });
+    assert.match((await bot.reply('/calc -col -1', { quoted: days }))[0], /Total: 788\*/);
+    assert.match((await bot.reply('/calc -all', { quoted: days }))[0], /Total: 791\*/);
+    assert.match((await bot.reply('/calc -col 0', { quoted: days }))[0], /O -col precisa de um número inteiro/);
 });
 
 test('sem nada, com texto sem números ou conta quebrada: avisa', async () => {
-    assert.match((await bot.replyAlt('/calc'))[0], /Use|calc/i);
-    assert.deepEqual(await bot.replyAlt('/calc bom dia'), ['🤷 Não achei números no texto.']);
-    assert.match((await bot.replyAlt('/calc 5/0'))[0], /Divisão por zero/);
+    assert.match((await bot.reply('/calc'))[0], /Use|calc/i);
+    assert.deepEqual(await bot.reply('/calc bom dia'), ['🤷 Não achei números no texto.']);
+    assert.match((await bot.reply('/calc 5/0'))[0], /Divisão por zero/);
 });
 
 test('no idioma inglês: 1,234.56 e os textos em inglês', async () => {
     await bot.setSetting('zapbot.lang', 'en_US');
-    const quoted = bot.createMessage({ text: '1,234.56 gym\n100 running', de: OTHERAlt.jid });
-    assert.equal((await bot.replyAlt('/calc', { quoted }))[0], '🧮 *Total: 1,334.56*\n\n```  1,234.56  Gym\n+   100.00  Running\n──────────\n= 1,334.56```\n_2 numbers · average 667.28_');
+    const quoted = bot.createMessage({ text: '1,234.56 gym\n100 running', de: OTHER.jid });
+    assert.equal((await bot.reply('/calc', { quoted }))[0], '🧮 *Total: 1,334.56*\n\n```  1,234.56  Gym\n+   100.00  Running\n──────────\n= 1,334.56```\n_2 numbers · average 667.28_');
 });
 
 // The debt list, as it came from WhatsApp: bullets, invisibles (U+2060), "R$." and the total at the end
@@ -132,20 +132,20 @@ test('moedas: R$, US$, USD$, EUR$, $, € e os códigos USD e EUR (maiúsculas o
     const cases = [['EUR 50', 'EUR'], ['EUR$ 50', 'EUR'], ['eur 50', 'EUR'], ['USD$ 50', 'USD'], ['USD 50', 'USD'], ['usd$50', 'USD'],
         ['US$ 50', 'US$'], ['$ 50', '$'], ['€ 50', '€'], ['R$ 50', 'R$'], ['- EUR$ 50', 'EUR']];
     for (const [line, currency] of cases) {
-        const [v] = valuesAlt(`${line} item`, { pt: true });
+        const [v] = valuesIn(`${line} item`, { pt: true });
         assert.equal(v.currency, currency, line);
         assert.equal(Math.abs(v.value), 50, line);
     }
-    assert.equal(valuesAlt('- EUR$ 50 item', { pt: true })[0].value, -50);
+    assert.equal(valuesIn('- EUR$ 50 item', { pt: true })[0].value, -50);
     // EUR$ and EUR are the same currency: the whole list comes out with it
-    const list = valuesAlt('EUR$ 10 a\nEUR 5 b\nUSD 3 c', { pt: true });
+    const list = valuesIn('EUR$ 10 a\nEUR 5 b\nUSD 3 c', { pt: true });
     assert.deepEqual(list.map(v => v.currency), ['EUR', 'EUR', 'USD']);
     // Words that only start similarly are not a currency
-    assert.equal(valuesAlt('EURO 50 item', { pt: true })[0].currency, null);
+    assert.equal(valuesIn('EURO 50 item', { pt: true })[0].currency, null);
 });
 
 test('lista da dívida: sinal antes do R$ (com espaço), invisíveis, R$. e a linha de total fora da soma', () => {
-    const values = valuesAlt(DEBT, { pt: true });
+    const values = valuesIn(DEBT, { pt: true });
     assert.deepEqual(values.map(v => v.value), [3375, -1055, -144.93, -55.02, -430.62, -462.7, -80, -231.84, -250]);
     assert.equal(round(values.reduce((s, v) => s + v.value, 0)), 664.89);
     assert.ok(values.every(v => v.currency === 'R$'));
@@ -155,8 +155,8 @@ test('lista da dívida: sinal antes do R$ (com espaço), invisíveis, R$. e a li
 });
 
 test('/calc na dívida: o total com R$, a conferência com o total do texto, entradas e saídas', async () => {
-    const quoted = bot.createMessage({ text: DEBT, de: OTHERAlt.jid });
-    assert.equal((await bot.replyAlt('/calc', { quoted }))[0], [
+    const quoted = bot.createMessage({ text: DEBT, de: OTHER.jid });
+    assert.equal((await bot.reply('/calc', { quoted }))[0], [
         '🧮 *Saldo: R$ 664,89*',
         '✅ _Confere com o total do texto_',
         '',
@@ -178,49 +178,49 @@ test('/calc na dívida: o total com R$, a conferência com o total do texto, ent
     ].join('\n'));
 
     // The wrong text's total: warns about the difference
-    const wrong = bot.createMessage({ text: DEBT.replace('R$664,89', 'R$600,00'), de: OTHERAlt.jid });
-    assert.match((await bot.replyAlt('/calc', { quoted: wrong }))[0], /⚠️ _O texto diz R\$ 600,00: diferença de R\$ 64,89_/);
+    const wrong = bot.createMessage({ text: DEBT.replace('R$664,89', 'R$600,00'), de: OTHER.jid });
+    assert.match((await bot.reply('/calc', { quoted: wrong }))[0], /⚠️ _O texto diz R\$ 600,00: diferença de R\$ 64,89_/);
 
-    assert.match((await bot.replyAlt('/calc -group', { quoted }))[0], /```\+ R\$ 3\.375,00  15 kit x 225\n- R\$ 1\.055,00  Casaco/);
+    assert.match((await bot.reply('/calc -group', { quoted }))[0], /```\+ R\$ 3\.375,00  15 kit x 225\n- R\$ 1\.055,00  Casaco/);
 });
 
 test('sem moeda os números saem simples, e "total" sozinho numa lista sem número não atrapalha', () => {
-    assert.deepEqual(valuesAlt('Total de gastos\n10 a\n20 b', { pt: true }).map(v => v.value), [10, 20]);
+    assert.deepEqual(valuesIn('Total de gastos\n10 a\n20 b', { pt: true }).map(v => v.value), [10, 20]);
     assert.equal(totalDeclared('10 a\n20 b', true), null);
     assert.equal(totalDeclared('10 a\n20 b\nTotal: 30', true), 30);
 });
 
 test('o sinal no começo da linha vale, mesmo solto; lista toda de "-" é de marcadores', () => {
-    assert.deepEqual(valuesAlt('+ 100 salário\n- 30 mercado\n-  20,5 uber', { pt: true }).map(v => v.value), [100, -30, -20.5]);
-    assert.deepEqual(valuesAlt('•\u2060 - 144,93 Verdana\n437 maromba', { pt: true }).map(v => v.value), [-144.93, 437]);
-    assert.deepEqual(valuesAlt('- 437 maromba\n- 351 corrida', { pt: true }).map(v => v.value), [437, 351], 'todas com "-": marcadores');
-    assert.equal(valuesAlt('+ 100 salário', { pt: true })[0].label, 'salário', 'o + sai do nome');
-    assert.deepEqual(valuesAlt('Dia 1 - 437', { pt: true }).map(v => v.value), [1], 'o traço depois do texto não é sinal');
+    assert.deepEqual(valuesIn('+ 100 salário\n- 30 mercado\n-  20,5 uber', { pt: true }).map(v => v.value), [100, -30, -20.5]);
+    assert.deepEqual(valuesIn('•\u2060 - 144,93 Verdana\n437 maromba', { pt: true }).map(v => v.value), [-144.93, 437]);
+    assert.deepEqual(valuesIn('- 437 maromba\n- 351 corrida', { pt: true }).map(v => v.value), [437, 351], 'todas com "-": marcadores');
+    assert.equal(valuesIn('+ 100 salário', { pt: true })[0].label, 'salário', 'o + sai do nome');
+    assert.deepEqual(valuesIn('Dia 1 - 437', { pt: true }).map(v => v.value), [1], 'o traço depois do texto não é sinal');
 });
 
 test('contas encadeadas e com parênteses; conta mal escrita dá erro; numa lista a conta aparece na fita', async () => {
-    assert.deepEqual(await bot.replyAlt('/calc 100/2*6'), ['🧮 100/2*6 = *300*']);
-    assert.deepEqual(await bot.replyAlt('/calc ((1+7)*8)/2'), ['🧮 ((1+7)*8)/2 = *32*']);
-    assert.deepEqual(await bot.replyAlt('/calc 7%2'), ['🧮 7%2 = *1*']);
-    assert.match((await bot.replyAlt('/calc (1+2'))[0], /Não entendi a conta: \(1\+2/);
+    assert.deepEqual(await bot.reply('/calc 100/2*6'), ['🧮 100/2*6 = *300*']);
+    assert.deepEqual(await bot.reply('/calc ((1+7)*8)/2'), ['🧮 ((1+7)*8)/2 = *32*']);
+    assert.deepEqual(await bot.reply('/calc 7%2'), ['🧮 7%2 = *1*']);
+    assert.match((await bot.reply('/calc (1+2'))[0], /Não entendi a conta: \(1\+2/);
 
-    const quoted = bot.createMessage({ text: '100/2*6\n((1+7)*8)/2\n10 pizza\n15/11', de: OTHERAlt.jid });
-    assert.equal((await bot.replyAlt('/calc', { quoted }))[0],
+    const quoted = bot.createMessage({ text: '100/2*6\n((1+7)*8)/2\n10 pizza\n15/11', de: OTHER.jid });
+    assert.equal((await bot.reply('/calc', { quoted }))[0],
         '🧮 *Total: 342*\n\n```  300  100/2*6\n+  32  ((1+7)*8)/2\n+  10  Pizza\n─────\n= 342```\n_3 números · média 114_');
 });
 
 test('as casas decimais são as mesmas na lista toda, e o nome da linha não se repete no -all', async () => {
-    const market = bot.createMessage({ text: 'arroz 22,90\nfeijão 8,50\ncarne 54,30', de: OTHERAlt.jid });
-    assert.equal((await bot.replyAlt('/calc', { quoted: market }))[0],
+    const market = bot.createMessage({ text: 'arroz 22,90\nfeijão 8,50\ncarne 54,30', de: OTHER.jid });
+    assert.equal((await bot.reply('/calc', { quoted: market }))[0],
         '🧮 *Total: 85,70*\n\n```  22,90  Arroz\n+  8,50  Feijão\n+ 54,30  Carne\n───────\n= 85,70```\n_3 números · média 28,57_');
 
-    const ida = bot.createMessage({ text: 'ida 45 volta 38\nalmoço 52 gorjeta 5', de: OTHERAlt.jid });
-    assert.equal((await bot.replyAlt('/calc -all', { quoted: ida }))[0],
+    const ida = bot.createMessage({ text: 'ida 45 volta 38\nalmoço 52 gorjeta 5', de: OTHER.jid });
+    assert.equal((await bot.reply('/calc -all', { quoted: ida }))[0],
         '🧮 *Total: 140*\n\n```   45  Ida volta\n+  38\n+  52  Almoço gorjeta\n+   5\n─────\n= 140```\n_4 números · média 35_');
 });
 
 test('/calc respondendo a lista em EUR: EUR e EUR$ são a mesma moeda e o saldo sai com ela', async () => {
     const quoted = bot.createMessage({ text: 'EUR 120 hotel\nEUR$ 35,50 jantar\n- EUR 20 reembolso' });
-    const [r] = await bot.replyAlt('/calc', { quoted });
+    const [r] = await bot.reply('/calc', { quoted });
     assert.equal(r, '🧮 *Saldo: EUR 135,50*\n\n```+ EUR 120,00  Hotel\n+ EUR  35,50  Jantar\n- EUR  20,00  Reembolso\n────────────\n= EUR 135,50```\n\n➕ *Entradas:* EUR 155,50 _(2)_\n➖ *Saídas:* EUR 20,00 _(1)_');
 });

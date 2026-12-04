@@ -62,10 +62,10 @@ function userItem(v) {
 
 // "crypto" or "/crypto" → "/crypto"; command that does not exist or that the owner does not delegate: error
 function userCommand(v) {
-    const nameAlt = v.startsWith('/') ? v.toLowerCase() : `/${v.toLowerCase()}`;
+    const name = v.startsWith('/') ? v.toLowerCase() : `/${v.toLowerCase()}`;
     const command = [...botConfig.commands, ...groupCommands(botConfig.commands)]
-        .find(c => c.cmd === nameAlt || c.aliases?.includes(nameAlt));
-    if (!command) throw new Error(t('adm.settings.unknownCommand', { name: nameAlt }));
+        .find(c => c.cmd === name || c.aliases?.includes(name));
+    if (!command) throw new Error(t('adm.settings.unknownCommand', { name }));
     if (command.role !== ROLES.USER && !command.isDelegable) {
         throw new Error(t(command.role === ROLES.OWNER ? 'adm.settings.ownerOnlyCmd' : 'adm.settings.adminOnlyCmd', { cmd: command.cmd }));
     }
@@ -1561,11 +1561,11 @@ function getSetting(key) {
  * (with a log warning) and the setting applies.
  */
 function envOuSetting(env, key) {
-    const valueAlt = process.env[env]?.trim();
-    if (!valueAlt) return getSetting(key);
+    const value = process.env[env]?.trim();
+    if (!value) return getSetting(key);
 
     try {
-        return validateSetting(key, valueAlt);
+        return validateSetting(key, value);
     } catch (e) {
         printError(`${env} invalid (${e.message}), using the setting '${key}'.`);
         return getSetting(key);

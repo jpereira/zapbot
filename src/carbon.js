@@ -40,27 +40,27 @@ const escape = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>
  * The code without the Markdown fence (```lang ... ```), with tabs as 4 spaces and within limits.
  * @returns {string[]} the lines
  */
-function codeLines(codeAlt) {
-    const cleanAlt = String(codeAlt).replace(/^\s*```[\w+-]*\n?/, '').replace(/\n?```\s*$/, '').replace(/\t/g, '    ');
-    return cleanAlt.replace(/\s+$/, '').split('\n').slice(0, MAX_LINES).map(l => l.replace(/\s+$/, '').slice(0, MAX_COLUMNS));
+function codeLines(code) {
+    const clean = String(code).replace(/^\s*```[\w+-]*\n?/, '').replace(/\n?```\s*$/, '').replace(/\t/g, '    ');
+    return clean.replace(/\s+$/, '').split('\n').slice(0, MAX_LINES).map(l => l.replace(/\s+$/, '').slice(0, MAX_COLUMNS));
 }
 
 // The colored <tspan>s of a line
 function highlight(line, theme) {
-    let outputAlt = '';
+    let output = '';
     let last = 0;
     for (const m of line.matchAll(TOKEN)) {
-        outputAlt += escape(line.slice(last, m.index));
+        output += escape(line.slice(last, m.index));
         last = m.index + m[0].length;
 
-        const [integer, comment, textAlt, numberAlt, word] = m;
-        if (comment) outputAlt += `<tspan fill="${theme.comment}">${escape(integer)}</tspan>`;
-        else if (textAlt) outputAlt += `<tspan fill="${theme.text_str}">${escape(integer)}</tspan>`;
-        else if (numberAlt) outputAlt += `<tspan fill="${theme.number}">${escape(integer)}</tspan>`;
-        else if (WORDS.has(word)) outputAlt += `<tspan fill="${theme.word}">${escape(integer)}</tspan>`;
-        else outputAlt += escape(integer);
+        const [integer, comment, text, number, word] = m;
+        if (comment) output += `<tspan fill="${theme.comment}">${escape(integer)}</tspan>`;
+        else if (text) output += `<tspan fill="${theme.text_str}">${escape(integer)}</tspan>`;
+        else if (number) output += `<tspan fill="${theme.number}">${escape(integer)}</tspan>`;
+        else if (WORDS.has(word)) output += `<tspan fill="${theme.word}">${escape(integer)}</tspan>`;
+        else output += escape(integer);
     }
-    return outputAlt + escape(line.slice(last));
+    return output + escape(line.slice(last));
 }
 
 /**
@@ -68,30 +68,30 @@ function highlight(line, theme) {
  * @param {'dark'|'light'} [theme]
  * @returns {string}  o SVG
  */
-function assembleSvg(codeAlt, theme = 'dark') {
+function assembleSvg(code, theme = 'dark') {
     const colors = THEMES[theme] ?? THEMES.dark;
-    const linesAlt = codeLines(codeAlt);
-    const columns = Math.max(20, ...linesAlt.map(l => l.length));
+    const lines = codeLines(code);
+    const columns = Math.max(20, ...lines.map(l => l.length));
     const widthWindow = Math.ceil(columns * WIDTH_CHAR + 2 * FILLING);
-    const heightWindow = BAR + linesAlt.length * HEIGHT_LINE + 2 * FILLING;
-    const widthAlt = widthWindow + 2 * MARGIN;
-    const heightAlt = heightWindow + 2 * MARGIN;
+    const heightWindow = BAR + lines.length * HEIGHT_LINE + 2 * FILLING;
+    const width = widthWindow + 2 * MARGIN;
+    const height = heightWindow + 2 * MARGIN;
 
-    const textAlt = linesAlt.map((l, i) =>
+    const text = lines.map((l, i) =>
         `<text x="${MARGIN + FILLING}" y="${MARGIN + BAR + FILLING + i * HEIGHT_LINE + SOURCE}" ` +
         `xml:space="preserve">${highlight(l, colors)}</text>`).join('');
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${widthAlt}" height="${heightAlt}" viewBox="0 0 ${widthAlt} ${heightAlt}">` +
-        `<rect width="${widthAlt}" height="${heightAlt}" fill="${colors.background}"/>` +
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+        `<rect width="${width}" height="${height}" fill="${colors.background}"/>` +
         `<rect x="${MARGIN}" y="${MARGIN}" width="${widthWindow}" height="${heightWindow}" rx="10" fill="${colors.window}"/>` +
         `<path d="M${MARGIN} ${MARGIN + BAR}V${MARGIN + 10}a10 10 0 0 1 10-10H${MARGIN + widthWindow - 10}a10 10 0 0 1 10 10V${MARGIN + BAR}z" fill="${colors.bar}"/>` +
         ['#ff5f56', '#ffbd2e', '#27c93f'].map((c, i) =>
             `<circle cx="${MARGIN + 22 + i * 20}" cy="${MARGIN + BAR / 2}" r="6" fill="${c}"/>`).join('') +
-        `<g font-family="FreeMono, DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="${SOURCE}" fill="${colors.text}">${textAlt}</g>` +
+        `<g font-family="FreeMono, DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="${SOURCE}" fill="${colors.text}">${text}</g>` +
         '</svg>';
 }
 
 /** @returns {Promise<Buffer>}  the PNG (at 2x, sharp on the phone) */
-const generateImage = (codeAlt, theme) => sharp(Buffer.from(assembleSvg(codeAlt, theme)), { density: 192 }).png().toBuffer();
+const generateImage = (code, theme) => sharp(Buffer.from(assembleSvg(code, theme)), { density: 192 }).png().toBuffer();
 
 module.exports = { MAX_COLUMNS, MAX_LINES, THEMES, generateImage, codeLines, assembleSvg };

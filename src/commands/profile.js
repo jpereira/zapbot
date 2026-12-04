@@ -39,22 +39,22 @@ const MAX_BYTES = 10 * 1024 * 1024;
  * The person of an id (phone or @lid): the phone (null: WhatsApp did not report it) and the name, the
  * your address book first and, for whoever is not in it, the profile one.
  */
-async function dataAlt(id) {
+async function profileData(id) {
     const jid = id.endsWith('@lid') ? await resolveLidToPhone(id) : id;
-    const phoneAlt = jid?.endsWith('@c.us') ? jid.split('@')[0] : null;
+    const phone = jid?.endsWith('@c.us') ? jid.split('@')[0] : null;
 
     const contacts = [];
     for (const target of new Set([jid, id].filter(Boolean))) {
         contacts.push(await client.getContactById(target).catch(() => null));
     }
-    const nameAlt = contacts.map(scheduleName).find(Boolean) || contacts.map(contactName).find(Boolean) || null;
+    const name = contacts.map(scheduleName).find(Boolean) || contacts.map(contactName).find(Boolean) || null;
     const pushname = contacts.map(c => c?.pushname).find(Boolean) || null;
 
-    return { phone: phoneAlt, name: nameAlt, pushname, ids: [...new Set([jid, id].filter(Boolean))] };
+    return { phone, name, pushname, ids: [...new Set([jid, id].filter(Boolean))] };
 }
 
 // The photo as media, or null (no photo, private photo or the download failed)
-async function photoAlt(ids) {
+async function profilePhoto(ids) {
     for (const id of ids) {
         const url = await client.getProfilePicUrl(id).catch(() => null);
         if (!url) continue;
@@ -91,61 +91,61 @@ async function mentionOf(msg, person, { phone, name, pushname, ids }) {
 }
 
 async function showProfile(msg, person) {
-    const data = await dataAlt(person.id);
+    const data = await profileData(person.id);
     const { label, mentions } = await mentionOf(msg, person, data);
-    const contactAlt = t('profile.contact', { label });
+    const contact = t('profile.contact', { label });
 
-    const photo = await photoAlt(data.ids);
+    const photo = await profilePhoto(data.ids);
     if (photo) {
-        await msg.reply(photo, undefined, { caption: contactAlt, mentions });
+        await msg.reply(photo, undefined, { caption: contact, mentions });
         return;
     }
-    await msg.reply(`${contactAlt}\n${t('profile.noPhoto')}`, undefined, mentions ? { mentions } : undefined);
+    await msg.reply(`${contact}\n${t('profile.noPhoto')}`, undefined, mentions ? { mentions } : undefined);
 }
 
 // Someone's message (about), or null (no message, or hidden by privacy)
-async function messageAlt(ids) {
+async function profileMessage(ids) {
     for (const id of ids) {
-        const contactAlt = await client.getContactById(id).catch(() => null);
-        const message = await contactAlt?.getAbout?.().catch(() => null);
+        const contact = await client.getContactById(id).catch(() => null);
+        const message = await contact?.getAbout?.().catch(() => null);
         if (message) return message;
     }
     return null;
 }
 
 async function showMessage(msg, person) {
-    const data = await dataAlt(person.id);
+    const data = await profileData(person.id);
     const { label: who, mentions } = await mentionOf(msg, person, data);
 
-    const message = await messageAlt(data.ids);
+    const message = await profileMessage(data.ids);
     await msg.reply(message ? t('profile.about', { label: who, text: message }) : t('profile.noAbout', { label: who }), undefined, mentions ? { mentions } : undefined);
 }
 
 // -about in a group, with nobody: the group description
 async function groupShowDescription(msg, chatId) {
-    const nameAlt = await resolveGroupName(chatId).catch(() => null) ?? chatId.split('@')[0];
+    const name = await resolveGroupName(chatId).catch(() => null) ?? chatId.split('@')[0];
     const group = await msg.getChat().catch(() => null);
     const description = String(group?.description ?? '').trim();
     await msg.reply(description
-        ? t('profile.groupAbout', { name: nameAlt, text: description })
-        : t('profile.noGroupAbout', { name: nameAlt }));
+        ? t('profile.groupAbout', { name, text: description })
+        : t('profile.noGroupAbout', { name }));
 }
 
 // -set <text>: your message
-async function defineMessage(msg, textAlt) {
-    const size = [...textAlt].length;
+async function defineMessage(msg, text) {
+    const size = [...text].length;
     if (size > ABOUT_MAX) {
         await msg.reply(t('profile.aboutTooLong', { max: ABOUT_MAX, n: size }));
         return;
     }
-    if (ABOUT_PROHIBITED.test(textAlt)) {
+    if (ABOUT_PROHIBITED.test(text)) {
         await msg.reply(t('profile.aboutBadChars'));
         return;
     }
 
     try {
-        await client.setStatus(textAlt);
-        await msg.reply(t('profile.aboutSet', { text: textAlt }));
+        await client.setStatus(text);
+        await msg.reply(t('profile.aboutSet', { text }));
     } catch (err) {
         printError('/profile -set (about):', err.message);
         await msg.reply(t('profile.setFailed', { error: err.message }));
@@ -154,10 +154,10 @@ async function defineMessage(msg, textAlt) {
 
 // The group photo, with the caption Grupo: name
 async function showGroup(msg, chatId) {
-    const nameAlt = await resolveGroupName(chatId).catch(() => null);
-    const group = t('profile.group', { name: nameAlt ?? chatId.split('@')[0] });
+    const name = await resolveGroupName(chatId).catch(() => null);
+    const group = t('profile.group', { name: name ?? chatId.split('@')[0] });
 
-    const photo = await photoAlt([chatId]);
+    const photo = await profilePhoto([chatId]);
     if (photo) {
         await msg.reply(photo, undefined, { caption: group });
         return;
@@ -173,8 +173,8 @@ async function swapPhoto(msg, quotedMsg, isGroup) {
         return;
     }
 
-    const mediaAlt = await origin.downloadMedia().catch(() => null);
-    if (!mediaAlt?.data) {
+    const media = await origin.downloadMedia().catch(() => null);
+    if (!media?.data) {
         await msg.reply(t('profile.setDownload'));
         return;
     }
@@ -182,9 +182,9 @@ async function swapPhoto(msg, quotedMsg, isGroup) {
     try {
         if (isGroup) {
             const group = await msg.getChat();
-            await msg.reply(await group.setPicture(mediaAlt) ? t('profile.setGroupOk') : t('profile.setGroupDenied'));
+            await msg.reply(await group.setPicture(media) ? t('profile.setGroupOk') : t('profile.setGroupDenied'));
         } else {
-            await msg.reply(await client.setProfilePicture(mediaAlt) ? t('profile.setOwnOk') : t('profile.setFailed', { error: '-' }));
+            await msg.reply(await client.setProfilePicture(media) ? t('profile.setOwnOk') : t('profile.setFailed', { error: '-' }));
         }
     } catch (err) {
         printError('/profile -set:', err.message);
@@ -193,20 +193,20 @@ async function swapPhoto(msg, quotedMsg, isGroup) {
 }
 
 async function cmdProfile({ msg, opts, quotedMsg, chatId, isGroup }) {
-    const textAlt = opts.argv.join(' ').trim();
+    const text = opts.argv.join(' ').trim();
 
     if (opts.given.has('set')) {
         // With text and no image: the message; otherwise, the photo
-        if (textAlt && ![quotedMsg, msg].some(isPhoto)) await defineMessage(msg, textAlt);
+        if (text && ![quotedMsg, msg].some(isPhoto)) await defineMessage(msg, text);
         else await swapPhoto(msg, quotedMsg, isGroup);
         return;
     }
 
     const message = opts.given.has('about');
-    const showAlt = message ? showMessage : showProfile;
+    const show = message ? showMessage : showProfile;
 
     // Nobody: the replied message (whoever wrote it), the group or the private chat person (you, in yours)
-    if (!textAlt) {
+    if (!text) {
         if (!quotedMsg && isGroup) {
             await (message ? groupShowDescription(msg, chatId) : showGroup(msg, chatId));
             return;
@@ -214,17 +214,17 @@ async function cmdProfile({ msg, opts, quotedMsg, chatId, isGroup }) {
         const person = quotedMsg
             ? await readPerson(msg, '', quotedMsg, '/profile')
             : { id: chatId };
-        if (person) await showAlt(msg, person);
+        if (person) await show(msg, person);
         return;
     }
 
     const seen = new Set();
-    for (const item of textPeople(textAlt)) {
+    for (const item of textPeople(text)) {
         const person = await readPerson(msg, withoutDelimiters(item), null, '/profile');
         if (!person || seen.has(person.id)) continue;
         seen.add(person.id);
-        await showAlt(msg, person);
+        await show(msg, person);
     }
 }
 
-module.exports = { cmdProfile, dataAlt, photoAlt };
+module.exports = { cmdProfile, profileData, profilePhoto };

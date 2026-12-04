@@ -48,7 +48,7 @@ async function checkWatch({
     if (!matched.length) return;
 
     // Only notifies about new occurrences (WhatsApp may resend the same message)
-    const freshAlt2 = [];
+    const inserted = [];
 
     for (const c of matched) {
         const res = await dbRun(
@@ -58,14 +58,14 @@ async function checkWatch({
             [c.rule, msgIdPure, chatId, chatName, isGroup, senderName, senderNumber, body, timestamp]
         );
 
-        if (res.changes) freshAlt2.push(c);
+        if (res.changes) inserted.push(c);
     }
 
-    if (!freshAlt2.length) return;
+    if (!inserted.length) return;
 
     // A rule with its notice turned off keeps the occurrence (above) and tells nobody
     const muted = new Set((await dbAll('SELECT rule FROM watch_muted')).map(r => r.rule));
-    const toNotify = freshAlt2.filter(c => !muted.has(c.rule));
+    const toNotify = inserted.filter(c => !muted.has(c.rule));
     if (!toNotify.length) return;
 
     const details =
@@ -77,16 +77,16 @@ async function checkWatch({
      * One notice per destination, with only its rules (without -to: your private chat). A
      * a rule with several -to goes into each one's notice.
      */
-    const linesAlt = await dbAll(
+    const lines = await dbAll(
         `SELECT * FROM watch_destinations WHERE rule IN (${toNotify.map(() => '?').join(', ')})`, toNotify.map(c => c.rule));
-    const destinationsAlt = new Map(linesAlt.map(r => [r.rule, destinationsSaved(r.recipients, lineDestination(r))]));
+    const destinationsByRule = new Map(lines.map(r => [r.rule, destinationsSaved(r.recipients, lineDestination(r))]));
     const byDestination = new Map();
     for (const c of toNotify) {
-        const destinations = destinationsAlt.get(c.rule) ?? [];
+        const destinations = destinationsByRule.get(c.rule) ?? [];
         for (const d of destinations.length ? destinations : [null]) {
-            const keyAlt = d ? (d.email ? `email:${d.email}` : d.id) : 'privado';
-            if (!byDestination.has(keyAlt)) byDestination.set(keyAlt, { destination: d, rules: [] });
-            byDestination.get(keyAlt).rules.push(c);
+            const key = d ? (d.email ? `email:${d.email}` : d.id) : 'privado';
+            if (!byDestination.has(key)) byDestination.set(key, { destination: d, rules: [] });
+            byDestination.get(key).rules.push(c);
         }
     }
 
@@ -116,10 +116,10 @@ async function checkWatch({
     for (const { destination, rules } of byDestination.values()) {
         const obfuscate = rules.some(c => locked.has(c.rule));
         const mask = (s) => obfuscate ? maskPhones(s) : s;
-        const textAlt = mask(t('watch.detected') +
+        const text = mask(t('watch.detected') +
             rules.map(c => t('watch.ruleLine', { n: c.n, rule: c.rule })).join('') + details);
 
-        await sendOnDestination(destination, textAlt, {
+        await sendOnDestination(destination, text, {
             subject: mask(`👀 Watch: ${rules.map(c => `#${c.n} ${c.rule}`).join(', ')}`),
             options: { linkPreview: false }
         }).catch(err => printError('/watch: failed to notify:', err.message));

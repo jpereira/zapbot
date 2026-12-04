@@ -5,7 +5,7 @@
 const qrcode = require('qrcode');
 const qrcodeTerminal = require('qrcode-terminal');
 
-const { state: stateAlt } = require('./state');
+const { state } = require('./state');
 const { client, messageToSelf, sendWaitingToSelf } = require('./client');
 const { dbReady } = require('./db');
 const { fillMentionsOld } = require('./mentions');
@@ -46,22 +46,22 @@ function stopReconnection() {
     readyWatchdog = null;
 }
 
-function scheduleNewAttempt(reasonAlt, errorAlt) {
-    const wait = WAITS_MS[Math.min(stateAlt.attempts, WAITS_MS.length - 1)];
-    stateAlt.attempts++;
-    stateAlt.outSince ??= Date.now();
+function scheduleNewAttempt(reason, error) {
+    const wait = WAITS_MS[Math.min(state.attempts, WAITS_MS.length - 1)];
+    state.attempts++;
+    state.outSince ??= Date.now();
 
     // A single email, on the 1st failure (with the internet down, it does not even go out: the "Reconectado" counts the rest)
-    if (stateAlt.attempts === 1) {
-        reasonOriginal = reasonAlt;
-        alertPerEmail(t('conexao.falhaReiniciarTitulo'), t('conexao.falhaReiniciarCorpo', { reason: reasonAlt, error: errorAlt }));
+    if (state.attempts === 1) {
+        reasonOriginal = reason;
+        alertPerEmail(t('conexao.falhaReiniciarTitulo'), t('conexao.falhaReiniciarCorpo', { reason, error }));
     }
 
-    printInfo(`♻️ Retrying to connect in ${wait / 1000}s (consecutive failures: ${stateAlt.attempts}).`);
+    printInfo(`♻️ Retrying to connect in ${wait / 1000}s (consecutive failures: ${state.attempts}).`);
     clearTimeout(newAttempt);
     newAttempt = setTimeout(() => {
         newAttempt = null;
-        restartClient(t('conexao.motivoNovaTentativa', { n: stateAlt.attempts + 1, reason: reasonOriginal }));
+        restartClient(t('conexao.motivoNovaTentativa', { n: state.attempts + 1, reason: reasonOriginal }));
     }, wait);
     newAttempt.unref?.();
 }
@@ -71,7 +71,7 @@ function watchReady() {
     clearTimeout(readyWatchdog);
     readyWatchdog = setTimeout(() => {
         readyWatchdog = null;
-        if (stateAlt.ready || stateAlt.restarting || stateAlt.waitingQr) return;
+        if (state.ready || state.restarting || state.waitingQr) return;
         printError(`No connection ${CONNECTION_MAX_MS / 60000} min after starting: restarting the client.`);
         restartClient(t('conexao.motivoSemReady', { min: CONNECTION_MAX_MS / 60000 }));
     }, CONNECTION_MAX_MS);
@@ -90,15 +90,15 @@ function killBrowserOrphan() {
     proc.kill('SIGKILL');
 }
 
-async function restartClient(reasonAlt) {
-    if (stateAlt.restarting) {
-        printInfo(`Restart ignored (already in progress). Reason: ${reasonAlt}`);
+async function restartClient(reason) {
+    if (state.restarting) {
+        printInfo(`Restart ignored (already in progress). Reason: ${reason}`);
         return;
     }
 
-    stateAlt.restarting = true;
-    stateAlt.ready = false;
-    printInfo(`♻️ Restarting client. Reason: ${reasonAlt}`);
+    state.restarting = true;
+    state.ready = false;
+    printInfo(`♻️ Restarting client. Reason: ${reason}`);
 
     try {
         await client.destroy();
@@ -109,23 +109,23 @@ async function restartClient(reasonAlt) {
 
     await new Promise(r => setTimeout(r, 5000));
 
-    let errorAlt = null;
+    let error = null;
     try {
         await client.initialize();
     } catch (e) {
-        errorAlt = e;
+        error = e;
         printError('initialize failed:', e.message, initializeWhere(e));
     } finally {
-        stateAlt.restarting = false;
+        state.restarting = false;
     }
 
-    if (errorAlt) scheduleNewAttempt(reasonAlt, errorAlt.message);
+    if (error) scheduleNewAttempt(reason, error.message);
     else watchReady();
 }
 
 // Watchdog (the check that WhatsApp responds lives in heartbeat.js): only watches a client that was already ready and is not restarting
 async function watchBrowser() {
-    if (!stateAlt.ready || stateAlt.restarting) return;
+    if (!state.ready || state.restarting) return;
 
     if (!client.pupBrowser?.isConnected()) {
         alertPerEmail(t('conexao.browserCaiuTitulo'), t('conexao.browserCaiuCorpo'));
@@ -167,11 +167,11 @@ let qrEmailCounter = 0;
 
 client.on('qr', async (qr) => {
     // Waiting for someone to read the QR: the 'ready' watcher does not restart (the QR would change on every restart)
-    const firstOfTheWait = !stateAlt.waitingQr;
-    stateAlt.waitingQr = true;
+    const firstOfTheWait = !state.waitingQr;
+    state.waitingQr = true;
     // The web shows the current one (Health): WhatsApp renews it about every 20 s, each one with its number
-    const previous = stateAlt.qr;
-    stateAlt.qr = { code: qr, at: Date.now(), count: previous?.code === qr ? previous.count : (previous?.count ?? 0) + 1 };
+    const previous = state.qr;
+    state.qr = { code: qr, at: Date.now(), count: previous?.code === qr ? previous.count : (previous?.count ?? 0) + 1 };
     const web = webShowsQr();
     const renewed = previous?.code !== qr;
     if (web && firstOfTheWait) {
@@ -182,7 +182,7 @@ client.on('qr', async (qr) => {
     // Only the web: the terminal says where it is (one line per code), and nothing else is drawn nor sent
     if (envTrue('QRCODE_WEB_ONLY')) {
         if (web) {
-            if (renewed) printInfo(`QR Code #${stateAlt.qr.count}: sent only to the web (QRCODE_WEB_ONLY): ${webQrUrl()}`);
+            if (renewed) printInfo(`QR Code #${state.qr.count}: sent only to the web (QRCODE_WEB_ONLY): ${webQrUrl()}`);
             return;
         }
         if (firstOfTheWait) printError('QR Code: QRCODE_WEB_ONLY is true, but the web interface is off: it goes to the terminal (or the email) instead');
@@ -196,18 +196,18 @@ client.on('qr', async (qr) => {
     printInfo(`[QR] PID=${process.pid} emailEnabled=${emailEnabled}`);
 
     // Diagnostic: a QR after already authenticating indicates a lost session.
-    if (stateAlt.authenticatedAt > 0 || stateAlt.lastOutage) {
+    if (state.authenticatedAt > 0 || state.lastOutage) {
         printError(
             '⚠️ QR received AFTER authentication.',
-            `lastDisconnect=${stateAlt.lastOutage} restarting=${stateAlt.restarting} ready=${stateAlt.ready}`
+            `lastDisconnect=${state.lastOutage} restarting=${state.restarting} ready=${state.ready}`
         );
-        alertPerEmail(t('conexao.sessaoPerdidaTitulo'), t('conexao.sessaoPerdidaCorpo', { reason: stateAlt.lastOutage ?? '-' }));
+        alertPerEmail(t('conexao.sessaoPerdidaTitulo'), t('conexao.sessaoPerdidaCorpo', { reason: state.lastOutage ?? '-' }));
     }
 
     if (!emailEnabled) {
         printInfo(`QR Code received at (${currentdatetimeday}), scan it please`);
         qrcodeTerminal.generate(qr, { small: true });
-        if (web) printInfo(`QR Code #${stateAlt.qr.count}: also on the web: ${webQrUrl()}`);
+        if (web) printInfo(`QR Code #${state.qr.count}: also on the web: ${webQrUrl()}`);
         return;
     }
 
@@ -291,7 +291,7 @@ client.on('qr', async (qr) => {
         printInfo(
             `QR Code #${qrEmailCounter} received at (${currentdatetimeday}) and sent to '${process.env.QRCODE_EMAIL_SMTP_TO}' (messageId=${info.messageId})`
         );
-        if (web) printInfo(`QR Code #${stateAlt.qr.count}: also on the web: ${webQrUrl()}`);
+        if (web) printInfo(`QR Code #${state.qr.count}: also on the web: ${webQrUrl()}`);
     } catch (err) {
         printError('Error sending QR by e-mail:', err);
 
@@ -310,9 +310,9 @@ client.on('qr', async (qr) => {
  */
 client.on('authenticated', () => {
     printSuccess('🔐 Whatsapp authentication success!');
-    stateAlt.authenticatedAt = Date.now();
-    stateAlt.waitingQr = false;
-    stateAlt.qr = null;
+    state.authenticatedAt = Date.now();
+    state.waitingQr = false;
+    state.qr = null;
 
     if (!isDebugMode()) return;
 
@@ -351,9 +351,9 @@ client.on('authenticated', () => {
 });
 
 client.on('disconnected', async (reason) => {
-    stateAlt.ready = false;
-    stateAlt.authenticatedAt = 0;
-    stateAlt.lastOutage = reason;
+    state.ready = false;
+    state.authenticatedAt = 0;
+    state.lastOutage = reason;
     printInfo(`💥 WhatsApp disconnected: ${reason}`);
 
     if (NOT_RESTART.has(String(reason))) {
@@ -379,9 +379,9 @@ client.on('disconnected', async (reason) => {
 async function logoutWhatsApp(who = 'web') {
     printInfo(`WhatsApp: logout asked by ${who}`);
     alertPerEmail(t('conexao.logoutTitulo'), t('conexao.logoutCorpo', { reason: `logout (${who})` }));
-    stateAlt.ready = false;
-    stateAlt.authenticatedAt = 0;
-    stateAlt.lastOutage = 'LOGOUT';
+    state.ready = false;
+    state.authenticatedAt = 0;
+    state.lastOutage = 'LOGOUT';
     try {
         await client.logout();
     } catch (err) {
@@ -396,7 +396,7 @@ async function logoutWhatsApp(who = 'web') {
  * only logged (src/process.js asks here first).
  */
 function isWhatsAppReloadTimeout(err) {
-    return !stateAlt.ready && err?.name === 'TimeoutError' && /whatsapp-web\.js[\\/]src[\\/]Client\.js/.test(String(err?.stack ?? ''));
+    return !state.ready && err?.name === 'TimeoutError' && /whatsapp-web\.js[\\/]src[\\/]Client\.js/.test(String(err?.stack ?? ''));
 }
 
 client.on('loading_screen', (percent, message) => {
@@ -419,16 +419,16 @@ client.on('change_state', state => {
 let jaStayedReady = false;
 
 client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
-    stateAlt.ready = true;
-    stateAlt.waitingQr = false;
-    stateAlt.qr = null;
-    const dropReason = stateAlt.lastOutage;
-    stateAlt.lastOutage = null;
+    state.ready = true;
+    state.waitingQr = false;
+    state.qr = null;
+    const dropReason = state.lastOutage;
+    state.lastOutage = null;
 
     // Connected: the attempts stop, and the email says how long it was out
-    const { attempts, outSince: outsideSince } = stateAlt;
-    stateAlt.attempts = 0;
-    stateAlt.outSince = null;
+    const { attempts, outSince: outsideSince } = state;
+    state.attempts = 0;
+    state.outSince = null;
     stopReconnection();
     const minutesOutside = outsideSince ? Math.max(1, Math.round((Date.now() - outsideSince) / 60000)) : 0;
     const outsidePer = outsideSince

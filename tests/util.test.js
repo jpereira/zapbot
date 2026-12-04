@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { OTHERAlt } = bot;
+const { OTHER } = bot;
 const { toMillis, plural, summarizeText, fmtInA, formatData } = bot.src('util/format');
 const contacts = bot.src('contacts');
 const { getBotUptime } = bot.src('log');
@@ -40,20 +40,20 @@ describe('formatação', () => {
     });
 
     test('tempo no ar: dias, horas e minutos; segundos só no começo', () => {
-        const nowAlt = Date.now();
-        assert.equal(getBotUptime(nowAlt - 5_000), '5 segundos');
-        assert.equal(getBotUptime(nowAlt - 61_000), '1 minuto, 1 segundo');
-        assert.equal(getBotUptime(nowAlt - (2 * 86400 + 3 * 3600 + 60) * 1000), '2 dias, 3 horas, 1 minuto');
+        const now = Date.now();
+        assert.equal(getBotUptime(now - 5_000), '5 segundos');
+        assert.equal(getBotUptime(now - 61_000), '1 minuto, 1 segundo');
+        assert.equal(getBotUptime(now - (2 * 86400 + 3 * 3600 + 60) * 1000), '2 dias, 3 horas, 1 minuto');
     });
 
     test('erro dos comandos com o comando e a causa', () => {
-        const errorAlt = new Error('Falhou', { cause: { cmd: 'yt-dlp x', inner: new Error('exit 1') } });
-        assert.equal(formatErrorCommand(errorAlt), '⚠️💥 Falhou.\n🛠️ *Cmd*:    yt-dlp x\n⛓️‍💥 *Inner*:  exit 1\n');
+        const error = new Error('Falhou', { cause: { cmd: 'yt-dlp x', inner: new Error('exit 1') } });
+        assert.equal(formatErrorCommand(error), '⚠️💥 Falhou.\n🛠️ *Cmd*:    yt-dlp x\n⛓️‍💥 *Inner*:  exit 1\n');
         const cause = new Error('exit 1');
-        const direct = new Error('Falhou', { cause: cause });
+        const direct = new Error('Falhou', { cause });
         direct.cmd = 'yt-dlp x';
         assert.equal(direct.cause, cause);
-        assert.equal(formatErrorCommand(direct), formatErrorCommand(errorAlt));
+        assert.equal(formatErrorCommand(direct), formatErrorCommand(error));
     });
 });
 
@@ -131,7 +131,7 @@ describe('arquivos do cache', () => {
 });
 
 describe('contatos', () => {
-    test('nomeDoContato: o nome da agenda vem antes do pushname; o shortName e o verifiedName entram depois', () => {
+    test('contactName: o nome da agenda vem antes do pushname; o shortName e o verifiedName entram depois', () => {
         const { scheduleName, contactName } = contacts;
         assert.equal(contactName({ name: 'Maria Agenda', pushname: 'mari_99' }), 'Maria Agenda');
         assert.equal(contactName({ shortName: 'Mari', pushname: 'mari_99' }), 'Mari');
@@ -153,29 +153,29 @@ describe('contatos', () => {
     });
 
     test('@lid vira telefone (com cache); desconhecido fica null', async () => {
-        bot.client.lids.set('555@lid', OTHERAlt.jid);
-        assert.equal(await contacts.resolveLidToPhone('555:7@lid'), OTHERAlt.jid);
+        bot.client.lids.set('555@lid', OTHER.jid);
+        assert.equal(await contacts.resolveLidToPhone('555:7@lid'), OTHER.jid);
         bot.client.lids.clear();
-        assert.equal(await contacts.resolveLidToPhone('555@lid'), OTHERAlt.jid, 'veio do cache');
+        assert.equal(await contacts.resolveLidToPhone('555@lid'), OTHER.jid, 'veio do cache');
         assert.equal(await contacts.resolveLidToPhone('666@lid'), null);
         assert.equal(await contacts.resolveLidToPhone('5521@c.us'), '5521@c.us');
     });
 
     test('idsDoChatAtual inclui o telefone de um chat @lid', async () => {
-        bot.client.lids.set('888@lid', OTHERAlt.jid);
-        assert.deepEqual(await contacts.chatCurrentIds('888@lid'), ['888@lid', OTHERAlt.jid]);
+        bot.client.lids.set('888@lid', OTHER.jid);
+        assert.deepEqual(await contacts.chatCurrentIds('888@lid'), ['888@lid', OTHER.jid]);
         assert.deepEqual(await contacts.chatCurrentIds(bot.GROUP), [bot.GROUP]);
     });
 
     test('nome do grupo pelo id; não-grupo é null', async () => {
         bot.createGroup('120363000000000009@g.us', 'Churrasco');
         assert.equal(await contacts.resolveGroupName('120363000000000009@g.us'), 'Churrasco');
-        assert.equal(await contacts.resolveGroupName(OTHERAlt.jid), null);
+        assert.equal(await contacts.resolveGroupName(OTHER.jid), null);
         assert.equal(await contacts.resolveGroupName('120363000000000099@g.us'), null);
     });
 
     test('menções cruas viram o nome do contato', async () => {
-        assert.equal(await contacts.resolveMentions(`oi @${OTHERAlt.user}`, [OTHERAlt.jid]), 'oi @Fulano');
+        assert.equal(await contacts.resolveMentions(`oi @${OTHER.user}`, [OTHER.jid]), 'oi @Fulano');
 
         bot.client.lids.set('4444444@lid', '5521933333333@c.us');
         assert.equal(await contacts.resolveMentions('oi @4444444'), 'oi @+5521933333333', 'sem contato: o telefone');
@@ -216,9 +216,9 @@ describe('versão com o commit (version.js)', () => {
     // A fake project with the .git files the Docker image carries
     function project(files) {
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zapbot-git-'));
-        for (const [fileAlt, content] of Object.entries(files)) {
-            fs.mkdirSync(path.dirname(path.join(root, '.git', fileAlt)), { recursive: true });
-            fs.writeFileSync(path.join(root, '.git', fileAlt), content);
+        for (const [file, content] of Object.entries(files)) {
+            fs.mkdirSync(path.dirname(path.join(root, '.git', file)), { recursive: true });
+            fs.writeFileSync(path.join(root, '.git', file), content);
         }
         return root;
     }

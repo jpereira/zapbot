@@ -42,9 +42,9 @@ test('imagem: o resize do sharp usa a posição do -pos', async () => {
 });
 
 test('/sticker -pos: valida o valor e não vale com -txt', async () => {
-    const quoted = bot.createMessage({ de: bot.OTHERAlt.jid, media: { mimetype: 'image/png', data: 'AA==' } });
-    assert.match((await bot.replyAlt('/sticker -pos lado', { quoted }))[0], /-pos: "lado" não vale\. Use top, center ou bottom/);
-    assert.match((await bot.replyAlt('/sticker -pos topo -txt oi'))[0], /não vale com -txt/);
+    const quoted = bot.createMessage({ de: bot.OTHER.jid, media: { mimetype: 'image/png', data: 'AA==' } });
+    assert.match((await bot.reply('/sticker -pos lado', { quoted }))[0], /-pos: "lado" não vale\. Use top, center ou bottom/);
+    assert.match((await bot.reply('/sticker -pos topo -txt oi'))[0], /não vale com -txt/);
 });
 
 test('/sticker -pt, -pc, -pb: atalhos do -pos; juntos ou com -pos dão erro', () => {

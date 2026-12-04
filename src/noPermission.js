@@ -14,10 +14,10 @@ const notified = new Map(); // person|chat → when the last attempt was (notifi
 
 // The bot owner, for $admin: "Name (+5521999999999)", or just the phone
 function botOwner() {
-    const phoneAlt = client.info?.wid?.user;
-    const nameAlt = client.info?.pushname;
-    if (!phoneAlt) return nameAlt || '';
-    return nameAlt ? `${nameAlt} (+${phoneAlt})` : `+${phoneAlt}`;
+    const phone = client.info?.wid?.user;
+    const name = client.info?.pushname;
+    if (!phone) return name || '';
+    return name ? `${name} (+${phone})` : `+${phone}`;
 }
 
 // The notice template: bot.denied.message or, if empty, the bot language's default text
@@ -34,16 +34,16 @@ function noticeText(cmd) {
  * Notifies whoever typed a command they cannot use (if the notice is on and was not repeated recently).
  * @returns {Promise<boolean>} true if it replied
  */
-async function notifyWithoutPermission(msg, cmd, who, nowAlt = Date.now()) {
+async function notifyWithoutPermission(msg, cmd, who, now = Date.now()) {
     if (!getSetting('bot.denied.enabled')) return false;
 
     const wait = getSetting('bot.denied.interval') * 60 * 1000;
-    const keyAlt = `${who}|${msg.from}`;
-    const last = notified.get(keyAlt);
-    notified.set(keyAlt, nowAlt);
-    if (last !== undefined && nowAlt - last < wait) return false;
+    const key = `${who}|${msg.from}`;
+    const last = notified.get(key);
+    notified.set(key, now);
+    if (last !== undefined && now - last < wait) return false;
     // Whoever has not tried anything else for a long time leaves memory
-    for (const [k, when] of notified) if (nowAlt - when > Math.max(wait, 60 * 60 * 1000)) notified.delete(k);
+    for (const [k, when] of notified) if (now - when > Math.max(wait, 60 * 60 * 1000)) notified.delete(k);
 
     await msg.reply(noticeText(cmd));
     return true;

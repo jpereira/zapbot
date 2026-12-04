@@ -65,16 +65,16 @@ async function xPostPhotos(url) {
 /**
  * The photos (URL of the largest of each item) and the text of a post. Items with video are left out: they belong to the normal download.
  * @param {string} url
- * @param {string[]} argsDeCookies  the yt-dlp cookies (cache/cookies.txt), if any
+ * @param {string[]} cookieArgs  the yt-dlp cookies (cache/cookies.txt), if any
  * @returns {Promise<{ photos: string[], text: string, total: number }>}
  */
-async function postPhotos(url, argsDeCookies = []) {
+async function postPhotos(url, cookieArgs = []) {
     if (isXUrl(url)) return xPostPhotos(url);
 
-    const outputAlt = await captureOutput(BIN_YT, [
-        ...argsDeCookies, '--ignore-no-formats-error', '-J', '--no-download', '--no-warnings', '--', url
+    const output = await captureOutput(BIN_YT, [
+        ...cookieArgs, '--ignore-no-formats-error', '-J', '--no-download', '--no-warnings', '--', url
     ], METADATA_TIMEOUT_MS);
-    const post = JSON.parse(outputAlt.split('\n').at(-1));
+    const post = JSON.parse(output.split('\n').at(-1));
 
     const items = post.entries?.length ? post.entries : [post];
     const photos = items
@@ -89,14 +89,14 @@ async function postPhotos(url, argsDeCookies = []) {
 }
 
 // Downloads a photo (with the usual anti-SSRF defense: verified IP and revalidated redirects)
-async function downloadPhoto(url, indexAlt = 1) {
+async function downloadPhoto(url, index = 1) {
     const { data, headers } = await httpGetSafe(url, {
         responseType: 'arraybuffer',
         timeout: PHOTO_TIMEOUT_MS,
         maxContentLength: PHOTO_MAX_BYTES
     });
     const mimetype = String(headers?.['content-type'] ?? 'image/jpeg').split(';')[0].trim() || 'image/jpeg';
-    return new MessageMedia(mimetype.startsWith('image/') ? mimetype : 'image/jpeg', Buffer.from(data).toString('base64'), `foto-${indexAlt}.jpg`);
+    return new MessageMedia(mimetype.startsWith('image/') ? mimetype : 'image/jpeg', Buffer.from(data).toString('base64'), `foto-${index}.jpg`);
 }
 
 module.exports = { PHOTOS_MAX, downloadPhoto, postPhotos };

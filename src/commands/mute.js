@@ -47,9 +47,9 @@ const describe = (m) => {
 
 // "🏘️ Comunidade", "👥 Grupo" or "👤 Pessoa"
 function describeTarget(target) {
-    const nameAlt = target.name ?? target.target_name;
-    if (target.community || target.is_community) return `🏘️ ${nameAlt}`;
-    return describeDestination({ name: nameAlt, group: target.group ?? target.is_group });
+    const name = target.name ?? target.target_name;
+    if (target.community || target.is_community) return `🏘️ ${name}`;
+    return describeDestination({ name, group: target.group ?? target.is_group });
 }
 
 /**
@@ -64,28 +64,28 @@ function readMuted(args) {
         const m = rest.match(/^-(\w+)(?:\s+|$)/);
         if (!m) break;
 
-        const nameAlt = m[1].toLowerCase();
+        const name = m[1].toLowerCase();
         rest = rest.slice(m[0].length);
 
-        if (nameAlt === 'rm') {
+        if (name === 'rm') {
             const v = rest.match(/^(\S+)/);
             r.rm = v ? v[1] : '';
             rest = rest.slice(v ? v[0].length : 0).trim();
-        } else if (nameAlt === 'for') {
+        } else if (name === 'for') {
             // -for 2h: the silence ends by itself
             const v = rest.match(/^(\S+)/);
             const ms = v ? readDuration(v[1]) : null;
             if (!ms) return { error: t('grp.mute.badTime', { value: v?.[1] ?? '' }) };
             r.ms = ms;
             rest = rest.slice(v[0].length).trim();
-        } else if (nameAlt === 'l' || nameAlt === 'list') {
+        } else if (name === 'l' || name === 'list') {
             r.list = true;
-        } else if (OPTIONS[nameAlt] === 'all') {
+        } else if (OPTIONS[name] === 'all') {
             COLUMNS.forEach(c => r.columns.add(c));
-        } else if (OPTIONS[nameAlt]) {
-            r.columns.add(OPTIONS[nameAlt]);
+        } else if (OPTIONS[name]) {
+            r.columns.add(OPTIONS[name]);
         } else {
-            return { error: t('grp.mute.unknownOption', { name: nameAlt }) };
+            return { error: t('grp.mute.unknownOption', { name }) };
         }
     }
 
@@ -95,7 +95,7 @@ function readMuted(args) {
 }
 
 // "/Grupo L200/" or "'Grupo L200'" → "Grupo L200"
-const withoutDelimiters = (textAlt) => textAlt.trim()
+const withoutDelimiters = (text) => text.trim()
     .replace(/^\/(.*)\/$/s, '$1')
     .replace(/^(["'])(.*)\1$/s, '$2')
     .trim();
@@ -103,18 +103,18 @@ const withoutDelimiters = (textAlt) => textAlt.trim()
 // A person by phone (or the id, without it): the saved name, the profile one or the number
 async function person(sender) {
     const id = /^\d+$/.test(sender) ? `${sender}@c.us` : sender;
-    const contactAlt = await client.getContactById(id).catch(() => null);
-    const nameAlt = contactName(contactAlt) || `+${id.split('@')[0]}`;
-    return { id, name: nameAlt, group: false };
+    const contact = await client.getContactById(id).catch(() => null);
+    const name = contactName(contact) || `+${id.split('@')[0]}`;
+    return { id, name, group: false };
 }
 
 // A group; a community's announcements group becomes the community
 async function group(chatId) {
     const chat = await client.getChatById(chatId).catch(() => null);
     const meta = chat?.groupMetadata ?? {};
-    const nameAlt = await resolveGroupName(chatId).catch(() => null) || chat?.name || chatId;
+    const name = await resolveGroupName(chatId).catch(() => null) || chat?.name || chatId;
     const community = Boolean(meta.isParentGroup || meta.defaultSubgroup);
-    return { id: chatId, name: nameAlt, group: true, community };
+    return { id: chatId, name, group: true, community };
 }
 
 /**
@@ -142,16 +142,16 @@ async function replyTarget(msg, quotedMsg) {
             const target = await resolveOrChoose(msg, nameGroup, { type: 'grupo' });
             return target ? group(target.id) : null;
         }
-        const numberAlt = header.match(/^📱\s+\*?(?:Número|Number):\*?\s*\+(\d{10,15})\s*$/m)?.[1];
-        if (numberAlt) return person(numberAlt);
-        const nameAlt = header.match(/^👤\s+\*?(?:Nome|Name):\*?\s*(.+)$/m)?.[1]?.trim();
-        if (nameAlt) return resolveOrChoose(msg, nameAlt, { type: 'contato' });
+        const number = header.match(/^📱\s+\*?(?:Número|Number):\*?\s*\+(\d{10,15})\s*$/m)?.[1];
+        if (number) return person(number);
+        const name = header.match(/^👤\s+\*?(?:Nome|Name):\*?\s*(.+)$/m)?.[1]?.trim();
+        if (name) return resolveOrChoose(msg, name, { type: 'contato' });
     }
 
     if (!quotedMsg.fromMe) {
         const author = quotedMsg.author || quotedMsg.from;
-        const phoneAlt = author?.endsWith('@lid') ? await resolveLidToPhone(author) : author;
-        if (phoneAlt) return person(phoneAlt.split('@')[0]);
+        const phone = author?.endsWith('@lid') ? await resolveLidToPhone(author) : author;
+        if (phone) return person(phone.split('@')[0]);
     }
     return { error: t('grp.mute.unknownMessage', { examples: examples() }) };
 }
@@ -160,10 +160,10 @@ async function replyTarget(msg, quotedMsg) {
  * The target: the one from the text (looked up as in -to) or, without it, the replied message's.
  * @returns {Promise<object|null|undefined>} null: already replied the error; undefined: no target
  */
-async function readTarget(msg, textAlt, quotedMsg, commandAlt) {
-    if (textAlt) {
-        return resolveOrChoose(msg, textAlt, {
-            noEmail: t(commandAlt === '/mute' ? 'grp.mute.noEmailMute' : 'grp.mute.noEmailUnmute', { cmd: commandAlt })
+async function readTarget(msg, text, quotedMsg, command) {
+    if (text) {
+        return resolveOrChoose(msg, text, {
+            noEmail: t(command === '/mute' ? 'grp.mute.noEmailMute' : 'grp.mute.noEmailUnmute', { cmd: command })
         });
     }
 
@@ -176,7 +176,7 @@ async function readTarget(msg, textAlt, quotedMsg, commandAlt) {
     return target ?? undefined;
 }
 
-async function listAlt(msg) {
+async function list(msg) {
     await cleanExpired();
     const mutes = await dbAll(
         `SELECT m.*, (SELECT COUNT(*) FROM mute_hits h WHERE h.target_id = m.target_id) AS ignored
@@ -188,10 +188,10 @@ async function listAlt(msg) {
         return;
     }
 
-    const linesAlt = mutes.map((m, i) => `${i + 1}. ${describeTarget(m)} — ${describe(m)}` +
+    const lines = mutes.map((m, i) => `${i + 1}. ${describeTarget(m)} — ${describe(m)}` +
         (m.ignored ? ` _(${t('grp.mute.ignored', { n: m.ignored === 1 ? 1 : 2, count: m.ignored })})_` : ''));
 
-    await msg.reply(t('grp.mute.list', { n: mutes.length, list: linesAlt.join('\n') }));
+    await msg.reply(t('grp.mute.list', { n: mutes.length, list: lines.join('\n') }));
 }
 
 // Desfaz all (o /unmute -all e o /mute -rm all)
@@ -202,11 +202,11 @@ async function undoAll(msg) {
 }
 
 // Undoes no. N of the list
-async function undoNumber(msg, valueAlt) {
+async function undoNumber(msg, value) {
     const mutes = await dbAll('SELECT * FROM mutes ORDER BY id');
-    const m = /^\d+$/.test(valueAlt) ? mutes[Number(valueAlt) - 1] : null;
+    const m = /^\d+$/.test(value) ? mutes[Number(value) - 1] : null;
     if (!m) {
-        await msg.reply(t('grp.mute.noNumber', { value: valueAlt || '?' }));
+        await msg.reply(t('grp.mute.noNumber', { value: value || '?' }));
         return;
     }
 
@@ -233,7 +233,7 @@ async function cmdMute({ msg, args, quotedMsg }) {
 
     // Without a target and without replying to anything: the list
     if (r.list || (!r.target && !quotedMsg && !r.columns.size)) {
-        await listAlt(msg);
+        await list(msg);
         return;
     }
 
@@ -248,8 +248,8 @@ async function cmdMute({ msg, args, quotedMsg }) {
     if (!r.columns.size) COLUMNS.forEach(c => r.columns.add(c));
 
     // Muting again adds to what was there
-    const beforeAlt = await dbGet('SELECT * FROM mutes WHERE target_id = ?', [destination.id]);
-    const flags = Object.fromEntries(COLUMNS.map(c => [c, r.columns.has(c) || beforeAlt?.[c] ? 1 : 0]));
+    const before = await dbGet('SELECT * FROM mutes WHERE target_id = ?', [destination.id]);
+    const flags = Object.fromEntries(COLUMNS.map(c => [c, r.columns.has(c) || before?.[c] ? 1 : 0]));
     // -for: the new deadline; without it, the silence has no deadline (even if it was temporary)
     flags.expires_at = r.ms ? Date.now() + r.ms : null;
 
@@ -265,7 +265,7 @@ async function cmdMute({ msg, args, quotedMsg }) {
             flags.deleted, flags.edited, flags.status, flags.reaction, Date.now(), flags.expires_at]
     );
 
-    await msg.reply(t(beforeAlt ? 'grp.mute.updated' : 'grp.mute.muted', { target: describeTarget(destination), what: describe(flags) }));
+    await msg.reply(t(before ? 'grp.mute.updated' : 'grp.mute.muted', { target: describeTarget(destination), what: describe(flags) }));
 }
 
 async function cmdUnmute({ msg, args, opts, quotedMsg }) {
@@ -279,19 +279,19 @@ async function cmdUnmute({ msg, args, opts, quotedMsg }) {
     }
 
     // The list no. (short: a phone has 10 digits or more)
-    const textAlt = withoutDelimiters(String(args ?? ''));
-    if (/^\d{1,3}$/.test(textAlt)) {
-        await undoNumber(msg, textAlt);
+    const text = withoutDelimiters(String(args ?? ''));
+    if (/^\d{1,3}$/.test(text)) {
+        await undoNumber(msg, text);
         return;
     }
 
     // Without a target and without replying to anything: the list
-    if (!textAlt && !quotedMsg) {
-        await listAlt(msg);
+    if (!text && !quotedMsg) {
+        await list(msg);
         return;
     }
 
-    const destination = await readTarget(msg, textAlt, quotedMsg, '/unmute');
+    const destination = await readTarget(msg, text, quotedMsg, '/unmute');
     if (!destination) return;
 
     const mutes = await dbAll('SELECT * FROM mutes');

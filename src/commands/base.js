@@ -59,8 +59,8 @@ const SITE = 'https://jpereira.github.io/zapbot';
 const CONTEXT = /^((?:with|com|in|no|na|only with|s[óo] junto d[oa]|sem|without)\b[^:]{0,32}):\s+(\S.*)$/iu;
 
 // The 1st sentence, only up to the first ":", ";" or " (" (what comes after stays on the site) and not exceeding MAX_PHRASE
-function firstPhrase(textAlt) {
-    const sentence = String(textAlt ?? '').split(PHRASE_END).filter(Boolean)[0]?.trim() ?? '';
+function firstPhrase(text) {
+    const sentence = String(text ?? '').split(PHRASE_END).filter(Boolean)[0]?.trim() ?? '';
     const context = sentence.match(CONTEXT);
     if (context) {
         const meaning = firstPhrase(context[2]);
@@ -81,8 +81,8 @@ function firstPhrase(textAlt) {
 }
 
 // In WhatsApp, not in a block: `-x <v>` · what it does (the phone wraps it, nothing to align)
-const code = (textAlt) => `\`${textAlt}\``;
-const lowerFirst = (textAlt) => /^[A-ZÀ-Ý](?![A-ZÀ-Ý0-9])/.test(textAlt) ? textAlt[0].toLowerCase() + textAlt.slice(1) : textAlt;
+const code = (text) => `\`${text}\``;
+const lowerFirst = (text) => /^[A-ZÀ-Ý](?![A-ZÀ-Ý0-9])/.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
 
 function optionLine({ syntax, desc }) {
     const phrase = lowerFirst(firstPhrase(desc));
@@ -91,12 +91,12 @@ function optionLine({ syntax, desc }) {
 
 // The command's examples; without them, the options' (the full-command ones first; a piece like
 // "-ss 1.5" gets the command in front), at most MAX_EXAMPLES
-function examplesAlt(command, cmdOpts) {
+function examplesOf(command, cmdOpts) {
     let list = command.ex ?? [];
     if (!list.length) {
-        const optionsAltAlt = cmdOpts.flatMap(o => o.ex ?? []);
-        const integers = optionsAltAlt.filter(e => e.startsWith('/'));
-        list = integers.length ? integers : optionsAltAlt.map(e => `${command.cmd} ${e}`);
+        const exampleLines = cmdOpts.flatMap(o => o.ex ?? []);
+        const integers = exampleLines.filter(e => e.startsWith('/'));
+        list = integers.length ? integers : exampleLines.map(e => `${command.cmd} ${e}`);
     }
     return [...new Set(list)].slice(0, MAX_EXAMPLES);
 }
@@ -133,8 +133,8 @@ function commandUsage(cmd, protocol) {
     const command = findCommand(cmd);
     if (!command) return t('help.hint', { cmd });
     let c = locate(command);
-    const protocolAlt = protocol ? c.protocols?.[protocol] : null;
-    if (protocolAlt) c = { ...c, usage: protocolAlt.usage };
+    const protocolDef = protocol ? c.protocols?.[protocol] : null;
+    if (protocolDef) c = { ...c, usage: protocolDef.usage };
     return [`*${t('help.usage')}*`, ...usageLines(c), t('help.hint', { cmd: command.cmd })].join('\n');
 }
 
@@ -146,12 +146,12 @@ function commandUsage(cmd, protocol) {
 function formatCommandHelp(command, { protocol } = {}) {
     const original = command;
     command = locate(command);
-    const protocolAlt = protocol ? command.protocols?.[protocol] : null;
-    if (protocolAlt) command = { ...command, usage: protocolAlt.usage, summary: firstPhrase(protocolAlt.help), ex: protocolAlt.ex };
-    const isWorthHere = (o) => !o.hidden && (!protocolAlt || !o.protocols?.length || o.protocols.includes(protocol));
+    const protocolDef = protocol ? command.protocols?.[protocol] : null;
+    if (protocolDef) command = { ...command, usage: protocolDef.usage, summary: firstPhrase(protocolDef.help), ex: protocolDef.ex };
+    const isWorthHere = (o) => !o.hidden && (!protocolDef || !o.protocols?.length || o.protocols.includes(protocol));
 
     // */cmd* · what it does, then the usage, the options, the arguments, the examples and the link
-    const title = protocolAlt ? `${command.cmd} ${protocol}` : command.cmd;
+    const title = protocolDef ? `${command.cmd} ${protocol}` : command.cmd;
     const summary = command.summary ?? firstPhrase(command.help);
     const lines = [summary ? `*${title}* · ${summary}` : `*${title}*`, '', `*${t('help.usage')}*`, ...usageLines(command)];
 
@@ -163,17 +163,17 @@ function formatCommandHelp(command, { protocol } = {}) {
         .map(o => {
             // Only the shortest form (the long one is in the usage and on the site); signs: ['+', '-'] shows the pair (+o, -o)
             const short = o.opts.filter(Boolean).reduce((x, y) => (y.length < x.length ? y : x));
-            const opts = (o.signs ?? ['-']).map(signalAlt => `${signalAlt}${short}`).join(', ');
+            const opts = (o.signs ?? ['-']).map(signal => `${signal}${short}`).join(', ');
             const values = (o.values ?? []).filter(notEmpty).join(' ');
             return { syntax: values ? `${opts} ${values}` : opts, desc: o.desc, o };
         });
 
     // A protocol's help does not need the protocol argument
     const positional = cmdOpts
-        .filter(o => o?.argv?.length && !protocolAlt)
+        .filter(o => o?.argv?.length && !protocolDef)
         .map(o => ({ syntax: o.argv.filter(Boolean).join(' '), desc: o.desc }));
 
-    if (options.length && command.protocols && !protocolAlt) {
+    if (options.length && command.protocols && !protocolDef) {
         // Grouped: those of a single protocol first, those that apply to all at the end
         const groups = new Map();
         for (const o of options) {
@@ -196,7 +196,7 @@ function formatCommandHelp(command, { protocol } = {}) {
         positional.forEach(o => lines.push(optionLine(o)));
     }
 
-    const examples = examplesAlt(command, cmdOpts);
+    const examples = examplesOf(command, cmdOpts);
     if (examples.length) lines.push('', `*${t('help.category.examples')}*`, ...examples);
 
     if (command.aliases?.length) {
@@ -220,22 +220,22 @@ function getCommandSyntax(cmd, protocol) {
 const helpProtocol = (command, words) => {
     const protocols = command?.protocols ?? {};
     for (const p of words.map(x => String(x ?? '').toLowerCase())) {
-        const keyAlt = protocols[p] ? p : Object.keys(protocols).find(k => protocols[k].aliases?.includes(p));
-        if (keyAlt) return keyAlt;
+        const key = protocols[p] ? p : Object.keys(protocols).find(k => protocols[k].aliases?.includes(p));
+        if (key) return key;
     }
     return undefined;
 };
 
 // Default error reply of the /get and /cache commands
 function formatErrorCommand(e) {
-    let textAlt = `⚠️💥 ${e.message}.`;
+    let text = `⚠️💥 ${e.message}.`;
 
     const cmd = e?.cmd ?? e?.cause?.cmd;
-    if (cmd) textAlt += `\n🛠️ *Cmd*:    ${cmd}`;
+    if (cmd) text += `\n🛠️ *Cmd*:    ${cmd}`;
     const inner = e?.cause?.inner ?? e?.cause;
-    if (inner) textAlt += `\n⛓️‍💥 *Inner*:  ${inner.message || inner}`;
+    if (inner) text += `\n⛓️‍💥 *Inner*:  ${inner.message || inner}`;
 
-    return `${textAlt}\n`;
+    return `${text}\n`;
 }
 
 module.exports = {

@@ -16,13 +16,13 @@ const CONFIG = bot.src('commands/commands');
 
 beforeEach(bot.restart);
 
-const placeholders = (textAlt) => [...String(typeof textAlt === 'object' ? JSON.stringify(textAlt) : textAlt).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
+const placeholders = (text) => [...String(typeof text === 'object' ? JSON.stringify(text) : text).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
 
 describe('catálogos', () => {
     test('en_US e pt_BR têm as mesmas chaves e os mesmos {placeholders}', () => {
         const [en, pt] = LANGUAGES.map(l => catalogs[l]);
         assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
-        for (const keyAlt of Object.keys(en)) assert.deepEqual(placeholders(pt[keyAlt]), placeholders(en[keyAlt]), keyAlt);
+        for (const key of Object.keys(en)) assert.deepEqual(placeholders(pt[key]), placeholders(en[key]), key);
     });
 
     test('t(): interpolação, plural e o en_US quando falta a chave', () => {
@@ -53,11 +53,11 @@ describe('zapbot.lang', () => {
     });
 
     test('/set zapbot.lang pt_BR e /set zapbot.lang=en_US trocam o idioma', async () => {
-        await bot.replyAlt('/set zapbot.lang en_US');
+        await bot.reply('/set zapbot.lang en_US');
         assert.equal(getSetting('zapbot.lang'), 'en_US');
-        await bot.replyAlt('/set zapbot.lang=pt_BR');
+        await bot.reply('/set zapbot.lang=pt_BR');
         assert.equal(getSetting('zapbot.lang'), 'pt_BR');
-        await bot.replyAlt('/set zapbot.lang=en');
+        await bot.reply('/set zapbot.lang=en');
         assert.equal(getSetting('zapbot.lang'), 'en_US');
     });
 });
@@ -65,20 +65,20 @@ describe('zapbot.lang', () => {
 describe('definições dos comandos', () => {
     test('toda definição tem a tradução pt_BR com a mesma estrutura', () => {
         for (const c of CONFIG.commands) {
-            const fileAlt = path.join(bot.ROOT, 'src/locales/pt_BR/definitions', `${c.cmd.slice(1)}.json`);
-            assert.ok(fs.existsSync(fileAlt), `sem ${path.relative(bot.ROOT, fileAlt)}`);
-            const pt = JSON.parse(fs.readFileSync(fileAlt, 'utf8'));
+            const file = path.join(bot.ROOT, 'src/locales/pt_BR/definitions', `${c.cmd.slice(1)}.json`);
+            assert.ok(fs.existsSync(file), `sem ${path.relative(bot.ROOT, file)}`);
+            const pt = JSON.parse(fs.readFileSync(file, 'utf8'));
             for (const field of ['summary', 'usage', 'help']) assert.equal(typeof pt[field], 'string', `${c.cmd}: ${field}`);
             assert.equal((pt.ex ?? []).length, (c.ex ?? []).length, `${c.cmd}: ex`);
             assert.equal(pt.cmd_opts.length, (c.cmd_opts ?? []).length, `${c.cmd}: cmd_opts`);
             (c.cmd_opts ?? []).forEach((o, i) => {
                 const p = pt.cmd_opts[i];
-                const whereAlt = `${c.cmd} cmd_opts[${i}]`;
-                assert.deepEqual(p.opts, o.opts, `${whereAlt}: opts`);
-                assert.equal((p.argv ?? []).length, (o.argv ?? []).length, `${whereAlt}: argv`);
-                assert.equal((p.values ?? []).length, (o.values ?? []).length, `${whereAlt}: values`);
-                assert.equal((p.ex ?? []).length, (o.ex ?? []).length, `${whereAlt}: ex`);
-                assert.equal(typeof p.desc, 'string', `${whereAlt}: desc`);
+                const where = `${c.cmd} cmd_opts[${i}]`;
+                assert.deepEqual(p.opts, o.opts, `${where}: opts`);
+                assert.equal((p.argv ?? []).length, (o.argv ?? []).length, `${where}: argv`);
+                assert.equal((p.values ?? []).length, (o.values ?? []).length, `${where}: values`);
+                assert.equal((p.ex ?? []).length, (o.ex ?? []).length, `${where}: ex`);
+                assert.equal(typeof p.desc, 'string', `${where}: desc`);
             });
             assert.deepEqual(Object.keys(pt.protocols ?? {}), Object.keys(c.protocols ?? {}), `${c.cmd}: protocolos`);
         }
@@ -90,9 +90,9 @@ describe('definições dos comandos', () => {
         for (const c of CONFIG.commands) {
             const texts = [c.summary, c.usage, c.help, ...(c.ex ?? []), ...(c.cmd_opts ?? []).flatMap(o => [o.desc, ...(o.ex ?? []), ...(o.values ?? []), ...(o.argv ?? [])])]
                 .filter(Boolean);
-            for (const textAlt of texts) {
-                const withoutInputs = textAlt.replace(/"[^"]*"/g, '').split(/\s+/).filter(p => !allowed.test(p) && !/[`/]/.test(p)).join(' ');
-                assert.doesNotMatch(withoutInputs, /[áéíóúâêôõ]|\b(você|não|para o|uma|mensagem|comando)\b/i, `${c.cmd}: "${textAlt.slice(0, 80)}"`);
+            for (const text of texts) {
+                const withoutInputs = text.replace(/"[^"]*"/g, '').split(/\s+/).filter(p => !allowed.test(p) && !/[`/]/.test(p)).join(' ');
+                assert.doesNotMatch(withoutInputs, /[áéíóúâêôõ]|\b(você|não|para o|uma|mensagem|comando)\b/i, `${c.cmd}: "${text.slice(0, 80)}"`);
             }
             assert.doesNotMatch(c.usage, /\s{2}ou\s{2}/, `${c.cmd}: usage em inglês usa "  or  "`);
         }
@@ -103,9 +103,9 @@ describe('definições dos comandos', () => {
             await setSetting('zapbot.lang', lang);
             for (const c of activeCommands()) {
                 for (const protocol of [undefined, ...Object.keys(c.protocols ?? {})]) {
-                    const textAlt = formatCommandHelp(c, { protocol });
-                    assert.doesNotMatch(textAlt, /\$\{|undefined|\[object/, `${lang} ${c.cmd}`);
-                    assert.ok(textAlt.startsWith(`*${c.cmd}`), `${lang} ${c.cmd}`);
+                    const text = formatCommandHelp(c, { protocol });
+                    assert.doesNotMatch(text, /\$\{|undefined|\[object/, `${lang} ${c.cmd}`);
+                    assert.ok(text.startsWith(`*${c.cmd}`), `${lang} ${c.cmd}`);
                 }
             }
         }
@@ -115,37 +115,37 @@ describe('definições dos comandos', () => {
 describe('ajuda nos dois idiomas', () => {
     test('en_US: /gpt -h e /help em inglês', async () => {
         await setSetting('zapbot.lang', 'en_US');
-        const [help] = await bot.replyAlt('/gpt -h');
+        const [help] = await bot.reply('/gpt -h');
         assert.match(help, /`\/gpt \[-s\] \[question\]/);
         assert.match(help, /\*Options\*\n/);
         assert.match(help, /\*Arguments\*\n/);
         assert.match(help, /\n🔗 https:\/\/jpereira\.github\.io\/zapbot\/commands\/gpt\/$/);
         assert.doesNotMatch(help, /Opções|Argumentos/);
 
-        const [menu] = await bot.replyAlt('/help');
+        const [menu] = await bot.reply('/help');
         assert.match(menu, /^🤖 \*HELP MENU\*/);
         assert.match(menu, /\/help ai · ChatGPT/);
         assert.match(menu, /Use \*\/help \/command\* or \*\/command -h\* for more information\./);
 
-        assert.deepEqual(await bot.replyAlt('/help /naoexiste'), ['❌ Command not found: /naoexiste']);
+        assert.deepEqual(await bot.reply('/help /naoexiste'), ['❌ Command not found: /naoexiste']);
     });
 
     test('pt_BR: o mesmo, em português', async () => {
         await setSetting('zapbot.lang', 'pt_BR');
-        const [help] = await bot.replyAlt('/gpt -h');
+        const [help] = await bot.reply('/gpt -h');
         assert.match(help, /`\/gpt \[-s\] \[pergunta\]/);
         assert.match(help, /\*Opções\*\n/);
         assert.match(help, /\n🔗 https:\/\/jpereira\.github\.io\/zapbot\/pt-BR\/commands\/gpt\/$/);
 
-        const [menu] = await bot.replyAlt('/help');
+        const [menu] = await bot.reply('/help');
         assert.match(menu, /^🤖 \*MENU DE AJUDA\*/);
         assert.match(menu, /\/help ai · ChatGPT/);
     });
 
     test('a ajuda segue o idioma na hora, sem reiniciar', async () => {
-        const pt = (await bot.replyAlt('/ping -h'))[0];
+        const pt = (await bot.reply('/ping -h'))[0];
         await setSetting('zapbot.lang', 'en_US');
-        const en = (await bot.replyAlt('/ping -h'))[0];
+        const en = (await bot.reply('/ping -h'))[0];
         assert.notEqual(pt, en);
         assert.match(pt, /\*Uso\*\n`\/ping`\n/);
         assert.match(en, /\*Usage\*\n`\/ping`\n/);

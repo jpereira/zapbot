@@ -13,9 +13,9 @@ const esc = (s) => String(s ?? '')
 // Lines over 75 characters continue on the next one, which starts with a space
 function double(line) {
     if (line.length <= 75) return line;
-    const partsAlt = [line.slice(0, 75)];
-    for (let i = 75; i < line.length; i += 74) partsAlt.push(' ' + line.slice(i, i + 74));
-    return partsAlt.join(CRLF);
+    const parts = [line.slice(0, 75)];
+    for (let i = 75; i < line.length; i += 74) parts.push(' ' + line.slice(i, i + 74));
+    return parts.join(CRLF);
 }
 
 /**
@@ -27,20 +27,20 @@ function double(line) {
  * @param {Buffer} [c.photo]    JPEG
  * @param {number} [c.when]  ms (REV)
  */
-function assembleVcard({ phone: phoneAlt, name: nameAlt, note: message, company, photo, when = Date.now() }) {
-    const linesAlt = [
+function assembleVcard({ phone, name, note: message, company, photo, when = Date.now() }) {
+    const lines = [
         'BEGIN:VCARD',
         'VERSION:3.0',
-        `UID:zapbot-${phoneAlt}`,
-        `FN:${esc(nameAlt)}`,
-        `N:;${esc(nameAlt)};;;`,
-        `TEL;TYPE=CELL:+${phoneAlt}`
+        `UID:zapbot-${phone}`,
+        `FN:${esc(name)}`,
+        `N:;${esc(name)};;;`,
+        `TEL;TYPE=CELL:+${phone}`
     ];
-    if (company) linesAlt.push(`ORG:${esc(company)}`);
-    if (message) linesAlt.push(`NOTE:${esc(message)}`);
-    if (photo?.length) linesAlt.push(`PHOTO;ENCODING=b;TYPE=JPEG:${photo.toString('base64')}`);
-    linesAlt.push(`REV:${new Date(when).toISOString().replace(/\.\d+Z$/, 'Z')}`, 'END:VCARD');
-    return linesAlt.map(double).join(CRLF) + CRLF;
+    if (company) lines.push(`ORG:${esc(company)}`);
+    if (message) lines.push(`NOTE:${esc(message)}`);
+    if (photo?.length) lines.push(`PHOTO;ENCODING=b;TYPE=JPEG:${photo.toString('base64')}`);
+    lines.push(`REV:${new Date(when).toISOString().replace(/\.\d+Z$/, 'Z')}`, 'END:VCARD');
+    return lines.map(double).join(CRLF) + CRLF;
 }
 
 module.exports = { assembleVcard };

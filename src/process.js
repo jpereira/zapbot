@@ -31,13 +31,13 @@ function installClosing() {
     process.on('unhandledRejection', err => closePerCrash('unhandledRejection', err));
 
     // docker stop / restart / Ctrl+C
-    for (const signalAlt of ['SIGTERM', 'SIGINT']) {
-        process.on(signalAlt, async () => {
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+        process.on(signal, async () => {
             if (closing) return;
             closing = true;
 
-            printInfo(`🛑 ${signalAlt} received, shutting down.`);
-            await leaveAlertBefore('🛑 Bot encerrado', `Sinal ${signalAlt} (docker stop/restart ou Ctrl+C).`, 5000);
+            printInfo(`🛑 ${signal} received, shutting down.`);
+            await leaveAlertBefore('🛑 Bot encerrado', `Sinal ${signal} (docker stop/restart ou Ctrl+C).`, 5000);
             process.exit(0);
         });
     }

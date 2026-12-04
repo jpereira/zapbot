@@ -33,7 +33,7 @@ const MAX_POSITIONS = 20;
 const RATE_SCALE = 10000;   // fee 30 = 0.3% (the liquidity_pool's FEE_SCALE)
 
 // Dollar: the stable side of the pair (USDC, USDt, zUSDC...); without it, only the amounts
-const isStable = (symbolAlt) => /USD/i.test(symbolAlt);
+const isStable = (symbol) => /USD/i.test(symbol);
 
 const BALANCES = `query ($owner: String) {
   current_fungible_asset_balances(where: { owner_address: { _eq: $owner }, amount: { _gt: "0" } }, limit: 500) {
@@ -80,8 +80,8 @@ async function walletLps(wallet) {
 async function tokensInfo(types) {
     const unique = [...new Set(types)];
     const infos = await Promise.all(unique.map(async (t) => {
-        const [[symbolAlt], [decimals]] = await Promise.all([view('0x1::coin::symbol', [t]), view('0x1::coin::decimals', [t])]);
-        return [t, { symbol: symbolAlt, decimals: Number(decimals) }];
+        const [[symbol], [decimals]] = await Promise.all([view('0x1::coin::symbol', [t]), view('0x1::coin::decimals', [t])]);
+        return [t, { symbol, decimals: Number(decimals) }];
     }));
     return new Map(infos);
 }
@@ -130,8 +130,8 @@ async function positionsLiquidswap(wallet) {
     }));
 
     // From largest to smallest (in dollars; without a price, at the end)
-    const valueAlt = (p) => (p.usdY === null ? -1 : p.qtyX * p.usdX + p.qtyY * p.usdY);
-    return positions.filter(Boolean).sort((a, b) => valueAlt(b) - valueAlt(a));
+    const value = (p) => (p.usdY === null ? -1 : p.qtyX * p.usdX + p.qtyY * p.usdY);
+    return positions.filter(Boolean).sort((a, b) => value(b) - value(a));
 }
 
 module.exports = {

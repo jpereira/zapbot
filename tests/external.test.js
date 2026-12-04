@@ -31,7 +31,7 @@ describe('/cve', () => {
     test('as mais recentes primeiro, com nota e link', async () => {
         simulateNvd([cve('CVE-1', 5.0), cve('CVE-2', null), cve('CVE-3', 9.8, 'CRITICAL')]);
         await bot.setSetting('cve.max', 2);
-        const [r] = await bot.replyAlt('/cve');
+        const [r] = await bot.reply('/cve');
         assert.match(r, /🛡️ \*Últimas 2 CVEs publicadas\* _\(últimos 2 dias\)_/);
         assert.match(r, /\*CVE-3\* — 9\.8 CRITICAL[\s\S]*https:\/\/nvd\.nist\.gov\/vuln\/detail\/CVE-3[\s\S]*\*CVE-2\*\n/);
         assert.doesNotMatch(r, /CVE-1/);
@@ -40,9 +40,9 @@ describe('/cve', () => {
     test('sem N usa o cve.max; -high N fora do limite é recusado', async () => {
         simulateNvd(Array.from({ length: 15 }, (_, i) => cve(`CVE-${i}`, 7)));
         await bot.setSetting('cve.max', 3);
-        assert.match((await bot.replyAlt('/cve'))[0], /Últimas 3 CVEs/);
-        assert.match((await bot.replyAlt('/cve -high 21'))[0], /❌ Quantidade inválida: 21\. Use de 1 a 20/);
-        assert.match((await bot.replyAlt('/cve -high abc'))[0], /❌ Quantidade inválida: abc/);
+        assert.match((await bot.reply('/cve'))[0], /Últimas 3 CVEs/);
+        assert.match((await bot.reply('/cve -high 21'))[0], /❌ Quantidade inválida: 21\. Use de 1 a 20/);
+        assert.match((await bot.reply('/cve -high abc'))[0], /❌ Quantidade inválida: abc/);
     });
 
     test('<id>: com ou sem o prefixo CVE-, não encontrada', async () => {
@@ -50,21 +50,21 @@ describe('/cve', () => {
         network.responder('get', /services\.nvd\.nist\.gov\/rest\/json\/cves\/2\.0$/, (url, cfg) =>
             ({ vulnerabilities: cfg.params.cveId === 'CVE-2026-109618' ? [done] : [] }));
 
-        for (const inputAlt of ['CVE-2026-109618', '2026-109618', 'cve-2026-109618']) {
-            const [r] = await bot.replyAlt(`/cve ${inputAlt}`);
+        for (const input of ['CVE-2026-109618', '2026-109618', 'cve-2026-109618']) {
+            const [r] = await bot.reply(`/cve ${input}`);
             assert.match(r, /^🛡️ \*CVE-2026-109618\* — 9\.8 CRITICAL\n.*\nhttps:\/\/nvd\.nist\.gov\/vuln\/detail\/CVE-2026-109618$/);
             assert.equal(network.calls.at(-1).cfg.params.cveId, 'CVE-2026-109618');
         }
 
-        assert.equal((await bot.replyAlt('/cve 2026-1111'))[0], '🛡️ CVE-2026-1111 não encontrada no NVD.');
+        assert.equal((await bot.reply('/cve 2026-1111'))[0], '🛡️ CVE-2026-1111 não encontrada no NVD.');
 
         network.responder('get', /services\.nvd\.nist\.gov\/rest\/json\/cves\/2\.0$/, errorHttp(404));
-        assert.equal((await bot.replyAlt('/cve 2026-2222'))[0], '🛡️ CVE-2026-2222 não encontrada no NVD.');
+        assert.equal((await bot.reply('/cve 2026-2222'))[0], '🛡️ CVE-2026-2222 não encontrada no NVD.');
     });
 
     test('-highscore / -high: só críticas, na janela do cve.maxDays', async () => {
         simulateNvd([cve('CVE-9', 9.9, 'CRITICAL')]);
-        const [r] = await bot.replyAlt('/cve -high 1');
+        const [r] = await bot.reply('/cve -high 1');
         assert.match(r, /🔥 \*1 CVEs críticas mais recentes\* _\(CVSS ≥ 9, últimos 7 dias\)_/);
         const params = network.calls.at(-1).cfg.params;
         assert.equal(params.cvssV3Severity, 'CRITICAL');
@@ -79,20 +79,20 @@ describe('/cve', () => {
             : { vulnerabilities: list.slice(cfg.params.startIndex, cfg.params.startIndex + cfg.params.resultsPerPage).map(cve => ({ cve })) });
         await bot.setSetting('cve.max', 2);
 
-        const [r] = await bot.replyAlt('/cve PHP uses longjmp()');
+        const [r] = await bot.reply('/cve PHP uses longjmp()');
         assert.equal(network.calls.at(-1).cfg.params.keywordSearch, 'PHP uses longjmp()');
         assert.match(r, /^🔎 \*2 de 3 CVEs com\* "PHP uses longjmp\(\)"\n\n🔴 \*CVE-C\*\n🗓️ Oct 21, 2026\n🔎 .*\n\n⚪ \*CVE-B\*\n🗓️ Oct 20, 2026\n/);
         assert.match(r, /\n\n💡 _Há mais 1 /);
 
         network.responder('get', /services\.nvd\.nist\.gov\/rest\/json\/cves\/2\.0$/, () => ({ totalResults: 0 }));
-        assert.equal((await bot.replyAlt('/cve nada por aqui'))[0], '🛡️ Nenhuma CVE com "nada por aqui".');
+        assert.equal((await bot.reply('/cve nada por aqui'))[0], '🛡️ Nenhuma CVE com "nada por aqui".');
     });
 
     test('nenhuma publicada; NVD fora do ar', async () => {
         simulateNvd([]);
-        assert.deepEqual(await bot.replyAlt('/cve'), ['🛡️ Nenhuma CVE publicada no últimos 2 dias.']);
+        assert.deepEqual(await bot.reply('/cve'), ['🛡️ Nenhuma CVE publicada no últimos 2 dias.']);
         network.responder('get', /services\.nvd\.nist\.gov\/rest\/json\/cves\/2\.0$/, errorHttp(503));
-        assert.match((await bot.replyAlt('/cve', { expectedError: true }))[0], /❌ Não consegui consultar o NVD agora/);
+        assert.match((await bot.reply('/cve', { expectedError: true }))[0], /❌ Não consegui consultar o NVD agora/);
     });
 });
 
@@ -102,8 +102,8 @@ describe('/weather', () => {
     // The tests below are of Open-Meteo alone; the extra sources have the tests further below
     beforeEach(async () => { await bot.setSetting('weather.sources', []); });
 
-    const forecast = (temp, codeAlt = 0) => ({
-        current: { temperature_2m: temp, apparent_temperature: temp + 1, relative_humidity_2m: 70, weather_code: codeAlt, wind_speed_10m: 12.4 },
+    const forecast = (temp, code = 0) => ({
+        current: { temperature_2m: temp, apparent_temperature: temp + 1, relative_humidity_2m: 70, weather_code: code, wind_speed_10m: 12.4 },
         daily: { temperature_2m_max: [temp + 3], temperature_2m_min: [temp - 3], precipitation_probability_max: [40] }
     });
 
@@ -111,7 +111,7 @@ describe('/weather', () => {
         network.responder('get', 'geocoding-api.open-meteo.com', (url, cfg) => ({ results: [{ ...local, request: cfg.params.name }] }));
         network.responder('get', 'api.open-meteo.com/v1/forecast', forecast(24, 2));
 
-        const [r] = await bot.replyAlt('/weather');
+        const [r] = await bot.reply('/weather');
         assert.equal(network.calls[0].cfg.params.name, 'Niteroi, Rio de Janeiro, Brazil');
         assert.match(r, /^⛅ \*Niterói, Rio de Janeiro\* · Parcialmente nublado\n🌡️ \*24°C\* _\(sensação 25°C\)_ · 📈 27° 📉 21°\n/);
         assert.match(r, /\n💧 70%  🌬️ 12 km\/h\n☔ 40%\n\n_fonte: Open-Meteo_$/, 'sem os dados extras, só as linhas básicas e a fonte');
@@ -124,7 +124,7 @@ describe('/weather', () => {
             current: { ...base.current, is_day: 0, wind_gusts_10m: 30.4, wind_direction_10m: 135, time: '2026-10-01T21:15' },
             daily: { ...base.daily, precipitation_sum: [2.14], uv_index_max: [7.6], sunrise: ['2026-10-01T05:12'], sunset: ['2026-10-01T17:40'] }
         });
-        const [r] = await bot.replyAlt('/weather Niteroi');
+        const [r] = await bot.reply('/weather Niteroi');
         assert.equal(r, [
             '🌙 *Niterói, Rio de Janeiro* · Predominantemente limpo',
             '🌡️ *27°C* _(sensação 28°C)_ · 📈 30° 📉 24°',
@@ -145,7 +145,7 @@ describe('/weather', () => {
         network.responder('get', 'brasilapi.com.br/api/cptec/v1/cidade/', [{ name: 'Niterói', id: 3464, state: 'RJ' }, { name: 'Niterói', id: 1, state: 'RS' }]);
         network.responder('get', 'brasilapi.com.br/api/cptec/v1/clima/previsao/3464/1', { clima: [{ data: '2026-11-15', condition_desc: 'Chuva', min: 22, max: 26 }] });
 
-        const [r] = await bot.replyAlt('/weather Niteroi');
+        const [r] = await bot.reply('/weather Niteroi');
         assert.match(r, /\n\n🔎 \*Outras fontes\*\n• MET Norway: 25°C · 💧 80% · 🌬️ 14 km\/h SE\n• CPTEC\/INPE: 📈 26° 📉 22° · Chuva\n/);
         assert.doesNotMatch(r, /⚠️/, 'dentro de 3°C: sem aviso');
         assert.match(r, /_atualizado às 14:00 · fonte: Open-Meteo, MET Norway, CPTEC\/INPE_$/);
@@ -162,7 +162,7 @@ describe('/weather', () => {
         network.responder('get', 'api.met.no', { properties: { timeseries: [{ data: { instant: { details: { air_temperature: 29, relative_humidity: 60, wind_speed: 2 } } } }] } });
         network.responder('get', 'brasilapi.com.br', () => { throw new Error('fora do ar'); });
 
-        const [r] = await bot.replyAlt('/weather Marica');
+        const [r] = await bot.reply('/weather Marica');
         assert.match(r, /• MET Norway: 29°C · 💧 60% · 🌬️ 7 km\/h\n⚠️ As fontes divergem em 5°C/);
         assert.doesNotMatch(r, /CPTEC/);
         assert.match(r, /_fonte: Open-Meteo, MET Norway_$/);
@@ -172,13 +172,13 @@ describe('/weather', () => {
         await bot.setSetting('weather.sources', ['cptec']);
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [{ ...local, name: 'Lisboa', country_code: 'PT', admin1: 'Lisboa' }] });
         network.responder('get', 'api.open-meteo.com/v1/forecast', forecast(20));
-        const [outside] = await bot.replyAlt('/weather Lisboa');
+        const [outside] = await bot.reply('/weather Lisboa');
         assert.doesNotMatch(outside, /Outras fontes/);
         assert.ok(!network.calls.some(c => c.url.includes('brasilapi')), 'nem consulta');
 
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [{ ...local, name: 'Cidade Nova' }] });
         network.responder('get', 'brasilapi.com.br/api/cptec/v1/cidade/', [{ name: 'Cidade Nova', id: 9, state: 'MG' }]);
-        const [other] = await bot.replyAlt('/weather Cidade Nova');
+        const [other] = await bot.reply('/weather Cidade Nova');
         assert.doesNotMatch(other, /Outras fontes|CPTEC/, 'a cidade da UF errada não serve');
     });
 
@@ -189,22 +189,22 @@ describe('/weather', () => {
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [{ ...local, name: 'Rio Bonito' }] });
         network.responder('get', 'api.open-meteo.com/v1/forecast', forecast(24));
         network.responder('get', 'api.met.no', { properties: { timeseries: [{ data: { instant: { details: { air_temperature: 24 } } } }] } });
-        await bot.replyAlt('/weather Rio Bonito');
+        await bot.reply('/weather Rio Bonito');
         assert.equal(axios.defaults.headers.common['User-Agent'], bot.getSetting('zapbot.client.userAgent'));
 
         await bot.setSetting('zapbot.client.userAgent', 'meubot/2.0 contato@exemplo.com');
-        await bot.replyAlt('/weather Rio Bonito');
+        await bot.reply('/weather Rio Bonito');
         assert.equal(axios.defaults.headers.common['User-Agent'], 'meubot/2.0 contato@exemplo.com');
     });
 
     test('cidade informada; calor e frio; valor ausente vira "-"', async () => {
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [local] });
         network.responder('get', 'api.open-meteo.com/v1/forecast', forecast(35));
-        assert.match((await bot.replyAlt('/weather Recife'))[0], /🔥 Que calor/);
+        assert.match((await bot.reply('/weather Recife'))[0], /🔥 Que calor/);
         assert.equal(network.calls[0].cfg.params.name, 'Recife');
 
         network.responder('get', 'api.open-meteo.com/v1/forecast', { ...forecast(2), daily: { temperature_2m_max: [null], temperature_2m_min: [null], precipitation_probability_max: [null] } });
-        const [cold] = await bot.replyAlt('/weather Curitiba');
+        const [cold] = await bot.reply('/weather Curitiba');
         assert.match(cold, /🥶 Tá congelando!/);
         assert.match(cold, /· 📈 - 📉 -\n/);
     });
@@ -226,39 +226,39 @@ describe('/weather', () => {
         network.responder('get', 'api.open-meteo.com/v1/forecast', (url, cfg) => forecastDays(cfg.params.forecast_days));
 
         // New city (/weather caches the geocoding between tests)
-        const [r] = await bot.replyAlt('/weather 3d Olinda');
+        const [r] = await bot.reply('/weather 3d Olinda');
         assert.equal(network.calls.at(-1).cfg.params.forecast_days, 3);
         assert.equal(network.calls.find(c => c.url.includes('geocoding')).cfg.params.name, 'Olinda', 'o "3d" não entra no nome');
         assert.match(r, /🌡️ \*24°C\*/, 'mantém o tempo de agora');
         assert.match(r, /📅 \*Próximos 3 dias\*\n☀️ \*Hoje \(qui 01\/10\):\* 30°\/20° · ☔ 0% · Céu limpo\n🌧️ \*sex 02\/10:\* 31°\/21° · ☔ 10% · Chuva\n⛈️ \*sáb 03\/10:\* 32°\/22° · ☔ 20% · Trovoada\n📊 Mín 20° · Máx 32° · chuva provável em 0 dias/);
 
         await bot.setSetting('weather.city', 'Maricá');
-        await bot.replyAlt('/weather 5');
+        await bot.reply('/weather 5');
         assert.equal(network.calls.at(-1).cfg.params.forecast_days, 5);
         assert.equal(network.calls.at(-2).cfg.params.name, 'Maricá', 'sem cidade: weather.city');
 
-        assert.match((await bot.replyAlt('/weather 1d'))[0], /📅 \*Previsão de hoje\*\n/);
-        assert.match((await bot.replyAlt('/weather 7D Recife'))[0], /Próximos 7 dias/);
+        assert.match((await bot.reply('/weather 1d'))[0], /📅 \*Previsão de hoje\*\n/);
+        assert.match((await bot.reply('/weather 7D Recife'))[0], /Próximos 7 dias/);
     });
 
     test('sem N: só o dia de hoje (forecast_days 1), sem a lista', async () => {
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [local] });
         network.responder('get', 'api.open-meteo.com/v1/forecast', (url, cfg) => forecastDays(cfg.params.forecast_days));
-        const [r] = await bot.replyAlt('/weather Niteroi');
+        const [r] = await bot.reply('/weather Niteroi');
         assert.equal(network.calls.at(-1).cfg.params.forecast_days, 1);
         assert.doesNotMatch(r, /Próximos|Previsão de hoje/);
     });
 
     test('N fora de 1..weather.maxDays é recusado; o máximo vem do setting (até 16)', async () => {
         await bot.setSetting('weather.maxDays', 7);
-        assert.match((await bot.replyAlt('/weather 8d Recife'))[0], /❌ Quantidade de dias inválida: 8\. Use de 1 a 7\./);
-        assert.match((await bot.replyAlt('/weather 0'))[0], /Quantidade de dias inválida: 0/);
+        assert.match((await bot.reply('/weather 8d Recife'))[0], /❌ Quantidade de dias inválida: 8\. Use de 1 a 7\./);
+        assert.match((await bot.reply('/weather 0'))[0], /Quantidade de dias inválida: 0/);
         assert.deepEqual(network.calls, [], 'nem consulta a API');
 
         await bot.setSetting('weather.maxDays', 16);
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [local] });
         network.responder('get', 'api.open-meteo.com/v1/forecast', (url, cfg) => forecastDays(cfg.params.forecast_days));
-        assert.match((await bot.replyAlt('/weather 16'))[0], /Próximos 16 dias/);
+        assert.match((await bot.reply('/weather 16'))[0], /Próximos 16 dias/);
         await assert.rejects(bot.setSetting('weather.maxDays', 17), /entre 1 e 16/);
     });
 
@@ -267,23 +267,23 @@ describe('/weather', () => {
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [local] });
         network.responder('get', 'api.open-meteo.com/v1/forecast',
             (url, cfg) => forecastDays(cfg.params.forecast_days));
-        const [r] = await bot.replyAlt('/weather 16d Recife');
+        const [r] = await bot.reply('/weather 16d Recife');
         assert.equal(network.calls.at(-1).cfg.params.forecast_days, 16);
         assert.match(r, /Próximos 16 dias/);
         assert.match(r, /sex 16\/10/);
         assert.doesNotMatch(r, /Invalid Date/);
         assert.equal(r.split('\n').filter(l => l.includes(' · ☔ ')).length, 16);
         network.calls.length = 0;
-        assert.match((await bot.replyAlt('/weather 17d Recife'))[0], /Use de 1 a 16/);
+        assert.match((await bot.reply('/weather 17d Recife'))[0], /Use de 1 a 16/);
         assert.deepEqual(network.calls, []);
     });
 
     test('cidade não encontrada; serviço fora do ar', async () => {
         network.responder('get', 'geocoding-api.open-meteo.com', { results: [] });
-        assert.match((await bot.replyAlt('/weather Xyzabc'))[0], /❌ Cidade não encontrada: Xyzabc/);
+        assert.match((await bot.reply('/weather Xyzabc'))[0], /❌ Cidade não encontrada: Xyzabc/);
 
         network.responder('get', 'geocoding-api.open-meteo.com', errorHttp(500));
-        assert.deepEqual(await bot.replyAlt('/weather Lugar', { expectedError: true }), ['❌ Não consegui consultar o tempo agora.']);
+        assert.deepEqual(await bot.reply('/weather Lugar', { expectedError: true }), ['❌ Não consegui consultar o tempo agora.']);
     });
 
     test('a forecast without the current weather, or one that times out with -quiet, is a failure message (never a crash)', async () => {
@@ -293,10 +293,10 @@ describe('/weather', () => {
         try {
             network.responder('get', 'geocoding-api.open-meteo.com', { results: [local] });
             network.responder('get', 'api.open-meteo.com/v1/forecast', { error: true, reason: 'Cannot initialize WeatherVariable' });
-            assert.deepEqual(await bot.replyAlt('/weather Niteroi', { expectedError: true }), ['❌ Não consegui consultar o tempo agora.']);
+            assert.deepEqual(await bot.reply('/weather Niteroi', { expectedError: true }), ['❌ Não consegui consultar o tempo agora.']);
 
             network.responder('get', 'api.open-meteo.com/v1/forecast', errorHttp(500));
-            assert.deepEqual(await bot.replyAlt('/weather -q Niteroi', { expectedError: true }), ['❌ Não consegui consultar o tempo agora.']);
+            assert.deepEqual(await bot.reply('/weather -q Niteroi', { expectedError: true }), ['❌ Não consegui consultar o tempo agora.']);
             await new Promise(resolve => setImmediate(resolve));
             assert.deepEqual(unhandled, [], 'no unhandled rejection');
         } finally {
@@ -306,16 +306,16 @@ describe('/weather', () => {
 });
 
 describe('/news', () => {
-    const feed = (sourceAlt, items) => `<?xml version="1.0"?><rss><channel><title>${sourceAlt}</title>${items.map(([title, data]) =>
+    const feed = (source, items) => `<?xml version="1.0"?><rss><channel><title>${source}</title>${items.map(([title, data]) =>
         `<item><title><![CDATA[${title}]]></title><link>https://n.com/${encodeURIComponent(title)}</link><pubDate>${data}</pubDate></item>`).join('')}</channel></rss>`;
 
     test('sem categoria mostra a ajuda', async () => {
-        assert.match((await bot.replyAlt('/news'))[0], /`\/news/);
+        assert.match((await bot.reply('/news'))[0], /`\/news/);
     });
 
     test('-g1: manchetes da mais nova para a mais antiga, com fonte e link', async () => {
         network.responder('get', 'g1.globo.com', feed('g1', [['Antiga', 'Mon, 28 Sep 2026 10:00:00 GMT'], ['Nova &amp; boa', 'Wed, 30 Sep 2026 10:00:00 GMT']]));
-        const [r] = await bot.replyAlt('/news -g1');
+        const [r] = await bot.reply('/news -g1');
         assert.match(r, /^📰 \*g1\*\n\n1\. \*Nova & boa\*\n_g1 · [^_]+_\nhttps:\/\/n\.com\/[\s\S]*2\. \*Antiga\*/);
     });
 
@@ -325,20 +325,20 @@ describe('/news', () => {
         network.responder('get', 'a.com', feed('A', [['A1', 'Wed, 30 Sep 2026 12:00:00 GMT'], ['A2', 'Wed, 30 Sep 2026 11:00:00 GMT'], ['A3', 'Wed, 30 Sep 2026 10:00:00 GMT']]));
         network.responder('get', 'b.com', feed('B', [['B1', 'Tue, 29 Sep 2026 12:00:00 GMT']]));
 
-        const [r] = await bot.replyAlt('/news -g1 -gazeta 2');
+        const [r] = await bot.reply('/news -g1 -gazeta 2');
         assert.match(r, /^📰 \*News\*/);
         assert.match(r, /\*A1\*[\s\S]*\*B1\*/);
         assert.doesNotMatch(r, /A2/);
     });
 
     test('quantidade inválida; sem feeds; todos os feeds falham', async () => {
-        assert.match((await bot.replyAlt('/news -g1 11'))[0], /❌ Quantidade inválida: 11\. Use de 1 a 10/);
+        assert.match((await bot.reply('/news -g1 11'))[0], /❌ Quantidade inválida: 11\. Use de 1 a 10/);
 
         await bot.setSetting('news.hack', '');
-        assert.match((await bot.replyAlt('/news -hack'))[0], /ℹ️ Nenhum feed configurado\.\n💡 _Adicione com \/set news\.hack/);
+        assert.match((await bot.reply('/news -hack'))[0], /ℹ️ Nenhum feed configurado\.\n💡 _Adicione com \/set news\.hack/);
 
         network.responder('get', 'g1.globo.com', errorHttp(403));
-        assert.deepEqual(await bot.replyAlt('/news -g1', { expectedError: true }), ['❌ Não consegui buscar as manchetes agora.']);
+        assert.deepEqual(await bot.reply('/news -g1', { expectedError: true }), ['❌ Não consegui buscar as manchetes agora.']);
     });
 });
 
@@ -366,15 +366,15 @@ describe('/gpt', () => {
     beforeEach(() => bot.setSetting('gpt.status', false));
 
     test('sem chave: desativado', async () => {
-        assert.match((await bot.replyAlt('/gpt oi'))[0], /⚠️ API key da OpenAI não encontrada/);
+        assert.match((await bot.reply('/gpt oi'))[0], /⚠️ API key da OpenAI não encontrada/);
     });
 
     test('pergunta com a chave do setting; texto da mensagem respondida entra antes', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com', { choices: [{ message: { content: ' Resposta! ' } }] });
 
-        const quoted = bot.createMessage({ text: 'texto citado', de: bot.OTHERAlt.jid });
-        assert.deepEqual(await bot.replyAlt('/gpt resuma', { quoted }), ['🤖 Resposta!\n\n💡 _Respondido por ChatGPT_']);
+        const quoted = bot.createMessage({ text: 'texto citado', de: bot.OTHER.jid });
+        assert.deepEqual(await bot.reply('/gpt resuma', { quoted }), ['🤖 Resposta!\n\n💡 _Respondido por ChatGPT_']);
 
         const { cfg } = network.calls.at(-1);
         assert.equal(cfg.headers.Authorization, 'Bearer sk-teste');
@@ -387,9 +387,9 @@ describe('/gpt', () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com', { choices: [{ message: { content: 'É um labrador.' } }] });
 
-        const photo = bot.createMessage({ text: 'meu cachorro', de: bot.OTHERAlt.jid, type: 'image',
+        const photo = bot.createMessage({ text: 'meu cachorro', de: bot.OTHER.jid, type: 'image',
             media: { mimetype: 'image/jpeg', data: 'QUJD' } });
-        assert.deepEqual(await bot.replyAlt('/gpt qual a raça desse cachorro?', { quoted: photo }), ['🤖 É um labrador.\n\n💡 _Respondido por ChatGPT_']);
+        assert.deepEqual(await bot.reply('/gpt qual a raça desse cachorro?', { quoted: photo }), ['🤖 É um labrador.\n\n💡 _Respondido por ChatGPT_']);
 
         const { body } = network.calls.at(-1).cfg;
         assert.deepEqual(body.messages[1].content, [
@@ -398,12 +398,12 @@ describe('/gpt', () => {
         ]);
 
         // Without a question: describes; text alone continues a string
-        const withoutCaption = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/png', data: 'QUJD' } });
-        await bot.replyAlt('/gpt', { quoted: withoutCaption });
+        const withoutCaption = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/png', data: 'QUJD' } });
+        await bot.reply('/gpt', { quoted: withoutCaption });
         assert.equal(network.calls.at(-1).cfg.body.messages[1].content[0].text, 'Descreva esta imagem.');
 
-        const textAlt = bot.createMessage({ text: 'um texto', de: bot.OTHERAlt.jid });
-        await bot.replyAlt('/gpt resuma', { quoted: textAlt });
+        const text = bot.createMessage({ text: 'um texto', de: bot.OTHER.jid });
+        await bot.reply('/gpt resuma', { quoted: text });
         assert.equal(network.calls.at(-1).cfg.body.messages[1].content, 'um texto\n\nresuma');
     });
 
@@ -411,21 +411,21 @@ describe('/gpt', () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com', { choices: [{ message: { content: 'ok' } }] });
         const calls = () => network.calls.length;
-        const beforeAlt = calls();
+        const before = calls();
 
-        const expiredAlt = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', extras: { hasMedia: true, downloadMedia: async () => null } });
-        assert.match((await bot.replyAlt('/gpt o que é?', { quoted: expiredAlt }))[0], /❌ Não consegui baixar a imagem/);
+        const expired = bot.createMessage({ de: bot.OTHER.jid, type: 'image', extras: { hasMedia: true, downloadMedia: async () => null } });
+        assert.match((await bot.reply('/gpt o que é?', { quoted: expired }))[0], /❌ Não consegui baixar a imagem/);
 
-        const heic = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/heic', data: 'QUJD' } });
-        assert.match((await bot.replyAlt('/gpt o que é?', { quoted: heic }))[0], /❌ A OpenAI não lê imagem image\/heic: só jpeg, png, webp, gif\./);
+        const heic = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/heic', data: 'QUJD' } });
+        assert.match((await bot.reply('/gpt o que é?', { quoted: heic }))[0], /❌ A OpenAI não lê imagem image\/heic: só jpeg, png, webp, gif\./);
 
-        const huge = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/jpeg', data: 'A'.repeat(21 * 1024 * 1024) } });
-        assert.match((await bot.replyAlt('/gpt o que é?', { quoted: huge }))[0], /❌ A imagem tem mais de 15 MB/);
-        assert.equal(calls(), beforeAlt, 'nada foi para a OpenAI');
+        const huge = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/jpeg', data: 'A'.repeat(21 * 1024 * 1024) } });
+        assert.match((await bot.reply('/gpt o que é?', { quoted: huge }))[0], /❌ A imagem tem mais de 15 MB/);
+        assert.equal(calls(), before, 'nada foi para a OpenAI');
 
         // Video: only the text (the caption) follows, without downloading anything
-        const video = bot.createMessage({ text: 'legenda do vídeo', de: bot.OTHERAlt.jid, type: 'video', media: { mimetype: 'video/mp4', data: 'QUJD' } });
-        await bot.replyAlt('/gpt resuma', { quoted: video });
+        const video = bot.createMessage({ text: 'legenda do vídeo', de: bot.OTHER.jid, type: 'video', media: { mimetype: 'video/mp4', data: 'QUJD' } });
+        await bot.reply('/gpt resuma', { quoted: video });
         assert.equal(network.calls.at(-1).cfg.body.messages[1].content, 'legenda do vídeo\n\nresuma');
     });
 
@@ -433,13 +433,13 @@ describe('/gpt', () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content: 'Oi.' } }] });
 
-        assert.deepEqual(await bot.replyAlt('/gpt -cost'), ['❌ Opção desconhecida: -cost\n💡 _Veja as opções com /gpt -h|-help_']);
-        assert.deepEqual(await bot.replyAlt('/gpt -x oi'), ['❌ Opção desconhecida: -x\n💡 _Veja as opções com /gpt -h|-help_']);
+        assert.deepEqual(await bot.reply('/gpt -cost'), ['❌ Opção desconhecida: -cost\n💡 _Veja as opções com /gpt -h|-help_']);
+        assert.deepEqual(await bot.reply('/gpt -x oi'), ['❌ Opção desconhecida: -x\n💡 _Veja as opções com /gpt -h|-help_']);
         assert.equal(network.calls.length, 0);
 
         // Only the 1st word: in the middle of the text, "-price" is a question; "-1" and "- item" too
-        assert.equal((await bot.replyAlt('/gpt o que faz o -price?'))[0], '🤖 Oi.\n\n💡 _Respondido por ChatGPT_');
-        assert.equal((await bot.replyAlt('/gpt -1 é negativo?'))[0], '🤖 Oi.\n\n💡 _Respondido por ChatGPT_');
+        assert.equal((await bot.reply('/gpt o que faz o -price?'))[0], '🤖 Oi.\n\n💡 _Respondido por ChatGPT_');
+        assert.equal((await bot.reply('/gpt -1 é negativo?'))[0], '🤖 Oi.\n\n💡 _Respondido por ChatGPT_');
     });
 
     test('-status|-s (ou o setting gpt.status): rodapé com os bytes TX/RX e os tokens gastos', async () => {
@@ -449,26 +449,26 @@ describe('/gpt', () => {
             usage: { prompt_tokens: 20, completion_tokens: 5, total_tokens: 25 }
         });
 
-        const [without] = await bot.replyAlt('/gpt oi');
+        const [without] = await bot.reply('/gpt oi');
         assert.equal(without, '🤖 Oi.\n\n💡 _Respondido por ChatGPT_');
 
         // The prices come empty: cost n/a until /gpt -prices (or the automatic update)
         await bot.setSetting('gpt.status', true);
-        assert.match((await bot.replyAlt('/gpt oi'))[0], /_💵 custo n\/d \(rode \/gpt -prices\)_$/);
+        assert.match((await bot.reply('/gpt oi'))[0], /_💵 custo n\/d \(rode \/gpt -prices\)_$/);
         await bot.setSetting('gpt.status', false);
         await bot.setSetting('gpt.pricing', ['gpt-4o-mini=0.15/0.6']);
 
         // Default (on)
         await bot.setSetting('gpt.status', true);
-        assert.match((await bot.replyAlt('/gpt oi'))[0], /📡 ⬆️/);
+        assert.match((await bot.reply('/gpt oi'))[0], /📡 ⬆️/);
         await bot.setSetting('gpt.status', false);
 
-        const [withValue] = await bot.replyAlt('/gpt -s oi');
+        const [withValue] = await bot.reply('/gpt -s oi');
         assert.match(withValue, /^🤖 Oi\.\n\n💡 _Respondido por ChatGPT_\n\n_📡 ⬆️ \d+ B TX · ⬇️ \d+ B RX · 🪙 25 tokens \(📥 20 · 📤 5\)_\n_💵 ~\$0\.00000\d_$/);
 
         // Model without a price in gpt.pricing: cost n/a
         await bot.setSetting('gpt.pricing', ['gpt-4.1=2/8']);
-        assert.match((await bot.replyAlt('/gpt -s oi'))[0], /_💵 custo n\/d \(rode \/gpt -prices\)_$/);
+        assert.match((await bot.reply('/gpt -s oi'))[0], /_💵 custo n\/d \(rode \/gpt -prices\)_$/);
 
     });
 
@@ -477,9 +477,9 @@ describe('/gpt', () => {
         network.responder('post', 'api.openai.com/v1/audio/transcriptions', { text: ' olá, tudo bem? ' });
         network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content: 'Um cumprimento.' } }] });
 
-        const voice = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'ptt', media: { mimetype: 'audio/ogg; codecs=opus', data: 'QUJD' } });
-        assert.deepEqual(await bot.replyAlt('/gpt agora transcreva isso', { quoted: voice }), ['🤖 *Transcrição:*\nolá, tudo bem?\n\n💡 _Transcrito por ChatGPT_']);
-        assert.deepEqual(await bot.replyAlt('/gpt now transcribe this', { quoted: voice }), ['🤖 *Transcrição:*\nolá, tudo bem?\n\n💡 _Transcrito por ChatGPT_'], 'em inglês também');
+        const voice = bot.createMessage({ de: bot.OTHER.jid, type: 'ptt', media: { mimetype: 'audio/ogg; codecs=opus', data: 'QUJD' } });
+        assert.deepEqual(await bot.reply('/gpt agora transcreva isso', { quoted: voice }), ['🤖 *Transcrição:*\nolá, tudo bem?\n\n💡 _Transcrito por ChatGPT_']);
+        assert.deepEqual(await bot.reply('/gpt now transcribe this', { quoted: voice }), ['🤖 *Transcrição:*\nolá, tudo bem?\n\n💡 _Transcrito por ChatGPT_'], 'em inglês também');
 
         const { cfg } = network.calls.at(-1);
         assert.equal(network.calls.at(-1).url, 'https://api.openai.com/v1/audio/transcriptions');
@@ -490,39 +490,39 @@ describe('/gpt', () => {
 
         // Without a question it also only transcribes; the model comes from the setting
         await bot.setSetting('gpt.transcribe.model', 'gpt-4o-mini-transcribe');
-        assert.deepEqual(await bot.replyAlt('/gpt', { quoted: voice }), ['🤖 *Transcrição:*\nolá, tudo bem?\n\n💡 _Transcrito por ChatGPT_']);
+        assert.deepEqual(await bot.reply('/gpt', { quoted: voice }), ['🤖 *Transcrição:*\nolá, tudo bem?\n\n💡 _Transcrito por ChatGPT_']);
         assert.equal(network.calls.at(-1).cfg.body.get('model'), 'gpt-4o-mini-transcribe');
 
         // Another question: the transcription goes along to the chat
-        assert.deepEqual(await bot.replyAlt('/gpt resuma esse áudio', { quoted: voice }), ['🤖 Um cumprimento.\n\n💡 _Respondido por ChatGPT_']);
+        assert.deepEqual(await bot.reply('/gpt resuma esse áudio', { quoted: voice }), ['🤖 Um cumprimento.\n\n💡 _Respondido por ChatGPT_']);
         assert.equal(network.calls.at(-1).cfg.body.messages[1].content,
             'resuma esse áudio\n\nTranscrição do áudio:\nolá, tudo bem?');
     });
 
     test('áudio que não dá: não baixa, formato que a OpenAI não lê, grande demais, sem fala e erro da OpenAI', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        const beforeAlt = network.calls.length;
+        const before = network.calls.length;
 
-        const expiredAlt2 = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'audio', extras: { hasMedia: true, downloadMedia: async () => null } });
-        assert.match((await bot.replyAlt('/gpt', { quoted: expiredAlt2 }))[0], /❌ Não consegui baixar o áudio/);
+        const expired = bot.createMessage({ de: bot.OTHER.jid, type: 'audio', extras: { hasMedia: true, downloadMedia: async () => null } });
+        assert.match((await bot.reply('/gpt', { quoted: expired }))[0], /❌ Não consegui baixar o áudio/);
 
-        const aac = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'audio', media: { mimetype: 'audio/aac', data: 'QUJD' } });
-        assert.match((await bot.replyAlt('/gpt', { quoted: aac }))[0], /❌ A OpenAI não transcreve áudio audio\/aac: só ogg, mp3, m4a, wav, webm, flac\./);
+        const aac = bot.createMessage({ de: bot.OTHER.jid, type: 'audio', media: { mimetype: 'audio/aac', data: 'QUJD' } });
+        assert.match((await bot.reply('/gpt', { quoted: aac }))[0], /❌ A OpenAI não transcreve áudio audio\/aac: só ogg, mp3, m4a, wav, webm, flac\./);
 
-        const huge = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'audio', media: { mimetype: 'audio/mpeg', data: 'A'.repeat(35 * 1024 * 1024) } });
-        assert.match((await bot.replyAlt('/gpt', { quoted: huge }))[0], /❌ O áudio tem mais de 25 MB/);
-        assert.equal(network.calls.length, beforeAlt, 'nada foi para a OpenAI');
+        const huge = bot.createMessage({ de: bot.OTHER.jid, type: 'audio', media: { mimetype: 'audio/mpeg', data: 'A'.repeat(35 * 1024 * 1024) } });
+        assert.match((await bot.reply('/gpt', { quoted: huge }))[0], /❌ O áudio tem mais de 25 MB/);
+        assert.equal(network.calls.length, before, 'nada foi para a OpenAI');
 
-        const muted = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'ptt', media: { mimetype: 'audio/ogg; codecs=opus', data: 'QUJD' } });
+        const muted = bot.createMessage({ de: bot.OTHER.jid, type: 'ptt', media: { mimetype: 'audio/ogg; codecs=opus', data: 'QUJD' } });
         network.responder('post', 'api.openai.com/v1/audio/transcriptions', { text: '' });
-        assert.deepEqual(await bot.replyAlt('/gpt', { quoted: muted }), ['🤖 Não ouvi fala nenhuma nesse áudio.']);
+        assert.deepEqual(await bot.reply('/gpt', { quoted: muted }), ['🤖 Não ouvi fala nenhuma nesse áudio.']);
 
         network.responder('post', 'api.openai.com/v1/audio/transcriptions', errorHttp(401));
-        assert.match((await bot.replyAlt('/gpt', { quoted: muted, expectedError: true }))[0], /🔑 API key da OpenAI inválida/);
+        assert.match((await bot.reply('/gpt', { quoted: muted, expectedError: true }))[0], /🔑 API key da OpenAI inválida/);
     });
 
     test('-voice: o texto digitado (ou o da mensagem respondida) vira uma nota de voz de robô (v1/audio/speech)', async () => {
-        assert.match((await bot.replyAlt('/gpt -v oi'))[0], /⚠️ API key da OpenAI não encontrada/);
+        assert.match((await bot.reply('/gpt -v oi'))[0], /⚠️ API key da OpenAI não encontrada/);
 
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com/v1/audio/speech', Buffer.from('OGGDATA'));
@@ -543,7 +543,7 @@ describe('/gpt', () => {
         });
 
         // Without typed text, speaks the replied message's; -voice can come in the middle
-        const quoted = bot.createMessage({ text: 'bom dia, humano', de: bot.OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'bom dia, humano', de: bot.OTHER.jid });
         await bot.execute('/gpt -voice', { quoted });
         assert.equal(network.calls.at(-1).cfg.body.input, 'bom dia, humano');
         // With typed text and a replied message: speaks the replied one, in the typed style
@@ -562,16 +562,16 @@ describe('/gpt', () => {
 
     test('-voice: sem texto, grande demais e erro da OpenAI (o corpo do erro vem em bytes)', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        const beforeAlt = network.calls.length;
+        const before = network.calls.length;
 
-        assert.deepEqual(await bot.replyAlt('/gpt -v'), ['*Uso*\n`/gpt -v <texto> (ou responda uma mensagem de texto)`\n💡 _/gpt -h para ajuda_']);
-        assert.match((await bot.replyAlt(`/gpt -v ${'a'.repeat(32001)}`))[0], /❌ O texto tem 32001 caracteres: a voz aceita até 32000\./);
-        assert.equal(network.calls.length, beforeAlt, 'nada foi para a OpenAI');
+        assert.deepEqual(await bot.reply('/gpt -v'), ['*Uso*\n`/gpt -v <texto> (ou responda uma mensagem de texto)`\n💡 _/gpt -h para ajuda_']);
+        assert.match((await bot.reply(`/gpt -v ${'a'.repeat(32001)}`))[0], /❌ O texto tem 32001 caracteres: a voz aceita até 32000\./);
+        assert.equal(network.calls.length, before, 'nada foi para a OpenAI');
 
         network.responder('post', 'api.openai.com/v1/audio/speech', Object.assign(new Error('Request failed with status code 400'), {
             response: { status: 400, data: Buffer.from(JSON.stringify({ error: { message: 'voz inválida' } })) }
         }));
-        assert.deepEqual(await bot.replyAlt('/gpt -v oi', { expectedError: true }), ['❌ Erro no /gpt: voz inválida']);
+        assert.deepEqual(await bot.reply('/gpt -v oi', { expectedError: true }), ['❌ Erro no /gpt: voz inválida']);
     });
 
     // The tests' sharp reads the dimensions from "png:WxH" (see sharpFake in tests/helpers/environment.js)
@@ -604,8 +604,8 @@ describe('/gpt', () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com/v1/images/generations', { data: [{ b64_json: 'UE5H' }] });
         const before = network.calls.length;
-        assert.match((await bot.replyAlt('/draw -ql ultra um gato'))[0], /A qualidade "ultra" não existe\. Use: auto, low, medium, high\./);
-        assert.match((await bot.replyAlt('/draw -sz enorme um gato'))[0], /O tamanho "enorme" não existe/);
+        assert.match((await bot.reply('/draw -ql ultra um gato'))[0], /A qualidade "ultra" não existe\. Use: auto, low, medium, high\./);
+        assert.match((await bot.reply('/draw -sz enorme um gato'))[0], /O tamanho "enorme" não existe/);
         assert.equal(network.calls.length, before);
 
         await assert.rejects(bot.setSetting('gpt.image.quality', 'ultra'), /não existe/);
@@ -616,7 +616,7 @@ describe('/gpt', () => {
 
     test('-img: gera uma imagem (v1/images/generations) e, respondendo uma foto, a edita (v1/images/edits)', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.deepEqual(await bot.replyAlt('/gpt -img'), ['*Uso*\n`/gpt -img <o que criar> (respondendo uma foto, ela é editada)`\n💡 _/gpt -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/gpt -img'), ['*Uso*\n`/gpt -img <o que criar> (respondendo uma foto, ela é editada)`\n💡 _/gpt -h para ajuda_']);
 
         network.responder('post', 'api.openai.com/v1/images/generations', { data: [{ b64_json: 'UE5H' }] });
         const r = (await bot.execute('/gpt -img um robô nadando em aquarela')).at(-1);
@@ -629,7 +629,7 @@ describe('/gpt', () => {
 
         // Replying to a photo: the edit (multipart), with the photo as PNG
         network.responder('post', 'api.openai.com/v1/images/edits', { data: [{ b64_json: 'RURJVA==' }] });
-        const photo = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
+        const photo = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
         const edited = (await bot.execute('/gpt -img coloque um chapéu nele', { quoted: photo })).at(-1);
         assert.equal(edited.content.data, 'RURJVA==');
         const edit = network.calls.at(-1);
@@ -640,17 +640,17 @@ describe('/gpt', () => {
 
         // OpenAI without the image in the reply: readable error
         network.responder('post', 'api.openai.com/v1/images/generations', { data: [] });
-        assert.deepEqual(await bot.replyAlt('/gpt -img x', { expectedError: true }), ['❌ Erro no /gpt: a OpenAI não devolveu a imagem']);
+        assert.deepEqual(await bot.reply('/gpt -img x', { expectedError: true }), ['❌ Erro no /gpt: a OpenAI não devolveu a imagem']);
     });
 
     test('modelo que a conta não tem: o erro lista os que a chave vê (GET /v1/models) e diz como trocar', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        const withoutModel = (modelAlt) => errorHttp(400, 'HTTP 400', { data: { error: { message: `The model '${modelAlt}' does not exist.` } } });
+        const withoutModel = (model) => errorHttp(400, 'HTTP 400', { data: { error: { message: `The model '${model}' does not exist.` } } });
         network.responder('get', 'api.openai.com/v1/models', { data: [{ id: 'gpt-4o' }, { id: 'gpt-image-2' }, { id: 'dall-e-3' }, { id: 'sora-2' }, { id: 'whisper-1' }, { id: 'tts-1' }] });
 
         // Imagem
         network.responder('post', 'api.openai.com/v1/images/generations', withoutModel('gpt-image-2'));
-        assert.deepEqual(await bot.replyAlt('/gpt -img um robô', { expectedError: true }), [
+        assert.deepEqual(await bot.reply('/gpt -img um robô', { expectedError: true }), [
             '❌ O modelo gpt-image-2 não existe na sua conta da OpenAI (imagem).\n' +
             '💡 _A sua chave vê: dall-e-3, gpt-image-2_\n' +
             '💡 _Troque com /set gpt.image.model <modelo>_'
@@ -665,25 +665,25 @@ describe('/gpt', () => {
 
         // Voice, transcription and video follow the same notice
         network.responder('post', 'api.openai.com/v1/audio/speech', withoutModel('gpt-4o-mini-tts'));
-        assert.match((await bot.replyAlt('/gpt -v oi', { expectedError: true }))[0], /^❌ O modelo gpt-4o-mini-tts não existe na sua conta da OpenAI \(voz\)\.\n💡 _A sua chave vê: tts-1_\n/);
+        assert.match((await bot.reply('/gpt -v oi', { expectedError: true }))[0], /^❌ O modelo gpt-4o-mini-tts não existe na sua conta da OpenAI \(voz\)\.\n💡 _A sua chave vê: tts-1_\n/);
 
         network.responder('post', 'api.openai.com/v1/audio/transcriptions', withoutModel('gpt-transcribe'));
-        const voice = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'ptt', media: { mimetype: 'audio/ogg; codecs=opus', data: 'QUJD' } });
-        assert.match((await bot.replyAlt('/gpt', { quoted: voice, expectedError: true }))[0], /^❌ O modelo gpt-transcribe não existe .*\(transcrição\)\.\n💡 _A sua chave vê: whisper-1_\n💡 _Troque com \/set gpt\.transcribe\.model/s);
+        const voice = bot.createMessage({ de: bot.OTHER.jid, type: 'ptt', media: { mimetype: 'audio/ogg; codecs=opus', data: 'QUJD' } });
+        assert.match((await bot.reply('/gpt', { quoted: voice, expectedError: true }))[0], /^❌ O modelo gpt-transcribe não existe .*\(transcrição\)\.\n💡 _A sua chave vê: whisper-1_\n💡 _Troque com \/set gpt\.transcribe\.model/s);
 
         await bot.setSetting('gpt.image.gifModel', 'gpt-image-1');
         network.responder('post', 'api.openai.com/v1/images/generations', withoutModel('gpt-image-1'));
-        assert.match((await bot.replyAlt('/draw -g um gato', { expectedError: true })).at(-1), /^❌ O modelo gpt-image-1 não existe .*\(GIF\)\.\n💡 _A sua chave vê: gpt-image-2_\n💡 _Troque com \/set gpt\.image\.gifModel/s);
+        assert.match((await bot.reply('/draw -g um gato', { expectedError: true })).at(-1), /^❌ O modelo gpt-image-1 não existe .*\(GIF\)\.\n💡 _A sua chave vê: gpt-image-2_\n💡 _Troque com \/set gpt\.image\.gifModel/s);
 
         // Without the list (/v1/models fails too): only the warning
         network.responder('get', 'api.openai.com/v1/models', errorHttp(500));
         network.responder('post', 'api.openai.com/v1/images/generations', withoutModel('gpt-image-2'));
-        assert.match((await bot.replyAlt('/gpt -img x', { expectedError: true }))[0], /💡 _Não achei na lista da sua chave nenhum modelo parecido\._/);
+        assert.match((await bot.reply('/gpt -img x', { expectedError: true }))[0], /💡 _Não achei na lista da sua chave nenhum modelo parecido\._/);
     });
 
     test('-gif: o GIF animado da API de imagens (output_format gif) vira um MP4 mandado como GIF; respondendo uma foto, ela é a base', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.deepEqual(await bot.replyAlt('/gpt -gif'), ['*Uso*\n`/gpt -gif <o que animar> (respondendo uma foto, ela é animada)`\n💡 _/gpt -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/gpt -gif'), ['*Uso*\n`/gpt -gif <o que animar> (respondendo uma foto, ela é animada)`\n💡 _/gpt -h para ajuda_']);
 
         network.responder('post', 'api.openai.com/v1/images/generations', { data: [{ b64_json: Buffer.from('GIF89a').toString('base64') }] });
         network.responder('post', 'api.openai.com/v1/images/edits', { data: [{ b64_json: Buffer.from('GIF89a').toString('base64') }] });
@@ -713,7 +713,7 @@ describe('/gpt', () => {
         assert.equal(network.calls.at(-1).cfg.body.frame_duration_ms, 150);
 
         // "gere um gif animado..." replying to a photo, without -gif: the edit (multipart) with the photo as PNG
-        const photo = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
+        const photo = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
         const animated = (await bot.execute('/gpt gere um gif animado de como se estivesse nadando', { quoted: photo })).at(-1);
         assert.equal(animated.options.sendVideoAsGif, true);
         const edit = network.calls.at(-1);
@@ -731,12 +731,12 @@ describe('/gpt', () => {
 
         network.responder('post', 'api.openai.com/v1/images/generations',
             errorHttp(400, 'HTTP 400', { data: { error: { message: 'output_format gif requires access to the GIF preview' } } }));
-        const [withoutPreview] = await bot.replyAlt('/gpt -gif x', { expectedError: true });
+        const [withoutPreview] = await bot.reply('/gpt -gif x', { expectedError: true });
         assert.match(withoutPreview, /^🔒 A sua conta\/modelo não faz GIF animado: output_format gif requires access to the GIF preview\n/);
         assert.match(withoutPreview, /Só os gpt-image-2\.6-\* fazem GIF/);
 
         network.responder('post', 'api.openai.com/v1/images/generations', { data: [] });
-        assert.deepEqual(await bot.replyAlt('/gpt -gif x', { expectedError: true }), ['❌ Erro no /gpt: a OpenAI não devolveu a imagem']);
+        assert.deepEqual(await bot.reply('/gpt -gif x', { expectedError: true }), ['❌ Erro no /gpt: a OpenAI não devolveu a imagem']);
 
         network.responder('post', 'api.openai.com/v1/images/generations', { data: [{ b64_json: 'R0lG' }] });
         processes.fail = 'ffmpeg';
@@ -752,19 +752,19 @@ describe('/gpt', () => {
 
     test('-img e -gif gastam a conta: só o dono e os admins, também no "gere um gif..." sem o -gif', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        await bot.setSetting('bot.users', [bot.OTHERAlt.user]);
-        await bot.setSetting('bot.users.cmds', [`${bot.OTHERAlt.user}=/gpt`]);
-        const beforeAlt = network.calls.length;
+        await bot.setSetting('bot.users', [bot.OTHER.user]);
+        await bot.setSetting('bot.users.cmds', [`${bot.OTHER.user}=/gpt`]);
+        const before = network.calls.length;
 
-        assert.deepEqual(await bot.replyAlt('/gpt -img um robô', { de: bot.OTHERAlt.jid }),
+        assert.deepEqual(await bot.reply('/gpt -img um robô', { de: bot.OTHER.jid }),
             ['⛔ Apenas o dono do bot (ou um admin) pode usar o -img do /gpt.']);
-        assert.deepEqual(await bot.replyAlt('/gpt -gif um gato', { de: bot.OTHERAlt.jid }),
+        assert.deepEqual(await bot.reply('/gpt -gif um gato', { de: bot.OTHER.jid }),
             ['⛔ Apenas o dono do bot (ou um admin) pode usar o -gif do /gpt.']);
 
-        const photo = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/png', data: PNG_4X2 } });
-        assert.deepEqual(await bot.replyAlt('/gpt gere um gif animado dele nadando', { de: bot.OTHERAlt.jid, quoted: photo }),
+        const photo = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/png', data: PNG_4X2 } });
+        assert.deepEqual(await bot.reply('/gpt gere um gif animado dele nadando', { de: bot.OTHER.jid, quoted: photo }),
             ['⛔ Apenas o dono do bot (ou um admin) pode gerar GIF.']);
-        assert.equal(network.calls.length, beforeAlt, 'nada foi para a OpenAI');
+        assert.equal(network.calls.length, before, 'nada foi para a OpenAI');
     });
 
     test('a resposta em Markdown chega na formatação do WhatsApp (títulos, negrito duplo, tabela)', async () => {
@@ -772,7 +772,7 @@ describe('/gpt', () => {
         network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content:
             '# 🧺 O que é um conjunto?\n\nUm **conjunto** é uma coleção.\n\n| Símbolo | Significado |\n|---|---|\n| **∈** | Pertence |\n\n---\n\n* **União ∪:** tudo junto' } }] });
 
-        assert.deepEqual(await bot.replyAlt('/gpt o que é um conjunto?'), [
+        assert.deepEqual(await bot.reply('/gpt o que é um conjunto?'), [
             '🤖 *🧺 O que é um conjunto?*\n\nUm *conjunto* é uma coleção.\n\n```\nSímbolo  Significado\n-------  -----------\n∈        Pertence\n```\n\n- *União ∪:* tudo junto\n\n💡 _Respondido por ChatGPT_'
         ]);
 
@@ -785,7 +785,7 @@ describe('/gpt', () => {
         process.env.OPENAI_API_KEY = 'sk-env';
         try {
             network.responder('post', 'api.openai.com', { choices: [{ message: { content: '/cache -a' } }] });
-            assert.deepEqual(await bot.replyAlt('/gpt diga um comando'), ['🤖 /cache -a\n\n💡 _Respondido por ChatGPT_']);
+            assert.deepEqual(await bot.reply('/gpt diga um comando'), ['🤖 /cache -a\n\n💡 _Respondido por ChatGPT_']);
             assert.equal(network.calls.at(-1).cfg.headers.Authorization, 'Bearer sk-env');
         } finally {
             delete process.env.OPENAI_API_KEY;
@@ -796,16 +796,16 @@ describe('/gpt', () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com', { choices: [{ message: { content: 'ok' } }] });
 
-        await bot.replyAlt('/gpt oi');
+        await bot.reply('/gpt oi');
         assert.equal(network.calls.at(-1).cfg.body.model, 'gpt-4o-mini');
 
         await bot.setSetting('gpt.api.model', 'gpt-6-luna');
-        await bot.replyAlt('/gpt oi');
+        await bot.reply('/gpt oi');
         assert.equal(network.calls.at(-1).cfg.body.model, 'gpt-6-luna');
 
         process.env.OPENAI_MODEL = 'gpt-4.1';
         try {
-            await bot.replyAlt('/gpt oi');
+            await bot.reply('/gpt oi');
             assert.equal(network.calls.at(-1).cfg.body.model, 'gpt-4.1');
         } finally {
             delete process.env.OPENAI_MODEL;
@@ -813,7 +813,7 @@ describe('/gpt', () => {
     });
 
     test('-prices: lê a tabela Standard do site da OpenAI e atualiza o gpt.pricing, sem tocar no que a página não tem', async () => {
-        const line = (nameAlt, ...v) => `[1,[[0,&quot;${nameAlt}&quot;]${v.map(x => `,[0,${typeof x === 'string' ? `&quot;${x}&quot;` : x}]`).join('')}]]`;
+        const line = (name, ...v) => `[1,[[0,&quot;${name}&quot;]${v.map(x => `,[0,${typeof x === 'string' ? `&quot;${x}&quot;` : x}]`).join('')}]]`;
         const page = '<astro-island props="' + [
             line('gpt-4o-mini', 0.2, 0.075, 0.7),                 // didChange
             line('gpt-9-novo (&lt;272K context length)', 3, 0.3, '-', 12), // new, and the range leaves the name
@@ -826,18 +826,18 @@ describe('/gpt', () => {
         network.responder('get', 'developers.openai.com/api/docs/pricing', page);
         await bot.setSetting('gpt.pricing', ['gpt-4o-mini=0.15/0.6', 'meu-modelo=1/2']);
 
-        const [r] = await bot.replyAlt('/gpt -prices');
+        const [r] = await bot.reply('/gpt -prices');
         assert.match(r, /1 alterado, 1 novo, 0 sem mudança/);
         assert.match(r, /🔄 gpt-4o-mini: 0\.15\/0\.6 → \*0\.2\/0\.7\*/);
         assert.match(r, /➕ gpt-9-novo/);
         assert.deepEqual(bot.getSetting('gpt.pricing'), ['gpt-4o-mini=0.2/0.7', 'meu-modelo=1/2', 'gpt-9-novo=3/12']);
 
         // No change: only warns
-        assert.match((await bot.replyAlt('/gpt -prices'))[0], /✅ Os 2 preços já estão em dia/);
+        assert.match((await bot.reply('/gpt -prices'))[0], /✅ Os 2 preços já estão em dia/);
 
         // Page without the table: error and nothing changes
         network.responder('get', 'developers.openai.com/api/docs/pricing', '<html></html>');
-        assert.match((await bot.replyAlt('/gpt -prices'))[0], /❌ Não consegui atualizar os preços: não achei a tabela/);
+        assert.match((await bot.reply('/gpt -prices'))[0], /❌ Não consegui atualizar os preços: não achei a tabela/);
         assert.equal(bot.getSetting('gpt.pricing').length, 3);
     });
 
@@ -864,10 +864,10 @@ describe('/gpt', () => {
 
         // Turned off by gpt.pricing.auto: nothing, even if expired
         const queries = () => network.calls.filter(c => c.url.includes('/pricing')).length;
-        const beforeAlt = queries();
+        const before = queries();
         await bot.setSetting('gpt.pricing.auto', false);
         assert.equal(await updatePricesIfExpired(today + 40 * day), null);
-        assert.equal(queries(), beforeAlt);
+        assert.equal(queries(), before);
 
         // Vencido (16 days) e on: atualiza e grava a data
         await bot.setSetting('gpt.pricing.auto', true);
@@ -886,11 +886,11 @@ describe('/gpt', () => {
 
         // Old prices (30+ days): the -status footer warns
         network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content: 'Oi.' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
-        assert.match((await bot.replyAlt('/gpt -s oi'))[0], /_⚠️ preços de \d+ dias: \/gpt -prices_$/);
+        assert.match((await bot.reply('/gpt -s oi'))[0], /_⚠️ preços de \d+ dias: \/gpt -prices_$/);
     });
 
     test('-usage: o consumo (Usage API, chave de admin) por dia e por modelo, e os limites de agora (cabeçalhos)', async () => {
-        assert.match((await bot.replyAlt('/gpt -u'))[0], /⚠️ API key da OpenAI não encontrada/);
+        assert.match((await bot.reply('/gpt -u'))[0], /⚠️ API key da OpenAI não encontrada/);
 
         await bot.setSetting('gpt.api.key', 'sk-teste');
         await bot.setSetting('gpt.admin.key', 'sk-admin-teste');
@@ -934,7 +934,7 @@ describe('/gpt', () => {
             }
         }));
 
-        const [r] = await bot.replyAlt('/gpt -usage 3');
+        const [r] = await bot.reply('/gpt -usage 3');
         assert.equal(r, [
             '💰 *Créditos:* $1,51/$10,00 · restam *$8,49* _(gasto desde 01/11/2026)_',
             '',
@@ -981,25 +981,25 @@ describe('/gpt', () => {
             data: { choices: [] }, headers: { 'x-ratelimit-limit-tokens': '1000', 'x-ratelimit-remaining-tokens': '10' }
         }));
 
-        const [withoutAdmin] = await bot.replyAlt('/gpt -usage');
+        const [withoutAdmin] = await bot.reply('/gpt -usage');
         assert.match(withoutAdmin, /^💡 _Para ver o consumo, defina a chave de admin/);
         assert.match(withoutAdmin, /• tokens: 10 de 1\.000$/);
         assert.doesNotMatch(withoutAdmin, /requisições/);
 
-        assert.deepEqual(await bot.replyAlt('/gpt -u 99'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
-        assert.deepEqual(await bot.replyAlt('/gpt -u 0'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
-        assert.deepEqual(await bot.replyAlt('/gpt -u 99'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
-        assert.deepEqual(await bot.replyAlt('/gpt -u abc'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/gpt -u 99'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/gpt -u 0'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/gpt -u 99'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/gpt -u abc'), ['*Uso*\n`/gpt -u [dias] (de 1 a 31; padrão 7)`\n💡 _/gpt -h para ajuda_']);
 
         await bot.setSetting('gpt.admin.key', 'sk-admin-teste');
         network.responder('get', 'api.openai.com/v1/organization/usage/completions', errorHttp(403));
-        const [rejected] = await bot.replyAlt('/gpt -usage', { expectedError: true });
+        const [rejected] = await bot.reply('/gpt -usage', { expectedError: true });
         assert.match(rejected, /^🔑 A chave de admin foi recusada\.\n💡 _A Usage API pede uma Admin key/);
         assert.match(rejected, /⏱️ \*Limites agora\*/);
     });
 
     test('-m sem modelo e sem a lista da chave: os usos, com os padrões e os atuais', async () => {
-        const [r] = await bot.replyAlt('/gpt -m');
+        const [r] = await bot.reply('/gpt -m');
         assert.match(r, /^🤖 \*Modelos do \/gpt\*\n\n\*Padrão\* \(perguntas\) — \/gpt -m <modelo>\n✅ gpt-4o-mini\n/);
         assert.match(r, /▫️ gpt-6-astra/);
         assert.match(r, /\*-img\* \(imagens\) — \/gpt -m <modelo> -img\n✅ gpt-image-2\n\n/);
@@ -1018,7 +1018,7 @@ describe('/gpt', () => {
             { id: 'gpt-transcribe' }, { id: 'whisper-1' }, { id: 'gpt-4o-mini-tts' }, { id: 'tts-1' }
         ] });
 
-        const [list] = await bot.replyAlt('/gpt -m');
+        const [list] = await bot.reply('/gpt -m');
         assert.equal(list, [
             '🤖 *Modelos do /gpt*',
             '',
@@ -1048,37 +1048,37 @@ describe('/gpt', () => {
         ].join('\n'));
 
         // A single use
-        const [soImage] = await bot.replyAlt('/gpt -m -gif');
+        const [soImage] = await bot.reply('/gpt -m -gif');
         assert.match(soImage, /^🤖 \*Modelos do \/gpt\*\n\n\*-gif\*/);
         assert.doesNotMatch(soImage, /Padrão|-audio|-voice/);
 
         // Swap per use
-        assert.deepEqual(await bot.replyAlt('/gpt -m gpt-4.1'), ['✅ Modelo do /gpt: *gpt-4.1*']);
-        assert.deepEqual(await bot.replyAlt('/gpt -m gpt-image-2.5-flare -img'), ['✅ Modelo de imagens do /gpt: *gpt-image-2.5-flare*']);
-        assert.deepEqual(await bot.replyAlt('/gpt -m gpt-image-2.6-flare -gif'), ['✅ Modelo de GIF do /gpt: *gpt-image-2.6-flare*']);
-        assert.deepEqual(await bot.replyAlt('/gpt -m whisper-1 -audio'), ['✅ Modelo de transcrição de áudio do /gpt: *whisper-1*']);
-        assert.deepEqual(await bot.replyAlt('/gpt -m tts-1 -v'), ['✅ Modelo de voz do /gpt: *tts-1*']);
+        assert.deepEqual(await bot.reply('/gpt -m gpt-4.1'), ['✅ Modelo do /gpt: *gpt-4.1*']);
+        assert.deepEqual(await bot.reply('/gpt -m gpt-image-2.5-flare -img'), ['✅ Modelo de imagens do /gpt: *gpt-image-2.5-flare*']);
+        assert.deepEqual(await bot.reply('/gpt -m gpt-image-2.6-flare -gif'), ['✅ Modelo de GIF do /gpt: *gpt-image-2.6-flare*']);
+        assert.deepEqual(await bot.reply('/gpt -m whisper-1 -audio'), ['✅ Modelo de transcrição de áudio do /gpt: *whisper-1*']);
+        assert.deepEqual(await bot.reply('/gpt -m tts-1 -v'), ['✅ Modelo de voz do /gpt: *tts-1*']);
         assert.deepEqual([bot.getSetting('gpt.api.model'), bot.getSetting('gpt.image.model'), bot.getSetting('gpt.image.gifModel'),
             bot.getSetting('gpt.transcribe.model'), bot.getSetting('gpt.tts.model')],
         ['gpt-4.1', 'gpt-image-2.5-flare', 'gpt-image-2.6-flare', 'whisper-1', 'tts-1']);
 
         // A model the key cannot see is not saved, and the error shows the ones of the use; the questions' follows the fixed list
-        assert.deepEqual(await bot.replyAlt('/gpt -m gpt-image-1 -img'), [
+        assert.deepEqual(await bot.reply('/gpt -m gpt-image-1 -img'), [
             '❌ A sua chave não vê o modelo gpt-image-1 (imagens).\n💡 _Os que ela vê: dall-e-3, gpt-image-2.5-flare, gpt-image-2.6-flare_'
         ]);
         assert.equal(bot.getSetting('gpt.image.model'), 'gpt-image-2.5-flare');
-        assert.match((await bot.replyAlt('/gpt -m gpt-5-pro'))[0], /❌ Modelo não suportado: gpt-5-pro \(aceitos: gpt-6-astra/);
+        assert.match((await bot.reply('/gpt -m gpt-5-pro'))[0], /❌ Modelo não suportado: gpt-5-pro \(aceitos: gpt-6-astra/);
 
         // A current one the key cannot see appears with the warning
         await bot.setSetting('gpt.image.model', 'gpt-image-1');
-        assert.match((await bot.replyAlt('/gpt -m -img'))[0], /✅ gpt-image-1 ⚠️ a sua chave não vê\n▫️ dall-e-3/);
+        assert.match((await bot.reply('/gpt -m -img'))[0], /✅ gpt-image-1 ⚠️ a sua chave não vê\n▫️ dall-e-3/);
     });
 
     test('-m <modelo> troca o setting; modelo fora da lista é recusado', async () => {
-        assert.deepEqual(await bot.replyAlt('/gpt -m gpt-6-sol'), ['✅ Modelo do /gpt: *gpt-6-sol*']);
+        assert.deepEqual(await bot.reply('/gpt -m gpt-6-sol'), ['✅ Modelo do /gpt: *gpt-6-sol*']);
         assert.equal(bot.getSetting('gpt.api.model'), 'gpt-6-sol');
 
-        assert.match((await bot.replyAlt('/gpt -m gpt-5-pro'))[0], /❌ Modelo não suportado: gpt-5-pro \(aceitos: gpt-6-astra/);
+        assert.match((await bot.reply('/gpt -m gpt-5-pro'))[0], /❌ Modelo não suportado: gpt-5-pro \(aceitos: gpt-6-astra/);
         assert.equal(bot.getSetting('gpt.api.model'), 'gpt-6-sol');
         await assert.rejects(bot.setSetting('gpt.api.model', 'o1'), /não suportado: o1/);
     });
@@ -1086,8 +1086,8 @@ describe('/gpt', () => {
     test('-m com OPENAI_MODEL no .env: troca o setting e avisa da prioridade', async () => {
         process.env.OPENAI_MODEL = 'gpt-4.1';
         try {
-            assert.match((await bot.replyAlt('/gpt -m'))[0], /\*Padrão\* \(perguntas\) — \/gpt -m <modelo> _\(o atual vem do OPENAI_MODEL no \.env\)_\n✅ gpt-4\.1\n/);
-            assert.match((await bot.replyAlt('/gpt -m gpt-6-luna'))[0], /✅ Modelo do \/gpt: \*gpt-6-luna\*\n⚠️ _O OPENAI_MODEL do \.env \(gpt-4\.1\) tem prioridade/);
+            assert.match((await bot.reply('/gpt -m'))[0], /\*Padrão\* \(perguntas\) — \/gpt -m <modelo> _\(o atual vem do OPENAI_MODEL no \.env\)_\n✅ gpt-4\.1\n/);
+            assert.match((await bot.reply('/gpt -m gpt-6-luna'))[0], /✅ Modelo do \/gpt: \*gpt-6-luna\*\n⚠️ _O OPENAI_MODEL do \.env \(gpt-4\.1\) tem prioridade/);
         } finally {
             delete process.env.OPENAI_MODEL;
         }
@@ -1095,7 +1095,7 @@ describe('/gpt', () => {
 
     test('sem pergunta mostra a sintaxe', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.match((await bot.replyAlt('/gpt'))[0], /`\/gpt/);
+        assert.match((await bot.reply('/gpt'))[0], /`\/gpt/);
     });
 
     test('erros: chave inválida (sem vazar no log), limite, timeout e outros', async () => {
@@ -1106,10 +1106,10 @@ describe('/gpt', () => {
             [errorHttp(0, 'timeout', { code: 'ECONNABORTED' }), /⏱️ A OpenAI não respondeu em 60s/],
             [errorHttp(500, 'x', { data: { error: { message: 'modelo inexistente' } } }), /❌ Erro no \/gpt: modelo inexistente/]
         ];
-        for (const [errorAlt, expected] of cases) {
-            network.responder('post', 'api.openai.com', errorAlt);
+        for (const [error, expected] of cases) {
+            network.responder('post', 'api.openai.com', error);
             const logBefore = bot.logs.length;
-            assert.match((await bot.replyAlt('/gpt oi', { expectedError: true }))[0], expected);
+            assert.match((await bot.reply('/gpt oi', { expectedError: true }))[0], expected);
             assert.ok(!bot.logs.slice(logBefore).some(l => l.includes('sk-tes')), 'a chave apareceu no log');
         }
     });
@@ -1129,10 +1129,10 @@ describe('/draw', () => {
 
     test('sem chave e sem pedido', async () => {
         await bot.setSetting('gpt.api.key', '');
-        assert.match((await bot.replyAlt('/draw um gato'))[0], /⚠️ API key da OpenAI não encontrada: o \/draw está desativado/);
+        assert.match((await bot.reply('/draw um gato'))[0], /⚠️ API key da OpenAI não encontrada: o \/draw está desativado/);
 
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.match((await bot.replyAlt('/draw'))[0], /`\/draw/);
+        assert.match((await bot.reply('/draw'))[0], /`\/draw/);
         assert.equal(imageCalls().length, 0);
     });
 
@@ -1152,13 +1152,13 @@ describe('/draw', () => {
             assert.equal((await bot.execute(`${alias} um cachorro`)).at(-1).content.data, 'UE5H');
         }
         // Replying to a message, its text goes before the request
-        const quoted = bot.createMessage({ text: 'um castelo', de: bot.OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'um castelo', de: bot.OTHER.jid });
         await bot.execute('/draw na neve', { quoted });
         assert.equal(imageCalls().at(-1).cfg.body.prompt, 'um castelo\n\nna neve');
     });
 
     test('numa foto (respondida ou na legenda): edita a foto', async () => {
-        const photo = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
+        const photo = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
         const r = (await bot.execute('/draw coloque um chapéu nele', { quoted: photo })).at(-1);
         assert.equal(r.content.data, 'RURJVA==');
         const edit = imageCalls().at(-1);
@@ -1167,8 +1167,8 @@ describe('/draw', () => {
         assert.equal(edit.cfg.body.get('image').type, 'image/png');
 
         // The photo with the command caption
-        const captionAlt = bot.createMessage({ text: '/draw vire um desenho a lápis', type: 'image', media: { mimetype: 'image/png', data: PNG_4X2 } });
-        await bot.deliver(captionAlt);
+        const caption = bot.createMessage({ text: '/draw vire um desenho a lápis', type: 'image', media: { mimetype: 'image/png', data: PNG_4X2 } });
+        await bot.deliver(caption);
         assert.equal(imageCalls().at(-1).url, 'https://api.openai.com/v1/images/edits');
         assert.equal(imageCalls().at(-1).cfg.body.get('prompt'), 'vire um desenho a lápis');
     });
@@ -1195,16 +1195,16 @@ describe('/draw', () => {
         assert.equal(imageCalls().at(-1).cfg.body.prompt, 'uma bandeira');
 
         // The limits are those of the settings, and nothing goes to OpenAI
-        const beforeAlt = imageCalls().length;
-        assert.deepEqual(await bot.replyAlt('/draw -g -f 1 x'), ['❌ -frames precisa ser um inteiro de 2 a 16.']);
-        assert.deepEqual(await bot.replyAlt('/draw -ms 5000 x'), ['❌ -ms precisa ser um inteiro de 20 a 2000.']);
-        assert.deepEqual(await bot.replyAlt('/draw -g -f abc x'), ['❌ -frames precisa ser um inteiro de 2 a 16.']);
-        assert.equal(imageCalls().length, beforeAlt);
+        const before = imageCalls().length;
+        assert.deepEqual(await bot.reply('/draw -g -f 1 x'), ['❌ -frames precisa ser um inteiro de 2 a 16.']);
+        assert.deepEqual(await bot.reply('/draw -ms 5000 x'), ['❌ -ms precisa ser um inteiro de 20 a 2000.']);
+        assert.deepEqual(await bot.reply('/draw -g -f abc x'), ['❌ -frames precisa ser um inteiro de 2 a 16.']);
+        assert.equal(imageCalls().length, before);
     });
 
     test('-gif numa foto (respondida ou na legenda): edita e anima; o GIF vem como documento se o ffmpeg falhar', async () => {
         network.responder('post', 'api.openai.com/v1/images/edits', { data: [{ b64_json: GIF }] });
-        const photo = bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
+        const photo = bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/jpeg', data: PNG_4X2 } });
 
         const animated = (await bot.execute('/draw -gif', { quoted: photo })).at(-1);
         assert.equal(animated.options.sendVideoAsGif, true);
@@ -1214,8 +1214,8 @@ describe('/draw', () => {
         assert.equal(edit.cfg.body.get('size'), '512x512');
         assert.equal(edit.cfg.body.get('prompt'), 'Anime esta imagem em um GIF. Com um movimento sutil e natural.');
 
-        const captionAlt = bot.createMessage({ text: '/draw -gif nadando', type: 'image', media: { mimetype: 'image/png', data: PNG_4X2 } });
-        await bot.deliver(captionAlt);
+        const caption = bot.createMessage({ text: '/draw -gif nadando', type: 'image', media: { mimetype: 'image/png', data: PNG_4X2 } });
+        await bot.deliver(caption);
         assert.equal(imageCalls().at(-1).cfg.body.get('prompt'), 'Anime esta imagem em um GIF. nadando');
 
         processes.fail = 'ffmpeg';
@@ -1233,7 +1233,7 @@ describe('/draw', () => {
             { id: 'gpt-4o' }, { id: 'gpt-image-2' }, { id: 'gpt-image-2.6-flare' }, { id: 'gpt-image-2.6-sunburst' }, { id: 'dall-e-3' }
         ] });
 
-        assert.equal((await bot.replyAlt('/draw -m'))[0], [
+        assert.equal((await bot.reply('/draw -m'))[0], [
             '🎨 *Modelos do /draw*',
             '',
             '*-img* (imagens) — /draw -m <modelo>',
@@ -1250,12 +1250,12 @@ describe('/draw', () => {
             '💡 _A lista é a da sua chave (GET /v1/models)._'
         ].join('\n'));
 
-        assert.deepEqual(await bot.replyAlt('/draw -m dall-e-3'), ['✅ Modelo do /draw: *dall-e-3*']);
-        assert.deepEqual(await bot.replyAlt('/draw -g -m gpt-image-2.6-sunburst'), ['✅ Modelo de GIF do /draw: *gpt-image-2.6-sunburst*']);
+        assert.deepEqual(await bot.reply('/draw -m dall-e-3'), ['✅ Modelo do /draw: *dall-e-3*']);
+        assert.deepEqual(await bot.reply('/draw -g -m gpt-image-2.6-sunburst'), ['✅ Modelo de GIF do /draw: *gpt-image-2.6-sunburst*']);
         assert.deepEqual([bot.getSetting('gpt.image.model'), bot.getSetting('gpt.image.gifModel')], ['dall-e-3', 'gpt-image-2.6-sunburst']);
 
         // What the key cannot see is not saved
-        assert.deepEqual(await bot.replyAlt('/draw -m gpt-image-1'), [
+        assert.deepEqual(await bot.reply('/draw -m gpt-image-1'), [
             '❌ A sua chave não vê o modelo gpt-image-1 (imagens).\n💡 _Os que ela vê: dall-e-3, gpt-image-2, gpt-image-2.6-flare, gpt-image-2.6-sunburst_'
         ]);
         assert.equal(bot.getSetting('gpt.image.model'), 'dall-e-3');
@@ -1266,17 +1266,17 @@ describe('/draw', () => {
     });
 
     test('primeira palavra que parece opção e não existe: erro com a dica do -h, sem chamar a OpenAI', async () => {
-        assert.deepEqual(await bot.replyAlt('/draw -gifs um gato'), ['❌ Opção desconhecida: -gifs\n💡 _Veja as opções com /draw -h|-help_']);
+        assert.deepEqual(await bot.reply('/draw -gifs um gato'), ['❌ Opção desconhecida: -gifs\n💡 _Veja as opções com /draw -h|-help_']);
         assert.equal(imageCalls().length, 0);
     });
 
     test('só o dono e os admins; delegado a um usuário, ele desenha mas não troca o modelo', async () => {
-        await bot.setSetting('bot.users', [bot.OTHERAlt.user]);
-        assert.deepEqual(await bot.replyAlt('/draw um gato', { de: bot.OTHERAlt.jid }), []);
+        await bot.setSetting('bot.users', [bot.OTHER.user]);
+        assert.deepEqual(await bot.reply('/draw um gato', { de: bot.OTHER.jid }), []);
 
-        await bot.setSetting('bot.users.cmds', [`${bot.OTHERAlt.user}=/draw`]);
-        assert.equal((await bot.execute('/draw um gato', { de: bot.OTHERAlt.jid })).at(-1).content.data, 'UE5H');
-        assert.deepEqual(await bot.replyAlt('/draw -m gpt-image-2', { de: bot.OTHERAlt.jid }),
+        await bot.setSetting('bot.users.cmds', [`${bot.OTHER.user}=/draw`]);
+        assert.equal((await bot.execute('/draw um gato', { de: bot.OTHER.jid })).at(-1).content.data, 'UE5H');
+        assert.deepEqual(await bot.reply('/draw -m gpt-image-2', { de: bot.OTHER.jid }),
             ['⛔ Apenas o dono do bot (ou um admin) pode usar o -model do /draw.']);
     });
 
@@ -1292,9 +1292,9 @@ describe('/tldr', () => {
     beforeEach(() => bot.setSetting('gpt.status', false));
 
     // Messages received in the group, saved `minutos` minutes ago
-    async function chat(linesAlt, minutes = 10) {
-        for (const [i, [textAlt, de = bot.OTHERAlt.jid]] of linesAlt.entries()) {
-            const msg = bot.createMessage({ text: textAlt, de });
+    async function chat(lines, minutes = 10) {
+        for (const [i, [text, de = bot.OTHER.jid]] of lines.entries()) {
+            const msg = bot.createMessage({ text, de });
             await bot.deliver(msg);
             await bot.dbRun('UPDATE messages SET timestamp = ? WHERE id = ?', [Date.now() - minutes * 60_000 + i * 1000, msg.id.id]);
         }
@@ -1328,8 +1328,8 @@ describe('/tldr', () => {
             visto = bot.client.sent.at(-1).content;
             return { choices: [{ message: { content: '• Resumo.' } }] };
         });
-        const notice = async (commandAlt) => {
-            await bot.execute(commandAlt);
+        const notice = async (command) => {
+            await bot.execute(command);
             return visto;
         };
 
@@ -1343,43 +1343,43 @@ describe('/tldr', () => {
 
     test('opção desconhecida na 1ª palavra (/tldr -price): erro com a dica do -h, sem chamar a OpenAI; -2h continua valendo', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.deepEqual(await bot.replyAlt('/tldr -price'), ['❌ Opção desconhecida: -price\n💡 _Veja as opções com /tldr -h|-help_']);
+        assert.deepEqual(await bot.reply('/tldr -price'), ['❌ Opção desconhecida: -price\n💡 _Veja as opções com /tldr -h|-help_']);
         assert.equal(network.calls.length, 0);
-        assert.doesNotMatch((await bot.replyAlt('/tldr -2h'))[0], /Opção desconhecida/);
+        assert.doesNotMatch((await bot.reply('/tldr -2h'))[0], /Opção desconhecida/);
     });
 
     test('resume as mensagens do chat; comandos, apagadas e mídias sem legenda ficam de fora', async () => {
         await chat([['almoço domingo?'], ['bora', bot.OWNER.jid], ['eu levo a sobremesa']]);
         await chat([['/ping']]);
-        const deleted = bot.createMessage({ text: 'segredo', de: bot.OTHERAlt.jid });
+        const deleted = bot.createMessage({ text: 'segredo', de: bot.OTHER.jid });
         await bot.deliver(deleted);
         await bot.erase(deleted);
-        await bot.deliver(bot.createMessage({ de: bot.OTHERAlt.jid, type: 'image', media: { mimetype: 'image/png', data: 'AA==' } }));
+        await bot.deliver(bot.createMessage({ de: bot.OTHER.jid, type: 'image', media: { mimetype: 'image/png', data: 'AA==' } }));
 
-        const [r] = await bot.replyAlt('/tldr');
+        const [r] = await bot.reply('/tldr');
         assert.match(r, /^🤖 \*Resumo de Família\*\n_3 mensagens · \d\d\/\d\d, \d\d:\d\d a \d\d\/\d\d, \d\d:\d\d_\n\n• Combinaram o almoço de domingo\.\n\n💡 _Resumido por ChatGPT_$/);
 
         const { cfg } = network.calls.at(-1);
         assert.equal(cfg.headers.Authorization, 'Bearer sk-teste');
         assert.match(cfg.body.messages[0].content, /resume conversas de WhatsApp/);
-        const textAlt = cfg.body.messages[1].content;
-        assert.match(textAlt, /^Conversa "Família" \(3 mensagens\):\n\n\[\d\d\/\d\d, \d\d:\d\d\] Fulano: almoço domingo\?\n.*Dono: bora\n.*Fulano: eu levo a sobremesa$/);
-        assert.doesNotMatch(textAlt, /ping|segredo/);
+        const text = cfg.body.messages[1].content;
+        assert.match(text, /^Conversa "Família" \(3 mensagens\):\n\n\[\d\d\/\d\d, \d\d:\d\d\] Fulano: almoço domingo\?\n.*Dono: bora\n.*Fulano: eu levo a sobremesa$/);
+        assert.doesNotMatch(text, /ping|segredo/);
     });
 
     test('respondendo uma mensagem: resume dela até agora; o período digitado ou o -c ganham', async () => {
         await chat([['velha 1'], ['velha 2'], ['velha 3']], 300);
         await chat([['nova 1'], ['nova 2'], ['nova 3']], 30);
-        const quoted = bot.createMessage({ text: 'onde parei', de: bot.OTHERAlt.jid, timestamp: Math.floor((Date.now() - 60 * 60_000) / 1000) });
+        const quoted = bot.createMessage({ text: 'onde parei', de: bot.OTHER.jid, timestamp: Math.floor((Date.now() - 60 * 60_000) / 1000) });
 
-        const [r] = await bot.replyAlt('/tldr', { quoted });
+        const [r] = await bot.reply('/tldr', { quoted });
         assert.match(r, /\(a partir da mensagem respondida\)/);
-        const textAlt = network.calls.at(-1).cfg.body.messages[1].content;
-        assert.doesNotMatch(textAlt, /velha/);
-        assert.match(textAlt, /nova 1[\s\S]*nova 3/);
+        const text = network.calls.at(-1).cfg.body.messages[1].content;
+        assert.doesNotMatch(text, /velha/);
+        assert.match(text, /nova 1[\s\S]*nova 3/);
 
         // With a typed period, the replied one does not count
-        await bot.replyAlt('/tldr 400m', { quoted });
+        await bot.reply('/tldr 400m', { quoted });
         assert.match(network.calls.at(-1).cfg.body.messages[1].content, /velha 1/);
     });
 
@@ -1387,20 +1387,20 @@ describe('/tldr', () => {
         await chat([['velha 1'], ['velha 2'], ['velha 3']], 300);
         await chat([['nova 1'], ['nova 2'], ['nova 3']], 30);
 
-        await bot.replyAlt('/tldr 2h');
+        await bot.reply('/tldr 2h');
         assert.doesNotMatch(network.calls.at(-1).cfg.body.messages[1].content, /velha/);
 
-        await bot.replyAlt('/tldr -4');
-        const textAlt = network.calls.at(-1).cfg.body.messages[1].content;
-        assert.match(textAlt, /\(4 mensagens\)/);
-        assert.match(textAlt, /velha 3[\s\S]*nova 3/);
+        await bot.reply('/tldr -4');
+        const text = network.calls.at(-1).cfg.body.messages[1].content;
+        assert.match(text, /\(4 mensagens\)/);
+        assert.match(text, /velha 3[\s\S]*nova 3/);
     });
 
     test('limites: tldr.maxMsgs e a janela de 3 dias', async () => {
         await chat([['a'], ['b'], ['c']]);
         await bot.setSetting('tldr.maxMsgs', 10);
-        assert.match((await bot.replyAlt('/tldr 50'))[0], /_\(limitado a 10 mensagens \(setting tldr\.maxMsgs\)\)_/);
-        assert.match((await bot.replyAlt('/tldr 100h'))[0], /_\(as mensagens comuns ficam só 3 dias no banco \(setting cache\.messageRetentionDays\)\)_/);
+        assert.match((await bot.reply('/tldr 50'))[0], /_\(limitado a 10 mensagens \(setting tldr\.maxMsgs\)\)_/);
+        assert.match((await bot.reply('/tldr 100h'))[0], /_\(as mensagens comuns ficam só 3 dias no banco \(setting cache\.messageRetentionDays\)\)_/);
     });
 
     test('cache.messageRetentionDays maior: o /tldr alcança mais dias, até o novo limite', async () => {
@@ -1408,31 +1408,31 @@ describe('/tldr', () => {
         await chat([['agora 1'], ['agora 2'], ['agora 3']], 10);
 
         // Default (3 days): 30 h ago fits, but the 30d is cut
-        assert.match((await bot.replyAlt('/tldr 30d'))[0], /ficam só 3 dias no banco/);
+        assert.match((await bot.reply('/tldr 30d'))[0], /ficam só 3 dias no banco/);
 
         await bot.setSetting('cache.messageRetentionDays', 30);
-        const [r] = await bot.replyAlt('/tldr 30d');
+        const [r] = await bot.reply('/tldr 30d');
         assert.doesNotMatch(r, /ficam só/);
         assert.match(network.calls.at(-1).cfg.body.messages[1].content, /de ontem 1[\s\S]*agora 3/);
 
         // And the new limit cuts what goes over it
-        assert.match((await bot.replyAlt('/tldr 40d'))[0], /ficam só 30 dias no banco/);
+        assert.match((await bot.reply('/tldr 40d'))[0], /ficam só 30 dias no banco/);
         await assert.rejects(bot.setSetting('cache.messageRetentionDays', 2), /entre 3 e 90/);
         await assert.rejects(bot.setSetting('cache.messageRetentionDays', 91), /entre 3 e 90/);
     });
 
     test('-c pelo nome e -private', async () => {
         const WORK = '120363000000000002@g.us';
-        bot.createGroup(WORK, 'Trabalho Rio', [bot.OWNER.jid, bot.OTHERAlt.jid]);
-        for (const textAlt of ['reunião às 15h', 'ok', 'levo o projetor']) {
-            await bot.deliver(bot.createMessage({ text: textAlt, de: bot.OTHERAlt.jid, chat: WORK }));
+        bot.createGroup(WORK, 'Trabalho Rio', [bot.OWNER.jid, bot.OTHER.jid]);
+        for (const text of ['reunião às 15h', 'ok', 'levo o projetor']) {
+            await bot.deliver(bot.createMessage({ text, de: bot.OTHER.jid, chat: WORK }));
         }
 
         // In private, your messages have the other participant as the sender: from_me tells them apart
-        for (const [textAlt, de] of [['oi', bot.OTHERAlt.jid], ['tudo bem?', bot.OWNER.jid], ['tudo', bot.OTHERAlt.jid]]) {
-            await bot.deliver(bot.createMessage({ text: textAlt, de, chat: bot.OTHERAlt.jid }));
+        for (const [text, de] of [['oi', bot.OTHER.jid], ['tudo bem?', bot.OWNER.jid], ['tudo', bot.OTHER.jid]]) {
+            await bot.deliver(bot.createMessage({ text, de, chat: bot.OTHER.jid }));
         }
-        await bot.replyAlt('/tldr', { chat: bot.OTHERAlt.jid });
+        await bot.reply('/tldr', { chat: bot.OTHER.jid });
         assert.match(network.calls.at(-1).cfg.body.messages[1].content, /Fulano: oi\n.*Dono: tudo bem\?\n.*Fulano: tudo$/);
 
         const r = await bot.execute('/tldr -c "rio trabalho" -private');
@@ -1440,16 +1440,16 @@ describe('/tldr', () => {
         assert.equal(r[1].chatId, bot.OWNER.jid);
         assert.match(r[1].text, /🤖 \*Resumo de Trabalho Rio\*/);
 
-        assert.match((await bot.replyAlt('/tldr -c xyz'))[0], /❌ Nenhum chat no cache casa com "xyz"/);
+        assert.match((await bot.reply('/tldr -c xyz'))[0], /❌ Nenhum chat no cache casa com "xyz"/);
 
         // Like /show: /regex/ and @mention; more than one chat matches: lists and waits for the no.
         const r2 = await bot.execute('/tldr -c /rio$/ -private');
         assert.match(r2[1].text, /🤖 \*Resumo de Trabalho Rio\*/);
 
         const OTHER_GROUP = '120363000000000003@g.us';
-        bot.createGroup(OTHER_GROUP, 'Trabalho SP', [bot.OWNER.jid, bot.OTHERAlt.jid]);
-        for (const textAlt of ['bom dia', 'oi', 'ok']) {
-            await bot.deliver(bot.createMessage({ text: textAlt, de: bot.OTHERAlt.jid, chat: OTHER_GROUP }));
+        bot.createGroup(OTHER_GROUP, 'Trabalho SP', [bot.OWNER.jid, bot.OTHER.jid]);
+        for (const text of ['bom dia', 'oi', 'ok']) {
+            await bot.deliver(bot.createMessage({ text, de: bot.OTHER.jid, chat: OTHER_GROUP }));
         }
         const choosing = await bot.replyChoosing('/tldr -c trabalho -private', '2');
         assert.match(choosing[0], /🔎 "trabalho" corresponde a 2 chats/);
@@ -1457,37 +1457,37 @@ describe('/tldr', () => {
     });
 
     test('poucas mensagens, período inválido, sem chave e erro da OpenAI', async () => {
-        assert.match((await bot.replyAlt('/tldr'))[0], /📝 Poucas mensagens para resumir \(0\) em Família/);
-        assert.match((await bot.replyAlt('/tldr ontem'))[0], /`\/tldr/);
+        assert.match((await bot.reply('/tldr'))[0], /📝 Poucas mensagens para resumir \(0\) em Família/);
+        assert.match((await bot.reply('/tldr ontem'))[0], /`\/tldr/);
 
         await chat([['a'], ['b'], ['c']]);
         network.responder('post', 'api.openai.com', errorHttp(429));
-        assert.deepEqual(await bot.replyAlt('/tldr', { expectedError: true }), ['💸 Limite ou créditos da OpenAI esgotados. Tente mais tarde.']);
+        assert.deepEqual(await bot.reply('/tldr', { expectedError: true }), ['💸 Limite ou créditos da OpenAI esgotados. Tente mais tarde.']);
 
         await bot.setSetting('gpt.api.key', '');
-        assert.match((await bot.replyAlt('/tldr'))[0], /⚠️ API key da OpenAI não encontrada: o \/tldr está desativado/);
+        assert.match((await bot.reply('/tldr'))[0], /⚠️ API key da OpenAI não encontrada: o \/tldr está desativado/);
     });
 });
 
 describe('/translate', () => {
     const translation = (text, iso = 'en') => ({ text, from: { language: { iso, didYouMean: false } } });
-    const packageError = (statusText, status, nameAlt = 'Error') => {
+    const packageError = (statusText, status, name = 'Error') => {
         const err = new Error(statusText, { cause: { response: { status } } });
-        err.name = nameAlt;
+        err.name = name;
         return err;
     };
 
     test('traduz para o idioma padrão, sem chave nenhuma', async () => {
         network.responder('post', 'google-translate-api-x', translation('Olá, mundo!\nTudo bem?'));
 
-        assert.deepEqual(await bot.replyAlt('/translate Hello, world!\nHow are you?'), ['🌐 *Tradução* _(en → pt)_\n\nOlá, mundo!\nTudo bem?']);
-        const { text: textAlt, to } = network.calls.at(-1).cfg.body;
-        assert.deepEqual({ text: textAlt, to }, { text: 'Hello, world!\nHow are you?', to: 'pt' });
+        assert.deepEqual(await bot.reply('/translate Hello, world!\nHow are you?'), ['🌐 *Tradução* _(en → pt)_\n\nOlá, mundo!\nTudo bem?']);
+        const { text, to } = network.calls.at(-1).cfg.body;
+        assert.deepEqual({ text, to }, { text: 'Hello, world!\nHow are you?', to: 'pt' });
     });
 
     test('o pedido tem tempo limite (o fetch do pacote não tem)', async t => {
         network.responder('post', 'google-translate-api-x', translation('olá'));
-        await bot.replyAlt('/translate hello');
+        await bot.reply('/translate hello');
         const { requestFunction } = network.calls.at(-1).cfg.body;
 
         const fetchFake = t.mock.method(globalThis, 'fetch', async () => ({ ok: true }));
@@ -1500,39 +1500,39 @@ describe('/translate', () => {
     test('-to (sem diferenciar maiúsculas), mensagem respondida e o setting translate.lang', async () => {
         network.responder('post', 'google-translate-api-x', translation('Good morning', 'pt'));
 
-        await bot.replyAlt('/translate -to en bom dia');
+        await bot.reply('/translate -to en bom dia');
         assert.equal(network.calls.at(-1).cfg.body.to, 'en');
         assert.equal(network.calls.at(-1).cfg.body.text, 'bom dia');
 
-        await bot.replyAlt('/translate -p ZH-cn bom dia');
+        await bot.reply('/translate -p ZH-cn bom dia');
         assert.equal(network.calls.at(-1).cfg.body.to, 'zh-CN');
 
-        const quoted = bot.createMessage({ text: 'buenos días', de: bot.OTHERAlt.jid });
-        await bot.replyAlt('/translate -p fr', { quoted });
+        const quoted = bot.createMessage({ text: 'buenos días', de: bot.OTHER.jid });
+        await bot.reply('/translate -p fr', { quoted });
         assert.equal(network.calls.at(-1).cfg.body.to, 'fr');
         assert.equal(network.calls.at(-1).cfg.body.text, 'buenos días');
 
         await bot.setSetting('translate.lang', 'es');
-        await bot.replyAlt('/translate oi');
+        await bot.reply('/translate oi');
         assert.equal(network.calls.at(-1).cfg.body.to, 'es');
     });
 
     test('texto já no idioma de destino ganha uma dica', async () => {
         network.responder('post', 'google-translate-api-x', translation('bom dia', 'pt'));
-        assert.match((await bot.replyAlt('/translate bom dia'))[0], /_\(pt → pt\)_\n\nbom dia\n\n💡 _O texto já estava em pt/);
+        assert.match((await bot.reply('/translate bom dia'))[0], /_\(pt → pt\)_\n\nbom dia\n\n💡 _O texto já estava em pt/);
     });
 
     test('-l lista os idiomas (sem o auto), sem chamar a rede', async () => {
-        const beforeAlt = network.calls.length;
-        const [r] = await bot.replyAlt('/translate -l');
+        const before = network.calls.length;
+        const [r] = await bot.reply('/translate -l');
         assert.match(r, /🌐 \*Idiomas do \/translate\* \(5\)\n\n```en English\nes Spanish\nfr French\npt Portuguese\nzh-CN Chinese \(Simplified\)```/);
-        assert.equal(network.calls.length, beforeAlt);
+        assert.equal(network.calls.length, before);
     });
 
     test('validações e erros do Google', async () => {
-        assert.match((await bot.replyAlt('/translate'))[0], /`\/translate/);
-        assert.match((await bot.replyAlt('/translate -to português oi'))[0], /❌ Idioma inválido: português/);
-        assert.match((await bot.replyAlt(`/translate ${'a'.repeat(5001)}`))[0], /❌ Texto grande demais: 5001 caracteres/);
+        assert.match((await bot.reply('/translate'))[0], /`\/translate/);
+        assert.match((await bot.reply('/translate -to português oi'))[0], /❌ Idioma inválido: português/);
+        assert.match((await bot.reply(`/translate ${'a'.repeat(5001)}`))[0], /❌ Texto grande demais: 5001 caracteres/);
 
         const cases = [
             [packageError('Too Many Requests', 429), /💸 O Google Translate limitou os pedidos deste servidor/],
@@ -1541,21 +1541,21 @@ describe('/translate', () => {
             [packageError('The operation was aborted due to timeout', undefined, 'TimeoutError'), /⏱️ O Google Translate não respondeu/],
             [packageError('Bad Gateway', 502), /❌ Erro no \/translate: Bad Gateway/]
         ];
-        for (const [errorAlt, expected] of cases) {
-            network.responder('post', 'google-translate-api-x', errorAlt);
-            assert.match((await bot.replyAlt('/translate hi', { expectedError: true }))[0], expected);
+        for (const [error, expected] of cases) {
+            network.responder('post', 'google-translate-api-x', error);
+            assert.match((await bot.reply('/translate hi', { expectedError: true }))[0], expected);
         }
     });
 
     test('qualquer pessoa usa (com o bot.users true)', async () => {
         network.responder('post', 'google-translate-api-x', translation('olá'));
-        assert.match((await bot.replyAlt('/translate hello', { de: bot.OTHERAlt.jid }))[0], /olá/);
+        assert.match((await bot.reply('/translate hello', { de: bot.OTHER.jid }))[0], /olá/);
     });
 });
 
 describe('/giphy', () => {
     test('sem chave', async () => {
-        assert.match((await bot.replyAlt('/giphy'))[0], /⚠️ Chave do GIPHY não configurada/);
+        assert.match((await bot.reply('/giphy'))[0], /⚠️ Chave do GIPHY não configurada/);
     });
 
     test('tag padrão (giphy.tag) ou informada; envia como GIF', async () => {
@@ -1583,13 +1583,13 @@ describe('/giphy', () => {
         });
         network.responder('get', mp4, Buffer.from('gif escolhido'));
 
-        for (const inputAlt of [id, `https://giphy.com/gifs/reaction-${id}?origem=chat`]) {
-            const beforeAlt = network.calls.length;
-            const [r] = await bot.execute(`/giphy ${inputAlt}`);
-            const query = network.calls[beforeAlt];
+        for (const input of [id, `https://giphy.com/gifs/reaction-${id}?origem=chat`]) {
+            const before = network.calls.length;
+            const [r] = await bot.execute(`/giphy ${input}`);
+            const query = network.calls[before];
             assert.equal(query.url, endpoint);
             assert.deepEqual(query.cfg.params, { api_key: 'giphy' });
-            assert.equal(network.calls[beforeAlt + 1].url, mp4);
+            assert.equal(network.calls[before + 1].url, mp4);
             assert.ok(r.content instanceof MessageMedia);
             assert.equal(r.content.mimetype, 'video/mp4');
             assert.equal(r.content.data, Buffer.from('gif escolhido').toString('base64'));
@@ -1600,9 +1600,9 @@ describe('/giphy', () => {
     test('nenhum GIF; GIPHY fora do ar', async () => {
         await bot.setSetting('giphy.api.key', 'giphy');
         network.responder('get', 'api.giphy.com', { data: {} });
-        assert.deepEqual(await bot.replyAlt('/giphy'), ['❌ Nenhum GIF encontrado.']);
+        assert.deepEqual(await bot.reply('/giphy'), ['❌ Nenhum GIF encontrado.']);
         network.responder('get', 'api.giphy.com', errorHttp(500));
-        assert.deepEqual(await bot.replyAlt('/giphy', { expectedError: true }),
+        assert.deepEqual(await bot.reply('/giphy', { expectedError: true }),
             ['❌ Não consegui buscar esse GIF.']);
     });
 });
@@ -1621,9 +1621,9 @@ describe('/meme', () => {
 
     test('busca sem resultado; imgflip fora do ar', async () => {
         network.responder('get', 'api.imgflip.com', memes);
-        assert.deepEqual(await bot.replyAlt('/meme xyz'), ['❌ Nenhum meme com "xyz".']);
+        assert.deepEqual(await bot.reply('/meme xyz'), ['❌ Nenhum meme com "xyz".']);
         network.responder('get', 'api.imgflip.com', errorHttp(500));
-        assert.deepEqual(await bot.replyAlt('/meme', { expectedError: true }), ['❌ Não consegui buscar um meme agora.']);
+        assert.deepEqual(await bot.reply('/meme', { expectedError: true }), ['❌ Não consegui buscar um meme agora.']);
     });
 });
 
@@ -1633,7 +1633,7 @@ describe('/pixelart', () => {
     beforeEach(restartPacks);
 
     // sharp is simulated: the "png:WxH" image only carries the dimensions
-    const png = (widthAlt, heightAlt) => Buffer.from(`png:${widthAlt}x${heightAlt}`);
+    const png = (width, height) => Buffer.from(`png:${width}x${height}`);
 
     // File with the 128-byte SAUCE record at the end
     function withSauce({ title = '', author = '', group = '', data = '' }) {
@@ -1646,10 +1646,10 @@ describe('/pixelart', () => {
         return Buffer.concat([Buffer.from('\x1b[0marte'), sauce]);
     }
 
-    function simulatePack(nameAlt, { files = ['CHUCK.ANS'], height: heightAlt = 100, sauce } = {}) {
-        network.responder('get', `api.16colo.rs/v0/pack/${nameAlt}`, { name: nameAlt, year: 2021, files: files.map(filename => ({ filename })) });
-        network.responder('get', `16colo.rs/pack/${nameAlt}/x1/`, png(80, heightAlt));
-        network.responder('get', `16colo.rs/pack/${nameAlt}/raw/`, sauce ? withSauce(sauce) : errorHttp(404));
+    function simulatePack(name, { files = ['CHUCK.ANS'], height = 100, sauce } = {}) {
+        network.responder('get', `api.16colo.rs/v0/pack/${name}`, { name, year: 2021, files: files.map(filename => ({ filename })) });
+        network.responder('get', `16colo.rs/pack/${name}/x1/`, png(80, height));
+        network.responder('get', `16colo.rs/pack/${name}/raw/`, sauce ? withSauce(sauce) : errorHttp(404));
     }
 
     test('SAUCE: título, autor, grupo e data; sem registro é null', () => {
@@ -1694,17 +1694,17 @@ describe('/pixelart', () => {
     });
 
     test('ano ou pack inválidos, pack inexistente ou sem artes, 16colo.rs fora do ar', async () => {
-        assert.deepEqual(await bot.replyAlt('/pixelart -y 1900'), ['❌ Ano inválido. Ex.: /pixelart -y 1996']);
-        assert.deepEqual(await bot.replyAlt('/pixelart ../etc'), ['❌ Nome de pack inválido. Ex.: /pixelart chuck-norris-lvl']);
+        assert.deepEqual(await bot.reply('/pixelart -y 1900'), ['❌ Ano inválido. Ex.: /pixelart -y 1996']);
+        assert.deepEqual(await bot.reply('/pixelart ../etc'), ['❌ Nome de pack inválido. Ex.: /pixelart chuck-norris-lvl']);
 
         network.responder('get', 'api.16colo.rs/v0/pack/nada', []);
-        assert.deepEqual(await bot.replyAlt('/pixelart nada'), ['❌ Pack não encontrado: nada\n💡 _Veja os packs em https://16colo.rs_']);
+        assert.deepEqual(await bot.reply('/pixelart nada'), ['❌ Pack não encontrado: nada\n💡 _Veja os packs em https://16colo.rs_']);
 
         network.responder('get', 'api.16colo.rs/v0/pack/so-txt', { name: 'so-txt', year: 1995, files: [{ filename: 'LEIAME.TXT' }] });
-        assert.deepEqual(await bot.replyAlt('/pixelart so-txt'), ['❌ O pack so-txt não tem artes ANSI/ASCII.']);
+        assert.deepEqual(await bot.reply('/pixelart so-txt'), ['❌ O pack so-txt não tem artes ANSI/ASCII.']);
 
         network.responder('get', 'api.16colo.rs', errorHttp(500));
-        assert.deepEqual(await bot.replyAlt('/pixelart', { expectedError: true }), ['❌ Não consegui buscar a arte no 16colo.rs agora.']);
+        assert.deepEqual(await bot.reply('/pixelart', { expectedError: true }), ['❌ Não consegui buscar a arte no 16colo.rs agora.']);
     });
 });
 
@@ -1712,7 +1712,7 @@ describe('/joke', () => {
     const { JOKES, restartJokes } = bot.src('commands/joke');
 
     test('pergunta e resposta, sem rede', async () => {
-        const [r] = await bot.replyAlt('/joke');
+        const [r] = await bot.reply('/joke');
         assert.match(r, /^.+\?\n\n\.\.\. .+ 🥁$/);
         assert.ok(JOKES.some(p => r === `${p.question}\n\n... ${p.answer} 🥁`));
         assert.equal(network.calls.length, 0);
@@ -1721,7 +1721,7 @@ describe('/joke', () => {
     test('nenhuma se repete até todas saírem, nem na virada de uma rodada para a outra', async () => {
         restartJokes();
         const counted = [];
-        for (let i = 0; i < JOKES.length * 10; i++) counted.push((await bot.replyAlt(i % 2 ? '/joke' : '/joke'))[0]);
+        for (let i = 0; i < JOKES.length * 10; i++) counted.push((await bot.reply(i % 2 ? '/joke' : '/joke'))[0]);
 
         for (let r = 0; r < 10; r++) {
             const round = counted.slice(r * JOKES.length, (r + 1) * JOKES.length);
@@ -1748,7 +1748,7 @@ describe('/kernel', () => {
                 { moniker: 'longterm', version: '6.12.50', released: { isodate: '2026-09-20' } }
             ]
         });
-        const [r] = await bot.replyAlt('/kernel');
+        const [r] = await bot.reply('/kernel');
         assert.match(r, /🐧 \*Linux 6\.17\.2\* _\(latest stable\)_/);
         assert.match(r, /mainline  6\.18-rc1     2026-09-28\nstable    6\.17\.2       2026-09-25\nlongterm  6\.12\.50/);
         assert.doesNotMatch(r, /linux-next/);
@@ -1756,7 +1756,7 @@ describe('/kernel', () => {
 
     test('kernel.org fora do ar', async () => {
         network.responder('get', 'kernel.org', errorHttp(500));
-        assert.deepEqual(await bot.replyAlt('/kernel', { expectedError: true }), ['❌ Não consegui consultar o kernel.org agora.']);
+        assert.deepEqual(await bot.reply('/kernel', { expectedError: true }), ['❌ Não consegui consultar o kernel.org agora.']);
     });
 });
 
@@ -1774,7 +1774,7 @@ describe('/weather -q|-quiet: uma frase natural', () => {
             { temperature_2m: 27.6, apparent_temperature: 33.5, weather_code: 2, wind_speed_10m: 9, wind_gusts_10m: 45, is_day: 1, relative_humidity_2m: 84, time: '2026-10-01T15:15' },
             { temperature_2m_max: [32.2], temperature_2m_min: [23.4], precipitation_probability_max: [100], precipitation_sum: [12.4], uv_index_max: [9] }
         );
-        const [r] = await bot.replyAlt('/weather -q Niteroi');
+        const [r] = await bot.reply('/weather -q Niteroi');
         assert.equal(r, 'Em Niterói, parcialmente nublado, 28 graus, com sensação de 34. Máxima de 32 e mínima de 23. ' +
             'Chance de chuva de 100%, cerca de 12 milímetros. Vento com rajadas de 45 km/h. UV muito alto.');
         assert.doesNotMatch(r, /\*|_|🌡|💧|☔|fonte|atualizado/);
@@ -1785,7 +1785,7 @@ describe('/weather -q|-quiet: uma frase natural', () => {
             { temperature_2m: 21, apparent_temperature: 22, weather_code: 0, wind_gusts_10m: 20, is_day: 1 },
             { temperature_2m_max: [24], temperature_2m_min: [19], precipitation_probability_max: [29], precipitation_sum: [0], uv_index_max: [7] }
         );
-        const [r] = await bot.replyAlt('/weather -q');
+        const [r] = await bot.reply('/weather -q');
         assert.equal(r, 'Em Niterói, céu limpo, 21 graus. Máxima de 24 e mínima de 19.');
     });
 
@@ -1794,7 +1794,7 @@ describe('/weather -q|-quiet: uma frase natural', () => {
             { temperature_2m: 1, apparent_temperature: 1, weather_code: 61, is_day: 1 },
             { temperature_2m_max: [3], temperature_2m_min: [0], precipitation_probability_max: [60], precipitation_sum: [0.4] }
         );
-        const [r] = await bot.replyAlt('/weather Niteroi -q');
+        const [r] = await bot.reply('/weather Niteroi -q');
         assert.equal(r, 'Em Niterói, chuva fraca, 1 grau. Máxima de 3 e mínima de 0. Chance de chuva de 60%.');
     });
 

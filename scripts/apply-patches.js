@@ -8,30 +8,30 @@ const { spawnSync } = require('node:child_process');
 
 function applyPatches(root = path.resolve(__dirname, '..')) {
     const folder = path.join(root, 'patches');
-    const patches = fs.readdirSync(folder).filter(nameAlt => nameAlt.endsWith('.patch')).sort();
+    const patches = fs.readdirSync(folder).filter(name => name.endsWith('.patch')).sort();
     const run = (args) => {
-        const resultAlt = spawnSync('git', ['apply', '--whitespace=nowarn', ...args], {
+        const result = spawnSync('git', ['apply', '--whitespace=nowarn', ...args], {
             cwd: root, encoding: 'utf8', timeout: 30000
         });
-        if (resultAlt.error) throw resultAlt.error;
-        return resultAlt;
+        if (result.error) throw result.error;
+        return result;
     };
 
-    for (const nameAlt of patches) {
-        const fileAlt = path.join(folder, nameAlt);
-        const check = run(['--check', fileAlt]);
+    for (const name of patches) {
+        const file = path.join(folder, name);
+        const check = run(['--check', file]);
         if (check.status !== 0) {
-            if (run(['--reverse', '--check', fileAlt]).status === 0) {
-                console.log(`✅ Patch already applied: ${nameAlt}`);
+            if (run(['--reverse', '--check', file]).status === 0) {
+                console.log(`✅ Patch already applied: ${name}`);
                 continue;
             }
-            throw new Error(`Patch incompatível: ${nameAlt}\n${check.stderr.trim()}`);
+            throw new Error(`Patch incompatível: ${name}\n${check.stderr.trim()}`);
         }
-        const resultAlt = run([fileAlt]);
-        if (resultAlt.status !== 0) {
-            throw new Error(`Falha ao aplicar ${nameAlt}: ${resultAlt.stderr.trim()}`);
+        const result = run([file]);
+        if (result.status !== 0) {
+            throw new Error(`Falha ao aplicar ${name}: ${result.stderr.trim()}`);
         }
-        console.log(`✅ Patch applied: ${nameAlt}`);
+        console.log(`✅ Patch applied: ${name}`);
     }
 }
 

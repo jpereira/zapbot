@@ -40,23 +40,23 @@ function captureOutput(bin, args, timeoutMs = 30000, { log = false } = {}) {
     return new Promise((resolve, reject) => {
         if (log) printInfo(`> Running: ${[bin, ...args].map(quoteArg).join(' ')}`);
         const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-        let outputAlt = '';
-        let stderrAlt = '';
+        let output = '';
+        let stderr = '';
 
         const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
 
-        child.stdout.on('data', (dataAlt) => { outputAlt += dataAlt; });
-        child.stderr?.on('data', (dataAlt) => { stderrAlt = (stderrAlt + dataAlt).slice(-4000); });
+        child.stdout.on('data', (data) => { output += data; });
+        child.stderr?.on('data', (data) => { stderr = (stderr + data).slice(-4000); });
         child.on('error', (err) => {
             clearTimeout(timer);
             reject(err);
         });
         child.on('close', (code) => {
             clearTimeout(timer);
-            if (code === 0) return resolve(outputAlt.trim());
+            if (code === 0) return resolve(output.trim());
             // The last line of the stderr tells why (a Python traceback ends with the error)
-            const why = stderrAlt.trim().split('\n').filter(Boolean).at(-1);
-            if (log && stderrAlt.trim()) printError(`${bin} stderr:\n${stderrAlt.trim()}`);
+            const why = stderr.trim().split('\n').filter(Boolean).at(-1);
+            if (log && stderr.trim()) printError(`${bin} stderr:\n${stderr.trim()}`);
             reject(new Error(`${bin} exited with code ${code}${why ? `: ${why}` : ''}`));
         });
     });

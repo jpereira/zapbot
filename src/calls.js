@@ -18,41 +18,41 @@ const notified = new Map(); // phone → when the message was received
 
 // The phone (digits only) of whoever called; the @lid becomes the number when possible
 async function phoneAlt3(jid) {
-    const cleanAlt = removeDeviceSuffix(jid);
-    const base = cleanAlt.endsWith('@lid') ? (await resolveLidToPhone(cleanAlt).catch(() => null)) ?? cleanAlt : cleanAlt;
+    const clean = removeDeviceSuffix(jid);
+    const base = clean.endsWith('@lid') ? (await resolveLidToPhone(clean).catch(() => null)) ?? clean : clean;
     return base.split('@')[0];
 }
 
 // The text sent to whoever had the call rejected: call.message; empty, the language default; off, nothing
 function rejectMessage() {
-    const textAlt = getSetting('call.message').trim();
-    if (textAlt.toLowerCase() === 'off') return '';
-    return textAlt || t('adm.call.default');
+    const text = getSetting('call.message').trim();
+    if (text.toLowerCase() === 'off') return '';
+    return text || t('adm.call.default');
 }
 
 // The message of whoever was denied (/call -deny): theirs; empty, the default; off, nothing
-const deniedMessage = (textAlt) => {
-    const m = String(textAlt ?? '').trim();
+const deniedMessage = (text) => {
+    const m = String(text ?? '').trim();
     return m.toLowerCase() === 'off' ? '' : m || t('adm.call.denyDefault');
 };
 
 // The denied ones and the messages: [{ phone, message }]
 const listDenied = () => dbAll('SELECT phone, message FROM call_deny ORDER BY rowid');
-const deny = (phones, messageAlt) => Promise.all(phones.map((phone) => dbRun(
+const deny = (phones, message) => Promise.all(phones.map((phone) => dbRun(
     'INSERT INTO call_deny (phone, message) VALUES (?, ?) ON CONFLICT(phone) DO UPDATE SET message = excluded.message',
-    [phone, messageAlt ?? ''])));
+    [phone, message ?? ''])));
 const releaseDenied = async (phones) => {
-    const beforeAlt = new Set((await listDenied()).map((n) => n.phone));
+    const before = new Set((await listDenied()).map((n) => n.phone));
     await Promise.all(phones.map((phone) => dbRun('DELETE FROM call_deny WHERE phone = ?', [phone])));
-    return phones.filter((p) => beforeAlt.has(p));
+    return phones.filter((p) => before.has(p));
 };
 
 /*
  * The denied person's registration that matches whoever called: by phone or, if the call came with the @lid (the internal id,
  * which cannot always be swapped for the number), through each denied person's @lid.
  */
-async function deniedAlt(de, phoneAlt) {
-    const byPhone = await dbGet('SELECT phone, message FROM call_deny WHERE phone = ?', [phoneAlt]);
+async function onDenied(de, phone) {
+    const byPhone = await dbGet('SELECT phone, message FROM call_deny WHERE phone = ?', [phone]);
     if (byPhone || !removeDeviceSuffix(de).endsWith('@lid')) return byPhone ?? null;
 
     const lid = removeDeviceSuffix(de);
@@ -67,18 +67,18 @@ async function deniedAlt(de, phoneAlt) {
  * Handles a call that arrived.
  * @returns {Promise<'ignorada'|'recusada'>}
  */
-async function handleCall(call, nowAlt = Date.now()) {
+async function handleCall(call, now = Date.now()) {
     if (call.fromMe) return 'ignorada';
 
-    const phoneAlt = await phoneAlt3(call.from);
+    const phone = await phoneAlt3(call.from);
     // Whoever was denied by /call -deny: always rejected, with their own message
-    const denied = await deniedAlt(call.from, phoneAlt);
-    printInfo(`[Call] call from ${phoneAlt} (${call.from})${denied ? ', denied by /call -deny' : ''}; call.reject ${getSetting('call.reject') ? 'on' : 'off'}`);
+    const denied = await onDenied(call.from, phone);
+    printInfo(`[Call] call from ${phone} (${call.from})${denied ? ', denied by /call -deny' : ''}; call.reject ${getSetting('call.reject') ? 'on' : 'off'}`);
     if (!denied && !getSetting('call.reject')) return 'ignorada';
 
-    const releasedAlt = [...getSetting('call.allow'), ...getSetting('bot.admins')];
-    if (!denied && releasedAlt.includes(phoneAlt)) {
-        printDebug(`[Call] ${phoneAlt} is in call.allow or bot.admins: let it ring`);
+    const released = [...getSetting('call.allow'), ...getSetting('bot.admins')];
+    if (!denied && released.includes(phone)) {
+        printDebug(`[Call] ${phone} is in call.allow or bot.admins: let it ring`);
         return 'ignorada';
     }
 
@@ -88,12 +88,12 @@ async function handleCall(call, nowAlt = Date.now()) {
         printError('[Call] could not reject:', err.message);
         return 'ignorada';
     }
-    printInfo(`[Call] call from ${phoneAlt} rejected`);
+    printInfo(`[Call] call from ${phone} rejected`);
 
-    const messageAlt = denied ? deniedMessage(denied.message) : rejectMessage();
-    if (messageAlt && nowAlt - (notified.get(phoneAlt) ?? 0) >= NOTICE_A_EACH_MS) {
-        notified.set(phoneAlt, nowAlt);
-        await client.sendMessage(call.from, messageAlt).catch((err) => printError('[Call] could not notify:', err.message));
+    const message = denied ? deniedMessage(denied.message) : rejectMessage();
+    if (message && now - (notified.get(phone) ?? 0) >= NOTICE_A_EACH_MS) {
+        notified.set(phone, now);
+        await client.sendMessage(call.from, message).catch((err) => printError('[Call] could not notify:', err.message));
     }
     return 'recusada';
 }

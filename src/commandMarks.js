@@ -10,12 +10,12 @@ const MARK = /(?<!\\)\{([^{}\n]+)\}/g;
 const PLACEHOLDER = /(\d+)/g;
 
 /**
- * @param {string} textAlt
+ * @param {string} text
  * @returns {{ mark: string, line: string }[]}  mark: as typed ("{crypto USD}"); line: "/crypto USD"
  */
-function parseMarks(textAlt) {
+function parseMarks(text) {
     const marks = [];
-    for (const m of String(textAlt ?? '').matchAll(MARK)) {
+    for (const m of String(text ?? '').matchAll(MARK)) {
         const inner = m[1].trim();
         if (inner.startsWith('/')) {
             marks.push({ mark: m[0], line: inner });
@@ -31,9 +31,9 @@ function parseMarks(textAlt) {
  * see what is inside the braces ("{/crypto -s}" is not the /tts -s). `restore` puts them back.
  * @returns {{ masked: string, marks: { mark: string, line: string }[], restore: (s: string) => string }}
  */
-function maskMarks(textAlt) {
-    const marks = parseMarks(textAlt);
-    let masked = String(textAlt ?? '');
+function maskMarks(text) {
+    const marks = parseMarks(text);
+    let masked = String(text ?? '');
     marks.forEach((m, i) => { masked = masked.replace(m.mark, `${i}`); });
     return { masked, marks, restore: (s) => String(s).replace(PLACEHOLDER, (_, i) => marks[Number(i)]?.mark ?? '') };
 }

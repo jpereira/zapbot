@@ -125,7 +125,7 @@ function optionsError(command, opts) {
  */
 function denial(command, opts, level) {
     for (const o of command.cmd_opts ?? []) {
-        const used = o.opts ? o.opts.some(nameAlt => opts.given.has(nameAlt)) : opts.argv.length > 0;
+        const used = o.opts ? o.opts.some(name => opts.given.has(name)) : opts.argv.length > 0;
         if (!used) continue;
         if (o.role && !answer(level, o.role)) {
             return t(o.role === ROLES.OWNER ? 'executar.soDonoOpcao' : 'executar.soAdminOpcao', { opt: o.opts[0], cmd: command.cmd });

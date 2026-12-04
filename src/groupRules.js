@@ -18,18 +18,18 @@ const WORDS_MAX = 100;
 const WORD_MAX_CHARACTERS = 40;
 
 // Lowercase, without accents and with punctuation becoming a space: "Você é um IDIOTA!" → "voce e um idiota "
-const normalize = (textAlt) => ` ${String(textAlt ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const normalize = (text) => ` ${String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
 // The word for the list, in the comparison format ("Idiota!" → "idiota"); empty or too long: null
-function normalizeWord(textAlt) {
-    const p = normalize(textAlt).trim();
+function normalizeWord(text) {
+    const p = normalize(text).trim();
     return p && p.length <= WORD_MAX_CHARACTERS ? p : null;
 }
 
 // The words from the list that appear whole in the text
-function wordsProhibited(textAlt, list) {
-    const target = normalize(textAlt);
+function wordsProhibited(text, list) {
+    const target = normalize(text);
     return list.filter((p) => target.includes(` ${p} `));
 }
 
@@ -48,10 +48,10 @@ async function checkRules({ msg, chatId, body, dismissed, senderName }) {
 
     const marked = msg.mentionedIds?.length ?? 0;
     if (marked >= TAG_MIN_MIN) {
-        const { mode, data: dataAlt } = await groupRule(chatId, 'antitag');
+        const { mode, data } = await groupRule(chatId, 'antitag');
         if (mode !== 'off') {
             const group = await msg.getChat().catch(() => null);
-            if (group?.isGroup && marked >= marksLimit(dataAlt.min, group.participants.length)) {
+            if (group?.isGroup && marked >= marksLimit(data.min, group.participants.length)) {
                 const handled = await applyMode({
                     msg, chatId, mode, senderName,
                     tag: 'Antitag',
@@ -66,9 +66,9 @@ async function checkRules({ msg, chatId, body, dismissed, senderName }) {
     }
 
     if (body) {
-        const { mode, data: dataAlt } = await groupRule(chatId, 'antibadword');
-        if (mode !== 'off' && dataAlt.words?.length) {
-            const foundAlt3 = wordsProhibited(body, dataAlt.words);
+        const { mode, data } = await groupRule(chatId, 'antibadword');
+        if (mode !== 'off' && data.words?.length) {
+            const foundAlt3 = wordsProhibited(body, data.words);
             if (foundAlt3.length) {
                 return applyMode({
                     msg, chatId, mode, senderName,

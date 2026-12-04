@@ -15,14 +15,14 @@ const LOCALES = path.join(__dirname, '..', 'locales');
 const cache = new Map();
 
 function translation(lang, cmd) {
-    const keyAlt = `${lang}${cmd}`;
-    if (!cache.has(keyAlt)) {
-        const fileAlt = path.join(LOCALES, lang, 'definitions', `${cmd.slice(1)}.json`);
+    const key = `${lang}${cmd}`;
+    if (!cache.has(key)) {
+        const file = path.join(LOCALES, lang, 'definitions', `${cmd.slice(1)}.json`);
         // The real paths (${CACHE_DIR}, ${MEDIA_DIR}, ${BACKUP_DIR}) go in at the time, as in the definitions
-        const textAlt = fs.existsSync(fileAlt) ? fs.readFileSync(fileAlt, 'utf8').replace(/\$\{(\w+)\}/g, (integer, nameAlt) => constants[nameAlt] ?? integer) : null;
-        cache.set(keyAlt, textAlt && JSON.parse(textAlt));
+        const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\$\{(\w+)\}/g, (integer, name) => constants[name] ?? integer) : null;
+        cache.set(key, text && JSON.parse(text));
     }
-    return cache.get(keyAlt);
+    return cache.get(key);
 }
 
 const so = (origin, fields) => Object.fromEntries(fields.filter(c => origin?.[c] !== undefined).map(c => [c, origin[c]]));
@@ -57,7 +57,7 @@ function locate(command, lang = language()) {
         ...so(pt, ['summary', 'usage', 'help', 'ex']),
         cmd_opts: command.cmd_opts?.map((o, i) => ({ ...o, ...so(pt.cmd_opts?.[i], ['desc', 'ex', 'values', 'argv']) })),
         protocols: command.protocols && Object.fromEntries(Object.entries(command.protocols)
-            .map(([nameAlt, p]) => [nameAlt, { ...p, ...so(pt.protocols?.[nameAlt], ['usage', 'help', 'ex']) }]))
+            .map(([name, p]) => [name, { ...p, ...so(pt.protocols?.[name], ['usage', 'help', 'ex']) }]))
     };
 }
 

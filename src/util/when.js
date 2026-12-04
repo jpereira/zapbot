@@ -72,26 +72,26 @@ function readDuration(token) {
  * @param {number} [now]
  * @returns {{ ms: number, used: number } | null}  used: how many words the "when" took
  */
-function readWhen(words, nowAlt = Date.now()) {
+function readWhen(words, now = Date.now()) {
     const [first, monday, third] = words.map(withoutAccents);
     if (!first) return null;
 
     // This long from now, explicit: "+2h", "em 2h", "daqui 2h", "daqui a 2h"
     if (first.startsWith('+')) {
         const duration = readDuration(first.slice(1));
-        return duration ? { ms: nowAlt + duration, used: 1 } : null;
+        return duration ? { ms: now + duration, used: 1 } : null;
     }
     if (first === 'em' || first === 'daqui' || first === 'in') {
         const withA = first === 'daqui' && monday === 'a';
         const duration = readDuration(withA ? third : monday);
-        if (duration) return { ms: nowAlt + duration, used: withA ? 3 : 2 };
+        if (duration) return { ms: now + duration, used: withA ? 3 : 2 };
     }
 
     // "6h" and "07h" alone are a time of day; "30m", "1d" and "1h30m", a duration
     const duration = /^\d{1,2}h$/.test(first) && readHour(first) ? null : readDuration(first);
-    if (duration) return { ms: nowAlt + duration, used: 1 };
+    if (duration) return { ms: now + duration, used: 1 };
 
-    const today = partsInBrasilia(nowAlt);
+    const today = partsInBrasilia(now);
     const hourNext = monday !== undefined ? readHour(monday) : null;
     const withHour = (h) => ({ hour: h ?? HOUR_DEFAULT, used: h ? 2 : 1 });
 
@@ -100,7 +100,7 @@ function readWhen(words, nowAlt = Date.now()) {
     const soHour = withAs ? hourNext : readHour(first);
     if (soHour) {
         let ms = instantInBrasilia(today.year, today.mes, today.day, soHour.h, soHour.m);
-        if (ms <= nowAlt) ms = instantInBrasilia(today.year, today.mes, today.day + 1, soHour.h, soHour.m);
+        if (ms <= now) ms = instantInBrasilia(today.year, today.mes, today.day + 1, soHour.h, soHour.m);
         return { ms, used: withAs ? 2 : 1 };
     }
 
@@ -114,7 +114,7 @@ function readWhen(words, nowAlt = Date.now()) {
         const { hour, used } = withHour(hourNext);
         let missing = (WEEK_DAYS[first] - today.week + 7) % 7;
         let ms = instantInBrasilia(today.year, today.mes, today.day + missing, hour.h, hour.m);
-        if (ms <= nowAlt) {
+        if (ms <= now) {
             missing += 7;
             ms = instantInBrasilia(today.year, today.mes, today.day + missing, hour.h, hour.m);
         }
@@ -132,7 +132,7 @@ function readWhen(words, nowAlt = Date.now()) {
 
         // 31/02 viraria 03/03: data inexistente
         if (partsInBrasilia(ms).day !== day) return null;
-        if (!data[3] && ms <= nowAlt) ms = instantInBrasilia(year + 1, mes, day, hour.h, hour.m);
+        if (!data[3] && ms <= now) ms = instantInBrasilia(year + 1, mes, day, hour.h, hour.m);
 
         return { ms, used };
     }
@@ -143,9 +143,9 @@ function readWhen(words, nowAlt = Date.now()) {
 const two = (n) => String(n).padStart(2, '0');
 
 // "qua 01/10 18:30" (with the year, if it is not the current one)
-function fmtWhen(ms, nowAlt = Date.now()) {
+function fmtWhen(ms, now = Date.now()) {
     const p = partsInBrasilia(ms);
-    const year = p.year !== partsInBrasilia(nowAlt).year ? `/${p.year}` : '';
+    const year = p.year !== partsInBrasilia(now).year ? `/${p.year}` : '';
     return `${t(`quando.dia${p.week}`)} ${two(p.day)}/${two(p.mes)}${year} ${two(p.h)}:${two(p.m)}`;
 }
 
@@ -165,10 +165,10 @@ const REPETITION_NAMES = {
     s: 'weekly', semanal: 'weekly', w: 'weekly', weekly: 'weekly',
     m: 'monthly', mensal: 'monthly', monthly: 'monthly'
 };
-const readRepetition = (textAlt) => REPETITION_NAMES[withoutAccents(String(textAlt ?? '')).trim().toLowerCase()] ?? null;
+const readRepetition = (text) => REPETITION_NAMES[withoutAccents(String(text ?? '')).trim().toLowerCase()] ?? null;
 
-function nextRepetition(ms, repeatAlt, dayOriginal) {
-    const r = REPETITIONS[repeatAlt];
+function nextRepetition(ms, repeat, dayOriginal) {
+    const r = REPETITIONS[repeat];
     const p = partsInBrasilia(ms);
 
     if (r.days) return instantInBrasilia(p.year, p.mes, p.day + r.days, p.h, p.m);

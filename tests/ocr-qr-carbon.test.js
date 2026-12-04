@@ -9,11 +9,11 @@ const assert = require('node:assert/strict');
 const QRCode = require('qrcode');
 const jsQR = require('jsqr');
 
-const { OWNER, GROUP, MessageMedia, OTHERAlt, network } = bot;
+const { OWNER, GROUP, MessageMedia, OTHER, network } = bot;
 const sharp = require('sharp');
 
 const PHOTO = { mimetype: 'image/jpeg', data: 'QUJD' };
-const photo = (extras = {}) => bot.createMessage({ de: OTHERAlt.jid, type: 'image', media: PHOTO, ...extras });
+const photo = (extras = {}) => bot.createMessage({ de: OTHER.jid, type: 'image', media: PHOTO, ...extras });
 
 beforeEach(bot.restart);
 
@@ -23,7 +23,7 @@ describe('/ocr (local, Tesseract)', () => {
 
     test('padrão: lê com o Tesseract, sem chave e sem chamar a OpenAI', async () => {
         processes.ocr = 'NOTA FISCAL\nTotal: 10,00';
-        const r = await bot.replyAlt('/ocr', { quoted: photo() });
+        const r = await bot.reply('/ocr', { quoted: photo() });
         assert.equal(r.at(-1), '📝 NOTA FISCAL\nTotal: 10,00\n\n💡 _Lido por Tesseract_');
         assert.equal(network.calls.length, 0);
         const args = tesseract().args;
@@ -33,7 +33,7 @@ describe('/ocr (local, Tesseract)', () => {
     test('o idioma vem do ocr.language; sem texto, o aviso', async () => {
         await bot.setSetting('ocr.language', 'eng');
         processes.ocr = '';
-        const r = await bot.replyAlt('/ocr -local', { quoted: photo() });
+        const r = await bot.reply('/ocr -local', { quoted: photo() });
         assert.equal(r.at(-1), '🔎 Nenhum texto encontrado na imagem.\n\n💡 _Lido por Tesseract_');
         assert.equal(tesseract().args[3], 'eng');
     });
@@ -41,24 +41,24 @@ describe('/ocr (local, Tesseract)', () => {
     test('ocr.engine gpt usa o ChatGPT; -local volta para o Tesseract; -gpt -local é erro', async () => {
         await bot.setSetting('ocr.engine', 'gpt');
         await bot.setSetting('gpt.status', false);
-        assert.match((await bot.replyAlt('/ocr', { quoted: photo() }))[0], /API key da OpenAI não encontrada/);
-        assert.match((await bot.replyAlt('/ocr -local', { quoted: photo() })).at(-1), /Lido por Tesseract/);
-        assert.match((await bot.replyAlt('/ocr -gpt -local', { quoted: photo() }))[0], /❌/);
+        assert.match((await bot.reply('/ocr', { quoted: photo() }))[0], /API key da OpenAI não encontrada/);
+        assert.match((await bot.reply('/ocr -local', { quoted: photo() })).at(-1), /Lido por Tesseract/);
+        assert.match((await bot.reply('/ocr -gpt -local', { quoted: photo() }))[0], /❌/);
     });
 });
 
 describe('/ocr -gpt', () => {
     beforeEach(() => bot.setSetting('gpt.status', false)); // without the usage footer (the default is on)
 
-    const chat = (textAlt) => network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content: textAlt } }] });
+    const chat = (text) => network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content: text } }] });
 
     test('sem a chave da OpenAI', async () => {
-        assert.match((await bot.replyAlt('/ocr -gpt', { quoted: photo() }))[0], /⚠️ API key da OpenAI não encontrada: o \/ocr está desativado/);
+        assert.match((await bot.reply('/ocr -gpt', { quoted: photo() }))[0], /⚠️ API key da OpenAI não encontrada: o \/ocr está desativado/);
     });
 
     test('sem foto: o uso', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.deepEqual(await bot.replyAlt('/ocr'), ['Responda uma foto com /ocr (ou envie a foto com /ocr na legenda).\n💡 _/ocr -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/ocr'), ['Responda uma foto com /ocr (ou envie a foto com /ocr na legenda).\n💡 _/ocr -h para ajuda_']);
         assert.equal(network.calls.length, 0);
     });
 
@@ -66,7 +66,7 @@ describe('/ocr -gpt', () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         chat('NOTA FISCAL\nTotal: 10,00');
 
-        const r = await bot.replyAlt('/ocr -gpt', { quoted: photo() });
+        const r = await bot.reply('/ocr -gpt', { quoted: photo() });
         assert.equal(r.at(-1), '📝 NOTA FISCAL\nTotal: 10,00\n\n💡 _Lido por ChatGPT_');
 
         const { messages } = network.calls.at(-1).cfg.body;
@@ -85,7 +85,7 @@ describe('/ocr -gpt', () => {
     test('-s mostra o consumo no rodapé', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         chat('Oi');
-        assert.match((await bot.replyAlt('/ocr -gpt -s', { quoted: photo() })).at(-1), /^📝 Oi\n\n💡 _Lido por ChatGPT_\n\n_📡 ⬆️ \d+ B TX/);
+        assert.match((await bot.reply('/ocr -gpt -s', { quoted: photo() })).at(-1), /^📝 Oi\n\n💡 _Lido por ChatGPT_\n\n_📡 ⬆️ \d+ B TX/);
     });
 
     test('o erro da OpenAI vira aviso', async () => {
@@ -108,16 +108,16 @@ describe('/tts local: o idioma do texto escolhe a voz', () => {
 
 describe('/tts', () => {
     test('-gpt e -local juntos: recusa', async () => {
-        assert.match((await bot.replyAlt('/tts -gpt -local oi'))[0], /Use só um: -gpt \(-g\) ou -local \(-l\)\./);
+        assert.match((await bot.reply('/tts -gpt -local oi'))[0], /Use só um: -gpt \(-g\) ou -local \(-l\)\./);
     });
 
     beforeEach(() => bot.setSetting('gpt.status', false));
 
     test('sem a chave, sem texto e o texto vira nota de voz (como o /gpt -voice)', async () => {
-        assert.match((await bot.replyAlt('/tts -gpt oi'))[0], /⚠️ API key da OpenAI não encontrada: o \/tts está desativado/);
+        assert.match((await bot.reply('/tts -gpt oi'))[0], /⚠️ API key da OpenAI não encontrada: o \/tts está desativado/);
 
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.deepEqual(await bot.replyAlt('/tts'), ['*Uso*\n`/tts [-gpt|-g] [-local|-l] [-voice|-v <nome>] [-speed|-sp <%>] [-pitch|-pi <semitons>] [-volume|-vol <%>] [-pause|-pa <ms>] [-beat|-b <bpm>] [-beatvol|-bv <%>] [-quiet|-q] [-status|-s] [<texto>]`\n💡 _/tts -h para ajuda_']);
+        assert.deepEqual(await bot.reply('/tts'), ['*Uso*\n`/tts [-gpt|-g] [-local|-l] [-voice|-v <nome>] [-speed|-sp <%>] [-pitch|-pi <semitons>] [-volume|-vol <%>] [-pause|-pa <ms>] [-beat|-b <bpm>] [-beatvol|-bv <%>] [-quiet|-q] [-status|-s] [<texto>]`\n💡 _/tts -h para ajuda_']);
 
         network.responder('post', 'api.openai.com/v1/audio/speech', Buffer.from('OGGDATA'));
         const r = (await bot.execute('/tts -gpt Bom dia!')).at(-1);
@@ -130,7 +130,7 @@ describe('/tts', () => {
     test('respondendo um texto SEM digitar nada: fala a mensagem respondida', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com/v1/audio/speech', Buffer.from('OGGDATA'));
-        const quoted = bot.createMessage({ text: 'Olá, mundo', de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'Olá, mundo', de: OTHER.jid });
 
         await bot.execute('/tts -gpt', { quoted });
         assert.equal(network.calls.at(-1).cfg.body.input, 'Olá, mundo');
@@ -139,7 +139,7 @@ describe('/tts', () => {
     test('respondendo um texto COM texto digitado: fala o digitado e ignora o da resposta', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         network.responder('post', 'api.openai.com/v1/audio/speech', Buffer.from('OGGDATA'));
-        const quoted = bot.createMessage({ text: 'Olá, mundo', de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'Olá, mundo', de: OTHER.jid });
 
         await bot.execute('/tts -gpt Isso é um teste!', { quoted });
         const { body } = network.calls.at(-1).cfg;
@@ -149,13 +149,13 @@ describe('/tts', () => {
 
     test('texto grande demais', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        assert.match((await bot.replyAlt(`/tts ${'a'.repeat(32001)}`))[0], /❌ O texto tem 32001 caracteres: a voz aceita até 32000\./);
+        assert.match((await bot.reply(`/tts ${'a'.repeat(32001)}`))[0], /❌ O texto tem 32001 caracteres: a voz aceita até 32000\./);
     });
 });
 
 // The RGBA pixels of a QR Code (what sharp would return from its photo)
-function qrPixels(textAlt, scale = 4) {
-    const { size, data } = QRCode.create(textAlt).modules;
+function qrPixels(text, scale = 4) {
+    const { size, data } = QRCode.create(text).modules;
     const side = (size + 8) * scale;
     const rgba = new Uint8ClampedArray(side * side * 4).fill(255);
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -183,15 +183,15 @@ describe('/qr', () => {
     });
 
     test('sem texto: o da mensagem respondida; sem nada, o uso; grande demais', async () => {
-        const quoted = bot.createMessage({ text: 'meu texto', de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'meu texto', de: OTHER.jid });
         assert.ok((await bot.execute('/qr', { quoted })).at(-1).content instanceof MessageMedia);
-        assert.match((await bot.replyAlt('/qr'))[0], /^\*Uso\*\n`\/qr \[-decode\|-d\] \[<texto>\]`\n💡 _\/qr -h para ajuda_/);
-        assert.match((await bot.replyAlt(`/qr ${'a'.repeat(1001)}`))[0], /❌ O texto tem 1001 caracteres: o QR Code aceita até 1000\./);
+        assert.match((await bot.reply('/qr'))[0], /^\*Uso\*\n`\/qr \[-decode\|-d\] \[<texto>\]`\n💡 _\/qr -h para ajuda_/);
+        assert.match((await bot.reply(`/qr ${'a'.repeat(1001)}`))[0], /❌ O texto tem 1001 caracteres: o QR Code aceita até 1000\./);
     });
 
     test('/qr -d lê o QR Code de uma foto', async () => {
         sharp.pixels = qrPixels('https://exemplo.com/lido');
-        assert.deepEqual(await bot.replyAlt('/qr -d', { quoted: photo() }), ['📱 https://exemplo.com/lido']);
+        assert.deepEqual(await bot.reply('/qr -d', { quoted: photo() }), ['📱 https://exemplo.com/lido']);
 
         // The photo with the caption
         const msg = bot.createMessage({ text: '/qr -d', type: 'image', media: PHOTO });
@@ -200,7 +200,7 @@ describe('/qr', () => {
 
     test('/qr sem texto, respondendo uma foto (ou a foto na legenda), lê o QR Code sozinho; com texto, gera', async () => {
         sharp.pixels = qrPixels('https://exemplo.com/auto');
-        assert.deepEqual(await bot.replyAlt('/qr', { quoted: photo() }), ['📱 https://exemplo.com/auto']);
+        assert.deepEqual(await bot.reply('/qr', { quoted: photo() }), ['📱 https://exemplo.com/auto']);
 
         const msg = bot.createMessage({ text: '/qr', type: 'image', media: PHOTO });
         assert.equal((await bot.deliver(msg)).at(-1).text, '📱 https://exemplo.com/auto');
@@ -212,9 +212,9 @@ describe('/qr', () => {
 
     test('foto sem QR Code, sem foto e sem conseguir baixar', async () => {
         sharp.pixels = { data: Buffer.alloc(40 * 40 * 4, 255), width: 40, height: 40 };
-        assert.deepEqual(await bot.replyAlt('/qr -d', { quoted: photo() }), ['🔎 Nenhum QR Code encontrado na imagem.']);
-        assert.match((await bot.replyAlt('/qr -d'))[0], /^Responda a foto de um QR Code com \/qr -d/);
-        assert.deepEqual(await bot.replyAlt('/qr -d', { quoted: photo({ media: PHOTO, extras: { downloadMedia: async () => null } }) }),
+        assert.deepEqual(await bot.reply('/qr -d', { quoted: photo() }), ['🔎 Nenhum QR Code encontrado na imagem.']);
+        assert.match((await bot.reply('/qr -d'))[0], /^Responda a foto de um QR Code com \/qr -d/);
+        assert.deepEqual(await bot.reply('/qr -d', { quoted: photo({ media: PHOTO, extras: { downloadMedia: async () => null } }) }),
             ['❌ Não consegui baixar a imagem.']);
     });
 });
@@ -246,15 +246,15 @@ describe('/carbon', () => {
         assert.match(sharp.inputs.at(-1).toString(), /fill="#1e1e2e"/);
         assert.match(sharp.inputs.at(-1).toString(), /ls -t x/);
 
-        assert.deepEqual(await bot.replyAlt('/carbon -t neon x'), ['❌ Tema "neon" desconhecido. Disponíveis: dark, light.']);
+        assert.deepEqual(await bot.reply('/carbon -t neon x'), ['❌ Tema "neon" desconhecido. Disponíveis: dark, light.']);
     });
 
     test('sem código: o da mensagem respondida; sem nada, o uso', async () => {
         sharp.inputs.length = 0;
-        const quoted = bot.createMessage({ text: 'let a = 1;', de: OTHERAlt.jid });
+        const quoted = bot.createMessage({ text: 'let a = 1;', de: OTHER.jid });
         await bot.execute('/carbon', { quoted });
         assert.match(sharp.inputs.at(-1).toString(), /let<\/tspan> a = <tspan fill="#fab387">1/);
-        assert.match((await bot.replyAlt('/carbon'))[0], /^\*Uso\*\n`\/carbon /);
+        assert.match((await bot.reply('/carbon'))[0], /^\*Uso\*\n`\/carbon /);
     });
 
     test('a cerca do Markdown sai, o texto é escapado e os limites valem', () => {
@@ -271,14 +271,14 @@ describe('/profile -set', () => {
 
     beforeEach(() => {
         swapped = [];
-        group = bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHERAlt.jid]);
+        group = bot.createGroup(GROUP, 'Família', [OWNER.jid, OTHER.jid]);
         group.setPicture = async (media) => { swapped.push(['grupo', media]); return true; };
         bot.client.setProfilePicture = async (media) => { swapped.push(['conta', media]); return true; };
     });
 
     test('no grupo troca a foto do grupo; nos outros chats, a da conta', async () => {
-        assert.deepEqual(await bot.replyAlt('/profile -s', { quoted: photo() }), ['✅ Foto do grupo trocada.']);
-        assert.deepEqual(await bot.replyAlt('/profile -s', { chat: OWNER.jid, quoted: photo({ chat: OWNER.jid }) }), ['✅ A foto do seu perfil foi trocada.']);
+        assert.deepEqual(await bot.reply('/profile -s', { quoted: photo() }), ['✅ Foto do grupo trocada.']);
+        assert.deepEqual(await bot.reply('/profile -s', { chat: OWNER.jid, quoted: photo({ chat: OWNER.jid }) }), ['✅ A foto do seu perfil foi trocada.']);
         assert.deepEqual(swapped.map(([who, media]) => [who, media.data]), [['grupo', 'QUJD'], ['conta', 'QUJD']]);
     });
 
@@ -289,8 +289,8 @@ describe('/profile -set', () => {
 
     test('o WhatsApp recusando (não é admin), sem imagem e erro', async () => {
         group.setPicture = async () => false;
-        assert.match((await bot.replyAlt('/profile -s', { quoted: photo() }))[0], /^🚫 O WhatsApp não me deixou trocar a foto do grupo/);
-        assert.match((await bot.replyAlt('/profile -s'))[0], /^Responda uma imagem com \/profile -s/);
+        assert.match((await bot.reply('/profile -s', { quoted: photo() }))[0], /^🚫 O WhatsApp não me deixou trocar a foto do grupo/);
+        assert.match((await bot.reply('/profile -s'))[0], /^Responda uma imagem com \/profile -s/);
 
         group.setPicture = async () => { throw new Error('boom'); };
         const [r] = await bot.execute('/profile -set', { quoted: photo(), expectedError: true });
@@ -317,25 +317,25 @@ describe('motor nos comandos (ampulheta e dica do fim)', () => {
 
 describe('-quiet (-q) e <comando>.footer', () => {
     const { processes } = bot;
-    const chat = (textAlt) => network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content: textAlt } }] });
+    const chat = (text) => network.responder('post', 'api.openai.com/v1/chat/completions', { choices: [{ message: { content: text } }] });
 
     test('/ocr -q e ocr.footer off escondem a dica; o texto continua', async () => {
         processes.ocr = 'NOTA';
-        assert.equal((await bot.replyAlt('/ocr', { quoted: photo() })).at(-1), '📝 NOTA\n\n💡 _Lido por Tesseract_');
-        assert.equal((await bot.replyAlt('/ocr -q', { quoted: photo() })).at(-1), '📝 NOTA');
-        assert.equal((await bot.replyAlt('/ocr -quiet', { quoted: photo() })).at(-1), '📝 NOTA');
+        assert.equal((await bot.reply('/ocr', { quoted: photo() })).at(-1), '📝 NOTA\n\n💡 _Lido por Tesseract_');
+        assert.equal((await bot.reply('/ocr -q', { quoted: photo() })).at(-1), '📝 NOTA');
+        assert.equal((await bot.reply('/ocr -quiet', { quoted: photo() })).at(-1), '📝 NOTA');
         await bot.setSetting('ocr.footer', false);
-        assert.equal((await bot.replyAlt('/ocr', { quoted: photo() })).at(-1), '📝 NOTA');
+        assert.equal((await bot.reply('/ocr', { quoted: photo() })).at(-1), '📝 NOTA');
     });
 
     test('/gpt -q: a pergunta vai sem o -q e a resposta sem a dica; gpt.footer off faz o mesmo', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         await bot.setSetting('gpt.status', false);
         chat('Oi.');
-        assert.deepEqual(await bot.replyAlt('/gpt -q olá'), ['🤖 Oi.']);
+        assert.deepEqual(await bot.reply('/gpt -q olá'), ['🤖 Oi.']);
         assert.equal(network.calls.at(-1).cfg.body.messages.at(-1).content, 'olá');
         await bot.setSetting('gpt.footer', false);
-        assert.deepEqual(await bot.replyAlt('/gpt olá'), ['🤖 Oi.']);
+        assert.deepEqual(await bot.reply('/gpt olá'), ['🤖 Oi.']);
     });
 });
 
@@ -345,11 +345,11 @@ describe('-quiet (-q): sem o aviso "⏳" e sem a dica', () => {
 
     test('/ocr -q responde direto, sem o aviso de leitura', async () => {
         processes.ocr = 'NOTA';
-        await bot.replyAlt('/ocr -q', { quoted: photo() });
+        await bot.reply('/ocr -q', { quoted: photo() });
         assert.deepEqual(sent().filter(c => !c.startsWith('/')), ['📝 NOTA']);
         await bot.restart();
         processes.ocr = 'NOTA';
-        await bot.replyAlt('/ocr', { quoted: photo() });
+        await bot.reply('/ocr', { quoted: photo() });
         assert.ok(sent().some(c => c.includes('Lendo o texto com Tesseract') || c.includes('Lido por Tesseract')));
     });
 
@@ -420,7 +420,7 @@ describe('/tts: voz, velocidade, tom e volume', () => {
     });
 
     test('valor inválido: erro e nada é falado', async () => {
-        const r = await bot.replyAlt('/tts -speed 999 bom dia');
+        const r = await bot.reply('/tts -speed 999 bom dia');
         assert.match(r[0], /-speed: "999" não vale/);
         assert.equal(call('python').length, 0);
     });
@@ -439,11 +439,11 @@ describe('/tts: voz, velocidade, tom e volume', () => {
 
 describe('/tts -v: lista as vozes', () => {
     test('/tts -v lista as do Piper (português e inglês, com o padrão marcado); /tts -g -v as do ChatGPT', async () => {
-        const [local] = await bot.replyAlt('/tts -v');
+        const [local] = await bot.reply('/tts -v');
         assert.match(local, /^🎙️ \*Vozes do \/tts\* \(local, Piper\)\n\n\*Português \(Brasil\)\*\n• cadu\n• edresson\n• faber\n• jeff\n\n\*Português \(Portugal\)\*\n• tugão ✅\n/);
         assert.match(local, /\*Inglês \(EUA\)\*\n• amy \(low, medium\)\n[\s\S]*• lessac \(low, medium, high ✅\)/);
         assert.match(local, /\*Inglês \(Reino Unido\)\*\n• alan \(low, medium\)/);
-        const [gpt] = await bot.replyAlt('/tts -g -v');
+        const [gpt] = await bot.reply('/tts -g -v');
         assert.match(gpt, /^🎙️ \*Vozes do \/tts\* \(ChatGPT\)\n\n• alloy\n/);
         assert.match(gpt, /• onyx ✅\n/);
         assert.equal(bot.processes.calls.length, 0, 'nada é falado');
@@ -494,7 +494,7 @@ describe('/tts: texto longo (tts.maxChars)', () => {
 
     test('/tts local: 8409 caracteres não são mais recusados (o Piper fala tudo de uma vez)', async () => {
         const text = sentence.repeat(150).slice(0, 8409);
-        const r = await bot.replyAlt(`/tts ${text}`);
+        const r = await bot.reply(`/tts ${text}`);
         assert.ok(!r.some(x => /aceita até/.test(x)), r.join('|'));
         assert.equal(call('python').length, 1, 'uma chamada só ao Piper');
     });
@@ -502,9 +502,9 @@ describe('/tts: texto longo (tts.maxChars)', () => {
     test('o limite é o setting tts.maxChars; acima dele, o aviso com o máximo', async () => {
         await bot.setSetting('gpt.api.key', 'sk-teste');
         await bot.setSetting('tts.maxChars', 100);
-        assert.match((await bot.replyAlt(`/tts ${'x'.repeat(150)}`))[0], /O texto tem 150 caracteres: a voz aceita até 100\./);
+        assert.match((await bot.reply(`/tts ${'x'.repeat(150)}`))[0], /O texto tem 150 caracteres: a voz aceita até 100\./);
         assert.equal(call('python').length, 0);
-        assert.match((await bot.replyAlt('/tts -gpt ' + 'x'.repeat(150)))[0], /aceita até 100/);
+        assert.match((await bot.reply('/tts -gpt ' + 'x'.repeat(150)))[0], /aceita até 100/);
     });
 
     test('/tts -gpt: um texto maior que 4096 vai em partes (uma requisição cada) e o áudio é junto', async () => {
@@ -552,7 +552,7 @@ describe('/tts: {/comando} no texto (a barra é opcional)', () => {
         assert.deepEqual(opts.argv, ['oi', '{/crypto -s -v -q}']);
 
         processes.spoken = null;
-        const r = await bot.replyAlt('/tts oi {/bot -off}');
+        const r = await bot.reply('/tts oi {/bot -off}');
         assert.match(r[0], /❌/);
         assert.equal(processes.spoken, null, 'nada foi falado');
         assert.equal(processes.calls.filter(c => c.bin.endsWith('python')).length, 0);
@@ -597,14 +597,14 @@ describe('-tts: fala a resposta do comando (é o /tts {/comando -q ...})', () =>
     });
 
     test('dentro de {/comando} o -tts é recusado (só vale digitado)', async () => {
-        const [r] = await bot.replyAlt('/tts oi {/version -tts}');
+        const [r] = await bot.reply('/tts oi {/version -tts}');
         assert.match(r, /❌/);
     });
 });
 
 describe('/tts para usuário: a voz local é livre; o ChatGPT só com limite', () => {
-    const { OTHERAlt } = bot;
-    const DELE = { de: OTHERAlt.jid, chat: OTHERAlt.jid };
+    const { OTHER } = bot;
+    const DELE = { de: OTHER.jid, chat: OTHER.jid };
     const { network } = bot;
     // the voice note (the replies also have the footer and the usage line)
     const spoke = (replies) => replies.some(r => r.content instanceof MessageMedia);
@@ -612,32 +612,32 @@ describe('/tts para usuário: a voz local é livre; o ChatGPT só com limite', (
     beforeEach(async () => {
         await bot.setSetting('gpt.status', false);
         await bot.setSetting('gpt.api.key', 'sk-teste');
-        await bot.setSetting('bot.users', [OTHERAlt.user]);
+        await bot.setSetting('bot.users', [OTHER.user]);
         network.responder('post', 'api.openai.com/v1/audio/speech', Buffer.from('OGGDATA'));
     });
 
     test('o usuário usa a voz local (nada gasta); com -gpt sem limite é recusado', async () => {
         assert.equal(spoke(await bot.execute('/tts Bom dia!', DELE)), true);
-        const [r] = await bot.replyAlt('/tts -gpt Bom dia!', DELE);
+        const [r] = await bot.reply('/tts -gpt Bom dia!', DELE);
         assert.match(r, /^❌ O \/tts com o ChatGPT gasta a API e precisa de um limite para você/);
         assert.equal(network.calls.filter(c => /audio\/speech/.test(c.url)).length, 0, 'a API não foi chamada');
 
         // tts.engine gpt: the same without the flag
         await bot.setSetting('tts.engine', 'gpt');
-        assert.match((await bot.replyAlt('/tts Bom dia!', DELE))[0], /^❌ O \/tts com o ChatGPT/);
+        assert.match((await bot.reply('/tts Bom dia!', DELE))[0], /^❌ O \/tts com o ChatGPT/);
         assert.equal(spoke(await bot.execute('/tts -local Bom dia!', DELE)), true);
     });
 
     test('com limite: o ChatGPT funciona e só ele conta; a voz local não gasta o limite', async () => {
-        await bot.replyAlt('/bot +cmd /tts +limit 1 /Fulano/', { chat: bot.OWNER.jid });
+        await bot.reply('/bot +cmd /tts +limit 1 /Fulano/', { chat: bot.OWNER.jid });
         assert.equal(spoke(await bot.execute('/tts -gpt Bom dia!', DELE)), true);
-        assert.match((await bot.replyAlt('/tts -gpt de novo', DELE))[0], /limite|Limite/);
+        assert.match((await bot.reply('/tts -gpt de novo', DELE))[0], /limite|Limite/);
         // local: free, even with the limit used up
         assert.equal(spoke(await bot.execute('/tts -local de novo', DELE)), true);
     });
 
     test('o admin usa o ChatGPT sem limite', async () => {
-        await bot.setSetting('bot.admins', [OTHERAlt.user]);
+        await bot.setSetting('bot.admins', [OTHER.user]);
         assert.equal(spoke(await bot.execute('/tts -gpt Bom dia!', DELE)), true);
     });
 });

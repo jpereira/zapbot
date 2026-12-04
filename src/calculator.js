@@ -11,7 +11,7 @@
 // The symbols: R$, US$, USD$, EUR$, $, €, £ and the codes USD and EUR (with or without the $, upper or lowercase)
 const CURRENCY = String.raw`(?:R\$|US\$|[Uu][Ss][Dd]\$?|[Ee][Uu][Rr]\$?|\$|€|£)`;
 // "usd$" and "USD" are the same currency: the symbol comes out standardized (USD, EUR), the others as written
-const symbolAlt = (s) => (s && /^(?:usd|eur)\$?$/i.test(s) ? s.replace('$', '').toUpperCase() : s);
+const symbol = (s) => (s && /^(?:usd|eur)\$?$/i.test(s) ? s.replace('$', '').toUpperCase() : s);
 const SIGNAL = '[+\\-−–]';
 // The sign works stuck to the number ("-50") or before the currency, even with a space ("- R$ 50"); after the currency too ("R$ -50")
 const NUMBER = new RegExp(`(?<![\\p{L}\\d.,])(?:(${SIGNAL})(?:\\s*(?=${CURRENCY})|(?=\\d)))?(?:(${CURRENCY})\\.?\\s*(${SIGNAL})?)?(\\d[\\d.,]*\\d|\\d)(?!\\d)`, 'gu');
@@ -28,24 +28,24 @@ const isLess = (s) => s === '-' || s === '−' || s === '–';
 /**
  * "1.234,56" → 1234.56. `pt`: the bot language is Portuguese (the dot is thousands and the comma, decimal).
  */
-function toNumber(textAlt, pt) {
-    const commas = (textAlt.match(/,/g) ?? []).length;
-    const points = (textAlt.match(/\./g) ?? []).length;
+function toNumber(text, pt) {
+    const commas = (text.match(/,/g) ?? []).length;
+    const points = (text.match(/\./g) ?? []).length;
     let decimal = null;
 
     if (commas && points) {
-        decimal = textAlt.lastIndexOf(',') > textAlt.lastIndexOf('.') ? ',' : '.';
+        decimal = text.lastIndexOf(',') > text.lastIndexOf('.') ? ',' : '.';
     } else if (commas + points === 1) {
         const sep = commas ? ',' : '.';
-        const [integer, fraction] = textAlt.split(sep);
+        const [integer, fraction] = text.split(sep);
         const looksThousand = fraction.length === 3 && integer.length <= 3 && !integer.startsWith('0');
         const languageThousand = pt ? '.' : ',';
         decimal = looksThousand && sep === languageThousand ? null : sep;
     }
     // several equal separators (1.234.567) are thousands: no decimal
 
-    const cleanAlt = textAlt.replace(/[.,]/g, (c) => (c === decimal ? '.' : ''));
-    return Number(cleanAlt);
+    const clean = text.replace(/[.,]/g, (c) => (c === decimal ? '.' : ''));
+    return Number(clean);
 }
 
 // The numbers of a line, in order: [{ value, start, end }]
@@ -55,16 +55,16 @@ function findNumbers(line, pt, { signOnLeft: signalALeft = false } = {}) {
     for (const m of clean.matchAll(NUMBER)) {
         const digits = m[4].replace(/\D/g, '');
         if (digits.length >= DIGITS_OTHERS) continue;
-        const valueAlt = toNumber(m[4], pt);
-        if (!Number.isFinite(valueAlt)) continue;
-        let signalAlt = m[1] ?? m[3] ?? '';
+        const value = toNumber(m[4], pt);
+        if (!Number.isFinite(value)) continue;
+        let signal = m[1] ?? m[3] ?? '';
         // A +/- at the start of the line, even loose ("- 144,93 Verdana"), is the sign of the first number
-        if (!signalAlt && signalALeft && !foundAlt4.length) {
+        if (!signal && signalALeft && !foundAlt4.length) {
             const left = clean.match(/^\s*([+\-\u2212\u2013])\s*/);
-            if (left && clean.slice(left[0].length, m.index).trim() === '') signalAlt = left[1];
+            if (left && clean.slice(left[0].length, m.index).trim() === '') signal = left[1];
         }
-        const negative = isLess(signalAlt);
-        foundAlt4.push({ value: negative ? -valueAlt : valueAlt, currency: symbolAlt(m[2]) ?? null, start: m.index, end: m.index + m[0].length, text: clean });
+        const negative = isLess(signal);
+        foundAlt4.push({ value: negative ? -value : value, currency: symbol(m[2]) ?? null, start: m.index, end: m.index + m[0].length, text: clean });
     }
     return foundAlt4;
 }
@@ -88,9 +88,9 @@ function looksAccount(line) {
  * @throws {Error} 'divzero' or 'bad'
  */
 function evaluate(account, pt) {
-    const sourcesAlt = String(account).replace(/\*\*/g, '^').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
-    const tokens = sourcesAlt.match(/\d[\d.,]*\d|\d|[+\-*/^%()]/g) ?? [];
-    if (tokens.join('').length < sourcesAlt.replace(/\s/g, '').length) throw new Error('bad');
+    const sources = String(account).replace(/\*\*/g, '^').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
+    const tokens = sources.match(/\d[\d.,]*\d|\d|[+\-*/^%()]/g) ?? [];
+    if (tokens.join('').length < sources.replace(/\s/g, '').length) throw new Error('bad');
 
     let i = 0;
     const look = () => tokens[i];
@@ -133,13 +133,13 @@ function evaluate(account, pt) {
         return v;
     }
 
-    const resultAlt = sum();
-    if (i < tokens.length || !Number.isFinite(resultAlt)) throw new Error('bad');
-    return resultAlt;
+    const result = sum();
+    if (i < tokens.length || !Number.isFinite(result)) throw new Error('bad');
+    return result;
 }
 
 // What is left of the line without the chosen numbers: "437 maromba" → "maromba"
-function labelAlt(chosen) {
+function labelOf(chosen) {
     // The positions are those of the already cleaned line (without *_~` and with the dates and times blanked)
     let rest = chosen[0]?.text ?? '';
     for (const n of [...chosen].sort((a, b) => b.start - a.start)) rest = rest.slice(0, n.start) + ' ' + rest.slice(n.end);
@@ -151,8 +151,8 @@ function labelAlt(chosen) {
  * The total the text itself declares ("R$664,89 = Total Divida"), or null. It is the first number of the
  * first line with "total" (or "soma"), in absolute value.
  */
-function totalDeclared(textAlt, pt) {
-    for (const line of String(textAlt).split(/\r?\n/)) {
+function totalDeclared(text, pt) {
+    for (const line of String(text).split(/\r?\n/)) {
         if (!TOTAL_LINE.test(line)) continue;
         const n = findNumbers(line, pt)[0];
         if (n) return Math.abs(n.value);
@@ -169,14 +169,14 @@ function totalDeclared(textAlt, pt) {
  * @param {boolean} o.pt
  * @returns {Array<{ value: number, label: string, line: string, account?: boolean }>}
  */
-function valuesAlt(textAlt, { all: allAlt2 = false, column = 1, pt }) {
+function valuesIn(text, { all: everyValue = false, column = 1, pt }) {
     const values = [];
-    const linesAlt = String(textAlt).split(/\r?\n/);
+    const lines = String(text).split(/\r?\n/);
     // A list where every line starts with "-" is a bulleted one ("- 437 maromba"), not negative signs
-    const withNumber = linesAlt.filter((l) => findNumbers(l, pt).length && !TOTAL_LINE.test(l));
+    const withNumber = lines.filter((l) => findNumbers(l, pt).length && !TOTAL_LINE.test(l));
     const startsWithLess = (l) => /^[\s•·▪◦‣●○\u200B-\u200F\u2060-\u2064\uFEFF]*[-\u2212\u2013]/.test(l);
     const signalALeft = !(withNumber.length > 0 && withNumber.every(startsWithLess));
-    for (const line of linesAlt) {
+    for (const line of lines) {
         if (!line.trim() || (TOTAL_LINE.test(line) && findNumbers(line, pt).length)) continue;
 
         if (looksAccount(line)) {
@@ -188,8 +188,8 @@ function valuesAlt(textAlt, { all: allAlt2 = false, column = 1, pt }) {
 
         const numbers = findNumbers(line, pt, { signOnLeft: signalALeft });
         if (!numbers.length) continue;
-        const chosen = allAlt2 ? numbers : [column > 0 ? numbers[column - 1] : numbers.at(column)].filter(Boolean);
-        const label = labelAlt(chosen);
+        const chosen = everyValue ? numbers : [column > 0 ? numbers[column - 1] : numbers.at(column)].filter(Boolean);
+        const label = labelOf(chosen);
         for (const n of chosen) values.push({ value: n.value, label, line: line.trim(), currency: n.currency });
     }
     return values;
@@ -210,13 +210,13 @@ function group(values) {
     const map = new Map();
     for (const v of values) {
         // Groups ignoring case ("Maromba" and "maromba"); shows the first as it was typed
-        const keyAlt = v.label.toLowerCase();
-        const g = map.get(keyAlt) ?? { label: v.label, total: 0, n: 0 };
+        const key = v.label.toLowerCase();
+        const g = map.get(key) ?? { label: v.label, total: 0, n: 0 };
         g.total += v.value;
         g.n++;
-        map.set(keyAlt, g);
+        map.set(key, g);
     }
     return [...map.values()].sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
 }
 
-module.exports = { findNumbers, group, round, evaluate, format, toNumber, looksAccount, totalDeclared, valuesAlt };
+module.exports = { findNumbers, group, round, evaluate, format, toNumber, looksAccount, totalDeclared, valuesIn };

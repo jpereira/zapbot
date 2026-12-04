@@ -24,12 +24,12 @@ async function readGreeting(chatId, type) {
     return line ? { text: line.text } : null;
 }
 
-async function recordGreeting(chatId, type, textAlt) {
+async function recordGreeting(chatId, type, text) {
     await dbReady;
     await dbRun(
         `INSERT INTO group_greetings (chat_id, kind, text) VALUES (?, ?, ?)
          ON CONFLICT(chat_id, kind) DO UPDATE SET text = excluded.text`,
-        [chatId, type, textAlt]
+        [chatId, type, text]
     );
 }
 
@@ -39,16 +39,16 @@ async function deleteGreeting(chatId, type) {
 }
 
 // The final text: {name} and {group} replaced (the language default, with no text of its own)
-function assembleText(type, greeting, { name: nameAlt, group }) {
-    const modelAlt = greeting.text ?? t(TYPES[type].fallback);
-    return modelAlt.replace(/\{name\}/g, nameAlt).replace(/\{group\}/g, group);
+function assembleText(type, greeting, { name, group }) {
+    const model = greeting.text ?? t(TYPES[type].fallback);
+    return model.replace(/\{name\}/g, name).replace(/\{group\}/g, group);
 }
 
 // Who joined/left: the mention (@number) on joining and the address book name on leaving
-async function nameAltAlt(id, mention) {
+async function memberName(id, mention) {
     if (mention) return `@${id.split('@')[0]}`;
-    const contactAlt = await client.getContactById(id).catch(() => null);
-    return (contactAlt && (scheduleName(contactAlt) || contactName(contactAlt))) || `+${id.split('@')[0]}`;
+    const contact = await client.getContactById(id).catch(() => null);
+    return (contact && (scheduleName(contact) || contactName(contact))) || `+${id.split('@')[0]}`;
 }
 
 /**
@@ -68,8 +68,8 @@ async function greet(type, notification) {
 
         const group = (await resolveGroupName(chatId).catch(() => null)) ?? chatId.split('@')[0];
         for (const id of people) {
-            const textAlt = assembleText(type, greeting, { name: await nameAltAlt(id, type === 'welcome'), group });
-            await client.sendMessage(chatId, textAlt, type === 'welcome' ? { mentions: [id] } : {});
+            const text = assembleText(type, greeting, { name: await memberName(id, type === 'welcome'), group });
+            await client.sendMessage(chatId, text, type === 'welcome' ? { mentions: [id] } : {});
             printInfo(`/${type}: ${id} in ${group}`);
         }
     } catch (err) {

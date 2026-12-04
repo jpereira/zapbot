@@ -6,7 +6,7 @@ const bot = require('./helpers/bot');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { OWNER, GROUP, OTHERAlt } = bot;
+const { OWNER, GROUP, OTHER } = bot;
 const { marksLimit, normalizeWord, wordsProhibited } = bot.src('groupRules');
 
 let group;
@@ -15,13 +15,13 @@ const MEMBERS = Array.from({ length: 12 }, (_, i) => `55219000000${String(i).pad
 
 beforeEach(async () => {
     await bot.restart();
-    group = bot.createGroup(GROUP, 'Família', [{ jid: OWNER.jid, isAdmin: true }, OTHERAlt.jid, ...MEMBERS]);
+    group = bot.createGroup(GROUP, 'Família', [{ jid: OWNER.jid, isAdmin: true }, OTHER.jid, ...MEMBERS]);
     removed = [];
     group.removeParticipants = async (ids) => { removed.push(ids); return { status: 200 }; };
 });
 
-async function send(textAlt, { de = OTHERAlt.jid, mentions = [] } = {}) {
-    const msg = bot.createMessage({ text: textAlt, de, mentions });
+async function send(text, { de = OTHER.jid, mentions = [] } = {}) {
+    const msg = bot.createMessage({ text, de, mentions });
     await bot.deliver(msg);
     return msg;
 }
@@ -46,20 +46,20 @@ test('limite de marcações: o mínimo do grupo, ou 80% se for pequeno, nunca me
 });
 
 test('/antibadword: modo, palavras, lista; só em grupo', async () => {
-    assert.match((await bot.replyAlt('/antibadword'))[0], /^🤬 \*Antibadword:\* desligado\n📚 \*Palavras:\* 0/);
-    assert.match((await bot.replyAlt('/antibadword -add Idiota! -delete')).join('\n'), /✅ "idiota" entrou na lista\./);
-    const r = (await bot.replyAlt('/antibadword -add "vai se ferrar"')).join('\n');
+    assert.match((await bot.reply('/antibadword'))[0], /^🤬 \*Antibadword:\* desligado\n📚 \*Palavras:\* 0/);
+    assert.match((await bot.reply('/antibadword -add Idiota! -delete')).join('\n'), /✅ "idiota" entrou na lista\./);
+    const r = (await bot.reply('/antibadword -add "vai se ferrar"')).join('\n');
     assert.match(r, /✅ "vai se ferrar" entrou na lista\./);
     assert.match(r, /🤬 \*Antibadword:\* apagar\n📚 \*Palavras:\* 2/);
-    assert.match((await bot.replyAlt('/antibadword -list'))[0], /idiota, vai se ferrar/);
-    assert.match((await bot.replyAlt('/antibadword -rm idiota'))[0], /🚫 "idiota" saiu da lista\./);
-    assert.match((await bot.replyAlt('/antibadword -add !!!'))[0], /Palavra inválida/);
-    assert.match((await bot.replyAlt('/antibadword -delete -warn'))[0], /Escolha um modo só/);
-    assert.match((await bot.replyAlt('/antibadword', { chat: OWNER.jid }))[0], /grupos/);
+    assert.match((await bot.reply('/antibadword -list'))[0], /idiota, vai se ferrar/);
+    assert.match((await bot.reply('/antibadword -rm idiota'))[0], /🚫 "idiota" saiu da lista\./);
+    assert.match((await bot.reply('/antibadword -add !!!'))[0], /Palavra inválida/);
+    assert.match((await bot.reply('/antibadword -delete -warn'))[0], /Escolha um modo só/);
+    assert.match((await bot.reply('/antibadword', { chat: OWNER.jid }))[0], /grupos/);
 });
 
 test('/antibadword -delete: apaga a palavra de quem não é admin; admin, dono e comando passam', async () => {
-    await bot.replyAlt('/antibadword -add idiota -delete');
+    await bot.reply('/antibadword -add idiota -delete');
 
     const m = await send('Você é um IDIOTA!');
     assert.equal(m.deletedFor, 'everyone');
@@ -68,18 +68,18 @@ test('/antibadword -delete: apaga a palavra de quem não é admin; admin, dono e
     assert.equal((await send('bom dia, tudo bem?')).deletedFor, undefined);
     assert.equal((await send('/ping idiota')).deletedFor, undefined, 'comando não conta');
 
-    group.participants.find(p => p.id._serialized === OTHERAlt.jid).isAdmin = true;
+    group.participants.find(p => p.id._serialized === OTHER.jid).isAdmin = true;
     assert.equal((await send('idiota')).deletedFor, undefined, 'admin do grupo');
 });
 
 test('/antibadword -remove: apaga e tira a pessoa; -warn soma um aviso', async () => {
-    await bot.replyAlt('/antibadword -add idiota -remove');
+    await bot.reply('/antibadword -add idiota -remove');
     await send('idiota');
-    assert.deepEqual(removed, [[OTHERAlt.jid]]);
+    assert.deepEqual(removed, [[OTHER.jid]]);
     assert.ok(notices().some(c => /usou uma palavra proibida e foi removido/.test(c)));
 
     removed.length = 0;
-    await bot.replyAlt('/antibadword -warn');
+    await bot.reply('/antibadword -warn');
     const m = await send('idiota');
     assert.equal(m.deletedFor, 'everyone');
     assert.deepEqual(removed, [], '1 aviso, abaixo do warn.max');
@@ -87,11 +87,11 @@ test('/antibadword -remove: apaga e tira a pessoa; -warn soma um aviso', async (
 });
 
 test('/antitag: modo e mínimo; apaga quem marca gente demais', async () => {
-    assert.match((await bot.replyAlt('/antitag'))[0], /^🏷️ \*Antitag:\* desligado\n📏 \*Mínimo:\* 10 marcações/);
-    const r = (await bot.replyAlt('/antitag -delete -min 6')).join('\n');
+    assert.match((await bot.reply('/antitag'))[0], /^🏷️ \*Antitag:\* desligado\n📏 \*Mínimo:\* 10 marcações/);
+    const r = (await bot.reply('/antitag -delete -min 6')).join('\n');
     assert.match(r, /📏 Mínimo: 6 marcações\./);
     assert.match(r, /🏷️ \*Antitag:\* apagar\n📏 \*Mínimo:\* 6 marcações numa mensagem/);
-    assert.match((await bot.replyAlt('/antitag -min 2'))[0], /Use um número inteiro de 3 a 1000/);
+    assert.match((await bot.reply('/antitag -min 2'))[0], /Use um número inteiro de 3 a 1000/);
 
     const few = await send('oi @a @b', { mentions: MEMBERS.slice(0, 2) });
     assert.equal(few.deletedFor, undefined);
@@ -101,14 +101,14 @@ test('/antitag: modo e mínimo; apaga quem marca gente demais', async () => {
     assert.equal(six.deletedFor, 'everyone');
     assert.ok(notices().includes('🏷️ Mensagem de Fulano apagada: marcou gente demais.'));
 
-    group.participants.find(p => p.id._serialized === OTHERAlt.jid).isAdmin = true;
+    group.participants.find(p => p.id._serialized === OTHER.jid).isAdmin = true;
     assert.equal((await send('oi', { mentions: MEMBERS.slice(0, 8) })).deletedFor, undefined, 'admin do grupo');
 });
 
 test('/antitag desligado não faz nada, e o bot sem ser admin não apaga', async () => {
     assert.equal((await send('oi', { mentions: MEMBERS })).deletedFor, undefined);
-    await bot.replyAlt('/antitag -delete');
+    await bot.reply('/antitag -delete');
     group.participants.find(p => p.id._serialized === OWNER.jid).isAdmin = false;
     assert.equal((await send('oi', { mentions: MEMBERS })).deletedFor, undefined);
-    assert.match((await bot.replyAlt('/antitag'))[0], /O bot não é admin do grupo/);
+    assert.match((await bot.reply('/antitag'))[0], /O bot não é admin do grupo/);
 });

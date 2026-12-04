@@ -12,10 +12,10 @@ const { t } = require('../i18n');
 
 const isAdmin = (p) => Boolean(p?.isAdmin || p?.isSuperAdmin);
 
-async function showAlt(msg, config, group) {
+async function show(msg, config, group) {
     const eu = group.participants.find((p) => p.id._serialized === client.info.wid._serialized || p.id.user === client.info.wid.user);
-    const releasedAlt = config.allowed.length ? config.allowed.join(', ') : t('antilink.noneAllowed');
-    await msg.reply(t('antilink.status', { mode: t(`antilink.mode.${config.mode}`), allowed: releasedAlt }) +
+    const released = config.allowed.length ? config.allowed.join(', ') : t('antilink.noneAllowed');
+    await msg.reply(t('antilink.status', { mode: t(`antilink.mode.${config.mode}`), allowed: released }) +
         (config.mode !== 'off' && !isAdmin(eu) ? `\n${t('antilink.botNotAdmin')}` : ''));
 }
 
@@ -42,27 +42,27 @@ async function cmdAntilink({ msg, opts, isGroup }) {
         touched.push(t('antilink.setMode', { mode: t(`antilink.mode.${config.mode}`) }));
     }
 
-    for (const [optionAlt, release] of [['allow', true], ['deny', false]]) {
-        if (!opts.given.has(optionAlt)) continue;
-        const domain = normalizeDomain(opts.opt[optionAlt]);
+    for (const [option, release] of [['allow', true], ['deny', false]]) {
+        if (!opts.given.has(option)) continue;
+        const domain = normalizeDomain(opts.opt[option]);
         if (!domain) {
-            await msg.reply(t('antilink.badDomain', { value: opts.opt[optionAlt] ?? '' }));
+            await msg.reply(t('antilink.badDomain', { value: opts.opt[option] ?? '' }));
             return;
         }
         const has = config.allowed.includes(domain);
         if (release && !has) config.allowed.push(domain);
         if (!release) config.allowed = config.allowed.filter((d) => d !== domain);
-        touched.push(t(release ? 'antilink.allowed' : 'antilink.denied', { domain: domain }));
+        touched.push(t(release ? 'antilink.allowed' : 'antilink.denied', { domain }));
     }
 
     if (!touched.length) {
-        await showAlt(msg, config, group);
+        await show(msg, config, group);
         return;
     }
 
     await recordConfig(chatId, config);
     await msg.reply(touched.join('\n'));
-    await showAlt(msg, config, group);
+    await show(msg, config, group);
 }
 
 module.exports = { cmdAntilink };

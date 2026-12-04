@@ -5,20 +5,20 @@ const { t } = require('../i18n');
 
 function tokensWatch(args) {
     const tokens = [];
-    let textAlt = args.trim();
-    while (textAlt) {
-        const delimiter = textAlt[0];
+    let text = args.trim();
+    while (text) {
+        const delimiter = text[0];
         if (!['/', '"', "'"].includes(delimiter)) {
-            const valueAlt = textAlt.match(/^\S+/)[0];
-            tokens.push({ value: valueAlt, rule: valueAlt, option: true });
-            textAlt = textAlt.slice(valueAlt.length).trimStart();
+            const value = text.match(/^\S+/)[0];
+            tokens.push({ value, rule: value, option: true });
+            text = text.slice(value.length).trimStart();
             continue;
         }
         let end = 1;
         let escaped = false;
         let kind = false;
-        for (; end < textAlt.length; end++) {
-            const c = textAlt[end];
+        for (; end < text.length; end++) {
+            const c = text[end];
             if (escaped) { escaped = false; continue; }
             if (c === '\\') { escaped = true; continue; }
             if (delimiter === '/') {
@@ -27,14 +27,14 @@ function tokensWatch(args) {
             }
             if (c === delimiter && !kind) break;
         }
-        if (end === textAlt.length) throw new Error(t('watch.err.unclosed'));
-        const content = textAlt.slice(1, end);
+        if (end === text.length) throw new Error(t('watch.err.unclosed'));
+        const content = text.slice(1, end);
         end++;
-        if (delimiter === '/') while (end < textAlt.length && /[a-z]/i.test(textAlt[end])) end++;
-        if (textAlt[end] && !/\s/.test(textAlt[end])) throw new Error(t('watch.err.separate'));
-        const raw = textAlt.slice(0, end);
+        if (delimiter === '/') while (end < text.length && /[a-z]/i.test(text[end])) end++;
+        if (text[end] && !/\s/.test(text[end])) throw new Error(t('watch.err.separate'));
+        const raw = text.slice(0, end);
         tokens.push({ value: content, rule: delimiter === '/' ? raw : content });
-        textAlt = textAlt.slice(end).trimStart();
+        text = text.slice(end).trimStart();
     }
     return tokens;
 }
@@ -54,38 +54,38 @@ function readOptionsWatch(args) {
             o.limit = Number(tk.value.slice(1));
             continue;
         }
-        const nameAlt = aliases[tk.value.slice(1)];
-        if (!nameAlt) throw new Error(t('watch.err.unknownOption', { option: tk.value }));
+        const name = aliases[tk.value.slice(1)];
+        if (!name) throw new Error(t('watch.err.unknownOption', { option: tk.value }));
         // -mask N / -umask N: the persistent 🔒 of rule N. Without the no., -mask only obfuscates this output
         const next = tokens[i + 1];
         const ruleN = next?.option && /^\d+$/.test(next.value) ? Number(next.value) : null;
-        if (nameAlt === 'mask' && ruleN === null) { o.mask = true; continue; }
-        if (nameAlt === 'mask' || nameAlt === 'umask') {
+        if (name === 'mask' && ruleN === null) { o.mask = true; continue; }
+        if (name === 'mask' || name === 'umask') {
             if (ruleN === null) throw new Error(t('watch.err.needRuleNumber'));
             if (o.lock) throw new Error(t('watch.err.oneMask'));
-            o.lock = { n: ruleN, turnOn: nameAlt === 'mask' };
+            o.lock = { n: ruleN, turnOn: name === 'mask' };
             i++;
             continue;
         }
-        if (nameAlt === 'to' || nameAlt === 'in' || nameAlt === 'query') {
-            const valueAlt = tokens[++i];
-            if (!valueAlt || valueAlt.rule.startsWith('-') || !valueAlt.value.trim()) {
-                throw new Error(nameAlt === 'query' ? t('watch.err.needQuery') : t('watch.err.needValue', { name: nameAlt }));
+        if (name === 'to' || name === 'in' || name === 'query') {
+            const value = tokens[++i];
+            if (!value || value.rule.startsWith('-') || !value.value.trim()) {
+                throw new Error(name === 'query' ? t('watch.err.needQuery') : t('watch.err.needValue', { name }));
             }
-            if (nameAlt === 'query') {
+            if (name === 'query') {
                 if (o.search !== null) throw new Error(t('watch.err.oneQuery'));
                 // With slashes, it comes whole: /carro/i
-                o.search = valueAlt.rule.trim();
-            } else if (nameAlt === 'to') o.destinations.push(valueAlt.value);
+                o.search = value.rule.trim();
+            } else if (name === 'to') o.destinations.push(value.value);
             else {
                 if (o.origin !== null) throw new Error(t('watch.err.oneSource'));
-                o.origin = valueAlt.value;
+                o.origin = value.value;
             }
             continue;
         }
         if (o.action) throw new Error(t('watch.err.oneAction'));
-        o.action = nameAlt;
-        if (nameAlt !== 'list' && /^-?\d+$/.test(tokens[i + 1]?.value ?? '')) {
+        o.action = name;
+        if (name !== 'list' && /^-?\d+$/.test(tokens[i + 1]?.value ?? '')) {
             o.n = Number(tokens[++i].value.replace(/^-/, ''));
         }
     }

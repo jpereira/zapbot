@@ -21,9 +21,9 @@ const BY_MULTICALL = 100;             // calls per eth_call: the RPC gas limit i
  * label says where it came from ("RPC da Base").
  */
 class ErrorEvm extends Error {
-    constructor(reasonAlt, detail = reasonAlt) {
+    constructor(reason, detail = reason) {
         super(detail);
-        this.reason = reasonAlt;
+        this.reason = reason;
     }
 }
 
@@ -48,27 +48,27 @@ async function ethCall(url, { to, data }, label) {
         const status = err.response?.status;
         const exceeded = err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT' || /timeout/i.test(err.message);
         if (exceeded) {
-            throw new ErrorEvm(t('defi.err.evmTimeout', { label: label, s: RPC_TIMEOUT_MS / 1000 }),
+            throw new ErrorEvm(t('defi.err.evmTimeout', { label, s: RPC_TIMEOUT_MS / 1000 }),
                 `timeout: ${err.message}`);
         }
         if (status === 429) {
-            throw new ErrorEvm(t('defi.err.evmRate', { label: label }), 'HTTP 429 (rate limit)');
+            throw new ErrorEvm(t('defi.err.evmRate', { label }), 'HTTP 429 (rate limit)');
         }
-        if (status >= 500) throw new ErrorEvm(t('defi.err.evmDown', { label: label }), `HTTP ${status}`);
-        if (status) throw new ErrorEvm(t('defi.err.evmHttp', { label: label }), `HTTP ${status}`);
-        throw new ErrorEvm(t('defi.err.evmCannotTalk', { label: label }), err.message);
+        if (status >= 500) throw new ErrorEvm(t('defi.err.evmDown', { label }), `HTTP ${status}`);
+        if (status) throw new ErrorEvm(t('defi.err.evmHttp', { label }), `HTTP ${status}`);
+        throw new ErrorEvm(t('defi.err.evmCannotTalk', { label }), err.message);
     }
 
     const { data: body } = reply;
     if (body?.error) {
-        const limitAlt = /usage|limit|too many/i.test(body.error.message ?? '');
-        const reasonAlt = limitAlt
-            ? t('defi.err.evmRate', { label: label })
-            : t('defi.err.evmRefused', { label: label });
-        throw new ErrorEvm(reasonAlt, `${label}: ${body.error.message ?? JSON.stringify(body.error)}`);
+        const limit = /usage|limit|too many/i.test(body.error.message ?? '');
+        const reason = limit
+            ? t('defi.err.evmRate', { label })
+            : t('defi.err.evmRefused', { label });
+        throw new ErrorEvm(reason, `${label}: ${body.error.message ?? JSON.stringify(body.error)}`);
     }
     if (typeof body?.result !== 'string' || !/^0x[0-9a-f]*$/i.test(body.result)) {
-        throw new ErrorEvm(t('defi.err.evmUnexpected', { label: label }),
+        throw new ErrorEvm(t('defi.err.evmUnexpected', { label }),
             `resultado inválido: ${JSON.stringify(body)?.slice(0, 200)}`);
     }
     // Address with no contract: the eth_call "works" and returns empty
@@ -85,10 +85,10 @@ async function ethCall(url, { to, data }, label) {
  */
 function encodeAggregate3(calls) {
     const elements = calls.map(({ to, data }) => {
-        const dataAlt = bytesHex(data);
+        const dataHex = bytesHex(data);
         // target, allowFailure (true), offset of the bytes (3 words), size and the bytes
         return addressAbi(to) + uintAbi(1) + uintAbi(0x60) +
-            uintAbi(dataAlt.length / 2) + fill(dataAlt);
+            uintAbi(dataHex.length / 2) + fill(dataHex);
     });
 
     let offset = calls.length * 32;
@@ -112,9 +112,9 @@ function decodeAggregate3(hex) {
     return Array.from({ length: n }, (_, i) => {
         const element = base + Number(uintFrom(h.slice(base), i)) * 2;
         const ok = uintFrom(h.slice(element), 0) === 1n;
-        const dataAlt = element + Number(uintFrom(h.slice(element), 1)) * 2;
-        const size = Number(uintFrom(h.slice(dataAlt), 0));
-        return { ok, data: `0x${h.slice(dataAlt + 64, dataAlt + 64 + size * 2)}` };
+        const data = element + Number(uintFrom(h.slice(element), 1)) * 2;
+        const size = Number(uintFrom(h.slice(data), 0));
+        return { ok, data: `0x${h.slice(data + 64, data + 64 + size * 2)}` };
     });
 }
 
@@ -134,11 +134,11 @@ async function multicall(url, calls, label) {
         try {
             read = decodeAggregate3(hex);
         } catch (err) {
-            throw new ErrorEvm(t('defi.err.evmUnexpected', { label: label }),
+            throw new ErrorEvm(t('defi.err.evmUnexpected', { label }),
                 `aggregate3 ilegível: ${err.message}`);
         }
         if (read.length !== batch.length) {
-            throw new ErrorEvm(t('defi.err.evmUnexpected', { label: label }),
+            throw new ErrorEvm(t('defi.err.evmUnexpected', { label }),
                 `aggregate3: ${read.length} de ${batch.length} resultados`);
         }
         results.push(...read);

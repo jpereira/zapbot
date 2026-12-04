@@ -40,10 +40,10 @@ const idKey = (id) => (String(id ?? '').endsWith('@c.us') ? String(id).split('@'
  */
 async function muted(type, { chatId, senders = [] }) {
     await dbReady;
-    const whereAlt = type === 'watch'
+    const where = type === 'watch'
         ? Object.values(TYPES).map(t => `${t.column} = 1`).join(' OR ')
         : `${TYPES[type].column} = 1`;
-    const mutes = await dbAll(`SELECT * FROM mutes WHERE (${whereAlt}) AND (expires_at IS NULL OR expires_at > ?)`, [Date.now()]);
+    const mutes = await dbAll(`SELECT * FROM mutes WHERE (${where}) AND (expires_at IS NULL OR expires_at > ?)`, [Date.now()]);
     if (!mutes.length) return null;
 
     const keys = new Set([chatId, ...senders].filter(Boolean).map(r => idKey(r.includes('@') ? r : `${r}@c.us`)));

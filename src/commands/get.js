@@ -63,8 +63,8 @@ const isXUrl = (url) => {
 function errorGet(e, level) {
     if (!level && !e?.cmd && !e?.cause) return formatErrorCommand(e);
     if (level >= 2) {
-        const textAlt = formatErrorCommand(e);
-        return e.details ? `${textAlt}\n🧾 *Detalhes*:\n\`\`\`\n${e.details}\n\`\`\`` : textAlt;
+        const text = formatErrorCommand(e);
+        return e.details ? `${text}\n🧾 *Detalhes*:\n\`\`\`\n${e.details}\n\`\`\`` : text;
     }
     if (level === 1) {
         const inner = e?.cause?.inner ?? e?.cause;
@@ -178,21 +178,21 @@ async function downloadOne({ msg, opts, quotedMsg, senderName }, { cmd = '/get' 
  * ("-10", "-01:44") counted from the end of the video and the result is negative. Invalid
  * (or "-0", which says nothing): null.
  */
-function readTime(valueAlt) {
-    const m = String(valueAlt ?? '').match(/^(-)?(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)$/);
+function readTime(value) {
+    const m = String(value ?? '').match(/^(-)?(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)$/);
     if (!m) return null;
-    const [, signalAlt, h, min, seg] = m;
+    const [, signal, h, min, seg] = m;
     if (min !== undefined && Number(seg) >= 60) return null;
     if (h !== undefined && Number(min) >= 60) return null;
     const total = Number(h ?? 0) * 3600 + Number(min ?? 0) * 60 + Number(seg);
-    if (signalAlt && total === 0) return null;
+    if (signal && total === 0) return null;
     // Without the floating-point noise: "1:00.1" is 60.1, not 60.099999...
     const rounded = Number.isFinite(total) ? Math.round(total * 1000) / 1000 : total;
-    return signalAlt ? -rounded : rounded;
+    return signal ? -rounded : rounded;
 }
 
 // Some time counted from the end: the exact point can only be known with the video duration
-const hasTimeNegative = (opts) => ['startSec', 'endSec'].some(nameAlt => Number(opts.opt[nameAlt]) < 0);
+const hasTimeNegative = (opts) => ['startSec', 'endSec'].some(name => Number(opts.opt[name]) < 0);
 
 /*
  * Swaps negative times (counted from the end) for video points, given the
@@ -204,7 +204,7 @@ function resolveTimes(opts, duration) {
     if (Number(opt.startSec) < 0) opt.startSec = round(Math.max(0, duration + Number(opt.startSec)));
     if (Number(opt.endSec) < 0) opt.endSec = round(duration + Number(opt.endSec));
     if (opt.endSec != null && Number(opt.endSec) <= Number(opt.startSec ?? 0)) {
-        throw new Error(t('get.emptyClip', { duration: duration, end: opt.endSec, start: opt.startSec ?? 0 }));
+        throw new Error(t('get.emptyClip', { duration, end: opt.endSec, start: opt.startSec ?? 0 }));
     }
     return { ...opts, opt };
 }
@@ -212,15 +212,15 @@ function resolveTimes(opts, duration) {
 const FILE_COOKIES = path.join(CACHE_DIR, 'cookies.txt');
 
 // cache/cookies.txt (make cookies), if it exists: content that requires login, like X's NSFW
-function argsDeCookies() {
+function cookieArgs() {
     return fs.existsSync(FILE_COOKIES) ? ['--cookies', FILE_COOKIES] : [];
 }
 
 const errorDuration = () => new Error(t('get.noDuration'));
 
-async function fileDuration(fileAlt) {
+async function fileDuration(file) {
     const duration = await captureOutput(BIN_FFPROBE, [
-        '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', fileAlt
+        '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', file
     ]).then(Number, () => NaN);
     if (!(duration > 0)) throw errorDuration();
     return duration;
@@ -228,7 +228,7 @@ async function fileDuration(fileAlt) {
 
 // The link duration without downloading anything; null if the site does not report it (then it downloads everything and measures the file)
 async function linkDuration(url) {
-    const duration = await captureOutput(BIN_YT, [...argsDeCookies(), '--no-playlist', '--print', 'duration', '--', url]).then(Number, () => NaN);
+    const duration = await captureOutput(BIN_YT, [...cookieArgs(), '--no-playlist', '--print', 'duration', '--', url]).then(Number, () => NaN);
     return duration > 0 ? duration : null;
 }
 
@@ -239,19 +239,19 @@ async function optionsValid(msg, opts, cmd) {
         await msg.reply(t('get.unknownOption', { option: unknown, cmd }));
         return false;
     }
-    for (const nameAlt of ['startSec', 'endSec']) {
-        if (!opts.given.has(nameAlt)) continue;
-        const seconds = readTime(opts.opt[nameAlt]);
+    for (const name of ['startSec', 'endSec']) {
+        if (!opts.given.has(name)) continue;
+        const seconds = readTime(opts.opt[name]);
         if (seconds === null) {
-            await msg.reply(t('get.badTime', { name: nameAlt }));
+            await msg.reply(t('get.badTime', { name }));
             return false;
         }
         if (!Number.isFinite(seconds)) {
-            await msg.reply(t('get.timeTooBig', { name: nameAlt }));
+            await msg.reply(t('get.timeTooBig', { name }));
             return false;
         }
         // ffmpeg always receives seconds
-        opts.opt[nameAlt] = String(seconds);
+        opts.opt[name] = String(seconds);
     }
     // Mixing start and end (-ss 10 -es -5) can only be checked with the video duration
     const [start, end] = [Number(opts.opt.startSec ?? 0), opts.opt.endSec == null ? null : Number(opts.opt.endSec)];
@@ -331,13 +331,13 @@ async function sendWithoutConverter(msg, media, opts) {
     const cut = opts.given.has('startSec') || opts.given.has('endSec');
     const { audio, sticker } = opts.opt;
 
-    const errorAlt = !type ? t('get.quotedNotMedia')
+    const error = !type ? t('get.quotedNotMedia')
         : type === 'imagem' && cut ? t('get.cutOnlyVideo')
             : type === 'imagem' && audio ? t('get.imageNoAudio')
                 : type === 'audio' && sticker ? t('get.audioNoSticker')
                     : null;
-    if (errorAlt) {
-        await msg.reply(errorAlt);
+    if (error) {
+        await msg.reply(error);
         return true;
     }
 
@@ -348,9 +348,9 @@ async function sendWithoutConverter(msg, media, opts) {
 
     // Without a requested conversion: sends the original media in the configured inline/document mode
     if (type === 'imagem' || (!audio && !sticker && !cut)) {
-        const fileAlt = media.filename ? media : new MessageMedia(media.mimetype, media.data, `zapbot.${extension(media)}`);
-        const size = Buffer.from(fileAlt.data, 'base64').length;
-        await msg.reply(fileAlt, null, documentForMedia(size)
+        const file = media.filename ? media : new MessageMedia(media.mimetype, media.data, `zapbot.${extension(media)}`);
+        const size = Buffer.from(file.data, 'base64').length;
+        await msg.reply(file, null, documentForMedia(size)
             ? { ...msgDocument(), linkPreview: false }
             : { linkPreview: false, ...stickerMeta() });
         return true;
@@ -366,15 +366,15 @@ async function sendWithoutConverter(msg, media, opts) {
  * already downloaded (ffmpeg cuts).
  */
 function cacheFile(url, snippet) {
-    const keyAlt = `${url}|${snippet ? `${snippet.start}-${snippet.end ?? 'inf'}` : 'inteiro'}`;
-    return path.join(TMP_DIR, `${crypto.createHash('sha1').update(keyAlt).digest('hex')}_original.mp4`);
+    const key = `${url}|${snippet ? `${snippet.start}-${snippet.end ?? 'inf'}` : 'inteiro'}`;
+    return path.join(TMP_DIR, `${crypto.createHash('sha1').update(key).digest('hex')}_original.mp4`);
 }
 
 // What is already in the cache for the link and the requested snippet: { file, snippet } (snippet null: the whole video)
 function searchInCache(url, snippet) {
-    for (const candidateAlt of snippet ? [snippet, null] : [null]) {
-        const fileAlt = cacheFile(url, candidateAlt);
-        if (fs.existsSync(fileAlt)) return { file: fileAlt, snippet: candidateAlt };
+    for (const candidate of snippet ? [snippet, null] : [null]) {
+        const file = cacheFile(url, candidate);
+        if (fs.existsSync(file)) return { file, snippet: candidate };
     }
     return null;
 }
@@ -459,12 +459,12 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
             }
             const snippet = downloadSnippet(opts);
             const useCache = getSetting('get.cache.tmp');
-            const inCacheAlt = useCache ? searchInCache(url, snippet) : null;
+            const cachedFile = useCache ? searchInCache(url, snippet) : null;
 
-            if (inCacheAlt) {
-                originalFile = inCacheAlt.file;
+            if (cachedFile) {
+                originalFile = cachedFile.file;
                 inCache = true;
-                if (inCacheAlt.snippet) optsFfmpeg = snippetOpts(opts, inCacheAlt.snippet);
+                if (cachedFile.snippet) optsFfmpeg = snippetOpts(opts, cachedFile.snippet);
                 printInfo(`> From the cache (get.cache.tmp), without downloading: ${path.basename(originalFile)}`);
             } else {
                 // With a cut, tries to download only the snippet; if the site does not allow it, downloads everything and ffmpeg cuts
@@ -507,8 +507,8 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
         let cmdFfmpeg = null;
         const startFfmpeg = Date.now(); // every attempt of the sticker counts
 
-        for (const attemptAlt of attempts) {
-            const ffmpegArgs = argsDoFfmpeg(optsFfmpeg, originalFile, outputFile, attemptAlt);
+        for (const attempt of attempts) {
+            const ffmpegArgs = argsDoFfmpeg(optsFfmpeg, originalFile, outputFile, attempt);
             cmdFfmpeg = [BIN_FFMPEG, ...ffmpegArgs].join(' ');
 
             try {
@@ -516,14 +516,14 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
                 fs.writeSync(logCmd, `\n\n# Executando: ${cmdFfmpeg}\n`);
                 await runCommand(BIN_FFMPEG, ffmpegArgs, logCmd);
             } catch (inner) {
-                const errorAlt = new Error(t('get.decodeFailed', { bin: BIN_FFMPEG }), { cause: inner });
-                errorAlt.cmd = cmdFfmpeg;
-                errorAlt.details = tailLog(logCmdFile);
-                throw errorAlt;
+                const error = new Error(t('get.decodeFailed', { bin: BIN_FFMPEG }), { cause: inner });
+                error.cmd = cmdFfmpeg;
+                error.details = tailLog(logCmdFile);
+                throw error;
             }
 
             if (!isSticker || fs.statSync(outputFile).size <= STICKER_ANIMATED_MAX_BYTES) break;
-            if (attemptAlt === attempts.at(-1)) {
+            if (attempt === attempts.at(-1)) {
                 throw new Error(t('get.stickerTooBig', { max: STICKER_ANIMATED_MAX_BYTES / 1024 }));
             }
         }
@@ -539,13 +539,13 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
         const stickerAudio = soundOf ? await soundOf({ file: originalFile, opts: optsFfmpeg }) : null;
 
         try {
-            const outputAlt = MessageMedia.fromFilePath(outputFile);
+            const output = MessageMedia.fromFilePath(outputFile);
             const outputSize = fs.statSync(outputFile).size;
             const sendAsDocument = documentForMedia(outputSize);
             let caption = '';
             if (url && isXUrl(url) && !isAudio && !isSticker) {
                 try {
-                    caption = (await postPhotos(url, argsDeCookies())).text;
+                    caption = (await postPhotos(url, cookieArgs())).text;
                 } catch (err) {
                     printInfo(`> X post text unavailable: ${err.message}`);
                 }
@@ -560,11 +560,11 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
             }
 
             if (isSticker) {
-                await replySticker(msg, outputAlt, { audio: stickerAudio, to: senderName });
+                await replySticker(msg, output, { audio: stickerAudio, to: senderName });
             } else {
                 printInfo(`> Sending the media ${outputFile} to '${senderName}'`);
                 const captionText = caption.slice(0, CAPTION_MAX);
-                await msg.reply(outputAlt, null, sendAsDocument
+                await msg.reply(output, null, sendAsDocument
                     ? { linkPreview: false, ...msgDocument(), ...stickerMeta() }
                     : { linkPreview: false, caption: captionText, ...stickerMeta() });
                 if (sendAsDocument && caption) await msg.reply(caption.slice(0, CAPTION_MAX), null, { linkPreview: false });
@@ -654,28 +654,28 @@ async function transcribeAndSend({ msg, opts, senderName, url, media }) {
         logCmdFile = path.join(TMP_DIR, `${id}_cmd.log`);
         logCmd = fs.openSync(logCmdFile, 'a');
 
-        let fileAlt = raw;
+        let file = raw;
         let cmdYt = null;
         const startYt = Date.now();
         if (media) {
             fs.writeFileSync(raw, Buffer.from(media.data, 'base64'));
         } else {
             cmdYt = await downloadAudioLight(url, raw, logCmd, logCmdFile);
-            fileAlt = find(`${id}_fala.`);
-            if (!fileAlt) throw errorOnDownload(t('get.nothingDownloaded', { max: getSetting('get.maxDownloadMB') }));
+            file = find(`${id}_fala.`);
+            if (!file) throw errorOnDownload(t('get.nothingDownloaded', { max: getSetting('get.maxDownloadMB') }));
         }
         const msYt = Date.now() - startYt;
-        printInfo(`> Audio to transcribe: ${humanSize(fs.statSync(fileAlt).size)}`);
+        printInfo(`> Audio to transcribe: ${humanSize(fs.statSync(file).size)}`);
 
         // The cut (-ss/-es), with the time counted from the end resolved by the audio duration
         let cuts = opts;
-        if (hasTimeNegative(opts)) cuts = resolveTimes(opts, await fileDuration(fileAlt));
+        if (hasTimeNegative(opts)) cuts = resolveTimes(opts, await fileDuration(file));
         const { startSec, endSec } = cuts.opt;
         const ffmpegArgs = [
             '-y',
             ...(startSec != null ? ['-ss', String(startSec)] : []),
             ...(endSec != null ? ['-to', String(endSec)] : []),
-            '-i', fileAlt, '-vn', '-ac', '1', '-ar', '16000', ...(gpt ? ['-c:a', 'libopus', '-b:a', '24k'] : ['-c:a', 'pcm_s16le']), wav
+            '-i', file, '-vn', '-ac', '1', '-ar', '16000', ...(gpt ? ['-c:a', 'libopus', '-b:a', '24k'] : ['-c:a', 'pcm_s16le']), wav
         ];
         const cmdFfmpeg = [BIN_FFMPEG, ...ffmpegArgs].join(' ');
         fs.writeSync(logCmd, `\n# Executando: ${cmdFfmpeg}\n`);
@@ -683,10 +683,10 @@ async function transcribeAndSend({ msg, opts, senderName, url, media }) {
         try {
             await runCommand(BIN_FFMPEG, ffmpegArgs, logCmd);
         } catch (inner) {
-            const errorAlt = new Error(t('get.decodeFailed', { bin: BIN_FFMPEG }), { cause: inner });
-            errorAlt.cmd = cmdFfmpeg;
-            errorAlt.details = tailLog(logCmdFile);
-            throw errorAlt;
+            const error = new Error(t('get.decodeFailed', { bin: BIN_FFMPEG }), { cause: inner });
+            error.cmd = cmdFfmpeg;
+            error.details = tailLog(logCmdFile);
+            throw error;
         }
         const msFfmpeg = Date.now() - startFfmpeg;
 
@@ -725,15 +725,15 @@ async function transcribeAndSend({ msg, opts, senderName, url, media }) {
             await msg.reply(verboseReport(steps, opts, verbose, Date.now() - startAll), null, { linkPreview: false });
         }
 
-        const textAlt = r.text.length > TRANSCRIPTION_MAX_CHARACTERS ? `${r.text.slice(0, TRANSCRIPTION_MAX_CHARACTERS)}…` : r.text;
+        const text = r.text.length > TRANSCRIPTION_MAX_CHARACTERS ? `${r.text.slice(0, TRANSCRIPTION_MAX_CHARACTERS)}…` : r.text;
         printInfo(`> Transcribed (${r.language}, ${mmss(duration)}): ${r.text.length} characters`);
-        if (!textAlt) {
+        if (!text) {
             await completeNotice(msg, notice, t('get.transcribeEmpty'), { linkPreview: false });
         } else if (opts.opt.summary) {
-            await completeNotice(msg, notice, withEngineTip(await speechSummary(r, duration, textAlt, opts.opt.quiet), 'stt', engineTip, { quiet: opts.opt.quiet }), { linkPreview: false });
+            await completeNotice(msg, notice, withEngineTip(await speechSummary(r, duration, text, opts.opt.quiet), 'stt', engineTip, { quiet: opts.opt.quiet }), { linkPreview: false });
         } else {
             // -quiet: only the text, with no header and no footer
-            const result = opts.opt.quiet ? textAlt : t('get.transcribeResult', { lang: r.language, dur: mmss(duration), text: textAlt });
+            const result = opts.opt.quiet ? text : t('get.transcribeResult', { lang: r.language, dur: mmss(duration), text });
             await completeNotice(msg, notice, withEngineTip(result, 'stt', engineTip, { quiet: opts.opt.quiet }), { linkPreview: false });
         }
     } catch (e) {
@@ -751,8 +751,8 @@ async function transcribeAndSend({ msg, opts, senderName, url, media }) {
 
     // The downloaded audio: yt-dlp picks the extension (m4a, webm...), so it searches by the prefix
     function find(prefix) {
-        const nameAlt = fs.existsSync(TMP_DIR) ? fs.readdirSync(TMP_DIR).find(f => f.startsWith(prefix)) : null;
-        return nameAlt ? path.join(TMP_DIR, nameAlt) : null;
+        const name = fs.existsSync(TMP_DIR) ? fs.readdirSync(TMP_DIR).find(f => f.startsWith(prefix)) : null;
+        return name ? path.join(TMP_DIR, name) : null;
     }
 }
 
@@ -760,23 +760,23 @@ async function transcribeAndSend({ msg, opts, senderName, url, media }) {
  * -sum: the summary (ChatGPT, the /gpt key) on top and the whole transcription below. If the summary
  * fail (no balance, timeout), the transcription goes out anyway, with the reason in place of the summary.
  */
-async function speechSummary(r, duration, textAlt, plain = false) {
+async function speechSummary(r, duration, text, plain = false) {
     let summary;
     try {
         summary = await askOnChat({
             cmd: '/stt',
             system: t('get.sumInstructions'),
-            text: t('get.sumPrompt', { text: textAlt })
+            text: t('get.sumPrompt', { text })
         });
     } catch (err) {
         summary = errorOpenAi(err, '/stt');
     }
     // With the summary, the 60 thousand character cap applies to the sum
     // -quiet: the summary and the transcription, with no titles
-    const format = (text) => (plain ? `${summary}\n\n${text}` : t('get.transcribeSummary', { lang: r.language, dur: mmss(duration), summary: summary, text }));
+    const format = (text) => (plain ? `${summary}\n\n${text}` : t('get.transcribeSummary', { lang: r.language, dur: mmss(duration), summary, text }));
     const head = format('');
     const space = Math.max(1000, TRANSCRIPTION_MAX_CHARACTERS - head.length);
-    return format(textAlt.length > space ? `${textAlt.slice(0, space)}…` : textAlt);
+    return format(text.length > space ? `${text.slice(0, space)}…` : text);
 }
 
 /*
@@ -787,13 +787,13 @@ async function speechSummary(r, duration, textAlt, plain = false) {
  * needs no more, and it is much less than the video. `output` ends in .%(ext)s: yt-dlp
  * picks the extension.
  */
-async function downloadAudioLight(url, outputAlt, logCmd, logFile) {
+async function downloadAudioLight(url, output, logCmd, logFile) {
     const cmdYtArgs = [
         '-f', FORMAT_AUDIO_LIGHT,
-        ...argsDeCookies(),
+        ...cookieArgs(),
         '--no-playlist',
         '--max-filesize', `${getSetting('get.maxDownloadMB')}M`,
-        '-o', outputAlt,
+        '-o', output,
         '--', url
     ];
     const cmdYt = [BIN_YT, ...cmdYtArgs].join(' ');
@@ -841,7 +841,7 @@ async function downloadWithYtDlp(url, originalFile, logCmd, snippet = null, logF
     // "-f mp4" alone took a video-only stream there: the video came without sound
     const cmdYtArgs = [
         '-f', 'b[ext=mp4]/bv*[height<=720]+ba/b', '--merge-output-format', 'mp4',
-        ...argsDeCookies(),
+        ...cookieArgs(),
         '--no-playlist',
         '--max-filesize', `${getSetting('get.maxDownloadMB')}M`,
         ...(snippet ? ['--download-sections', `*${snippet.start}-${snippet.end ?? 'inf'}`, '--force-keyframes-at-cuts'] : []),
@@ -871,7 +871,7 @@ const PHOTOS_PAUSE_MS = 250;   // between one photo and another: not dumping eve
 async function postSendPhotos(msg, notice, url, opts) {
     let post;
     try {
-        post = await postPhotos(url, argsDeCookies());
+        post = await postPhotos(url, cookieArgs());
     } catch (err) {
         printInfo(`> Post photos: could not get the data (${err.message})`);
         return false;
@@ -904,15 +904,15 @@ async function postSendPhotos(msg, notice, url, opts) {
     let rest = '';
     for (const [i, photo] of photos.entries()) {
         const last = i === photos.length - 1;
-        let captionAlt = t('get.photoCaption', { i: i + 1, total: photos.length });
+        let caption = t('get.photoCaption', { i: i + 1, total: photos.length });
         if (last && post.text) {
-            const space = CAPTION_MAX - captionAlt.length - 2;
-            captionAlt += `\n\n${post.text.length > space ? `${post.text.slice(0, space - 1)}…` : post.text}`;
+            const space = CAPTION_MAX - caption.length - 2;
+            caption += `\n\n${post.text.length > space ? `${post.text.slice(0, space - 1)}…` : post.text}`;
             if (post.text.length > space) rest = post.text.slice(space - 1);
         }
         await msg.reply(photo, null, {
             linkPreview: false,
-            caption: captionAlt,
+            caption,
             ...(documentForMedia(Buffer.from(photo.data, 'base64').length) ? { sendMediaAsDocument: true } : {})
         });
         if (!last) await wait(PHOTOS_PAUSE_MS);
@@ -946,7 +946,7 @@ function photoIndex(opts, url, total) {
  */
 async function postPhotoSticker(msg, notice, url, opts) {
     try {
-        const post = await postPhotos(url, argsDeCookies());
+        const post = await postPhotos(url, cookieArgs());
         if (!post.photos.length) return false;
 
         const i = photoIndex(opts, url, post.photos.length);
@@ -983,12 +983,12 @@ const withoutMediaInLink = (fileLog) => logMatches(fileLog, WITHOUT_MEDIA);
 function downloadError(logFile, inner, cmd) {
     const login = logMatches(logFile, NEEDS_LOGIN);
     const key = login ? 'get.needsLogin' : withoutMediaInLink(logFile) ? 'get.noMediaInLink' : 'get.downloadFailed';
-    const errorAlt = errorOnDownload(t(key, { bin: BIN_YT }), { cause: inner });
-    errorAlt.cmd = cmd;
-    errorAlt.noMedia = !login && withoutMediaInLink(logFile);
-    errorAlt.needsLogin = login;
-    errorAlt.details = tailLog(logFile);
-    return errorAlt;
+    const error = errorOnDownload(t(key, { bin: BIN_YT }), { cause: inner });
+    error.cmd = cmd;
+    error.noMedia = !login && withoutMediaInLink(logFile);
+    error.needsLogin = login;
+    error.details = tailLog(logFile);
+    return error;
 }
 
 function tailLog(file) {
@@ -1000,8 +1000,8 @@ function tailLog(file) {
 }
 
 // Fails before having the video: a link's sticker can still come from the preview
-function errorOnDownload(messageAlt, optionsAlt) {
-    return Object.assign(new Error(messageAlt, optionsAlt), { onDownload: true });
+function errorOnDownload(message, options) {
+    return Object.assign(new Error(message, options), { onDownload: true });
 }
 
 /*
@@ -1009,12 +1009,12 @@ function errorOnDownload(messageAlt, optionsAlt) {
  * to the link (as /sticker did before downloading the video).
  * @returns {Promise<boolean>} true = a figurinha foi sent
  */
-async function previewSticker(msg, quoted, notice, reasonAlt, pos) {
+async function previewSticker(msg, quoted, notice, reason, pos) {
     try {
         const thumb = await thumbnailDoLink(quoted);
         if (!thumb) return false;
 
-        printInfo(`/sticker: no video from the link (${reasonAlt.message}); using the preview`);
+        printInfo(`/sticker: no video from the link (${reason.message}); using the preview`);
         await replySticker(msg, await fitSticker(thumb, pos));
         if (notice) await completeNotice(msg, notice, t('get.stickerDone'), { linkPreview: false });
         return true;

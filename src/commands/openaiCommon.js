@@ -46,20 +46,20 @@ const GIF_MODEL = { setting: 'gpt.image.gifModel', type: /image/i, get name() { 
  * @param {string} cmd  the command that called (for the log)
  * @returns {Promise<string | null>}  null: the error is not a model one
  */
-async function modelError(err, { setting, type, name: nameAlt }, cmd) {
-    const messageAlt = err.response?.data?.error?.message ?? '';
-    if (!/does not exist|model_not_found|not found/i.test(`${messageAlt} ${err.response?.data?.error?.code ?? ''}`)
-        || !/model/i.test(messageAlt)) {
+async function modelError(err, { setting, type, name }, cmd) {
+    const message = err.response?.data?.error?.message ?? '';
+    if (!/does not exist|model_not_found|not found/i.test(`${message} ${err.response?.data?.error?.code ?? ''}`)
+        || !/model/i.test(message)) {
         return null;
     }
 
-    const modelAlt = getSetting(setting);
+    const model = getSetting(setting);
     let candidates = [];
     try {
         candidates = (await listModels({ cmd })).filter(id => type.test(id));
     } catch { /* without the list, only the warning */ }
 
-    return t('openai.modelMissing', { model: modelAlt, name: nameAlt }) +
+    return t('openai.modelMissing', { model, name }) +
         (candidates.length ? t('openai.modelCandidates', { list: candidates.join(', ') }) : t('openai.modelNoCandidates')) +
         t('openai.modelSwitch', { setting });
 }
@@ -118,22 +118,22 @@ const modelCurrent = (usage) => (usage.setting === 'gpt.api.model'
  * @param {object[]} o.uses   the uses the command has
  * @param {object} o.fallback   the use of -m without another option
  */
-async function swapModel(msg, modelAlt, opts, { cmd, icon: iconAlt, uses, fallback: defaults }) {
+async function swapModel(msg, model, opts, { cmd, icon, uses, fallback: defaults }) {
     const doEnv = process.env.OPENAI_MODEL?.trim();
     const request = uses.find(u => u.options.some(o => opts?.given.has(o))) ?? null;
     const ids = await accountModels(cmd);
 
-    if (!modelAlt) {
-        const showAlt = request ? [request] : uses;
-        const blocks = showAlt.map(usage => {
+    if (!model) {
+        const show = request ? [request] : uses;
+        const blocks = show.map(usage => {
             const current = modelCurrent(usage);
-            const usageAlt = ids ? ids.filter(usage.ofAccount) : (usage.reserve ?? []);
-            const list = [...new Set([current, ...(usageAlt.length ? usageAlt : (usage.reserve ?? []))])];
-            const linesAlt = list.map(m => `${m === current ? '✅' : '▫️'} ${m}${ids && !ids.includes(m) ? t('openai.keyCantSeeTag') : ''}`);
+            const accountUsage = ids ? ids.filter(usage.ofAccount) : (usage.reserve ?? []);
+            const list = [...new Set([current, ...(accountUsage.length ? accountUsage : (usage.reserve ?? []))])];
+            const lines = list.map(m => `${m === current ? '✅' : '▫️'} ${m}${ids && !ids.includes(m) ? t('openai.keyCantSeeTag') : ''}`);
             const origin = usage.setting === 'gpt.api.model' && doEnv ? t('openai.envOrigin') : '';
-            return t('openai.modelBlock', { name: usage.name, detail: usage.detail, example: usage.example(cmd), origin, lines: linesAlt.join('\n') });
+            return t('openai.modelBlock', { name: usage.name, detail: usage.detail, example: usage.example(cmd), origin, lines: lines.join('\n') });
         });
-        await msg.reply(`${t('openai.modelsTitle', { icon: iconAlt, cmd })}\n\n${blocks.join('\n\n')}\n\n` + (ids
+        await msg.reply(`${t('openai.modelsTitle', { icon, cmd })}\n\n${blocks.join('\n\n')}\n\n` + (ids
             ? t('openai.listFromKey')
             : t('openai.listDefaults')));
         return;
@@ -141,15 +141,15 @@ async function swapModel(msg, modelAlt, opts, { cmd, icon: iconAlt, uses, fallba
 
     // A model the key cannot see is pointless to save (the image, audio and voice ones are free, with no fixed list)
     const usage = request ?? defaults;
-    if (usage.setting !== 'gpt.api.model' && ids && !ids.includes(modelAlt)) {
+    if (usage.setting !== 'gpt.api.model' && ids && !ids.includes(model)) {
         const candidates = ids.filter(usage.ofAccount);
-        await msg.reply(t('openai.keyCantSee', { model: modelAlt, detail: usage.detail }) +
+        await msg.reply(t('openai.keyCantSee', { model, detail: usage.detail }) +
             (candidates.length ? t('openai.keySees', { list: candidates.join(', ') }) : ''));
         return;
     }
 
     try {
-        await setSetting(usage.setting, modelAlt);
+        await setSetting(usage.setting, model);
     } catch (e) {
         await msg.reply(t('openai.modelError', { error: e.message }));
         return;
@@ -181,15 +181,15 @@ const isPhoto = (m) => Boolean(m?.hasMedia) && ['image', 'sticker'].includes(m.t
 async function messageImage(m, cmd) {
     if (!isPhoto(m)) return null;
 
-    const mediaAlt = await m.downloadMedia().catch(() => null);
-    if (!mediaAlt?.data) return { error: t('openai.photoDownload') };
-    if (!PHOTO_TYPES.includes(mediaAlt.mimetype)) {
-        return { error: t('openai.photoType', { type: mediaAlt.mimetype, types: PHOTO_TYPES.map(x => x.split('/')[1]).join(', ') }) };
+    const media = await m.downloadMedia().catch(() => null);
+    if (!media?.data) return { error: t('openai.photoDownload') };
+    if (!PHOTO_TYPES.includes(media.mimetype)) {
+        return { error: t('openai.photoType', { type: media.mimetype, types: PHOTO_TYPES.map(x => x.split('/')[1]).join(', ') }) };
     }
-    if (mediaAlt.data.length * 0.75 > PHOTO_MAX_BYTES) {
+    if (media.data.length * 0.75 > PHOTO_MAX_BYTES) {
         return { error: t('openai.photoSize', { mb: PHOTO_MAX_BYTES / 1024 / 1024, cmd }) };
     }
-    return { image: { mimetype: mediaAlt.mimetype, data: mediaAlt.data } };
+    return { image: { mimetype: media.mimetype, data: media.data } };
 }
 
 // The photo as PNG (the OpenAI edit asks for png, jpeg or webp; gif and sticker become png)

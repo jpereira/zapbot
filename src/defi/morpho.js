@@ -82,9 +82,9 @@ const query = (networks) => {
  * stay in the log.
  */
 class ErrorMorpho extends Error {
-    constructor(reasonAlt, detail = reasonAlt) {
+    constructor(reason, detail = reason) {
         super(detail);
-        this.reason = reasonAlt;
+        this.reason = reason;
     }
 }
 
@@ -103,7 +103,7 @@ function integer(v) {
 }
 
 const decimalsValid = (d) => Number.isInteger(d) && d >= 0 && d <= 36;
-const numberAlt = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const number = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 // raw / 10^decimals, without losing the integer part along the way
 function splitPer10(raw, places) {
@@ -119,12 +119,12 @@ const inTokens = (raw, decimals) =>
 const token = (a) => ({
     symbol: a?.symbol || (a?.address ? `${a.address.slice(0, 6)}…${a.address.slice(-4)}` : '?'),
     decimals: a?.decimals,
-    priceUsd: numberAlt(a?.price?.usd)
+    priceUsd: number(a?.price?.usd)
 });
 
 // USD value: the API's; without it, amount × token price (also from the API); otherwise null
 const inUsd = (daApi, qty, t) =>
-    numberAlt(daApi) ?? (qty !== null && t.priceUsd !== null ? qty * t.priceUsd : null);
+    number(daApi) ?? (qty !== null && t.priceUsd !== null ? qty * t.priceUsd : null);
 
 /**
  * A market's risk metrics, by the Morpho formulas (see the top).
@@ -191,14 +191,14 @@ function marketPosition(x, network) {
     });
 
     // Without the oracle price (a market without collateral, for example): the API's HF, if any
-    if (risk.hf === null && numberAlt(x.healthFactor) !== null) risk.hf = x.healthFactor;
+    if (risk.hf === null && number(x.healthFactor) !== null) risk.hf = x.healthFactor;
 
     /*
      * Check with the API's healthFactor (the same formula, but computed there).
      * If it diverges by more than 1%, someone got the math wrong: it stays in the log for us
      * finding out who (spoiler: it is usually the test).
      */
-    const daApi = numberAlt(x.healthFactor);
+    const daApi = number(x.healthFactor);
     const diverged = daApi !== null && Math.abs(risk.hf - daApi) > Math.max(0.01, daApi * 0.01);
     if (Number.isFinite(risk.hf) && diverged) {
         printError(`[MORPHO] HF mismatch in market ${m.marketId}: computed ${risk.hf}, API ${daApi}`);
@@ -224,7 +224,7 @@ function marketPosition(x, network) {
         ltv: risk.ltv,
         oraclePrice: priceInTokens(priceRaw, collateral, loan),
         liquidationPrice: priceInTokens(risk.liquidationPriceRaw, collateral, loan),
-        utilization: numberAlt(m.state?.utilization)
+        utilization: number(m.state?.utilization)
     };
 }
 
@@ -258,14 +258,14 @@ function totals(positions) {
     const withoutPrice = new Set();
 
     for (const p of positions) {
-        for (const [side, signalAlt] of [['collateral', 1], ['provided', 1], ['borrowed', -1]]) {
+        for (const [side, signal] of [['collateral', 1], ['provided', 1], ['borrowed', -1]]) {
             const item = p[side];
             if (!item) continue;
             if (item.usd === null) {
                 withoutPrice.add(item.symbol);
                 continue;
             }
-            if (signalAlt > 0) provided += item.usd;
+            if (signal > 0) provided += item.usd;
             else borrowed += item.usd;
         }
     }
@@ -315,12 +315,12 @@ function translateError(err) {
  */
 async function positionsMorpho(wallet) {
     if (!isAddressEvm(wallet)) {
-        throw new ErrorMorpho(t('defi.err.notEvm', { wallet: wallet }));
+        throw new ErrorMorpho(t('defi.err.notEvm', { wallet }));
     }
 
     const networks = getSetting('defi.morpho.chains').map(Number);
-    const keyAlt = `${wallet.toLowerCase()}|${networks.join(',')}`;
-    const saved = cache.get(keyAlt);
+    const key = `${wallet.toLowerCase()}|${networks.join(',')}`;
+    const saved = cache.get(key);
     // The same wallet in another case (0xAb.. and 0xab..) is the same: only the display follows the request
     if (saved && Date.now() - saved.when < CACHE_MS) return { ...saved, wallet, doCache: true };
 
@@ -333,15 +333,15 @@ async function positionsMorpho(wallet) {
             { query: query(networks), variables: { wallet } },
             { timeout: API_TIMEOUT_MS, headers: { 'Content-Type': 'application/json' } }));
     } catch (err) {
-        const errorAlt = translateError(err);
-        printError(`[MORPHO] API error: ${errorAlt.message}`);
-        throw errorAlt;
+        const error = translateError(err);
+        printError(`[MORPHO] API error: ${error.message}`);
+        throw error;
     }
 
     if (data?.errors?.length) {
-        const errorAlt = translateError({ response: { data } });
-        printError(`[MORPHO] API error: ${errorAlt.message}`);
-        throw errorAlt;
+        const error = translateError({ response: { data } });
+        printError(`[MORPHO] API error: ${error.message}`);
+        throw error;
     }
 
     const positions = [];
@@ -369,24 +369,24 @@ async function positionsMorpho(wallet) {
             }
         }
     } catch (err) {
-        const errorAlt = translateError(err);
-        printError(`[MORPHO] API error: ${errorAlt.message}`);
-        throw errorAlt;
+        const error = translateError(err);
+        printError(`[MORPHO] API error: ${error.message}`);
+        throw error;
     }
 
-    const openAlt = positions.filter(Boolean);
-    const resultAlt = { wallet, positions: openAlt, totals: totals(openAlt), when: Date.now() };
-    cache.set(keyAlt, resultAlt);
+    const open = positions.filter(Boolean);
+    const result = { wallet, positions: open, totals: totals(open), when: Date.now() };
+    cache.set(key, result);
 
     const usd = (v) =>
         `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    const foundAlt5 = openAlt.length === 1 ? 'posição encontrada' : 'posições encontradas';
-    printInfo(`[MORPHO] ${openAlt.length} ${foundAlt5}`);
-    printInfo(`[MORPHO] Total supplied: ${usd(resultAlt.totals.provided)}`);
-    printInfo(`[MORPHO] Total borrowed: ${usd(resultAlt.totals.borrowed)}`);
+    const foundAlt5 = open.length === 1 ? 'posição encontrada' : 'posições encontradas';
+    printInfo(`[MORPHO] ${open.length} ${foundAlt5}`);
+    printInfo(`[MORPHO] Total supplied: ${usd(result.totals.provided)}`);
+    printInfo(`[MORPHO] Total borrowed: ${usd(result.totals.borrowed)}`);
     printInfo(`[MORPHO] Query finished in ${Date.now() - start}ms`);
 
-    return { ...resultAlt, doCache: false };
+    return { ...result, doCache: false };
 }
 
 module.exports = {
