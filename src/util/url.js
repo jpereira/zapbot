@@ -84,11 +84,11 @@ async function httpGetSafe(urlInitial, { maxRedirects = 3, ...options } = {}) {
     for (let jump = 0; jump <= maxRedirects; jump++) {
         const parsed = new URL(url);
         if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-            throw new Error(`protocolo não permitido: ${parsed.protocol}`);
+            throw new Error(require('../i18n').t('url.protocol', { protocol: parsed.protocol }));
         }
 
         const public = await addressesPublic(parsed.hostname);
-        if (!public.length) throw new Error(`endereço não permitido: ${parsed.hostname}`);
+        if (!public.length) throw new Error(require('../i18n').t('url.address', { host: parsed.hostname }));
 
         const ip = public[0];
         const familia = net.isIPv6(ip) ? 6 : 4;

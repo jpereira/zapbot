@@ -23,7 +23,7 @@ function load(lang) {
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
     for (const f of files) {
         for (const [key, text] of Object.entries(require(path.join(dir, f)))) {
-            if (key in catalog) throw new Error(`i18n: chave repetida em ${lang}/${f}: ${key}`);
+            if (key in catalog) throw new Error(`i18n: repeated key in ${lang}/${f}: ${key}`);
             catalog[key] = text;
         }
     }

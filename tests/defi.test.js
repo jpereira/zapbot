@@ -130,7 +130,7 @@ describe('Orca (defi/orca.js)', () => {
         assert.equal(a.start, -1408);
         assert.equal(a.ticks[2].outOfRateA, 77n);
         assert.equal(a.ticks[3].outOfRateA, 0n);
-        assert.throws(() => orca.decodeTickArray(Buffer.alloc(100)), /não é um tick array/);
+        assert.throws(() => orca.decodeTickArray(Buffer.alloc(100)), /not an Orca tick array/);
     });
 
     test('barra da faixa', () => {

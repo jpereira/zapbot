@@ -112,7 +112,7 @@ function decodeTickArray(b) {
             }
         }
     } else {
-        throw new Error('conta não é um tick array da Orca');
+        throw new Error('the account is not an Orca tick array');
     }
 
     return { start: b.readInt32LE(8), ticks };
