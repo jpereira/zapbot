@@ -2,13 +2,12 @@
  * Comando /news.
  */
 
-const axios = require('axios');
-
 const { commandUsage } = require('./base');
 const { t } = require('../i18n');
 const { printError } = require('../log');
 const { SETTINGS_SCHEMA, getSetting } = require('../settings');
 const { formatData } = require('../util/format');
+const { httpGetSafe } = require('../util/url');
 
 /*
  * /news <-category> [amount]: headlines from the category's RSS feeds.
@@ -38,8 +37,10 @@ const decodeEntities = (s) => String(s ?? '')
 // Decoded content of the first <tag> of the XML snippet
 const tagXml = (xml, tag) => decodeEntities(xml.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1]);
 
+// The feeds come from the news.<category> settings: never an internal address (localhost, the LAN, the cloud
+// metadata), also not after a redirect
 async function readFeed(url) {
-    const { data: xml } = await axios.get(url, { responseType: 'text', timeout: 15000 });
+    const { data: xml } = await httpGetSafe(url, { responseType: 'text', timeout: 15000 });
     const source = tagXml(xml.match(/<channel>[\s\S]*?<\/title>/)?.[0] ?? '', 'title') || new URL(url).hostname;
 
     return [...xml.matchAll(/<item\b[\s\S]*?<\/item>/g)]

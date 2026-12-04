@@ -319,11 +319,19 @@ describe('/news', () => {
         assert.match(r, /^📰 \*g1\*\n\n1\. \*Nova & boa\*\n_g1 · [^_]+_\nhttps:\/\/n\.com\/[\s\S]*2\. \*Antiga\*/);
     });
 
+    test('a feed on an internal address (localhost, the LAN) is refused, never fetched', async () => {
+        await bot.setSetting('news.g1', 'http://127.0.0.1:2375/rss');
+        network.responder('get', '127.0.0.1', feed('Docker', [['Segredo', 'Wed, 30 Sep 2026 12:00:00 GMT']]));
+        const r = await bot.reply('/news -g1', { expectedError: true });
+        assert.doesNotMatch(r.join('\n'), /Segredo/);
+    });
+
     test('quantidade; várias categorias dividem as vagas entre as fontes', async () => {
-        await bot.setSetting('news.g1', 'https://a.com/rss');
-        await bot.setSetting('news.gazeta', 'https://b.com/rss');
-        network.responder('get', 'a.com', feed('A', [['A1', 'Wed, 30 Sep 2026 12:00:00 GMT'], ['A2', 'Wed, 30 Sep 2026 11:00:00 GMT'], ['A3', 'Wed, 30 Sep 2026 10:00:00 GMT']]));
-        network.responder('get', 'b.com', feed('B', [['B1', 'Tue, 29 Sep 2026 12:00:00 GMT']]));
+        // IPs (public, no DNS): the feeds go through httpGetSafe, which resolves the host and refuses an internal one
+        await bot.setSetting('news.g1', 'https://1.1.1.1/rss');
+        await bot.setSetting('news.gazeta', 'https://8.8.8.8/rss');
+        network.responder('get', '1.1.1.1', feed('A', [['A1', 'Wed, 30 Sep 2026 12:00:00 GMT'], ['A2', 'Wed, 30 Sep 2026 11:00:00 GMT'], ['A3', 'Wed, 30 Sep 2026 10:00:00 GMT']]));
+        network.responder('get', '8.8.8.8', feed('B', [['B1', 'Tue, 29 Sep 2026 12:00:00 GMT']]));
 
         const [r] = await bot.reply('/news -g1 -gazeta 2');
         assert.match(r, /^📰 \*News\*/);
