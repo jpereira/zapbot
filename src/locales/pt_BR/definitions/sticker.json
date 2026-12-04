@@ -1,6 +1,6 @@
 {
   "summary": "Cria uma figurinha",
-  "usage": "/sticker [OPÇÃO]... [url]  (ou respondendo uma imagem, vídeo ou link)  ou  /sticker -txt <texto> [-bg <cor>] [-fg <cor>]",
+  "usage": "/sticker [OPÇÃO]... [url]  (ou respondendo uma imagem, vídeo ou link)  ou  /sticker -txt <texto> [-bg <cor>] [-fg <cor>]  [-tts <texto>|-audio [nome]]",
   "help": "Cria uma figurinha: é o /get -sticker. Da URL ou do link respondido, baixa o vídeo; sem vídeo, usa a prévia do link. Num post de fotos (Instagram, X/Twitter) usa a foto; num carrossel, o -photo escolhe qual. De um vídeo, até 6 s com recorte quadrado no meio, no trecho do -ss e do -es. De uma imagem, o recorte quadrado no meio. O -pos muda o recorte para o topo ou para baixo. Com -txt, uma figurinha animada com o texto, piscando entre as cores do -fg e do -bg.",
   "cmd_opts": [
     {
