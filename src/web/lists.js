@@ -8,7 +8,7 @@
 const { dbAll, dbGet } = require('../db');
 const { destinationsSaved, lineDestination } = require('../destinations');
 const { chatName } = require('./data');
-const { SETTINGS_SCHEMA, getSetting } = require('../settings');
+const { SETTINGS_SCHEMA, getSetting, settingDesc } = require('../settings');
 const { PROTECTED_SETTINGS } = require('./manage');
 
 const MASK = '••••••••';
@@ -157,7 +157,7 @@ function settings() {
         const schema = SETTINGS_SCHEMA[key];
         const value = getSetting(key);
         const current = schema.secret ? (value && (!Array.isArray(value) || value.length) ? MASK : '') : show(value);
-        return [key, current, schema.secret ? '' : show(schema.default), schema.desc ?? ''];
+        return [key, current, schema.secret ? '' : show(schema.default), settingDesc(key)];
     });
     // (loaded here: the server requires this file)
     const { webUrl } = require('./server');

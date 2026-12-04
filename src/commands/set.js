@@ -8,7 +8,7 @@ const { chatCurrentIds, contactName, resolveLidToPhone, resolveGroupName } = req
 const { dbReady } = require('../db');
 const { resolveOrChoose } = require('../destinations');
 const { printInfo } = require('../log');
-const { SETTINGS_SCHEMA, getSetting, setSetting, validateSetting } = require('../settings');
+const { SETTINGS_SCHEMA, getSetting, setSetting, settingDesc, validateSetting } = require('../settings');
 const { matchingRows, regexTest } = require('../util/regexRunner');
 const { regexDangerous } = require('../util/safeRegex');
 const { t } = require('../i18n');
@@ -376,7 +376,7 @@ async function cmdSet({ msg, opts, args, chatId }) {
             : formatValueSetting(value, ', ', schema.secret);
 
         await msg.reply(t('adm.set.detail', {
-            key, desc: schema.desc, value: valueText, fallback: formatValueSetting(schema.default), type: `${schema.type}${limits}`
+            key, desc: settingDesc(key), value: valueText, fallback: formatValueSetting(schema.default), type: `${schema.type}${limits}`
         }));
         return;
     }

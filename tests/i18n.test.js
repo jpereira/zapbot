@@ -43,6 +43,16 @@ describe('catálogos', () => {
 });
 
 describe('zapbot.lang', () => {
+    test('every setting says what it does in both languages, and /set <key> uses the language of the bot', async () => {
+        for (const key of Object.keys(SETTINGS_SCHEMA)) {
+            for (const lang of LANGUAGES) assert.ok(catalogs[lang][`setting.desc.${key}`], `${lang}: setting.desc.${key}`);
+        }
+        await setSetting('zapbot.lang', 'en_US');
+        assert.match((await bot.reply('/set backup.keep'))[0], /How many automatic backups/);
+        await setSetting('zapbot.lang', 'pt_BR');
+        assert.match((await bot.reply('/set backup.keep'))[0], /Quantos backups automáticos/);
+    });
+
     test('o padrão é en_US e o pt_BR é aceito (também como pt-BR, pt e en)', async () => {
         assert.equal(SETTINGS_SCHEMA['zapbot.lang'].default, DEFAULT);
         assert.equal(DEFAULT, 'en_US');

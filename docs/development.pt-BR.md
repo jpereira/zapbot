@@ -498,8 +498,10 @@ bot. O único texto que ficou em português é a descrição de cada setting mos
 
 - O `src/i18n.js` carrega, para cada idioma, o `src/locales/<lang>.js` (a ajuda) e junta por cima todos
   os `src/locales/<lang>/*.js`, um arquivo por assunto (`core`, `adm`, `ai`, `data`, `grp`, `info`,
-  `notes`): módulos simples de chave → texto. Uma chave repetida em dois arquivos do mesmo idioma
-  falha no carregamento. Um assunto novo é só um arquivo novo, com o mesmo nome nos dois idiomas.
+  `notes`, `settings`): módulos simples de chave → texto. Uma chave repetida em dois arquivos do mesmo
+  idioma falha no carregamento. Um assunto novo é só um arquivo novo, com o mesmo nome nos dois idiomas.
+- O que um setting faz (`/set <chave>` e os Settings da web) é o `setting.desc.<chave>` em
+  `src/locales/<lang>/settings.js`, não no `SETTINGS_SCHEMA`: um setting novo precisa dos dois (um teste confere).
 - O `t('chave', { vars })` procura a chave no catálogo do idioma atual, troca os `{placeholders}` e
   devolve o texto. A chave que falta no idioma cai no `en_US` e, na falta dele, na própria chave. Um
   terceiro argumento força o idioma (`t('chave', {}, 'pt_BR')`).
