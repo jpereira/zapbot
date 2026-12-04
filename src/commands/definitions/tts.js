@@ -98,6 +98,6 @@ module.exports = {
     // In /cron ({/tts ...}, {/tuga ...}): only the local voice, free; the ChatGPT one (-gpt, or tts.engine gpt without
     // -local) is refused, at creation and at each send
     cron: true,
-    cronRefuses: (opts) => (require('../../engines').countsOnlyGpt('tts.engine')(opts) ? 'cnt.vozGpt' : null),
+    cronRefuses: (opts) => (require('../../engines').countsOnlyGpt('tts.engine')(opts) ? 'cnt.gptVoice' : null),
     role: USER
 };

@@ -28,7 +28,7 @@ function open(host, port) {
             if (pending) pending.error(err);
             else reject(err);
         };
-        socket.setTimeout(TIMEOUT_MS, () => fail(new Error(t('imap.semResposta', { s: TIMEOUT_MS / 1000 }))));
+        socket.setTimeout(TIMEOUT_MS, () => fail(new Error(t('imap.noReply', { s: TIMEOUT_MS / 1000 }))));
         socket.on('error', fail);
 
         const cmd = (text) => new Promise((ok, error) => {
@@ -95,7 +95,7 @@ async function empty(cmd, folder) {
 
 /** Only connects and logs in (the IMAP item of /bot -test), touching nothing. */
 async function check() {
-    if (!boxConfigured()) throw new Error(t('imap.naoConfigurado'));
+    if (!boxConfigured()) throw new Error(t('imap.notConfigured'));
 
     const { cmd, close } = await open(process.env.QRCODE_EMAIL_IMAP_HOST.trim(), 993);
     try {
@@ -112,7 +112,7 @@ async function check() {
  */
 async function boxes({ erase: remove = false } = {}) {
     if (!boxConfigured()) {
-        throw new Error(t('imap.naoConfiguradoVars'));
+        throw new Error(t('imap.notConfiguredVars'));
     }
 
     const { cmd, close } = await open(process.env.QRCODE_EMAIL_IMAP_HOST.trim(), 993);
@@ -120,7 +120,7 @@ async function boxes({ erase: remove = false } = {}) {
         await cmd(`LOGIN ${quotes(process.env.QRCODE_EMAIL_SMTP_USER)} ${quotes(process.env.QRCODE_EMAIL_SMTP_PASS)}`);
         const folders = findFolders(await cmd('LIST "" "*"'));
         if (!folders.sent || !folders.trash) {
-            throw new Error(t('imap.pastaNaoEncontrada', { folders: [!folders.sent && 'Sent', !folders.trash && 'Trash'].filter(Boolean).join(t('imap.e')) }));
+            throw new Error(t('imap.folderNotFound', { folders: [!folders.sent && 'Sent', !folders.trash && 'Trash'].filter(Boolean).join(t('imap.e')) }));
         }
 
         const sent = await messagesIn(cmd, folders.sent);

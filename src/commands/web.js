@@ -56,7 +56,7 @@ async function cmdWeb({ msg, chatId, opts, args }) {
                 ? args.trim().replace(/^-(?:pass|pas|pa|p)\s+/i, '').replace(/^(["'])([\s\S]*)\1$/, '$2')
                 : login;
             if (changePassword && value && value.length < 12) {
-                return say(t('login.senhaCurta', { min: 12 }));
+                return say(t('login.passwordShort', { min: 12 }));
             }
             if (!value) return say(commandUsage('/web'));
             await setSetting(changePassword ? 'zapbot.web.password' : 'zapbot.web.login', value);

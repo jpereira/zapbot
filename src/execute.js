@@ -97,10 +97,10 @@ function comboError(command, opts) {
         const name = o.opts?.[0];
         if (!name || !opts.given.has(name)) continue;
         if (o.requires && !o.requires.some(other => opts.given.has(other))) {
-            return t('executar.opcaoRequer', { opt: `-${name}`, needs: o.requires.map(other => `-${other}`).join(' | '), cmd: command.cmd });
+            return t('run.optionRequires', { opt: `-${name}`, needs: o.requires.map(other => `-${other}`).join(' | '), cmd: command.cmd });
         }
         const clash = o.conflicts?.find(other => opts.given.has(other));
-        if (clash) return t('executar.opcaoConflito', { a: `-${name}`, b: `-${clash}` });
+        if (clash) return t('run.optionConflict', { a: `-${name}`, b: `-${clash}` });
     }
     return null;
 }
@@ -111,8 +111,8 @@ function optionsError(command, opts) {
     if (!opts.unknown.length) return comboError(command, opts);
     const list = opts.unknown.join(' ');
     // /gpt and /tldr (strict: 'primeira') only suggest the help; the others show the syntax
-    if (command.strict === 'primeira') return t('executar.opcaoDesconhecidaAjuda', { list, cmd: command.cmd });
-    return t('executar.opcaoDesconhecidaSintaxe', { list, syntax: getCommandSyntax(command.cmd) });
+    if (command.strict === 'primeira') return t('run.optionUnknownHelp', { list, cmd: command.cmd });
+    return t('run.optionUnknownSyntax', { list, syntax: getCommandSyntax(command.cmd) });
 }
 
 /**
@@ -128,9 +128,9 @@ function denial(command, opts, level) {
         const used = o.opts ? o.opts.some(name => opts.given.has(name)) : opts.argv.length > 0;
         if (!used) continue;
         if (o.role && !answer(level, o.role)) {
-            return t(o.role === ROLES.OWNER ? 'executar.soDonoOpcao' : 'executar.soAdminOpcao', { opt: o.opts[0], cmd: command.cmd });
+            return t(o.role === ROLES.OWNER ? 'run.onlyOwnerOption' : 'run.onlyAdminOption', { opt: o.opts[0], cmd: command.cmd });
         }
-        if (o.otherChats && !answer(level, ROLES.ADMIN)) return t('executar.soAdminOutrosChats');
+        if (o.otherChats && !answer(level, ROLES.ADMIN)) return t('run.onlyAdminOtherChats');
     }
     return null;
 }

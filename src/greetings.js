@@ -11,8 +11,8 @@ const { t } = require('./i18n');
 const { printError, printInfo } = require('./log');
 
 const TYPES = {
-    welcome: { event: 'group_join', fallback: 'saudacoes.welcomeDefault' },
-    goodbye: { event: 'group_leave', fallback: 'saudacoes.goodbyeDefault' }
+    welcome: { event: 'group_join', fallback: 'greetings.welcomeDefault' },
+    goodbye: { event: 'group_leave', fallback: 'greetings.goodbyeDefault' }
 };
 
 const MAX_CHARACTERS = 1000;

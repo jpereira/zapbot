@@ -23,11 +23,11 @@ async function cmdGreeting(type, cmd, { msg, args, opts, chatId, isGroup, sender
         await msg.reply(t('grp.onlyGroups'));
         return;
     }
-    const typeTxt = t(`saudacoes.kind.${type}`);
+    const typeTxt = t(`greetings.kind.${type}`);
 
     if (opts.given.has('off')) {
         await deleteGreeting(chatId, type);
-        await msg.reply(t('saudacoes.off', { kind: typeTxt }));
+        await msg.reply(t('greetings.off', { kind: typeTxt }));
         return;
     }
 
@@ -44,26 +44,26 @@ async function cmdGreeting(type, cmd, { msg, args, opts, chatId, isGroup, sender
 
     if (text) {
         if (text.length > MAX_CHARACTERS) {
-            await msg.reply(t('saudacoes.tooLong', { n: text.length, max: MAX_CHARACTERS }));
+            await msg.reply(t('greetings.tooLong', { n: text.length, max: MAX_CHARACTERS }));
             return;
         }
         await recordGreeting(chatId, type, text);
-        await msg.reply(t('saudacoes.set', { kind: typeTxt, text }));
+        await msg.reply(t('greetings.set', { kind: typeTxt, text }));
         return;
     }
 
     if (opts.given.has('on')) {
         await recordGreeting(chatId, type, null);
-        await msg.reply(t('saudacoes.set', { kind: typeTxt, text: t(`saudacoes.${type}Default`) }));
+        await msg.reply(t('greetings.set', { kind: typeTxt, text: t(`greetings.${type}Default`) }));
         return;
     }
 
     const current = await readGreeting(chatId, type);
     if (!current) {
-        await msg.reply(t('saudacoes.none', { kind: typeTxt, cmd }));
+        await msg.reply(t('greetings.none', { kind: typeTxt, cmd }));
         return;
     }
-    await msg.reply(t('saudacoes.current', { kind: typeTxt, cmd, text: current.text ?? t(`saudacoes.${type}Default`) }));
+    await msg.reply(t('greetings.current', { kind: typeTxt, cmd, text: current.text ?? t(`greetings.${type}Default`) }));
 }
 
 const cmdWelcome = (ctx) => cmdGreeting('welcome', '/welcome', ctx);

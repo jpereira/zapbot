@@ -21,7 +21,7 @@ function botOwner() {
 }
 
 // The notice template: bot.denied.message or, if empty, the bot language's default text
-const noticeModel = () => getSetting('bot.denied.message').trim() || t('mensagens.negadoPadrao');
+const noticeModel = () => getSetting('bot.denied.message').trim() || t('messages.deniedDefault');
 
 // The notice text, with $cmd and $admin replaced
 function noticeText(cmd) {

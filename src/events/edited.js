@@ -22,7 +22,7 @@ const { appendMentions, resolveMessageMentions } = require('../mentions');
  * before and after) in the message_edits table and notifies you in private (setting
  * 'show.alert.edited'); o /show -e reexibe sob demanda.
  */
-async function sendMessageEdited(destination, row, info, { title = t('editadas.titulo') } = {}) {
+async function sendMessageEdited(destination, row, info, { title = t('edited.title') } = {}) {
     let text = `${title}\n\n`;
     // In a group the author is in: "@Name" (the link), with no number
     const mention = await authorMention(destination, { phone: info.senderNumber || row.sender_number });
@@ -31,10 +31,10 @@ async function sendMessageEdited(destination, row, info, { title = t('editadas.t
         chatId: row.chat_id, chatName: info.chatName, isGroup: row.is_group,
         senderName: info.senderName, senderNumber: info.senderNumber, mention
     }) +
-        t('editadas.corpo', {
+        t('edited.body', {
             sent: formatData(row.timestamp), editada: formatData(row.edited_at),
-            before: await resolveMessageMentions(row.old_body, row.message_id) || t('editadas.vazio'),
-            after: await resolveMessageMentions(row.new_body, row.message_id) || t('editadas.vazio')
+            before: await resolveMessageMentions(row.old_body, row.message_id) || t('edited.empty'),
+            after: await resolveMessageMentions(row.new_body, row.message_id) || t('edited.empty')
         });
 
     // Records where it came from (/mute replying to the notice)

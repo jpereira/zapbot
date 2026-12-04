@@ -40,7 +40,7 @@ function listCacheLevelOnly(dir = CACHE_DIR) {
     const entries = fs.readdirSync(dir, { withFileTypes: true })
         .sort((a, b) => a.name.localeCompare(b.name));
 
-    if (!entries.length) return t('arquivos.vazio');
+    if (!entries.length) return t('files.empty');
 
     let totalBytes = 0;
 

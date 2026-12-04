@@ -1382,7 +1382,7 @@ describe('the address the bot tells you at start', () => {
 
     test('the line of the startup message, in both languages; the web is not running in the tests', () => {
         assert.equal(isWebRunning(), false);
-        assert.equal(t('conexao.web', { url: 'http://192.168.1.253:3200' }), '🌐 Interface web ativa em http://192.168.1.253:3200');
+        assert.equal(t('connection.web', { url: 'http://192.168.1.253:3200' }), '🌐 Interface web ativa em http://192.168.1.253:3200');
     });
 });
 

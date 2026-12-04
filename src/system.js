@@ -22,7 +22,7 @@ const { getSetting } = require('./settings');
 
 // Each external program has this long to report its version
 const VERSION_TIMEOUT_MS = 5000;
-const notFound = () => t('sistema.naoEncontrado');
+const notFound = () => t('system.notFound');
 
 /**
  * The 1st line of the output of "<bin> <args>", or null if the program does not run.
@@ -106,12 +106,12 @@ function compareVersions(a, b) {
 // " · ⬆️ new: X" or " · ✅ the latest"; if one of the two is unknown, nothing
 function versionNote(installed, last) {
     if (!installed || !last) return '';
-    return compareVersions(last, installed) > 0 ? t('sistema.nova', { v: last }) : t('sistema.maisRecente');
+    return compareVersions(last, installed) > 0 ? t('system.new', { v: last }) : t('system.mostRecent');
 }
 
 function wwebjsNote({ wwebjs, commitsNoMain: commitsInMain }) {
     const note = versionNote(wwebjsInstalled(), wwebjs);
-    return commitsInMain ? `${note}${t('sistema.commitsNovos', { n: commitsInMain })}` : note;
+    return commitsInMain ? `${note}${t('system.newCommits', { n: commitsInMain })}` : note;
 }
 
 // When connected, Puppeteer's own Chromium answers; otherwise, the binary
@@ -126,7 +126,7 @@ function describeWhisper(output, model) {
     try {
         const v = JSON.parse(output);
         return v.faster_whisper && v.wrapper
-            ? t('sistema.whisper', { fw: v.faster_whisper, wrapper: v.wrapper, model }) : null;
+            ? t('system.whisper', { fw: v.faster_whisper, wrapper: v.wrapper, model }) : null;
     } catch {
         return null;
     }
@@ -137,7 +137,7 @@ function describePiper(output, voices) {
     try {
         const v = JSON.parse(output);
         return v.piper && v.wrapper
-            ? t('sistema.piper', { piper: v.piper, pt: voices.pt, en: voices.en, wrapper: v.wrapper }) : null;
+            ? t('system.piper', { piper: v.piper, pt: voices.pt, en: voices.en, wrapper: v.wrapper }) : null;
     } catch {
         return null;
     }
@@ -173,13 +173,13 @@ async function infoText() {
     const cpus = os.cpus();
     const load = os.loadavg().map(n => n.toFixed(2)).join(' · ');
 
-    return t('sistema.info', {
+    return t('system.info', {
         version: botVersion(),
         zapbot: versionWithCommit(),
         node: process.version,
         v8: process.versions.v8,
         wwebjs: `${wwebjsVersion()}${wwebjsNote(latest)}`,
-        whatsappWeb: whatsappWeb ?? (state.ready ? notFound() : t('sistema.naoConectado')),
+        whatsappWeb: whatsappWeb ?? (state.ready ? notFound() : t('system.notConnected')),
         sqlite: sqlite ?? notFound(),
         chromium,
         ytDlp: `${ytDlp ?? notFound()}${versionNote(ytDlp, latest.ytDlp)}`,

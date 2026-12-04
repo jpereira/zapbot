@@ -54,14 +54,14 @@ function scheduleNewAttempt(reason, error) {
     // A single email, on the 1st failure (with the internet down, it does not even go out: the "Reconectado" counts the rest)
     if (state.attempts === 1) {
         reasonOriginal = reason;
-        alertPerEmail(t('conexao.falhaReiniciarTitulo'), t('conexao.falhaReiniciarCorpo', { reason, error }));
+        alertPerEmail(t('connection.failureRestartTitle'), t('connection.failureRestartBody', { reason, error }));
     }
 
     printInfo(`♻️ Retrying to connect in ${wait / 1000}s (consecutive failures: ${state.attempts}).`);
     clearTimeout(newAttempt);
     newAttempt = setTimeout(() => {
         newAttempt = null;
-        restartClient(t('conexao.motivoNovaTentativa', { n: state.attempts + 1, reason: reasonOriginal }));
+        restartClient(t('connection.reasonNewAttempt', { n: state.attempts + 1, reason: reasonOriginal }));
     }, wait);
     newAttempt.unref?.();
 }
@@ -73,7 +73,7 @@ function watchReady() {
         readyWatchdog = null;
         if (state.ready || state.restarting || state.waitingQr) return;
         printError(`No connection ${CONNECTION_MAX_MS / 60000} min after starting: restarting the client.`);
-        restartClient(t('conexao.motivoSemReady', { min: CONNECTION_MAX_MS / 60000 }));
+        restartClient(t('connection.reasonNoReady', { min: CONNECTION_MAX_MS / 60000 }));
     }, CONNECTION_MAX_MS);
     readyWatchdog.unref?.();
 }
@@ -128,8 +128,8 @@ async function watchBrowser() {
     if (!state.ready || state.restarting) return;
 
     if (!client.pupBrowser?.isConnected()) {
-        alertPerEmail(t('conexao.browserCaiuTitulo'), t('conexao.browserCaiuCorpo'));
-        await restartClient(t('conexao.motivoBrowser'));
+        alertPerEmail(t('connection.browserCrashedTitle'), t('connection.browserCrashedBody'));
+        await restartClient(t('connection.reasonBrowser'));
     }
 }
 
@@ -176,7 +176,7 @@ client.on('qr', async (qr) => {
     const renewed = previous?.code !== qr;
     if (web && firstOfTheWait) {
         // The phones with the notices of the connection on: a click opens Health, where the QR is
-        require('./webPush').pushNotice('connection', { title: t('conexao.qrPushTitulo'), body: t('conexao.qrPushCorpo'), url: '/?view=health', tag: 'qr', urgent: true });
+        require('./webPush').pushNotice('connection', { title: t('connection.qrPushTitle'), body: t('connection.qrPushBody'), url: '/?view=health', tag: 'qr', urgent: true });
     }
 
     // Only the web: the terminal says where it is (one line per code), and nothing else is drawn nor sent
@@ -201,7 +201,7 @@ client.on('qr', async (qr) => {
             '⚠️ QR received AFTER authentication.',
             `lastDisconnect=${state.lastOutage} restarting=${state.restarting} ready=${state.ready}`
         );
-        alertPerEmail(t('conexao.sessaoPerdidaTitulo'), t('conexao.sessaoPerdidaCorpo', { reason: state.lastOutage ?? '-' }));
+        alertPerEmail(t('connection.sessionLostTitle'), t('connection.sessionLostBody', { reason: state.lastOutage ?? '-' }));
     }
 
     if (!emailEnabled) {
@@ -228,18 +228,18 @@ client.on('qr', async (qr) => {
         const info = await transporter.sendMail({
             from: process.env.QRCODE_EMAIL_SMTP_FROM,
             to: process.env.QRCODE_EMAIL_SMTP_TO,
-            subject: `[ZapBot] ${t('conexao.qrAssunto')}`,
+            subject: `[ZapBot] ${t('connection.qrSubject')}`,
             html: `
                 <table width="50%" style="background:#f8f8f8;border:1px solid #dddddd;border-radius:5px;">
                     <tr>
                         <td style="padding:12px;">
-                            <strong>${t('conexao.qrCodigo')}</strong>
+                            <strong>${t('connection.qrCode')}</strong>
                             <span style="color:#d9534f;font-weight:bold;">#${nextQrEmailCounter}</span>
                         </td>
                     </tr>
                     <tr>
                         <td style="padding:12px;">
-                            <strong>${t('conexao.qrTelefone')}</strong>
+                            <strong>${t('connection.qrPhone')}</strong>
                             <span style="color:#d9534f;font-weight:bold;">${maskPhone}</span>
                         </td>
                     </tr>
@@ -251,25 +251,25 @@ client.on('qr', async (qr) => {
                     </tr>
                     <tr>
                         <td style="padding:12px;">
-                            <strong>${t('conexao.qrGeradoEm')}</strong>
+                            <strong>${t('connection.qrGeneratedAt')}</strong>
                             <span style="color:#000000;font-weight:bold;">${currentdatetimeday}</span>
                         </td>
                     </tr>
                     <tr>
                         <td style="padding:12px;background:#fff3cd;border:1px solid #ffeeba;">
-                            <strong>${t('conexao.qrAtencao')}</strong>
-                            ${t('conexao.qrSubstitui')}
+                            <strong>${t('connection.qrAttention')}</strong>
+                            ${t('connection.qrReplaces')}
                         </td>
                     </tr>
                     ${web ? `<tr>
                         <td style="padding:12px;">
-                            <strong>${t('conexao.qrTambemWeb')}</strong>
+                            <strong>${t('connection.qrAlsoWeb')}</strong>
                             <a href="${escapeHtml(webQrUrl())}">${escapeHtml(webQrUrl())}</a>
                         </td>
                     </tr>` : ''}
                     <tr>
                         <td style="padding:12px;">
-                            <strong>${t('conexao.qrEscaneie')}</strong>
+                            <strong>${t('connection.qrScan')}</strong>
                             <br><br>
                             <img src="cid:qrcode">
                         </td>
@@ -358,15 +358,15 @@ client.on('disconnected', async (reason) => {
 
     if (NOT_RESTART.has(String(reason))) {
         printError(`Reason '${reason}' needs manual action (another instance or revoked session). Not restarting in a loop.`);
-        alertPerEmail(t('conexao.desconectadoManualTitulo'), t('conexao.desconectadoManualCorpo', { reason }));
+        alertPerEmail(t('connection.disconnectedManualTitle'), t('connection.disconnectedManualBody', { reason }));
         return;
     }
 
     if (LOGGED_OUT.has(String(reason))) {
         printInfo(`WhatsApp logged out (${reason}): restarting for a new QR Code`);
-        alertPerEmail(t('conexao.logoutTitulo'), t('conexao.logoutCorpo', { reason }));
+        alertPerEmail(t('connection.logoutTitle'), t('connection.logoutBody', { reason }));
     } else {
-        alertPerEmail(t('conexao.desconectadoTitulo'), t('conexao.desconectadoCorpo', { reason }));
+        alertPerEmail(t('connection.disconnectedTitle'), t('connection.disconnectedBody', { reason }));
     }
 
     await restartClient(`disconnected: ${reason}`);
@@ -378,7 +378,7 @@ client.on('disconnected', async (reason) => {
  */
 async function logoutWhatsApp(who = 'web') {
     printInfo(`WhatsApp: logout asked by ${who}`);
-    alertPerEmail(t('conexao.logoutTitulo'), t('conexao.logoutCorpo', { reason: `logout (${who})` }));
+    alertPerEmail(t('connection.logoutTitle'), t('connection.logoutBody', { reason: `logout (${who})` }));
     state.ready = false;
     state.authenticatedAt = 0;
     state.lastOutage = 'LOGOUT';
@@ -405,7 +405,7 @@ client.on('loading_screen', (percent, message) => {
 
 client.on('auth_failure', msg => {
     printError('[WA] auth_failure:', msg);
-    alertPerEmail(t('conexao.authFalhaTitulo'), `auth_failure: ${msg}`);
+    alertPerEmail(t('connection.authFailureTitle'), `auth_failure: ${msg}`);
 });
 
 // States in which WhatsApp Web stopped working for this session
@@ -413,7 +413,7 @@ const STATES_PROBLEM = new Set(['CONFLICT', 'UNPAIRED', 'UNPAIRED_IDLE', 'DEPREC
 
 client.on('change_state', state => {
     printInfo(`[WA STATE]=${state}`);
-    if (STATES_PROBLEM.has(state)) alertPerEmail(t('conexao.estadoTitulo', { state }), t('conexao.estadoCorpo', { state }));
+    if (STATES_PROBLEM.has(state)) alertPerEmail(t('connection.stateTitle', { state }), t('connection.stateBody', { state }));
 });
 
 let jaStayedReady = false;
@@ -432,27 +432,27 @@ client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
     stopReconnection();
     const minutesOutside = outsideSince ? Math.max(1, Math.round((Date.now() - outsideSince) / 60000)) : 0;
     const outsidePer = outsideSince
-        ? t('conexao.foraPor', { min: minutesOutside, n: attempts })
+        ? t('connection.outFor', { min: minutesOutside, n: attempts })
         : null;
 
     // The settings come from the database: warns right at boot if the bot is off or only you use it
     await dbReady;
     const listNotices = [
-        getSetting('bot.paused') && t('conexao.avisoDesligado'),
+        getSetting('bot.paused') && t('connection.noticeOff'),
         !getSetting('bot.users').length &&
-            t('conexao.avisoSoVoce')
+            t('connection.noticeOnlyYou')
     ].filter(Boolean);
     const notices = listNotices.map(a => ` ${a}`).join('');
 
     printSuccess(`🤖 ZapBot ${versionWithCommit()} ready! Reporting to ${process.env.PHONE_NUMBER}`);
     const { isWebRunning, webUrl } = require('./web/server'); // here: it loads the client and the database, like this file
-    const web = isWebRunning() ? `\n${t('conexao.web', { url: webUrl() })}${require('./web/alert').logOnlyNotice()}` : '';
-    messageToSelf(`${t('conexao.inicializado', { version: versionWithCommit(), notices })}${web}`)
+    const web = isWebRunning() ? `\n${t('connection.web', { url: webUrl() })}${require('./web/alert').logOnlyNotice()}` : '';
+    messageToSelf(`${t('connection.initialized', { version: versionWithCommit(), notices })}${web}`)
         // then the notices that came while it was not ready (an access to the web page during the boot)
         .then(() => sendWaitingToSelf());
 
-    alertPerEmail(t(jaStayedReady ? 'conexao.reconectadoTitulo' : 'conexao.iniciadoTitulo'),
-        [jaStayedReady ? (dropReason ? t('conexao.conectadoDeNovoQueda', { reason: dropReason }) : t('conexao.conectadoDeNovo')) : t('conexao.conectado'),
+    alertPerEmail(t(jaStayedReady ? 'connection.reconnectedTitle' : 'connection.startedTitle'),
+        [jaStayedReady ? (dropReason ? t('connection.connectedAgainOutage', { reason: dropReason }) : t('connection.connectedAgain')) : t('connection.connected'),
          outsidePer, ...listNotices].filter(Boolean).join('\n'));
     if (!jaStayedReady) {
         // In the background: the mention ids of messages stored before they existed
@@ -493,7 +493,7 @@ async function startBot() {
         }
 
         // Any other error (e.g.: no internet at boot): tries again, with growing waits
-        scheduleNewAttempt(t('conexao.motivoInicializacao'), error.message);
+        scheduleNewAttempt(t('connection.reasonInitialization'), error.message);
     }
 }
 

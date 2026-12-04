@@ -55,7 +55,7 @@ function requireSmtpWithoutPause() {
     if (Date.now() >= eauthUntil) return;
 
     const minutes = Math.ceil((eauthUntil - Date.now()) / 60000);
-    const err = new Error(t('email.pausa', { min: minutes }));
+    const err = new Error(t('email.pause', { min: minutes }));
     err.code = 'EAUTH_PAUSA';
     throw err;
 }
@@ -126,9 +126,9 @@ async function alertPerEmail(event, details = '', { force = false } = {}) {
         const when = new Date().toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', { timeZone: 'America/Sao_Paulo' });
         const phone = String(process.env.PHONE_NUMBER ?? '').split('@')[0].replace(/(\d{4})\d+(\d{4})$/, '$1XXXX$2');
         const lines = [
-            [t('email.quando'), when],
-            [t('email.numero'), phone || '-'],
-            [t('email.versao'), versionWithCommit()],
+            [t('email.when'), when],
+            [t('email.number'), phone || '-'],
+            [t('email.version'), versionWithCommit()],
             ['🖥️ Host', os.hostname()],
             [t('email.noAr'), getBotUptime(BOT_START_TIME)],
             [`🛡️ ${t('email.antiPhishing')}`, process.env.QRCODE_EMAIL_SMTP_ANTIPHISHING || '-']
@@ -165,7 +165,7 @@ const smtpForSend = () => ['QRCODE_EMAIL_SMTP_HOST', 'QRCODE_EMAIL_SMTP_USER'].e
  * @param {Array<{filename: string, path: string}>} [o.attachments]
  */
 async function sendEmail({ to: recipients, subject, text, attachments = [] }) {
-    if (!smtpForSend()) throw new Error(t('email.naoConfigurado'));
+    if (!smtpForSend()) throw new Error(t('email.notConfigured'));
 
     const antiPhishing = process.env.QRCODE_EMAIL_SMTP_ANTIPHISHING || '-';
     await transporter.sendMail({

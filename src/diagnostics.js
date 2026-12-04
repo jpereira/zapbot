@@ -38,8 +38,8 @@ async function testCache() {
     try {
         await fs.promises.writeFile(file, data);
         const wasRead = await fs.promises.readFile(file);
-        if (!wasRead.equals(data)) return { ok: false, detail: t('diag.leituraDifere') };
-        return { ok: true, detail: t('diag.escritaLeitura', { tam: humanSize(data.length), ms: ms(start) }) };
+        if (!wasRead.equals(data)) return { ok: false, detail: t('diag.readDiffers') };
+        return { ok: true, detail: t('diag.writeRead', { tam: humanSize(data.length), ms: ms(start) }) };
     } finally {
         await fs.promises.rm(file, { force: true });
     }
@@ -49,7 +49,7 @@ async function testDisk() {
     const { bavail, bsize, blocks } = await fs.promises.statfs(CACHE_DIR);
     const free = bavail * bsize;
     const pct = Math.round((bavail / blocks) * 100);
-    return { ok: free >= DISK_MIN_BYTES, detail: t('diag.livres', { tam: humanSize(free), pct }) };
+    return { ok: free >= DISK_MIN_BYTES, detail: t('diag.free', { tam: humanSize(free), pct }) };
 }
 
 async function testDb() {
@@ -57,12 +57,12 @@ async function testDb() {
     const start = performance.now();
     const r = await dbGet('PRAGMA quick_check');
     const result = Object.values(r ?? {})[0];
-    return { ok: result === 'ok', detail: result === 'ok' ? t('diag.integro', { ms: ms(start) }) : String(result) };
+    return { ok: result === 'ok', detail: result === 'ok' ? t('diag.intact', { ms: ms(start) }) : String(result) };
 }
 
 async function testWhatsApp() {
-    if (state.restarting) return { ok: false, detail: t('diag.reiniciando') };
-    if (!state.ready) return { ok: false, detail: t('diag.semConexao') };
+    if (state.restarting) return { ok: false, detail: t('diag.restarting') };
+    if (!state.ready) return { ok: false, detail: t('diag.noConnection') };
 
     const start = performance.now();
     const status = await client.getState();
@@ -82,7 +82,7 @@ async function testInternet() {
 }
 
 async function testSmtp() {
-    if (!smtpForSend()) return { ok: null, detail: t('diag.naoConfiguradoSmtp') };
+    if (!smtpForSend()) return { ok: null, detail: t('diag.notConfiguredSmtp') };
 
     const start = performance.now();
     await checkSmtp();
@@ -90,7 +90,7 @@ async function testSmtp() {
 }
 
 async function testImap() {
-    if (!boxConfigured()) return { ok: null, detail: t('diag.naoConfiguradoImap') };
+    if (!boxConfigured()) return { ok: null, detail: t('diag.notConfiguredImap') };
 
     const start = performance.now();
     await checkImap();
@@ -99,7 +99,7 @@ async function testImap() {
 
 const testProgram = (name, bin, args, extract = (l) => l) => async () => {
     const line = await output(bin, args);
-    return line ? { ok: true, detail: extract(line) } : { ok: false, detail: t('diag.naoRodou', { name }) };
+    return line ? { ok: true, detail: extract(line) } : { ok: false, detail: t('diag.notRan', { name }) };
 };
 
 async function testChromium() {
@@ -128,20 +128,20 @@ async function testSpeed() {
 }
 
 const TESTS = () => [
-    [t('diag.nomeCache'), testCache],
-    [t('diag.nomeDisco'), testDisk],
-    [t('diag.nomeBanco'), testDb],
+    [t('diag.nameCache'), testCache],
+    [t('diag.nameDisk'), testDisk],
+    [t('diag.nameDatabase'), testDb],
     ['WhatsApp', testWhatsApp],
     ['DNS', testDns],
     ['Internet', testInternet],
-    [t('diag.nomeSmtp'), testSmtp],
-    [t('diag.nomeImap'), testImap],
+    [t('diag.nameSmtp'), testSmtp],
+    [t('diag.nameImap'), testImap],
     ['Chromium', testChromium],
     ['yt-dlp', testProgram('yt-dlp', BIN_YT, ['--version'])],
     ['ffmpeg', testProgram('ffmpeg', BIN_FFMPEG, ['-version'], (l) => l.match(/version\s+(\S+)/)?.[1] ?? l)],
     ['faster-whisper', testProgram('faster-whisper', BIN_PYTHON, ['-c', 'import faster_whisper;print(faster_whisper.__version__)'])]
 ];
-const TEST_FINAL = () => [t('diag.nomeVelocidade'), testSpeed];
+const TEST_FINAL = () => [t('diag.nameSpeed'), testSpeed];
 
 // A test that hangs or throws becomes ❌ with the reason, without taking the others down
 async function run([name, test]) {
@@ -150,7 +150,7 @@ async function run([name, test]) {
     try {
         const r = await Promise.race([
             test(),
-            new Promise((_, reject) => { limit = setTimeout(() => reject(new Error(t('diag.semResposta', { s: TEST_TIMEOUT_MS / 1000 }))), TEST_TIMEOUT_MS); })
+            new Promise((_, reject) => { limit = setTimeout(() => reject(new Error(t('diag.noReply', { s: TEST_TIMEOUT_MS / 1000 }))), TEST_TIMEOUT_MS); })
         ]);
         return { name, ...r };
     } catch (err) {
@@ -172,10 +172,10 @@ async function testText() {
     const counted = results.filter(r => r.ok !== null);
     const failures = counted.filter(r => !r.ok).length;
 
-    return t('diag.titulo', { lines: results.map(line).join('\n') }) +
+    return t('diag.title', { lines: results.map(line).join('\n') }) +
         (failures
-            ? t('diag.comFalha', { failures, total: counted.length })
-            : t('diag.todosOk', { total: counted.length }));
+            ? t('diag.withFailure', { failures, total: counted.length })
+            : t('diag.allOk', { total: counted.length }));
 }
 
 module.exports = {

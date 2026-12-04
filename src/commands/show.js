@@ -54,8 +54,8 @@ const STATUS = 'status@broadcast';
 
 // What changes among the deleted (-d), the edited (-e), the status (-s) and the reactions (-r)
 const TYPES = {
-    apagadas: {
-        key: 'apagadas',
+    deleted: {
+        key: 'deleted',
         opt: 'deleted',
         flag: '-d',
         table: 'messages',
@@ -71,8 +71,8 @@ const TYPES = {
         icon: '♻️',
         listIcon: '🗑️'
     },
-    editadas: {
-        key: 'editadas',
+    edited: {
+        key: 'edited',
         opt: 'edited',
         flag: '-e',
         table: 'message_edits',
@@ -105,8 +105,8 @@ const TYPES = {
         icon: '📸',
         listIcon: '📸'
     },
-    reacoes: {
-        key: 'reacoes',
+    reactions: {
+        key: 'reactions',
         opt: 'reaction',
         flag: '-r',
         table: 'reaction_changes',
@@ -455,16 +455,16 @@ async function resendDeleted(destination, row, i, total) {
 }
 
 const RESEND_CACHE = {
-    apagadas: resendDeleted,
+    deleted: resendDeleted,
     status: resendDeleted,
-    editadas: async (destination, row, i, total) => {
+    edited: async (destination, row, i, total) => {
         await sendMessageEdited(destination, row, {
             chatName: row.chat_name || tr('show.unknownChat'),
             senderName: row.sender_name || tr('show.unknownSender'),
             senderNumber: row.sender_number || null
         }, { title: tr('show.editedTitle', { i: i + 1, total }) });
     },
-    reacoes: (destination, row, i, total) => sendReactionUndone(destination, row, { count: `${i + 1}/${total}` })
+    reactions: (destination, row, i, total) => sendReactionUndone(destination, row, { count: `${i + 1}/${total}` })
 };
 
 // "♻️ *2 messages deleted*" (one type) or "🗄️ *3 messages* (🗑️ 2 · 📸 1)" (several)
@@ -861,7 +861,7 @@ async function cmdShow({ msg, opts, chatId, chatName, admin }) {
     // Without -d/-e/-s/-r: with a chat (or in all), everything together; otherwise, only the deleted ones
     // -flush -yes (-y): everything of the scope (deleted, edited, status and reactions, with the media files)
     const types = opts.opt.yes && opts.opt.flush ? Object.keys(TYPES)
-        : requests.length ? requests : target || everyValue ? Object.keys(TYPES) : ['apagadas'];
+        : requests.length ? requests : target || everyValue ? Object.keys(TYPES) : ['deleted'];
 
     if (opts.opt.flush) {
         await cacheClean({ msg, types, target, ids, general: inMyPrivate, cmd });

@@ -106,7 +106,7 @@ async function cmdHelp({ msg, args: typed, opts, level, admin,
         if (grouped?.candidates) {
             const possible = grouped.candidates.filter(can).map(entry => entry.cmd);
             return msg.reply(possible.length
-                ? t('mensagens.ambiguo', { caller: requestedCommand, list: possible.join(', ') })
+                ? t('messages.ambiguous', { caller: requestedCommand, list: possible.join(', ') })
                 : t('help.notFound', { cmd: requestedCommand }));
         }
         const command = grouped?.command ?? findCommand(requestedCommand);

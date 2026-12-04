@@ -379,7 +379,7 @@ async function handleSchedule({ msg, args, chatId, chatName, isGroup, quotedMsg 
         for (const destinationText of destinationsText) {
             // Several contacts or groups with the name: waits for you to choose from the list
             const destination = await resolveOrChoose(msg, destinationText, {
-                noEmail: t('adm.agenda.semEmail')
+                noEmail: t('adm.agenda.noEmail')
             });
             if (!destination) return;
             if (!destinations.some(d => d.id === destination.id)) destinations.push(destination);

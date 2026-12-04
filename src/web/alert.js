@@ -36,7 +36,7 @@ async function toOwner(text, { push = false, email = false } = {}) {
 function logOnlyNotice() {
     if (!logOnly()) return '';
     const how = process.env.ZAPBOT_WEB_ALERTS_LOG_ONLY?.trim() ? 'ZAPBOT_WEB_ALERTS_LOG_ONLY=false (config/default.env)' : '/set zapbot.web.alertsLogOnly off';
-    return `\n${t('conexao.webLogOnly', { how })}`;
+    return `\n${t('connection.webLogOnly', { how })}`;
 }
 
 const WINDOW_MS = 15_000;

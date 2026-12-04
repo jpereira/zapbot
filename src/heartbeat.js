@@ -116,8 +116,8 @@ async function matchHeart() {
     if (state.ready && !state.restarting && ++failuresConsecutive >= FAILURES_FOR_RESTART) {
         failuresConsecutive = 0;
         printInfo('Heartbeat: WhatsApp did not respond in 3 checks in a row, restarting the client.');
-        alertPerEmail(t('heartbeat.semRespostaTitulo'),
-            t('heartbeat.semRespostaCorpo', { n: FAILURES_FOR_RESTART, state: status.state }));
+        alertPerEmail(t('heartbeat.noReplyTitle'),
+            t('heartbeat.noReplyBody', { n: FAILURES_FOR_RESTART, state: status.state }));
         await restartClient(`heartbeat: ${status.state}`);
     }
 

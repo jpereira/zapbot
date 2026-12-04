@@ -41,7 +41,7 @@ async function resolveDeletedAuthor(row, { after, before, protocolKey } = {}) {
         return { chatName: name, senderName: name, senderNumber: null };
     }
     let nameChat = row.chat_name || 'Conversa desconhecida';
-    let nameSender = row.sender_name || t('core.desconhecido');
+    let nameSender = row.sender_name || t('core.unknown');
     let numberSender = row.sender_number || null;
 
     // Real name of the chat where the deletion happened
@@ -101,7 +101,7 @@ async function resolveDeletedAuthor(row, { after, before, protocolKey } = {}) {
  * @param {string} [options.title]      first line of the alert
  * @param {string[]} [options.extras]    extra lines after "Enviada em"
  */
-async function sendMessageDeleted(destination, row, info, { title = t('apagadas.titulo'), extras = [] } = {}) {
+async function sendMessageDeleted(destination, row, info, { title = t('deleted.title'), extras = [] } = {}) {
     // Each notice message records where it came from (/mute replying to it)
     const sender = info.senderNumber || row.sender_number || row.sender_jid;
     const origin = { chatId: row.chat_id, sender };
@@ -116,7 +116,7 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
         chatId: row.chat_id, chatName: info.chatName, isGroup: row.is_group,
         senderName: info.senderName, senderNumber: info.senderNumber, mention
     }) +
-        t('apagadas.enviadaEm', { data: formatData(row.timestamp) });
+        t('deleted.sentAt', { data: formatData(row.timestamp) });
 
     for (const line of extras) {
         alertText += `${line}\n`;
@@ -128,10 +128,10 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
         const longitude = Number(row.location_lng);
 
         alertText +=
-            t('apagadas.localizacao', { url: `https://www.google.com/maps?q=${latitude},${longitude}` });
+            t('deleted.location', { url: `https://www.google.com/maps?q=${latitude},${longitude}` });
 
         await send(destination, alertText);
-        const local = new Location(latitude, longitude, row.body || t('apagadas.localizacaoCompartilhada'));
+        const local = new Location(latitude, longitude, row.body || t('deleted.locationShared'));
         await send(destination, local);
         return;
     }
@@ -139,14 +139,14 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
     // Contato / vCard
     if (['vcard', 'contact', 'multi_vcard'].includes(row.type)) {
         alertText +=
-            t('apagadas.contato');
+            t('deleted.contact');
 
         // The body comes from whoever sent it: it only goes raw if it really is a vCard (never a text like "/cache -a")
         if (!row.body || /^BEGIN:VCARD/i.test(row.body.trim())) {
             await send(destination, alertText);
             if (row.body) await send(destination, row.body, { parseVCards: true });
         } else {
-            await send(destination, `${alertText}${t('apagadas.conteudo', { text: row.body })}`);
+            await send(destination, `${alertText}${t('deleted.content', { text: row.body })}`);
         }
         return;
     }
@@ -155,10 +155,10 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
     if (row.has_media && mediaIsPath(row.media_path) && fs.existsSync(row.media_path)) {
         const mediaAttachment = MessageMedia.fromFilePath(row.media_path);
         const mimetype = mediaAttachment.mimetype || '';
-        const caption = await resolveMessageMentions(row.body, row.id) || t('apagadas.semTexto');
+        const caption = await resolveMessageMentions(row.body, row.id) || t('deleted.noText');
 
         if (row.type === 'audio' || row.type === 'ptt' || mimetype.startsWith('audio/')) {
-            alertText += t('apagadas.audio');
+            alertText += t('deleted.audio');
 
             await send(destination, alertText);
             await send(destination, mediaAttachment, { sendAudioAsVoice: true });
@@ -167,14 +167,14 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
 
         if (row.type === 'video' || row.type === 'image' || mimetype.startsWith('image/') || mimetype.startsWith('video/')) {
             alertText +=
-                t('apagadas.midia', { type: String(row.type).toUpperCase(), caption });
+                t('deleted.media', { type: String(row.type).toUpperCase(), caption });
 
             await send(destination, mediaAttachment, { caption: alertText });
             return;
         }
 
         alertText +=
-            t('apagadas.documento', { caption });
+            t('deleted.document', { caption });
 
         await send(destination, mediaAttachment, { caption: alertText, sendMediaAsDocument: true });
         return;
@@ -182,11 +182,11 @@ async function sendMessageDeleted(destination, row, info, { title = t('apagadas.
 
     // Media that existed but the file is no longer on disk
     if (row.has_media) {
-        alertText += t('apagadas.arquivoIndisponivel', { type: String(row.type).toUpperCase() });
+        alertText += t('deleted.fileUnavailable', { type: String(row.type).toUpperCase() });
     }
 
     // Texto
-    alertText += t('apagadas.texto', { text: await resolveMessageMentions(row.body, row.id) || t('apagadas.semConteudo') });
+    alertText += t('deleted.text', { text: await resolveMessageMentions(row.body, row.id) || t('deleted.noContent') });
 
     await send(destination, alertText, { linkPreview: true });
 }
@@ -241,7 +241,7 @@ client.on('message_revoke_everyone', async (after, before) => {
         await countStats({
             chatId: row.chat_id, chatName: info.chatName, isGroup: row.is_group,
             senderId: deMim ? myIdStats() : (row.sender_number || row.sender_jid),
-            senderName: deMim ? (client.info?.pushname || t('core.voce')) : info.senderName,
+            senderName: deMim ? (client.info?.pushname || t('core.you')) : info.senderName,
             fields: { deleted: 1 }
         });
 
@@ -252,7 +252,7 @@ client.on('message_revoke_everyone', async (after, before) => {
         if (await ignoreNotice(isStatus(row) ? 'status' : 'apagada', { chatId: row.chat_id, senders })) return;
 
         await sendMessageDeleted(client.info.wid._serialized, row, info, {
-            title: isStatus(row) ? t('apagadas.tituloStatus') : t('apagadas.titulo')
+            title: isStatus(row) ? t('deleted.titleStatus') : t('deleted.title')
         });
     } catch (sendError) {
         printError('[Revoke] Error processing the deleted item:', sendError.message);

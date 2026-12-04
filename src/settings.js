@@ -1284,7 +1284,7 @@ const SETTINGS_SCHEMA = {
         validate: (v) => {
             if (!v || v.startsWith('scrypt$')) return v;
             // 12, the same as the first setup and the change on the web (src/web/setup.js); a stored hash stays valid
-            if (v.length < 12) throw new Error(t('login.senhaCurta', { min: 12 }));
+            if (v.length < 12) throw new Error(t('login.passwordShort', { min: 12 }));
             return createHash(v);
         },
         desc: 'A senha da interface web. Digite a senha em /set zapbot.web.password <senha> (mínimo 12 caracteres): o bot guarda só o hash (scrypt). Vazia: a interface não inicia.'

@@ -93,7 +93,7 @@ async function replyChoice(msg, chatId, text) {
     if (/^(0|cancelar|cancel)$/i.test(text)) {
         printInfo(`Choice canceled in ${chatId}`);
         close(chatId, null);
-        await msg.reply(t('escolhas.cancelada'));
+        await msg.reply(t('choices.cancelled'));
         return true;
     }
 
@@ -101,7 +101,7 @@ async function replyChoice(msg, chatId, text) {
 
     const n = Number(text);
     if (n < 1 || n > p.options.length) {
-        await msg.reply(t('escolhas.invalida', { max: p.options.length }));
+        await msg.reply(t('choices.invalid', { max: p.options.length }));
         return true;
     }
 
