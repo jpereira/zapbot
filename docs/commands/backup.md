@@ -128,6 +128,10 @@ Each backup contains two to four files in `cache/backups/`, in the `app_cache` v
 - `zapbot-AAAAMMDD-HHMMSS.contacts.tar.gz`: contact photos (when present);
 - `zapbot-AAAAMMDD-HHMMSS.json`: date, reason, bot version and the entries of each table.
 
+The notes and the contact photos change little: when the folder is the same as in the last backup (the same
+files, sizes and times), the new `.tar.gz` is a hard link of the previous one, so a week of backups does not
+keep seven copies of the same bytes. Deleting one backup never touches the others.
+
 ## Restore
 
 `/backup -r <no.>` shows the date and reason and asks for confirmation, already with the backup name

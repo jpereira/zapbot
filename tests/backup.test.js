@@ -70,6 +70,27 @@ describe('/backup', () => {
         }
     });
 
+    test('notes unchanged since the last backup: the same archive (a hard link); changed: a new tar', async (t) => {
+        fs.mkdirSync(NOTES_DIR, { recursive: true });
+        const photo = path.join(NOTES_DIR, 'teste_link.jpg');
+        fs.writeFileSync(photo, 'imagem um');
+        t.after(() => fs.rmSync(photo, { force: true }));
+
+        const first = await createBackup('manual', Date.now() - 2000);
+        const second = await createBackup('manual', Date.now() - 1000);
+        assert.equal(fs.statSync(second.notesFile).ino, fs.statSync(first.notesFile).ino, 'unchanged: linked');
+        assert.equal(fs.statSync(second.notesFile).nlink, 2);
+
+        fs.writeFileSync(photo, 'imagem dois, outra');
+        const third = await createBackup();
+        assert.notEqual(fs.statSync(third.notesFile).ino, fs.statSync(second.notesFile).ino, 'changed: a new tar');
+
+        // Removing the first keeps the second whole (the link holds the bytes)
+        await bot.reply(`/backup -rm ${first.name}`);
+        assert.ok(fs.statSync(second.notesFile).size > 0);
+        assert.equal(fs.statSync(second.notesFile).nlink, 1);
+    });
+
     test('sem opção: banco atual, último backup e o próximo automático', async () => {
         let [r] = await bot.reply('/backup');
         assert.match(r, /💾 \*Backup\*\n\n• 🗄️ \*Banco atual:\* .*\n   ◦ .*\n(   ◦ .*\n)*• 📦 \*Backups:\* 0 em .*backups\n• 🕐 \*Último:\* nenhum\n• ⏭️ \*Próximo automático:\* .* _\(todo dia às 3h, guarda 7\)_/);
