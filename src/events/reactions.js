@@ -41,24 +41,24 @@ function messageKey(key) {
 
 async function sendReactionUndone(destination, row, { count = null } = {}) {
     const removed = !row.new_reaction;
-    const title = t(`reacoes.${removed ? 'removida' : 'trocada'}${count ? 'Contagem' : 'Detectada'}`, { count });
+    const title = t(`reactions.${removed ? 'removed' : 'changed'}${count ? 'Count' : 'Detected'}`, { count });
 
     // Raw mentions (@265472113143884) become the name only on display; the original text stays in the database
     const body = await resolveMessageMentions(row.body, row.message_id);
-    const message = row.body == null ? t('reacoes.foraDoCache')
-        : `"${body.length > SNIPPET ? `${body.slice(0, SNIPPET)}…` : body || t('reacoes.semTexto')}"`;
+    const message = row.body == null ? t('reactions.outOfCache')
+        : `"${body.length > SNIPPET ? `${body.slice(0, SNIPPET)}…` : body || t('reactions.noText')}"`;
 
     const text = `${title}\n\n` +
         headerOrigin({
             chatId: row.chat_id, chatName: row.chat_name, isGroup: row.is_group,
             senderName: row.sender_name, senderNumber: row.sender_number
         }) +
-        t('reacoes.corpo', {
+        t('reactions.body', {
             reacted: formatData(row.reacted_at),
-            whenLabel: t(removed ? 'reacoes.removidaEm' : 'reacoes.trocadaEm'),
+            whenLabel: t(removed ? 'reactions.removedAt' : 'reactions.changedAt'),
             when: formatData(row.changed_at),
             reaction: removed ? row.old_reaction : `${row.old_reaction} → ${row.new_reaction}`,
-            inMessage: t(row.msg_from_me ? 'reacoes.naSuaMensagem' : 'reacoes.naMensagem'),
+            inMessage: t(row.msg_from_me ? 'reactions.inYourMessage' : 'reactions.inMessage'),
             message
         });
 
@@ -72,7 +72,7 @@ async function registerReactionUndone({ key, sender, before, fresh, when }) {
     const phone = sender.endsWith('@lid') ? await resolveLidToPhone(sender) : sender;
     const number = phone?.endsWith('@c.us') ? phone.split('@')[0] : null;
     const contact = await client.getContactById(phone || sender).catch(() => null);
-    const nameSender = contactName(contact) || (number ? `+${number}` : t('core.desconhecido'));
+    const nameSender = contactName(contact) || (number ? `+${number}` : t('core.unknown'));
 
     const isGroup = key.chatId.endsWith('@g.us');
     const original = await dbGet('SELECT body, chat_name FROM messages WHERE id = ?', [key.id]);
@@ -81,7 +81,7 @@ async function registerReactionUndone({ key, sender, before, fresh, when }) {
     const row = {
         message_id: key.id,
         chat_id: key.chatId,
-        chat_name: original?.chat_name || chat?.name || (isGroup ? t('reacoes.grupoDesconhecido') : nameSender),
+        chat_name: original?.chat_name || chat?.name || (isGroup ? t('reactions.groupUnknown') : nameSender),
         is_group: isGroup ? 1 : 0,
         sender_name: nameSender,
         sender_number: number,

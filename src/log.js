@@ -65,10 +65,10 @@ function getBotUptime(startedTime) {
 
     const parts = [];
 
-    if (days) parts.push(t(days === 1 ? 'log.dia' : 'log.dias', { n: days }));
+    if (days) parts.push(t(days === 1 ? 'log.day' : 'log.days', { n: days }));
     if (hours) parts.push(t(hours === 1 ? 'log.hora' : 'log.horas', { n: hours }));
-    if (minutes) parts.push(t(minutes === 1 ? 'log.minuto' : 'log.minutos', { n: minutes }));
-    if (!days && !hours) parts.push(t(seconds === 1 ? 'log.segundo' : 'log.segundos', { n: seconds }));
+    if (minutes) parts.push(t(minutes === 1 ? 'log.minute' : 'log.minutes', { n: minutes }));
+    if (!days && !hours) parts.push(t(seconds === 1 ? 'log.second' : 'log.seconds', { n: seconds }));
 
     return parts.join(', ');
 }

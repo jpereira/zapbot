@@ -23,7 +23,7 @@ function runCommand(bin, args, logFd, timeoutMs = GET_TIMEOUT_MS) {
             clearTimeout(timer);
             if (code === 0) return resolve();
             reject(new Error(signal === 'SIGKILL'
-                ? t('processos.timeout', { bin, s: timeoutMs / 1000 })
+                ? t('processes.timeout', { bin, s: timeoutMs / 1000 })
                 : `${bin} exited with code ${code}`));
         });
     });

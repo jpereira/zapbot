@@ -151,7 +151,7 @@ async function peopleItems(msg, key, text) {
         }
 
         const person = await resolveOrChoose(msg, item, {
-            noEmail: t(withGroups ? 'adm.set.semEmailPeopleGroups' : 'adm.set.semEmailPeople', { key })
+            noEmail: t(withGroups ? 'adm.set.noEmailPeopleGroups' : 'adm.set.noEmailPeople', { key })
         });
         if (!person) return null;
 

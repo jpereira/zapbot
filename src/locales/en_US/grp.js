@@ -177,15 +177,15 @@ module.exports = {
     'grp.dest.notMention': '❌ "@{digits}" is not a mention: mention the person by picking from the WhatsApp @ list, or use the name or the number ({examples}).',
 
     // /welcome, /goodbye
-    'saudacoes.kind.welcome': 'welcome',
-    'saudacoes.kind.goodbye': 'goodbye',
-    'saudacoes.welcomeDefault': '👋 Welcome to {group}, {name}!',
-    'saudacoes.goodbyeDefault': '👋 {name} left {group}.',
-    'saudacoes.set': '✅ The {kind} message is on in this group:\n\n{text}',
-    'saudacoes.off': '🔕 The {kind} message is off in this group.',
-    'saudacoes.none': '🔕 This group has no {kind} message.\n💡 _Turn it on with {cmd} -on (default text) or {cmd} <text>_',
-    'saudacoes.current': '👋 The {kind} message of this group (on):\n\n{text}\n\n💡 _Change it with {cmd} <text> ({name} = the person, {group} = the group), turn it off with {cmd} -off, preview with {cmd} -test_',
-    'saudacoes.tooLong': '❌ The text has {n} characters: up to {max}.',
+    'greetings.kind.welcome': 'welcome',
+    'greetings.kind.goodbye': 'goodbye',
+    'greetings.welcomeDefault': '👋 Welcome to {group}, {name}!',
+    'greetings.goodbyeDefault': '👋 {name} left {group}.',
+    'greetings.set': '✅ The {kind} message is on in this group:\n\n{text}',
+    'greetings.off': '🔕 The {kind} message is off in this group.',
+    'greetings.none': '🔕 This group has no {kind} message.\n💡 _Turn it on with {cmd} -on (default text) or {cmd} <text>_',
+    'greetings.current': '👋 The {kind} message of this group (on):\n\n{text}\n\n💡 _Change it with {cmd} <text> ({name} = the person, {group} = the group), turn it off with {cmd} -off, preview with {cmd} -test_',
+    'greetings.tooLong': '❌ The text has {n} characters: up to {max}.',
 
     // /promote, /demote
     'grp.admin.botNotAdmin': '🚫 Your account is not an admin of this group, so WhatsApp does not let the bot change admins.',

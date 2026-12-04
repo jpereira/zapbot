@@ -60,7 +60,7 @@ async function statusText(now = Date.now(), { botState = '', users = '' } = {}) 
     // /mute: muted notices, by type
     const ignored = await dbAll('SELECT kind, COUNT(*) AS n FROM mute_hits WHERE at >= ? GROUP BY kind ORDER BY kind', [since]);
     const totalIgnored = ignored.reduce((s, r) => s + r.n, 0);
-    const LABELS = { apagada: t('status.kind.apagada'), editada: t('status.kind.editada'), status: t('status.kind.status'), reacao: t('status.kind.reacao'), watch: t('status.kind.watch') };
+    const LABELS = { apagada: t('status.kind.deleted'), editada: t('status.kind.edited'), status: t('status.kind.status'), reacao: t('status.kind.reaction'), watch: t('status.kind.watch') };
     const muted = await account('SELECT COUNT(*) AS n FROM mutes', []);
 
     const [lastBackup] = await listBackups();

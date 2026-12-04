@@ -146,7 +146,7 @@ const two = (n) => String(n).padStart(2, '0');
 function fmtWhen(ms, now = Date.now()) {
     const p = partsInBrasilia(ms);
     const year = p.year !== partsInBrasilia(now).year ? `/${p.year}` : '';
-    return `${t(`quando.dia${p.week}`)} ${two(p.day)}/${two(p.mes)}${year} ${two(p.h)}:${two(p.m)}`;
+    return `${t(`when.day${p.week}`)} ${two(p.day)}/${two(p.mes)}${year} ${two(p.h)}:${two(p.m)}`;
 }
 
 /*
@@ -154,9 +154,9 @@ function fmtWhen(ms, now = Date.now()) {
  * (daily, weekly) and the day of the month (monthly; in a month without the day, the last day).
  */
 const REPETITIONS = {
-    daily: { get label() { return t('quando.todoDia'); }, days: 1 },
-    weekly: { get label() { return t('quando.todaSemana'); }, days: 7 },
-    monthly: { get label() { return t('quando.todoMes'); }, months: 1 }
+    daily: { get label() { return t('when.everyDay'); }, days: 1 },
+    weekly: { get label() { return t('when.everyWeek'); }, days: 7 },
+    monthly: { get label() { return t('when.everyMonth'); }, months: 1 }
 };
 
 // What is typed in -repeat (pt or en, whole or the letter) → the REPETICOES key; null if it is not one

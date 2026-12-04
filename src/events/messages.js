@@ -161,11 +161,11 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             (isBroadcast ? null : msg?._data?.notifyName) ||
             senderNumber ||
             originalSenderJid ||
-            t('core.desconhecido');
+            t('core.unknown');
         if (isBroadcast) {
             chatName = senderJid === 'UNKNOWN'
-                ? t(isStatus ? 'mensagens.status' : 'mensagens.transmissao')
-                : t(isStatus ? 'mensagens.statusDe' : 'mensagens.transmissaoDe', { name: senderName });
+                ? t(isStatus ? 'messages.status' : 'messages.broadcast')
+                : t(isStatus ? 'messages.statusOf' : 'messages.broadcastOf', { name: senderName });
         }
         Object.assign(contextDebug(), { chatName, senderName });
         printDebugLevel(1, 'message_create sender and chat', { chatName, senderName, senderJid });
@@ -249,7 +249,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             await countStats({
                 chatId, chatName, isGroup,
                 senderId: msg.fromMe ? myIdStats() : (senderNumber || senderJid),
-                senderName: msg.fromMe ? (client.info?.pushname || t('core.voce')) : senderName,
+                senderName: msg.fromMe ? (client.info?.pushname || t('core.you')) : senderName,
                 when: toMillis(msg.timestamp) || timestamp,
                 fields: { msgs: 1, media: hasMedia }
             });
@@ -371,7 +371,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
         if (!command) {
             if (msg.fromMe || isDebugMode()) {
-                const who = msg.fromMe ? (client.info?.pushname || t('core.voce')) : senderName;
+                const who = msg.fromMe ? (client.info?.pushname || t('core.you')) : senderName;
                 printCommandUnknown(who, body.length > 100 ? `${body.slice(0, 100)}…` : body, { ofOwner: msg.fromMe });
             }
             const permission = permissionHere({ number: senderNumber, chatId, isGroup });
@@ -386,12 +386,12 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             // A command the owner turned off (or that comes off, like /kernel): the owner and the admins are told how to turn it on
             const off = botConfig.commands.find(c => c.cmd === caller.toLowerCase() || c.aliases?.includes(caller.toLowerCase()));
             if (!possible.length && off && getSetting('commands.disabled').includes(off.cmd) && answer(level, ROLES.ADMIN)) {
-                await msg.reply(t('mensagens.desativado', { cmd: off.cmd, name: off.cmd.slice(1) }));
+                await msg.reply(t('messages.disabled', { cmd: off.cmd, name: off.cmd.slice(1) }));
                 return;
             }
             await msg.reply(possible.length
-                ? t('mensagens.ambiguo', { caller, list: possible.join(', ') })
-                : t('mensagens.desconhecido', { body }));
+                ? t('messages.ambiguous', { caller, list: possible.join(', ') })
+                : t('messages.unknown', { body }));
             return;
         }
 
@@ -405,7 +405,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         const passwordLogin = command.cmd === '/bot' ? loginPassword(args) : null;
         if (passwordLogin !== null) {
             await hideInDb(msgIdPure);
-            if (msg.fromMe) await msg.reply(t('mensagens.voceEDono'));
+            if (msg.fromMe) await msg.reply(t('messages.youAreOwner'));
             else await msg.reply(await tryLogin({ number: senderNumber, name: senderName, password: passwordLogin, isGroup }));
             return;
         }
@@ -427,7 +427,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         const startedAt = Date.now();
         const record = (status, { reason = null, ms = null } = {}) => logCommand({
             at: startedAt, cmd: command.cmd, text: logBody, chatId, chatName, isGroup, sender: senderNumber || senderJid,
-            senderName: msg.fromMe ? (client.info?.pushname || t('core.voce')) : senderName, fromMe: msg.fromMe, level, status, reason, ms
+            senderName: msg.fromMe ? (client.info?.pushname || t('core.you')) : senderName, fromMe: msg.fromMe, level, status, reason, ms
         });
         if (!level) {
             record('ignored', { reason: 'outside bot.users' });
@@ -435,7 +435,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             if (!isGroup && permission.onlyInGroups.length) {
                 const groups = await Promise.all(permission.onlyInGroups.map(async (id) =>
                     `👥 ${await resolveGroupName(id).catch(() => null) || id}`));
-                await msg.reply(t('mensagens.semPermissaoPrivado', { groups: groups.join(', ') }));
+                await msg.reply(t('messages.noPermissionPrivate', { groups: groups.join(', ') }));
             } else {
                 await notifyWithoutPermission(msg, command.cmd, senderNumber || senderJid);
             }
@@ -449,7 +449,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
          */
         if (!answer(level, command.role) && !(command.targets ?? [command.cmd]).every(cmd => permission.can(cmd))) {
             if (isDebugMode()) {
-                messageToSelf(t('mensagens.tentouExecutar', { name: senderName, cmd: command.cmd, chat: chatName }));
+                messageToSelf(t('messages.triedToRun', { name: senderName, cmd: command.cmd, chat: chatName }));
             }
             record('denied', { reason: `role ${command.role}` });
             await notifyWithoutPermission(msg, command.cmd, senderNumber || senderJid);
@@ -470,9 +470,9 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
                 if (flood.notify) {
                     printInfo(`Flood: ${senderName} repeated ${command.cmd}; ignored for ${flood.seconds}s`);
                     const max = getSetting('bot.flood.maxCommandRepeated');
-                    await msg.reply(t('mensagens.flood', {
-                        max: t(max === 1 ? 'mensagens.vez' : 'mensagens.vezes', { n: max }),
-                        wait: t(flood.seconds === 1 ? 'mensagens.segundo' : 'mensagens.segundos', { n: flood.seconds })
+                    await msg.reply(t('messages.flood', {
+                        max: t(max === 1 ? 'messages.time' : 'messages.times', { n: max }),
+                        wait: t(flood.seconds === 1 ? 'messages.second' : 'messages.seconds', { n: flood.seconds })
                     }));
                 }
                 return;
@@ -496,7 +496,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
         // Text alias: the {/command}s run here, with the permissions of whoever called (the arguments stay out)
         if (resolved.text) {
-            printCall(msg.fromMe ? (client.info?.pushname || t('core.voce')) : senderName, logBody, chatName);
+            printCall(msg.fromMe ? (client.info?.pushname || t('core.you')) : senderName, logBody, chatName);
             const runAlias = () => withTyping(msg, command, () => textRunAlias(msg, resolved, {
                 chatId, chatName, isGroup,
                 who: { level, admin, canUse: admin ? () => true : permission.can, senderContact, senderName, senderNumber }
@@ -514,7 +514,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
         if (resolved.alias) {
             const call = maskSecret([resolved.destination, args].filter(Boolean).join(' '), secret);
-            if (!resolved.quiet) await msg.reply(t('mensagens.alias', { alias: resolved.alias, call }), undefined, { linkPreview: false });
+            if (!resolved.quiet) await msg.reply(t('messages.alias', { alias: resolved.alias, call }), undefined, { linkPreview: false });
         }
 
         // The saved command's options belong to the target, including -h and -rm.
@@ -541,13 +541,13 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         }
 
         // In private, the senderName of your messages is the OTHER participant's (see rawSenderId)
-        printCall(msg.fromMe ? (client.info?.pushname || t('core.voce')) : senderName, logBody, chatName);
+        printCall(msg.fromMe ? (client.info?.pushname || t('core.you')) : senderName, logBody, chatName);
 
         const handler = handlerFor(command);
 
         if (!handler) {
             record('invalid', { reason: 'not implemented' });
-            await msg.reply(t('mensagens.naoImplementado', { cmd: command.cmd }));
+            await msg.reply(t('messages.notImplemented', { cmd: command.cmd }));
             return;
         }
 
@@ -564,7 +564,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             const refused = optionsError(stage.command, stageOpts) ?? denial(stage.command, stageOpts, level);
             if (refused) return { error: refused };
             const stageHandler = handlerFor(stage.command);
-            if (!stageHandler) return { error: t('mensagens.naoImplementado', { cmd: stage.command.cmd }) };
+            if (!stageHandler) return { error: t('messages.notImplemented', { cmd: stage.command.cmd }) };
             const named = await namesForCommand(stage.command, { msg, args: stage.args, quotedMsg: quoted });
             await stageHandler(assembleContext({ msg: capture, args: named.args, opts: stageOpts, quotedMsg: named.quotedMsg, chat, who }));
             return null;

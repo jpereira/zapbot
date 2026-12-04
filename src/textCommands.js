@@ -79,18 +79,18 @@ async function readCommand(line, where = '/cron', owner = false, privateOk = fal
     const match = await findLineCommand(line);
 
     // A private alias (/alias -private) is the owner's: for anyone else it does not exist
-    if (!match || (match.ownerOnly && !privateOk)) return { error: t('cnt.naoExiste', { line, caller }) };
-    if (match.aliasText) return { error: t('cnt.aliasTexto', { line, caller, where }) };
+    if (!match || (match.ownerOnly && !privateOk)) return { error: t('cnt.notExists', { line, caller }) };
+    if (match.aliasText) return { error: t('cnt.aliasText', { line, caller, where }) };
 
     const { command, args } = match;
     if (!command.cron || (command.cron === 'dono' && !owner)) {
-        return { error: t('cnt.naoRoda', { line, cmd: command.cmd, where, list: allowed().join(', ') }) };
+        return { error: t('cnt.notRuns', { line, cmd: command.cmd, where, list: allowed().join(', ') }) };
     }
 
     const opts = readOptions(command, args);
     const prohibited = (command.cmd_opts ?? []).find(o => (o.cron === false || (o.cron === 'dono' && !owner)) &&
         o.opts?.some(name => opts.given.has(name)));
-    if (prohibited) return { error: t('cnt.opcaoNaoRoda', { line, opt: prohibited.opts[0], cmd: command.cmd, where }) };
+    if (prohibited) return { error: t('cnt.optionNotRuns', { line, opt: prohibited.opts[0], cmd: command.cmd, where }) };
     // What the options alone do not say (the /tts with tts.engine gpt): the definition tells why it does not run
     const refused = command.cronRefuses?.(opts);
     if (refused) return { error: t(refused, { line, cmd: command.cmd, where }) };
@@ -156,7 +156,7 @@ const FAILURE_MARK = /^\s*(?:❌|⚠️|🚫)/u;
 async function runCommand(chatId, line, { chatName, isGroup, where = '/cron', who = null, origin = null }) {
     // without `who`: runs as the owner; a private alias only runs for the owner
     const { error, command, args, opts } = await readCommand(line, where, !who, !who || who.level === ROLES.OWNER);
-    if (error) return { text: t('cnt.naoRodaNo', { cmd: line.split(/\s+/, 1)[0], where }), mediaItems: [], failed: true };
+    if (error) return { text: t('cnt.notRunIn', { cmd: line.split(/\s+/, 1)[0], where }), mediaItems: [], failed: true };
 
     printExpand(who?.senderName ?? client.info?.pushname ?? '-', origin ?? line, line);
 
@@ -165,7 +165,7 @@ async function runCommand(chatId, line, { chatName, isGroup, where = '/cron', wh
     const replies = [];
     const msg = messageSynthetic(chatId, line, replies);
 
-    const owner = { level: ROLES.OWNER, admin: true, senderName: client.info?.pushname || t('core.voce') };
+    const owner = { level: ROLES.OWNER, admin: true, senderName: client.info?.pushname || t('core.you') };
     const reject = optionsError(command, opts) ?? denial(command, opts, who?.level ?? owner.level);
     if (reject) return { text: reject, mediaItems: [], failed: true };
 

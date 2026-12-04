@@ -177,15 +177,15 @@ module.exports = {
     'grp.dest.notMention': '❌ "@{digits}" não é uma menção: mencione a pessoa escolhendo na lista do @ do WhatsApp, ou use o nome ou o número ({examples}).',
 
     // /welcome, /goodbye
-    'saudacoes.kind.welcome': 'de boas-vindas',
-    'saudacoes.kind.goodbye': 'de despedida',
-    'saudacoes.welcomeDefault': '👋 Boas-vindas ao {group}, {name}!',
-    'saudacoes.goodbyeDefault': '👋 {name} saiu do {group}.',
-    'saudacoes.set': '✅ A mensagem {kind} está ligada neste grupo:\n\n{text}',
-    'saudacoes.off': '🔕 A mensagem {kind} está desligada neste grupo.',
-    'saudacoes.none': '🔕 Este grupo não tem mensagem {kind}.\n💡 _Ligue com {cmd} -on (texto padrão) ou {cmd} <texto>_',
-    'saudacoes.current': '👋 A mensagem {kind} deste grupo (ligada):\n\n{text}\n\n💡 _Troque com {cmd} <texto> ({name} = a pessoa, {group} = o grupo), desligue com {cmd} -off, veja como fica com {cmd} -test_',
-    'saudacoes.tooLong': '❌ O texto tem {n} caracteres: até {max}.',
+    'greetings.kind.welcome': 'de boas-vindas',
+    'greetings.kind.goodbye': 'de despedida',
+    'greetings.welcomeDefault': '👋 Boas-vindas ao {group}, {name}!',
+    'greetings.goodbyeDefault': '👋 {name} saiu do {group}.',
+    'greetings.set': '✅ A mensagem {kind} está ligada neste grupo:\n\n{text}',
+    'greetings.off': '🔕 A mensagem {kind} está desligada neste grupo.',
+    'greetings.none': '🔕 Este grupo não tem mensagem {kind}.\n💡 _Ligue com {cmd} -on (texto padrão) ou {cmd} <texto>_',
+    'greetings.current': '👋 A mensagem {kind} deste grupo (ligada):\n\n{text}\n\n💡 _Troque com {cmd} <texto> ({name} = a pessoa, {group} = o grupo), desligue com {cmd} -off, veja como fica com {cmd} -test_',
+    'greetings.tooLong': '❌ O texto tem {n} caracteres: até {max}.',
 
     // /promote, /demote
     'grp.admin.botNotAdmin': '🚫 A sua conta não é admin deste grupo, então o WhatsApp não deixa o bot mexer nos admins.',

@@ -31,11 +31,11 @@ function loginPassword(args) {
 async function definePassword(password) {
     if (/^off$/i.test(password)) {
         await setSetting('bot.login', '');
-        return t('login.desligado');
+        return t('login.off');
     }
-    if (password.length < PASSWORD_MIN) return t('login.senhaCurta', { min: PASSWORD_MIN });
+    if (password.length < PASSWORD_MIN) return t('login.passwordShort', { min: PASSWORD_MIN });
     await setSetting('bot.login', createHash(password));
-    return t('login.senhaGravada');
+    return t('login.passwordSaved');
 }
 
 // Deletes the password from the messages database (the bot stores every body before handling the command)
@@ -47,15 +47,15 @@ const hideInDb = (id) =>
  * @param {{ number: string, name: string, password: string, isGroup: boolean }} o
  */
 async function tryLogin({ number, name, password, isGroup }) {
-    if (isGroup) return t('login.soPrivado');
+    if (isGroup) return t('login.onlyPrivate');
     const saved = getSetting('bot.login');
-    if (!saved) return t('login.desativado');
-    if (!number) return t('login.semNumero');
-    if (!password) return t('login.uso');
+    if (!saved) return t('login.disabled');
+    if (!number) return t('login.noNumber');
+    if (!password) return t('login.usage');
 
     const tent = attemptFor(attempts, number, BLOCK_MS);
-    if (!tent || tent.active) return t('login.muitasTentativas', { min: 1 });
-    if (tent.until > Date.now()) return t('login.muitasTentativas', { min: Math.ceil((tent.until - Date.now()) / 60000) });
+    if (!tent || tent.active) return t('login.manyAttempts', { min: 1 });
+    if (tent.until > Date.now()) return t('login.manyAttempts', { min: Math.ceil((tent.until - Date.now()) / 60000) });
 
     tent.active = true;
     let valid;
@@ -64,24 +64,24 @@ async function tryLogin({ number, name, password, isGroup }) {
     } finally {
         tent.active = false;
     }
-    if (valid === null) return t('login.muitasTentativas', { min: 1 });
+    if (valid === null) return t('login.manyAttempts', { min: 1 });
     if (!valid) {
         tent.errors += 1;
         if (tent.errors >= MAX_ERRORS) {
             tent.errors = 0;
             tent.until = Date.now() + BLOCK_MS;
-            await notifyOwner(t('login.bloqueadoTitulo'),
-                t('login.bloqueadoCorpo', { name, number, errors: MAX_ERRORS, min: BLOCK_MS / 60000 }));
+            await notifyOwner(t('login.blockedTitle'),
+                t('login.blockedBody', { name, number, errors: MAX_ERRORS, min: BLOCK_MS / 60000 }));
         }
         printInfo(`/bot -login: wrong password from ${name} (+${number})`);
-        return t('login.senhaIncorreta');
+        return t('login.passwordWrong');
     }
 
     attempts.delete(number);
     const admins = getSetting('bot.admins');
-    if (admins.includes(number)) return t('login.jaAdmin');
+    if (admins.includes(number)) return t('login.alreadyAdmin');
     await setSetting('bot.admins', [...admins, number]);
-    await notifyOwner(t('login.novoAdminTitulo'), t('login.novoAdminCorpo', { name, number }));
+    await notifyOwner(t('login.newAdminTitle'), t('login.newAdminBody', { name, number }));
     return t('login.pronto');
 }
 

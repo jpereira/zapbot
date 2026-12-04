@@ -499,7 +499,7 @@ function describeDestinationsBlock(destinations, { indent = '   ', whenEmpty = '
 async function selfDestination() {
     const id = client.info?.wid?._serialized;
     if (!id) return { error: t('grp.dest.notConnected') };
-    return { id, name: await contactName(id, client.info.pushname || t('core.voce')), group: false };
+    return { id, name: await contactName(id, client.info.pushname || t('core.you')), group: false };
 }
 
 /**
