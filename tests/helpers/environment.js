@@ -307,7 +307,9 @@ const network = {
 
 const axiosFake = {
     get: (url, cfg) => network.dispatch('get', url, cfg),
-    post: (url, body, cfg) => network.dispatch('post', url, { ...cfg, body })
+    post: (url, body, cfg) => network.dispatch('post', url, { ...cfg, body }),
+    // axios.request({ method, url, data }) (util/url.js httpRequestSafe): the same routes
+    request: ({ method = 'get', url, data, ...cfg }) => network.dispatch(method, url, method === 'get' ? cfg : { ...cfg, body: data })
 };
 
 // Error in axios' format (err.response.status, err.code)

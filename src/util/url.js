@@ -78,7 +78,16 @@ async function isUrlPublic(str) {
  * same scheme before being followed. Only applies to the fetches made by the
  * Node itself; external processes (yt-dlp) need network isolation.
  */
-async function httpGetSafe(urlInitial, { maxRedirects = 3, ...options } = {}) {
+async function httpGetSafe(urlInitial, options = {}) {
+    return httpRequestSafe('get', urlInitial, undefined, options);
+}
+
+// A POST the same way (the webhook of /flow): a redirect is not followed, the body never goes somewhere else
+async function httpPostSafe(url, body, options = {}) {
+    return httpRequestSafe('post', url, body, { ...options, maxRedirects: 0 });
+}
+
+async function httpRequestSafe(method, urlInitial, body, { maxRedirects = 3, ...options } = {}) {
     let url = urlInitial;
 
     for (let jump = 0; jump <= maxRedirects; jump++) {
@@ -99,7 +108,10 @@ async function httpGetSafe(urlInitial, { maxRedirects = 3, ...options } = {}) {
             ? new https.Agent({ lookup })
             : new http.Agent({ lookup });
 
-        const resp = await axios.get(url, {
+        const resp = await axios.request({
+            method,
+            url,
+            data: body,
             ...options,
             maxRedirects: 0,
             httpAgent: agent,
@@ -107,7 +119,7 @@ async function httpGetSafe(urlInitial, { maxRedirects = 3, ...options } = {}) {
             validateStatus: (s) => s >= 200 && s < 400
         });
 
-        if (resp.status >= 300 && resp.status < 400 && resp.headers.location) {
+        if (resp.status >= 300 && resp.status < 400 && resp.headers.location && method === 'get') {
             url = new URL(resp.headers.location, url).toString();
             continue;
         }
@@ -121,6 +133,7 @@ module.exports = {
     addressesPublic,
     extractFirstUrl,
     httpGetSafe,
+    httpPostSafe,
     isAddressBlocked,
     isUrlPublic,
     isValidHttpUrl
