@@ -220,6 +220,12 @@ async function initializeDb() {
     await dbRun('CREATE INDEX IF NOT EXISTS idx_messages_chat_revoked ON messages (chat_id, revoked, revoked_at)');
     // The history of the web: each chat ordered by time and its last message (the chat list: 74 → 38 ms with 100k messages)
     await dbRun('CREATE INDEX IF NOT EXISTS idx_messages_chat_ts ON messages (chat_id, timestamp)');
+    // The name of who sent (the web: a contact without a name in the address book) and /show by person: the last
+    // message of a jid or a number, without reading the whole table
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_messages_sender_jid ON messages (sender_jid, timestamp)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_messages_sender_number ON messages (sender_number, timestamp)');
+    // The media cleanup (cache.messageMediaRetentionDays): only the messages that still have a file
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_messages_media_ts ON messages (timestamp) WHERE media_path IS NOT NULL');
 
     /*
      * Edited messages (for /show -e): one row per edit, with the text of
