@@ -531,6 +531,9 @@ const HANDLERS = {
     // Health → Commands: clear the log (everything, the filter on the screen, or older than some days; preview counts)
     commandLog: { clear: async (body) => noteResult(await require('../commandLog').clearCommandLog({ all: body.all === true, olderThanDays: body.olderThanDays, filter: body.filter ?? null, preview: body.preview === true })) },
     sound: Object.fromEntries(['save', 'edit', 'restore', 'duplicate', 'delete', 'send'].map(op => [op, async (body) => noteResult(await require('./sounds').manageSound(op, body))])),
+    // Flows: the automatic service (src/web/flows.js): make, save, turn on/off, copy, import, the simulator, the queue
+    flow: Object.fromEntries(['add', 'save', 'toggle', 'delete', 'duplicate', 'import', 'simulate', 'check', 'close', 'closeBridge', 'deleteMedia']
+        .map(op => [op, async (body) => noteResult(await require('./flows').manageFlow(op, body))])),
     push: {
         subscribe: async (body, token, req) => pushResult(() => webPush.subscribe({ ...body, agent: req?.agent })),
         unsubscribe: async (body) => pushResult(() => webPush.unsubscribe(body.endpoint)),

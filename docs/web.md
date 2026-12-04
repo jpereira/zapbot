@@ -147,6 +147,7 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 | 📝 | Notes | Everything of [`/notes`](commands/notes.md): tags, notes, images, protected tags |
 | 🔔 | Alerts | Price alerts and [`/watch`](commands/watch.md) rules, with their histories |
 | 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
+| 🤖 | Flows | The [automatic service](flows.md): menus, questions, a human, forward and mirror, with a simulator and statistics |
 | ⚡ | Shortcuts | The [`/alias`](commands/alias.md) list |
 | ⏰ | Schedule | What [`/cron`](commands/cron.md) has scheduled |
 | 📊 | Statistics | Charts of the counters of [`/stats`](commands/stats.md) |
@@ -453,6 +454,12 @@ turns on the notices of the bot in this browser: an *online* alert arrives as a 
 ![The habits of a contact: its timeline and the weekday × hour heatmap](assets/web/monitor-habits.png)
 
 ![The readings of a monitored contact](assets/web/monitor-history.png)
+
+## Flows
+
+🤖 The automatic service: menus ("Type 1 for Sales"), questions, files, a human with the conversation mirrored,
+forwards and the statistics of each flow. The list, the editor (cards or canvas), the simulator and everything
+else are in [Automatic service](flows.md).
 
 ## Shortcuts
 
