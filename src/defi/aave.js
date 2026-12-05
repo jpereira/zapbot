@@ -24,9 +24,9 @@
  * Current LTV = debt / collateral (both from getUserAccountData)
  * APY = (1 + rate/year in seconds)^(seconds in the year) − 1, with the rate in ray
  * oracle price: AaveOracle's, of each collateral (shown with debt, like Morpho's)
- * liquidation price: only with ONE collateral (the HF is proportional to the price
- * its): current price / HF. With several, it depends on what the others do, and
- * the bot does not guess.
+ * liquidation price: current price / HF (the HF is proportional to the collateral prices).
+ * With several collaterals, that is when all of them fall by the same % (1 − 1/HF); one alone
+ * falling depends on what the others do, and the bot does not guess.
  */
 
 const { ErrorEvm, addressesAbiList, uintList, multicall, textInWord } = require('./evm');
@@ -275,14 +275,13 @@ async function readNetwork(id, wallet) {
     const providedUsd = provided.reduce((s, f) => s + (f.usd ?? 0), 0);
     const collaterals = provided.filter(f => f.collateral);
 
-    // Liquidation price: only with a single collateral, that is not also the debt
-    let priceSettlement = null;
-    const [single] = collaterals;
-    const umCollateral = collaterals.length === 1 && !debts.some(d => d.symbol === single.symbol);
+    // Liquidation price of each collateral (not also the debt): the HF is proportional to the
+    // collateral prices, so it reaches 1 at price / HF. With several collaterals, that is when all of
+    // them fall by the same % together (1 − 1/HF), the debt price unchanged
     const withHf = debtRaw > 0n && Number.isFinite(hf) && hf > 0;
-    if (withHf && umCollateral && collaterals[0].priceUsd) {
-        priceSettlement = { symbol: collaterals[0].symbol, usd: collaterals[0].priceUsd / hf };
-    }
+    const liquidationPrices = withHf
+        ? collaterals.filter(f => f.priceUsd && !debts.some(d => d.symbol === f.symbol)).map(f => ({ symbol: f.symbol, usd: f.priceUsd / hf }))
+        : [];
 
     const isolated = collaterals.find(f => f.debtCap > 0);
     return {
@@ -304,8 +303,9 @@ async function readNetwork(id, wallet) {
         isolation: isolated ? { symbol: isolated.symbol, capUsd: isolated.debtCap } : null,
         // The oracle price of each collateral (what the liquidation price is compared to)
         oraclePrices: collaterals.filter(f => f.priceUsd).map(f => ({ symbol: f.symbol, usd: f.priceUsd })),
-        liquidationPrice: priceSettlement,
-        liquidationAmbiguous: debtRaw > 0n && collaterals.length > 1
+        liquidationPrices,
+        // several collaterals: the prices above are of a joint fall of this much (0.52 = −52%)
+        jointDrop: withHf && collaterals.length > 1 ? 1 - 1 / hf : null
     };
 }
 

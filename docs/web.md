@@ -466,14 +466,25 @@ else are in [Automatic service](flows.md).
 
 🪙 Two tabs:
 
-- **DeFi**: a card for each [`/defi`](commands/defi.md) registration with the status of the last read: the
+- **DeFi**: two rows, 🏦 Loans (Aave, Morpho) and 💧 Liquidity (Orca, Project X, Liquidswap), each with
+  its totals (net, supplied, to repay and the lowest HF; in range and the fees), and a card for each
+  [`/defi`](commands/defi.md) registration with the status of the last read: the
   **health factor** of Aave and Morpho in colors (green from 2, yellow from 1.3, red below), the net, the supplied
-  and the borrowed; for Orca, Project X and Liquidswap, in or out of the range, the positions and the fees to collect.
+  the borrowed and what is left to repay each token (the debt with the interest up to the read); for Orca, Project X and Liquidswap, in or out of the range, the positions and the fees to collect.
   ✏️ sets the alerts: on/off (the range of a liquidity position), the health factor (`/defi -hf`), the fees, and who
   is notified; ↻ reads it now; ＋ adds a registration (the same checks of the command).
-- **Wallets**: the [`/wallet`](commands/wallet.md) wallets (a sortable table: the balance, US$, in and out in 30
+- **Wallets**, on top, **📊 Summary** of all of them: the total in US$, the change in 24 h and in the period
+  (7 d, 30 d, 90 d, 1 y or 3 y, with ▲/▼), the high and the low, a chart of the total (the mouse shows the date, the
+  value and the change from the start) and a table by asset (amount, price, 24 h, period, value and share). The
+  history is an **estimate**: each wallet's balance is taken back through its movements and valued at the daily close
+  of Binance; from the first read of each day on, the real balance of that day replaces it (`crypto_wallet_daily`).
+  Below it, the [`/wallet`](commands/wallet.md) wallets (a sortable table: the balance, US$, in and out in 30
   days, the last movement, the alert), ＋ to add one, and 📜 for the movements of a wallet: by period and direction,
   with the totals, the other side (a link to the explorer) and each transaction.
+
+🙈 **Hide values** (on by default, each time the page is opened) masks amounts, balances, values and addresses with `*`,
+as `/defi -mask` does, to share the screen; the HF, LTV, oracle and liquidation prices, the range and
+the fees to collect stay.
 
 ## Shortcuts
 

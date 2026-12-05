@@ -136,6 +136,12 @@ async function walletsList() {
     return { wallets, chains: Object.entries(W.CHAINS).map(([key, c]) => ({ key, name: c.name, icon: c.icon, symbol: c.symbol })) };
 }
 
+// The summary on top of the wallets: the value by asset, the changes and the history of the total
+async function walletsPortfolio(days) {
+    const wallets = (await W.listWallets()).map(w => ({ id: w.id, symbol: W.CHAINS[w.chain]?.symbol ?? null, balance: w.balance, balance_usd: w.balance_usd }));
+    return require('../crypto/portfolio').portfolio(wallets, Number(days) || 30);
+}
+
 async function walletMovements(walletId, days, direction) {
     const w = await W.getWallet(Number(walletId));
     if (!w) return null;
@@ -185,4 +191,4 @@ async function manageCrypto(section, op, body) {
     }
 }
 
-module.exports = { DEFI_OPS: Object.keys(DEFI), WALLET_OPS: Object.keys(WALLET), defiList, manageCrypto, walletMovements, walletsList };
+module.exports = { DEFI_OPS: Object.keys(DEFI), WALLET_OPS: Object.keys(WALLET), defiList, manageCrypto, walletMovements, walletsList, walletsPortfolio };

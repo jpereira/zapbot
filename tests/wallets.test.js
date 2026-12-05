@@ -204,6 +204,35 @@ describe('Crypto in the web', () => {
         assert.deepEqual((await json('/api/crypto/wallets')).wallets, []);
     });
 
+    test('the summary: the total, the assets with 24 h and the period, and the history estimated back by the movements', async () => {
+        bot.src('crypto/portfolio').resetPortfolio();
+        const DAY = 86_400_000;
+        // the daily closes of BTC: 90000 for the whole month; the 24 h change: +2.5%
+        network.responder('get', 'api.binance.com/api/v3/klines', (url, cfg) => Array.from({ length: cfg.params.limit }, (_, i) => {
+            const close = Date.now() - (cfg.params.limit - 1 - i) * DAY - DAY / 2;
+            return [close - DAY, '0', '0', '0', '90000', '0', close];
+        }));
+        network.responder('get', 'api.binance.com/api/v3/ticker/24hr', [{ symbol: 'BTCUSDT', priceChangePercent: '2.5' }]);
+        const added = await manage({ section: 'wallet', op: 'add', chain: 'btc', address: BTC, name: 'Fria' });
+        assert.equal(added.status, 200);
+        // the read of today is kept: the history is real from now on
+        assert.deepEqual(await bot.dbAll('SELECT wallet_id, balance, price FROM crypto_wallet_daily'), [{ wallet_id: added.id, balance: 1, price: 100000 }]);
+
+        const pf = await json('/api/crypto/portfolio?days=30');
+        assert.deepEqual([pf.days, pf.total, pf.wallets], [30, 100000, 1]);
+        assert.deepEqual(pf.periods, [7, 30, 90, 365, 1095]);
+        const [btc] = pf.assets;
+        assert.deepEqual([btc.symbol, btc.amount, btc.price, btc.change24h, btc.share], ['BTC', 1, 100000, 2.5, 1]);
+        assert.equal(btc.changePeriod.toFixed(2), '11.11');
+        // a month ago: the 1 BTC that came in (1 h ago) taken out, the 0.5 that went out (2 h ago, and its fee) back
+        assert.equal(pf.series[0].usd.toFixed(1), (0.50001 * 90000).toFixed(1));
+        assert.equal(pf.series.at(-1).usd, 100000);
+        assert.equal(pf.estimated, true);
+        assert.equal(pf.changePeriod.pct.toFixed(2), ((100000 / (0.50001 * 90000) - 1) * 100).toFixed(2));
+        assert.equal(pf.change24h.pct.toFixed(2), '2.50');
+        assert.equal((await json('/api/crypto/portfolio?days=999')).days, 30, 'a period that does not exist: 30 days');
+    });
+
     test('DeFi: the registrations with their alerts; edit checks the health factor and the kind', async () => {
         const added = await manage({ section: 'defi', op: 'add', protocol: 'aave', wallet: ETH, name: 'Empréstimo' });
         assert.equal(added.status, 200);

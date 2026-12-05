@@ -469,14 +469,25 @@ todo o resto estão em [Atendimento automático](flows.md).
 
 🪙 Duas abas:
 
-- **DeFi**: um cartão para cada cadastro do [`/defi`](commands/defi.md) com o status da última leitura: o **health
+- **DeFi**: duas linhas, 🏦 Empréstimos (Aave, Morpho) e 💧 Liquidez (Orca, Project X, Liquidswap), cada
+  uma com os totais (líquido, fornecido, para quitar e o menor HF; na faixa e as taxas), e um cartão para
+  cada cadastro do [`/defi`](commands/defi.md) com o status da última leitura: o **health
   factor** do Aave e do Morpho em cores (verde a partir de 2, amarelo a partir de 1,3, vermelho abaixo), o líquido, o
-  fornecido e o emprestado; da Orca, do Project X e do Liquidswap, dentro ou fora da faixa, as posições e as taxas a
+  fornecido, o emprestado e quanto falta para quitar cada token (a dívida com os juros até a leitura); da Orca, do Project X e do Liquidswap, dentro ou fora da faixa, as posições e as taxas a
   coletar. ✏️ ajusta os alertas: ligado/desligado (a faixa de uma posição de liquidez), o health factor
   (`/defi -hf`), as taxas e quem é avisado; ↻ lê agora; ＋ adiciona um cadastro (as mesmas conferências do comando).
-- **Carteiras**: as carteiras do [`/wallet`](commands/wallet.md) (uma tabela ordenável: o saldo, US$, entradas e
+- **Carteiras**, no topo, o **📊 Resumo** de todas: o total em US$, a variação em 24 h e no período (7 d, 30 d,
+  90 d, 1 a ou 3 a, com ▲/▼), a máxima e a mínima, um gráfico do total (o mouse mostra a data, o valor e a variação
+  desde o início) e uma tabela por ativo (quantidade, preço, 24 h, período, valor e fatia). O histórico é uma
+  **estimativa**: o saldo de cada carteira é levado para trás pelos movimentos e valorizado pelo fechamento diário da
+  Binance; a partir da primeira leitura de cada dia, o saldo real daquele dia o substitui (`crypto_wallet_daily`).
+  Abaixo, as carteiras do [`/wallet`](commands/wallet.md) (uma tabela ordenável: o saldo, US$, entradas e
   saídas em 30 dias, o último movimento, o alerta), ＋ para adicionar, e 📜 para os movimentos de uma carteira: por
   período e direção, com os totais, o outro lado (um link para o explorer) e cada transação.
+
+🙈 **Ocultar valores** (ligado por padrão, a cada vez que a página é aberta) esconde quantidades, saldos, valores e endereços com
+`*`, como o `/defi -mask`, para compartilhar a tela; o HF, o LTV, os preços do oráculo e de liquidação, a
+faixa e as taxas a coletar ficam.
 
 ## Atalhos
 
