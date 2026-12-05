@@ -359,6 +359,19 @@ it notifies and the message. A price keeps its cents (`6.20`). Adding or editing
 command, so the checks are the same: a symbol that does not exist, the price that cannot be read and the "already met"
 rule are refused with the same text. An edit keeps the date the alert was created.
 
+- **Ladders**: a rule with several values (`ETH < 3000, 2800, 2500`, see
+  [Ladders](commands/stocks.md#ladders-several-values)) shows each step (✅ the fired ones), the **progress** column
+  (`1/3` with a bar) and a track with the price of the last check among the steps. An edit keeps the ✅ of the steps
+  still in the rule.
+- **The form** shows, while you type, the steps with the price now (the ones already crossed are struck out: they are
+  left out) and the notice of the first step with the [variables](commands/stocks.md#message-in-the-notice) filled in.
+  **🪜 Generate steps** fills the rule from *from / to / every* (`3000`, `2500`, `250` → `3000, 2750, 2500`), and the
+  `$COIN`, `$VALUE`... buttons insert a variable into the message. **rearm %** is the `-rearm`.
+- **🧩 Group alike** joins the alerts with the same kind, symbol, direction, message and recipients into one ladder
+  (the oldest stays, with every step and the ✅ of each). It shows what it will do and asks Yes/No first.
+- While a form saves, it darkens under a progress bar and nothing can be clicked: a second click does not send it
+  again. This holds for every form of the page.
+
 ![Editing an alert: the rule, the message and who is notified, with the contact search open](assets/web/alerts-edit.png)
 
 ![The form to add an alert](assets/web/form-add.png)
@@ -464,23 +477,96 @@ else are in [Automatic service](flows.md).
 
 ## Crypto
 
-🪙 Two tabs:
+🪙 Three tabs (every table sorts by a click on a column header):
 
 - **DeFi**: two rows, 🏦 Loans (Aave, Morpho) and 💧 Liquidity (Orca, Project X, Liquidswap), each with
   its totals (net, supplied, to repay and the lowest HF; in range and the fees), and a card for each
   [`/defi`](commands/defi.md) registration with the status of the last read: the
   **health factor** of Aave and Morpho in colors (green from 2, yellow from 1.3, red below), the net, the supplied
   the borrowed and what is left to repay each token (the debt with the interest up to the read); for Orca, Project X and Liquidswap, in or out of the range, the positions and the fees to collect.
+  The loans show the **interest** too: each asset with its rate and what it earns or costs by year, the net by year
+  and by month, the APY on the net and how much of the debt's interest the supplied pays. Aave calls the rates
+  Supply APY and Borrow APY; Morpho, APY (to supply; a vault's after its fee) and Rate (to borrow): here, APY for
+  all. A Morpho collateral earns nothing; Morpho's rewards are apart; a broken rate of the API (above 1000%) is
+  unknown, and the sums say they are partial.
   ✏️ sets the alerts: on/off (the range of a liquidity position), the health factor (`/defi -hf`), the fees, and who
   is notified; ↻ reads it now; ＋ adds a registration (the same checks of the command).
-- **Wallets**, on top, **📊 Summary** of all of them: the total in US$, the change in 24 h and in the period
-  (7 d, 30 d, 90 d, 1 y or 3 y, with ▲/▼), the high and the low, a chart of the total (the mouse shows the date, the
-  value and the change from the start) and a table by asset (amount, price, 24 h, period, value and share). The
-  history is an **estimate**: each wallet's balance is taken back through its movements and valued at the daily close
-  of Binance; from the first read of each day on, the real balance of that day replaces it (`crypto_wallet_daily`).
-  Below it, the [`/wallet`](commands/wallet.md) wallets (a sortable table: the balance, US$, in and out in 30
-  days, the last movement, the alert), ＋ to add one, and 📜 for the movements of a wallet: by period and direction,
-  with the totals, the other side (a link to the explorer) and each transaction.
+- **Wallets**, on top, **📊 Summary** of the coin of each chain (BTC, ETH, POL, SOL) and of the tokens with a known
+  price (ERC-20 and SPL): the total now, the **market** result in 24 h and in the period (7 d, 30 d, 90 d, 1 y or 3 y,
+  with ▲/▼), the high and the low, a chart of the total (the mouse shows the date, the value and the change from the
+  start) and a table by coin or token (amount, price, its change in 24 h and in the period, value and share).
+  - The tokens are priced **by their contract** on DefiLlama, never by the symbol (anyone can make a token called
+    "USDC"). An ERC-20 counts only when the explorer lists it too and both prices agree within 10%. Aave's receipts
+    (aTokens and debt tokens) are listed apart, with their value in the DeFi tab; the tokens without a known price
+    (most are spam airdrops) are **suspicious**: never in a total and hidden, with **Hide suspicious tokens** on by
+    default (each time the page is opened); unchecked, they show with a *suspicious* tag. A token with a price can be spam too
+    (dust airdrops): **Hide** on its row (summary or the tokens of a wallet) **marks it as spam** for every wallet of its chain (by its contract),
+    out of every total, hidden with the suspicious ones, its movements out of in/out and without a notice; **Show** there
+    unmarks it, at once. A token's history comes from its transfers
+    (EVM) or from the token balances of each transaction (Solana); one whose balance changes without a transfer
+    (a rebase, a fee on transfer) is out of the history, with the reason.
+  - The balances come **from the chain, exact**: Bitcoin by every transaction (mempool.space), the EVM chains by
+    Blockscout's balance history (internal transactions and fees too), Solana by the balance after each transaction
+    (`postBalances`). The public Solana RPC limits by IP, so its history is read a little each minute in the background
+    (15 transactions, 1 s apart; on an HTTP 429 it waits 5 min to 1 h) and kept (`crypto_balance_points`); until it reaches the first transaction, the wallet is out of the periods it
+    does not cover yet. The prices: the daily close on Binance (POL before it existed: MATIC); now and 24 h ago,
+    Binance's rolling 24 h.
+  - **Market** is what the price did to the coins held, apart from what came in and went out (in − out, fees
+    included, each at the price of its day), shown below it; the % is the Modified Dietz return.
+  - A wallet whose balance or price at the start of the period is not known is **out** of the chart and of the
+    change of the period, with the reason on the screen; nothing is guessed. A slow reading of the chains shows a
+    progress bar.
+  - **History read**: the share of the value now that is in the chart (0% to 100%) and how much is out. **Re-read
+    the histories** reads the history of each coin and token again, with the progress on the screen; the positions
+    out are in a closed list, by wallet and reason, with the value now of each.
+  Below it, the [`/wallet`](commands/wallet.md) wallets, like a wallet app: one for each address (an `0x` on all
+  its EVM chains is one wallet), listed on the side with its chains, name, address (⧉ copies it) and total. The
+  chosen one in the middle: the total, the change of 24 h (the prices, without what came in and went out) and its
+  chart; in / out in 30 days, the last movement, 🔔 the alert and ⋯ (✏️ edit, ↻ read now, 🔎 every EVM chain,
+  🗑️ delete from every chain). The name, the alert, the minimum and where to are of the address: the same on every
+  chain. The total adds the tokens and the net of the address's DeFi registrations (the split on hover). Four
+  tabs:
+  - **Tokens**: each coin and token of each chain, with its icon and the chain's in the corner, the price (and its
+    change in 24 h), the amount and the value; by chain (**All chains** by default) and by a search, at once. The
+    DeFi receipts in a line that leads to the DeFi tab; the suspicious ones hidden, counted, with a link to show them;
+    **Not spam** on a suspicious one always shows it, in all the wallets (its value counts once a read finds its
+    price), and **Hide** marks a token as spam.
+    The icons: a copy kept by the server (DefiLlama for the coins and chains, the explorer's for an EVM token,
+    Jupiter's for a Solana one; never the local network); one it could not get shows the first letter.
+  - **DeFi**: the [`/defi`](commands/defi.md) registrations with this address. A card for each protocol on top
+    (click to go to it), then each protocol with its icon, the link to its app, ↻ read, 🔔 alert, ✏️ edit and its
+    value: a loan (Aave, Morpho) with its health factor, the supplied and the borrowed (token, amount, value) and
+    the interest; a pool (Orca, Project X, Liquidswap) with each position's pair, range, amounts, fees to collect
+    and value. None: ＋ adds one with the address filled in. The DeFi tab on top keeps everything (prices,
+    liquidation, rates).
+  - **Transactions**: the movements of every chain of it (by period and direction, with the totals, the chain, the
+    other side and each transaction).
+  - **Approvals**: who may spend the wallet's tokens (an ERC-20 `approve` on the EVM chains, by Blockscout's
+    `Approval` events and the allowance now by the RPC; a delegate of a token account on Solana). **By contract**
+    or **By token**, by chain and by a search: the contract (the name the explorer gives it), the token, the
+    amount approved (**Unlimited** in red), what is at risk (what the wallet holds of the token, up to the
+    amount, at the price now) and the date. **Revoke** opens [revoke.cash](https://revoke.cash) on the wallet and
+    chain, where you sign with your wallet (the bot only reads). Read every 6 hours, or at once by the button; a
+    new unlimited one notifies where the wallet's alerts go (the first read only records). Base, Arbitrum and
+    Polygon need `wallets.blockscout.key`.
+
+  ＋ adds one (the chain **Automatic**: an `0x` on every EVM chain it is used on, see
+  [`/wallet`](commands/wallet.md)). The ⋯ by **Read all now**: 🔎 every EVM chain for every address at once (after a
+  Yes).
+- **📊 Report**, everything together:
+  - the **net worth**: the wallets + the DeFi registrations (what is supplied or in the pools, with the fees to
+    collect) − their debts; the leverage (debts / net worth) and the lowest health factor;
+  - **by platform**: each wallet and each registration, with its value, debt, fees, net and share;
+  - **exposure by asset**: what is held minus what is owed, in the wallets and in the DeFi; a wrapped coin counts as
+    its coin (WETH is ETH, cbBTC and WBTC are BTC, WHYPE is HYPE) and the stablecoins together as US$;
+  - a **chart of the net worth by platform**, stacked: the wallets (exact from the chain) and each DeFi protocol over
+    them. There is no public history of the DeFi positions: the bot keeps the value of each registration at its
+    last read of each day (`defi_daily`), so the stacked chart starts on the day all of them have one, never
+    guessed; until there are two such days, the chart is the one of the wallets alone, on its own scale;
+  - a registration without a value now (not read, an error) is out of the totals and said so. ↻ reads the DeFi now;
+  - **💸 interest of the loans**: what they earn and cost by year at the rates now, the net APY, each registration,
+    and the rates of each day (kept with the value of the day, `defi_daily`), with the interest of the period
+    estimated: each kept day counts 1/365 of its interest by year.
 
 🙈 **Hide values** (on by default, each time the page is opened) masks amounts, balances, values and addresses with `*`,
 as `/defi -mask` does, to share the screen; the HF, LTV, oracle and liquidation prices, the range and

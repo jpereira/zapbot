@@ -11,11 +11,12 @@ only the requested ones. Default: BTC, ETH, SOL and HYPE.
 | `-quiet`, `-q` | | Only the prices, one line per coin, with no header, no details and no footer. Handy for a text (`{/crypto -q}`) or for the [`/tts`](tts.md#commands-in-the-text) |
 | `-add`, `-a` | `<TOKEN>` | Enables a supported coin (bot owner or an [admin](bot.md#extra-admins) only) |
 | `-del`, `-d` | `<TOKEN>` | Disables a coin (bot owner or an [admin](bot.md#extra-admins) only) |
-| `-alert`, `-al` | `[rule]` | Without a rule, lists the alerts; with a rule (e.g. `BTC < 90000`), creates one (bot owner or an [admin](bot.md#extra-admins) only). The coin can also come first: `/crypto BTC -alert < 90000`. See [Price alerts](stocks.md#price-alerts) |
+| `-alert`, `-al` | `[rule]` | Without a rule, lists the alerts; with a rule (e.g. `BTC < 90000`), creates one (bot owner or an [admin](bot.md#extra-admins) only). Several values make a ladder: `BTC < 30000, 28000, 26000`. The coin can also come first: `/crypto BTC -alert < 90000`. See [Price alerts](stocks.md#price-alerts) |
 | `-msg`, `-m` | `<text>` | Together with `-alert`: the text goes at the start of the notification. It runs to the end of the command. See [Message in the notice](stocks.md#message-in-the-notice) |
 | `-rm` | `<#...\|all>` | Together with `-alert`: removes the alerts with those numbers (`-rm 2`, `-rm 1 2 3` or `-rm 1,2,3`), or all of them (`all`). If any number doesn't exist, none is removed |
 | `-pause`, `-pa` | `<#...\|all>` | Together with `-alert`: pauses those alerts (`-pause 2`, `-pause 1 3` or `all`). A paused one stays in the list with ⏸️ and is not checked until `-resume` |
 | `-resume`, `-re` | `<#...\|all>` | Together with `-alert`: resumes paused alerts. If the price crossed the value meanwhile, it notifies on the next check |
+| `-rearm` | `<%>` | Together with `-alert`, when creating: a fired step is armed again when the price goes this % back from it (0.1 to 50). See [Ladders](stocks.md#ladders-several-values) |
 | `-to` | `<destination>` | Together with `-alert`: notifies a contact (`/Jorge Pereira/`), a mention (`@Fulano Da Silva`), a group (`/L200 Group/`), a number (`+5521999999999`) or by email (`email`) instead of your private chat. Repeat for several: a single alert that notifies all of them. See [Notify another chat or by email](stocks.md#notify-another-chat-or-by-email) |
 
 Supported: BTC, ETH, SOL, HYPE, BNB, XRP, DOGE, ADA, TRX, AVAX, LINK, DOT, LTC, TON, SUI, PEPE,
@@ -114,6 +115,8 @@ monospaced block, and the one that rose the most:
 /crypto -a doge
 /crypto -d hype
 /crypto -alert ETH > 4000
+/crypto -alert ETH < 3000, 2800, 2500 -msg $COIN dropped to $VALUE
+/crypto -alert SOL > 5%, 10%, 20%
 /crypto -alert BTC < 90000 -to /L200 Group/
 /crypto -alert SOL > 200 -to /Jorge Pereira/
 /crypto -alert ETH < 3000 -to @Fulano Da Silva

@@ -40,7 +40,7 @@ module.exports = [
             sourceType: 'script',
             globals: {
                 ...globals.browser, el: 'readonly', api: 'readonly', manage: 'readonly', openForm: 'readonly', confirmBox: 'readonly',
-                messageBox: 'readonly', peoplePicker: 'readonly', fmtFull: 'readonly', state: 'readonly', T: 'readonly', sortableTable: 'readonly', fill: 'readonly', loadBar: 'readonly'
+                messageBox: 'readonly', peoplePicker: 'readonly', fmtFull: 'readonly', state: 'readonly', T: 'readonly', sortableTable: 'readonly', fill: 'readonly', loadBar: 'readonly', busyWhile: 'readonly'
             }
         }
     },

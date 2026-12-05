@@ -350,7 +350,12 @@ async function initializeDb() {
         dest_email: 'TEXT',
         recipients: 'TEXT',  // JSON [{ id, name, group } | { email }]: several -to
         message: 'TEXT',     // the -msg text, at the start of the notice
-        paused: 'INTEGER DEFAULT 0' // -alert -pause: stays in the list, but is not checked until -resume
+        paused: 'INTEGER DEFAULT 0', // -alert -pause: stays in the list, but is not checked until -resume
+        targets: 'TEXT',     // JSON [27500, 26500, ...]: the steps of a ladder (null: only target); target = the next one
+        fired: 'TEXT',       // JSON: the steps already fired (a ladder goes away when the last one fires)
+        rearm: 'REAL',       // -rearm <%>: a fired step is armed again when the price goes this far back
+        last_price: 'REAL',  // the price of the last check (the web shows where it is between the steps)
+        last_check_at: 'INTEGER'
     });
 
     /*
@@ -464,6 +469,20 @@ async function initializeDb() {
     await migrateDefiForAddressAndWallet();
     await dbRun(CREATE_DEFI_POSITIONS);
     await addColumns('defi_positions', { name: 'TEXT', ...ALERT_DEFI_COLUMNS });
+    // the value of each DeFi registration at the last read of each day (the history of Crypto > Report of the web)
+    await dbRun(`
+        CREATE TABLE IF NOT EXISTS defi_daily (
+            position_id INTEGER NOT NULL,
+            day TEXT NOT NULL,
+            value_usd REAL,
+            debt_usd REAL,
+            fees_usd REAL,
+            net_usd REAL,
+            PRIMARY KEY (position_id, day)
+        )
+    `);
+    // the interest of the loans by year at the rates of that day (what is supplied earns, what the debt costs)
+    await addColumns('defi_daily', { yield_usd: 'REAL', cost_usd: 'REAL' });
 
     /*
      * /welcome and /goodbye: each group's greeting (kind), with its own text (NULL: the language default).

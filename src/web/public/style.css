@@ -57,6 +57,9 @@ a { color: #53bdeb; }
 .login .version { color: var(--muted); font-size: 12px; word-break: break-word; }
 .login input { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--header); }
 .login button { padding: 10px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; }
+.login button:disabled, .login input:disabled { opacity: .65; cursor: progress; }
+.login button.busy::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: login-spin .7s linear infinite; }
+@keyframes login-spin { to { transform: rotate(360deg); } }
 .login .error { color: var(--deleted); min-height: 1.2em; }
 
 /* layout */
@@ -309,7 +312,25 @@ tr:last-child td { border-bottom: 0; }
 .icon-btn { padding: 2px 6px; border-radius: 6px; font-size: 14px; }
 .icon-btn:hover { background: var(--selected); }
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 10; }
-.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; width: min(560px, 94vw); max-height: 90vh; overflow-y: auto; display: grid; gap: 12px; }
+.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; width: min(560px, 94vw); max-height: 90vh; overflow-y: auto; display: grid; gap: 12px; position: relative; }
+/* A form while its save runs: darkened, a progress bar on top, nothing clickable */
+.modal.is-busy > :not(.modal-busy) { pointer-events: none; }
+.modal-busy { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; border-radius: inherit; background: rgba(0, 0, 0, .55); cursor: progress; }
+.modal-busy .loadbar { width: min(320px, 80%); }
+.modal-busy .loadbar-label { color: #fff; }
+/* The price alerts: the steps of a ladder, a track with where the price is, and the preview of the form */
+.ladder { display: grid; gap: 4px; min-width: 220px; }
+.ladder-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ladder-steps .chip { padding: 2px 8px; font-variant-numeric: tabular-nums; }
+.chip.step-fired { opacity: .6; text-decoration: line-through; }
+.chip.step-met { opacity: .5; text-decoration: line-through; }
+.ladder-track { position: relative; height: 6px; margin: 4px 6px; border-radius: 3px; background: var(--line); }
+.ladder-tick { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: var(--muted); }
+.ladder-tick.fired { background: var(--accent); }
+.ladder-price { position: absolute; top: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
+.ladder-now { font-size: 12px; }
+.ladder-gen { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ladder-gen input { width: 90px; }
 /* Crypto > Wallets: the summary (the totals, the chart of the total, the assets) */
 .crypto-portfolio { margin-bottom: 14px; }
 .crypto-stat-sub { font-size: 12px; }
@@ -324,6 +345,7 @@ tr:last-child td { border-bottom: 0; }
 .crypto-chart-cross { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .crypto-chart-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 .crypto-chart-axis, .crypto-chart-dates { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.crypto-chart-tip[hidden] { display: none; }
 .crypto-chart-tip { position: absolute; top: 18px; transform: translateX(-50%); pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; display: grid; gap: 2px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); white-space: nowrap; }
 .contact-trigger, .contact-heading { display: flex; align-items: center; gap: 10px; }
 .contact-trigger { max-width: 100%; text-align: left; border-radius: 6px; }
@@ -341,8 +363,9 @@ tr:last-child td { border-bottom: 0; }
 .modal .field { display: grid; gap: 4px; }
 .modal .field span, .modal .check span { color: var(--muted); font-size: 12px; }
 .modal .check { display: flex; gap: 8px; align-items: center; }
-.modal input[type=text], .modal input[type=datetime-local], .modal textarea, .modal select { background: var(--header); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
-.modal textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; resize: vertical; }
+.modal input[type=text], .modal input[type=datetime-local], .modal textarea, .modal select { background: var(--header); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+/* a message as it is typed (the same font of the chat), growing with it up to half the screen */
+.modal textarea { font: inherit; font-size: 14px; line-height: 1.45; min-height: 8.5em; max-height: 55vh; resize: vertical; }
 .modal .error { color: var(--deleted); min-height: 1.2em; }
 .modal p.warning { color: var(--deleted); font-weight: 600; border: 1px solid var(--deleted); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }
 .webpanel { min-width: 0; max-width: 100%; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; }
@@ -965,8 +988,231 @@ th.sorted-desc::after { content: ' ▼'; opacity: 1; color: var(--accent); }
 .crypto-alerts .chip { background: var(--chip); border-radius: 10px; padding: 2px 8px; }
 .crypto-alerts .chip-toggle { border: 0; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .crypto-alerts .chip-toggle:hover { filter: brightness(.92); }
+/* the interest of a card with one part: at the foot, above the alerts, so it lines up from card to card */
+.crypto-card-main { display: flex; flex-direction: column; gap: 6px; }
+.crypto-card-sum { margin-top: auto; padding: 10px 0 8px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.crypto-card-sum.empty { padding: 0; border: 0; }
+/* the cards of a row share their rows: the interest (and the alerts) start at the same height in each one */
+@supports (grid-template-rows: subgrid) {
+    .crypto-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+    .crypto-card-sum { margin-top: 0; align-self: start; }
+    .crypto-card-bottom { margin-top: 0; }
+}
 .crypto-card-bottom { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .crypto-card-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
 .crypto-in, .crypto-in .card-value { color: #30a46c; }
 .crypto-out, .crypto-out .card-value { color: #e5484d; }
 .crypto-history { margin-top: 16px; }
+/* A whole-screen wait for a slow button (busyWhile): only the progress bar, on the darkened page */
+.busy-overlay { cursor: progress; }
+.busy-modal { width: min(360px, 90vw); }
+
+/* Crypto > Report: the categorical colors of the chart (validated: CVD and contrast, dark and light) */
+:root { --rep-1: #338ced; --rep-2: #e76624; --rep-3: #00a888; --rep-4: #d28e05; --rep-5: #e24d8b; --rep-6: #9887ef; }
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme]) { --rep-1: #257de0; --rep-2: #f47230; --rep-3: #00b894; --rep-4: #f2a600; --rep-5: #ee7fac; --rep-6: #6a4ce2; }
+}
+:root[data-theme="light"] { --rep-1: #257de0; --rep-2: #f47230; --rep-3: #00b894; --rep-4: #f2a600; --rep-5: #ee7fac; --rep-6: #6a4ce2; }
+.rep-layer { stroke: var(--panel); stroke-width: 2px; stroke-linejoin: round; opacity: 0.9; vector-effect: non-scaling-stroke; }
+.rep-s1 { fill: var(--rep-1); background: var(--rep-1); }
+.rep-s2 { fill: var(--rep-2); background: var(--rep-2); }
+.rep-s3 { fill: var(--rep-3); background: var(--rep-3); }
+.rep-s4 { fill: var(--rep-4); background: var(--rep-4); }
+.rep-s5 { fill: var(--rep-5); background: var(--rep-5); }
+.rep-s6 { fill: var(--rep-6); background: var(--rep-6); }
+.rep-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 6px; font-size: 12.5px; }
+.rep-key { display: inline-flex; align-items: center; gap: 6px; }
+.rep-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; }
+
+/* Crypto: the suspicious tokens (without a known price), hidden by default; shown with a tag */
+.crypto-spam-note { display: none; }
+.hide-spam .crypto-spam { display: none; }
+.hide-spam .crypto-spam-note { display: block; }
+.spam-tag { color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; text-transform: lowercase; white-space: nowrap; }
+/* Hide (Show) a token: a quiet word, only on the row under the mouse (always on a touch screen) */
+.crypto-hide { background: none; border: 0; padding: 2px 4px; color: var(--muted); font-size: 12px; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.crypto-hide:hover, .crypto-hide:focus-visible { color: var(--text); text-decoration: underline; }
+tr:hover .crypto-hide, .crypto-hide:focus-visible, .crypto-show { opacity: 1; }
+@media (hover: none) { .crypto-hide { opacity: .8; } }
+/* the tokens in a grid of their own: a box, a header band, a line between rows and between columns */
+.crypto-subtable { width: auto; min-width: 460px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.crypto-subtable th, .crypto-subtable td { padding: 6px 14px; border-bottom: 1px solid var(--line); border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-size: 13px; vertical-align: middle; }
+.crypto-subtable th:last-child, .crypto-subtable td:last-child { border-right: 0; }
+.crypto-subtable tbody tr:last-child td { border-bottom: 0; }
+.crypto-subtable th { background: var(--header); position: static; font-size: 12px; color: var(--muted); }
+.crypto-subtable tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.crypto-subtable tbody tr:hover td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.crypto-subtable td.num, .crypto-subtable th:nth-child(n+2):not(:last-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.crypto-subtable .spam-tag { margin-left: 6px; }
+.crypto-subline { font-size: 13px; }
+.crypto-name { white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.crypto-when { font-size: 12px; }
+.linklike { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.row-menu summary { list-style: none; cursor: pointer; font-size: 18px; line-height: 1; }
+/* the ⋯ of a toolbar: the size of its buttons */
+.toolbar-menu summary { display: inline-flex; align-items: center; height: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.row-menu summary::-webkit-details-marker { display: none; }
+.row-menu-list { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 160px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgb(0 0 0 / 35%); }
+.row-menu-list button { display: flex; gap: 8px; align-items: center; background: none; border: 0; padding: 7px 10px; border-radius: 6px; color: var(--text); text-align: left; cursor: pointer; font-size: 13px; }
+.row-menu-list button:hover, .row-menu-list button:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.row-menu-icon { width: 18px; text-align: center; }
+.crypto-spam-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+/* Crypto: the interest of a loan (each asset with its rate, the net by year) */
+.crypto-interest { display: flex; flex-direction: column; gap: 3px; }
+.crypto-rates td:nth-child(n+2), .crypto-rates th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Crypto > Wallets: the chosen wallet in the middle, the list of the wallets on the side (like a wallet app) */
+.wallet-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.wallet-main { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.wallet-list { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 12px; }
+.wallet-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; }
+.wallet-card:hover { background: var(--hover); }
+.wallet-card.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+.wallet-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wallet-card-text { min-width: 0; flex: 1; }
+.wallet-card-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wallet-card-sub { display: flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; }
+.wallet-card-usd { margin-left: auto; color: var(--text); font-variant-numeric: tabular-nums; }
+.wallet-copy { font-size: 13px; padding: 0 2px; line-height: 1; }
+
+.wallet-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 42%); gap: 16px; align-items: start; }
+.wallet-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 17px; }
+.wallet-address { font-size: 15px; font-variant-numeric: tabular-nums; }
+.wallet-total { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 8px 0 10px; }
+.wallet-total-usd { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.wallet-change { font-size: 15px; font-weight: 600; }
+.wallet-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+.wallet-strip .bell { font-size: 16px; }
+.wallet-chart .crypto-chart-axis, .wallet-chart .crypto-chart-dates { font-size: 11px; }
+/* the chart of the wallet: low, the width of its column (stretched: the line keeps its width) */
+.wallet-chart .crypto-chart-svg { height: 120px; }
+.wallet-chart .crypto-chart-dot { display: none; }
+.wallet-content .crypto-subline { margin-top: 10px; }
+.wallet-tokens td.row-actions { white-space: nowrap; text-align: right; }
+
+.wallet-tabs { display: flex; gap: 22px; margin: 18px 0 12px; border-bottom: 1px solid var(--line); }
+.wallet-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 2px; margin-bottom: -1px; font: inherit; font-size: 15px; color: var(--muted); cursor: pointer; }
+.wallet-tab.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.wallet-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.wallet-controls .crypto-spam-toggle { margin-left: auto; }
+.wallet-chain-pick { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.wallet-chain-select { border: 0; background: transparent; color: var(--text); font: inherit; }
+.wallet-search { flex: 0 1 300px; min-width: 160px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
+
+/* the icons: a token's with its chain's in the corner; the chains of a wallet one over the other */
+.tok-cell { display: inline-flex; align-items: center; gap: 12px; }
+.tok-icon { position: relative; width: 32px; height: 32px; flex: none; }
+.tok-img { width: 32px; height: 32px; border-radius: 50%; display: block; object-fit: cover; }
+.tok-badge { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); object-fit: cover; }
+.tok-name { display: flex; flex-direction: column; line-height: 1.25; }
+.tok-chain { font-size: 12px; }
+.chain-stack { display: inline-flex; flex: none; }
+.chain-img { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); object-fit: cover; }
+.chain-stack > * + * { margin-left: -7px; }
+.img-letter { display: inline-flex; align-items: center; justify-content: center; background: var(--chip); color: var(--text); font-weight: 700; font-size: 12px; }
+.tok-badge.img-letter { font-size: 8px; }
+
+/* fixed columns: hiding the suspicious ones (or a search) does not move them */
+.wallet-tokens { width: 100%; table-layout: fixed; }
+.wallet-tokens .wcol-tok { width: 30%; }
+.wallet-tokens .wcol-price { width: 21%; }
+.wallet-tokens .wcol-amount { width: 22%; }
+.wallet-tokens .wcol-usd { width: 15%; }
+.wallet-tokens .wcol-act { width: 12%; min-width: 130px; }
+.wallet-tokens td { overflow: hidden; text-overflow: ellipsis; }
+.wallet-tokens .tok-cell { max-width: 100%; }
+.wallet-tokens .tok-name { min-width: 0; overflow: hidden; }
+.wallet-tokens .tok-name b, .wallet-tokens .tok-chain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crypto-assets th { text-transform: uppercase; font-size: 12px; letter-spacing: 0.4px; }
+.crypto-assets td { vertical-align: middle; }
+.crypto-out-list summary { cursor: pointer; }
+.crypto-reread { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; font-size: 13.5px; }
+.crypto-progress { position: relative; display: inline-block; width: 180px; height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+.crypto-progress .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; transition: width .4s; }
+.crypto-out-list .crypto-subtable { margin-top: 8px; }
+.wallet-tokens th { text-transform: uppercase; font-size: 12px; letter-spacing: 0.4px; }
+.wallet-tokens td { padding-top: 12px; padding-bottom: 12px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.wallet-tokens th:nth-child(4), .wallet-tokens td:nth-child(4) { text-align: right; }
+.wallet-ch { font-size: 12.5px; margin-left: 4px; }
+.wallet-content .cards { margin-bottom: 12px; }
+/* a wallet's DeFi: a card per protocol on top, then each protocol with its blocks (a loan, the pools) */
+.tok-icon.tok-sm, .tok-sm .tok-img { width: 26px; height: 26px; }
+.wd-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.wd-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wd-card:hover { border-color: var(--accent); }
+.wd-card .tok-name span { font-size: 12px; }
+.wd-proto { margin-bottom: 26px; scroll-margin-top: 12px; }
+.wd-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.wd-head h3 { margin: 0; font-size: 18px; text-transform: none; letter-spacing: normal; color: var(--text); }
+.wd-head .row-actions { margin-left: 4px; }
+.wd-value { margin-left: auto; font-size: 18px; }
+.wd-block { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 10px 12px; margin-bottom: 10px; }
+.wd-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.wd-badge { padding: 2px 10px; border-radius: 6px; background: var(--line); font-size: 12px; font-weight: 600; }
+.wd-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.wd-table td, .wd-table th { padding: 8px 10px; text-align: left; vertical-align: middle; }
+.wd-table .num { text-align: right; }
+.wd-table tbody tr + tr td { border-top: 1px solid var(--line); }
+.wd-subhead th { font-weight: 500; font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--line) 45%, transparent); }
+.wdcol-tok { width: 40%; } .wdcol-amount { width: 35%; } .wdcol-usd { width: 25%; }
+.wdcol-pool { width: 34%; } .wdcol-bal { width: 24%; } .wdcol-fees { width: 22%; } .wdcol-lusd { width: 20%; }
+.wd-table .crypto-rangebar { margin-top: 6px; max-width: 220px; }
+.wd-pair { display: inline-flex; flex: none; }
+.wd-pair .tok-img, .wd-pair .img-letter { width: 24px; height: 24px; }
+.wd-pair > :nth-child(2) { margin-left: -8px; box-shadow: 0 0 0 2px var(--panel); border-radius: 50%; }
+.wd-read { font-size: 12px; }
+.wd-foot { margin-top: 6px; align-items: center; gap: 12px; }
+/* a wallet's approvals */
+.ap-views { display: inline-flex; gap: 6px; }
+.ap-read { margin-left: auto; }
+.ap-summary { margin-bottom: 10px; }
+.ap-table { width: 100%; }
+.ap-contract { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ap-tokens { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.ap-token { display: inline-flex; align-items: center; gap: 6px; }
+.ap-token .tok-icon.tok-sm, .ap-token .tok-sm .tok-img { width: 20px; height: 20px; }
+.ap-token .tok-badge { width: 11px; height: 11px; }
+.ap-unlimited { color: #e5484d; font-weight: 600; }
+.ap-revoke { padding: 4px 10px; font-size: 13px; }
+
+@media (max-width: 1000px) {
+    .wallet-layout { grid-template-columns: 1fr; }
+    .wallet-list { order: -1; position: static; flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .wallet-card { min-width: 250px; }
+    .wallet-head { grid-template-columns: 1fr; }
+}
+
+/* a wallet's transactions, the way a wallet app shows them */
+.tx-list { display: flex; flex-direction: column; }
+.tx-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(220px, 2fr) minmax(150px, 1.2fr) minmax(150px, 1fr); gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.tx-failed { opacity: .55; }
+.tx-when { font-size: 13px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tx-hash { display: inline-flex; align-items: center; gap: 6px; }
+.tx-hash .chain-img { width: 16px; height: 16px; box-shadow: none; }
+.tx-status.failed { color: var(--bad, #e5534b); }
+.tx-what { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tx-avatar { width: 32px; height: 32px; border-radius: 8px; flex: none; object-fit: cover; }
+.tx-person { display: inline-flex; align-items: center; justify-content: center; font-size: 20px; filter: grayscale(1); }
+.tx-what-text { min-width: 0; font-size: 13px; }
+.tx-what-text b { display: block; }
+.tx-who { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tx-name { font-weight: 600; }
+.tx-amount { font-size: 13px; }
+.tx-amount-line { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tx-token { width: 16px; height: 16px; border-radius: 50%; }
+.tx-usd { font-size: 12px; }
+.tx-gas { font-size: 12px; text-align: right; }
+.tx-end { display: flex; align-items: center; gap: 12px; padding: 16px 0 4px; font-size: 12px; }
+.tx-end::before, .tx-end::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+@media (max-width: 760px) {
+    .tx-row { grid-template-columns: 1fr auto; gap: 8px 12px; }
+    .tx-what { grid-column: 1 / -1; order: -1; }
+    .tx-gas { grid-column: 1 / -1; text-align: left; }
+    .tx-amount { text-align: right; min-width: 0; padding-right: 4px; }
+    .tx-amount-line { justify-content: flex-end; }
+}
+.crypto-subtable .tok-cell { display: inline-flex; align-items: center; gap: 6px; }
+.crypto-subtable .tok-sm-img { width: 18px; height: 18px; }
+.crypto-receipts th:nth-child(n+2):not(:last-child) { text-align: left; }
+.crypto-receipts th:nth-child(4) { text-align: right; }

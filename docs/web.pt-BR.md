@@ -362,6 +362,19 @@ quem avisa e a mensagem. Um preço mantém os centavos (`6.20`). Adicionar ou ed
 então as checagens são as mesmas: um símbolo que não existe, o preço que não dá para ler e a regra "já atendida" são
 recusados com o mesmo texto. Uma edição mantém a data em que o alerta foi criado.
 
+- **Escadas**: uma regra com vários valores (`ETH < 3000, 2800, 2500`, veja
+  [Escadas](commands/stocks.md#escadas-vários-valores)) mostra cada degrau (✅ os disparados), a coluna **progresso**
+  (`1/3` com uma barra) e uma trilha com o preço da última verificação entre os degraus. Uma edição mantém o ✅ dos
+  degraus que continuam na regra.
+- **O formulário** mostra, enquanto você digita, os degraus com o preço de agora (os já cruzados aparecem riscados:
+  ficam de fora) e o aviso do primeiro degrau com as [variáveis](commands/stocks.md#mensagem-no-aviso) preenchidas.
+  **🪜 Gerar degraus** preenche a regra a partir de *de / até / a cada* (`3000`, `2500`, `250` → `3000, 2750, 2500`),
+  e os botões `$COIN`, `$VALUE`... inserem uma variável na mensagem. **rearmar %** é o `-rearm`.
+- **🧩 Agrupar parecidos** junta os alertas com o mesmo tipo, símbolo, direção, mensagem e destino em uma escada
+  (fica o mais antigo, com todos os degraus e o ✅ de cada um). Mostra o que vai fazer e pergunta Sim/Não antes.
+- Enquanto um formulário salva, ele escurece sob uma barra de progresso e nada pode ser clicado: um segundo clique
+  não envia de novo. Vale para todos os formulários da página.
+
 ![Editando um alerta: a regra, a mensagem e quem é avisado, com a busca de contatos aberta](assets/web/pt-BR/alerts-edit.png)
 
 ![O formulário para adicionar um alerta](assets/web/pt-BR/form-add.png)
@@ -467,23 +480,93 @@ todo o resto estão em [Atendimento automático](flows.md).
 
 ## Cripto
 
-🪙 Duas abas:
+🪙 Três abas (toda tabela ordena com um clique no título de uma coluna):
 
 - **DeFi**: duas linhas, 🏦 Empréstimos (Aave, Morpho) e 💧 Liquidez (Orca, Project X, Liquidswap), cada
   uma com os totais (líquido, fornecido, para quitar e o menor HF; na faixa e as taxas), e um cartão para
   cada cadastro do [`/defi`](commands/defi.md) com o status da última leitura: o **health
   factor** do Aave e do Morpho em cores (verde a partir de 2, amarelo a partir de 1,3, vermelho abaixo), o líquido, o
   fornecido, o emprestado e quanto falta para quitar cada token (a dívida com os juros até a leitura); da Orca, do Project X e do Liquidswap, dentro ou fora da faixa, as posições e as taxas a
-  coletar. ✏️ ajusta os alertas: ligado/desligado (a faixa de uma posição de liquidez), o health factor
+  coletar. Os empréstimos mostram também os **juros**: cada ativo com a taxa e quanto rende ou custa por ano, o
+  líquido por ano e por mês, o APY sobre o líquido e quanto dos juros da dívida o fornecido paga. O Aave chama as
+  taxas de Supply APY e Borrow APY; o Morpho, de APY (fornecer; a de um vault já sem a taxa dele) e Rate (pegar
+  emprestado): aqui, APY para todos. Um colateral no Morpho não rende; as recompensas do Morpho ficam à parte; uma
+  taxa quebrada da API (acima de 1000%) é desconhecida, e as somas avisam que são parciais. ✏️ ajusta os alertas: ligado/desligado (a faixa de uma posição de liquidez), o health factor
   (`/defi -hf`), as taxas e quem é avisado; ↻ lê agora; ＋ adiciona um cadastro (as mesmas conferências do comando).
-- **Carteiras**, no topo, o **📊 Resumo** de todas: o total em US$, a variação em 24 h e no período (7 d, 30 d,
-  90 d, 1 a ou 3 a, com ▲/▼), a máxima e a mínima, um gráfico do total (o mouse mostra a data, o valor e a variação
-  desde o início) e uma tabela por ativo (quantidade, preço, 24 h, período, valor e fatia). O histórico é uma
-  **estimativa**: o saldo de cada carteira é levado para trás pelos movimentos e valorizado pelo fechamento diário da
-  Binance; a partir da primeira leitura de cada dia, o saldo real daquele dia o substitui (`crypto_wallet_daily`).
-  Abaixo, as carteiras do [`/wallet`](commands/wallet.md) (uma tabela ordenável: o saldo, US$, entradas e
-  saídas em 30 dias, o último movimento, o alerta), ＋ para adicionar, e 📜 para os movimentos de uma carteira: por
-  período e direção, com os totais, o outro lado (um link para o explorer) e cada transação.
+- **Carteiras**, no topo, o **📊 Resumo** da moeda de cada rede (BTC, ETH, POL, SOL) e dos tokens com preço
+  conhecido (ERC-20 e SPL): o total agora, o resultado de **mercado** em 24 h e no período (7 d, 30 d, 90 d, 1 a ou
+  3 a, com ▲/▼), a máxima e a mínima, um gráfico do total (o mouse mostra a data, o valor e a variação desde o início)
+  e uma tabela por moeda ou token (quantidade, preço, a variação dele em 24 h e no período, valor e fatia).
+  - Os tokens têm preço **pelo contrato** na DefiLlama, nunca pelo símbolo (qualquer um cria um token chamado
+    "USDC"). Um ERC-20 só conta quando o explorer também o lista e os dois preços batem em até 10%. Os recibos do Aave
+    (aTokens e tokens de dívida) ficam listados à parte, com o valor na aba DeFi; os tokens sem preço conhecido (em
+    geral airdrops de spam) são **suspeitos**: nunca entram num total e ficam ocultos, com **Ocultar tokens suspeitos**
+    marcado por padrão (a cada vez que a página é aberta); desmarcado, aparecem com a etiqueta *suspeito*. Um token com preço
+    também pode ser spam (airdrops de poeira): **Ocultar** na linha dele (resumo ou os tokens de uma carteira) **marca como spam** para toda carteira da rede
+    dele (pelo contrato), fora de todo total, oculto com os suspeitos, os movimentos dele fora das entradas/saídas e sem
+    aviso; **Mostrar** ali desmarca, na hora. O histórico de um token vem das transferências dele
+    (EVM) ou dos saldos de token de cada transação (Solana); um cujo saldo muda sem transferência (um rebase, uma taxa
+    na transferência) fica fora do histórico, com o motivo.
+  - Os saldos vêm **da blockchain, exatos**: Bitcoin por cada transação (mempool.space), as redes EVM pelo histórico
+    de saldo do Blockscout (transações internas e taxas também), a Solana pelo saldo depois de cada transação
+    (`postBalances`). O RPC público da Solana limita por IP, então o histórico dela é lido um pouco a cada minuto em
+    segundo plano (15 transações, 1 s entre cada; num HTTP 429 espera de 5 min a 1 h) e guardado (`crypto_balance_points`); até chegar à primeira transação, a carteira fica fora dos períodos que
+    ainda não cobre. Os preços: o fechamento diário da Binance (POL antes de existir: MATIC); agora e há 24 h, as 24 h
+    móveis da Binance.
+  - **Mercado** é o que o preço fez com as moedas que você tinha, sem o que entrou e saiu (entradas − saídas, taxas
+    incluídas, cada uma pelo preço do dia dela), mostrado embaixo; o % é o retorno pelo método Modified Dietz.
+  - Uma carteira sem saldo ou preço conhecido no início do período fica **fora** do gráfico e da variação do
+    período, com o motivo na tela; nada é chutado. Uma leitura lenta das redes mostra uma barra de progresso.
+  - **Histórico capturado**: a parte do valor de agora que está no gráfico (de 0% a 100%) e quanto ficou fora.
+    **Reler históricos** lê de novo o histórico de cada moeda e token, com o progresso na tela; as posições fora
+    ficam numa lista fechada, por carteira e motivo, com o valor de agora de cada uma.
+  Abaixo, as carteiras do [`/wallet`](commands/wallet.md), como num app de carteira: uma para cada endereço (um
+  `0x` em todas as redes EVM dele é uma carteira), listadas ao lado com as redes, o nome, o endereço (⧉ copia) e o
+  total. A escolhida no meio: o total, a variação de 24 h (a dos preços, sem o que entrou e saiu) e o gráfico dela;
+  entrou / saiu em 30 dias, o último movimento, 🔔 o alerta e o ⋯ (✏️ editar, ↻ ler agora, 🔎 todas as redes EVM,
+  🗑️ apagar de todas as redes). O nome, o alerta, o mínimo e o destino são do endereço: os mesmos em toda rede. O
+  total soma os tokens e o líquido dos cadastros DeFi do endereço (o detalhe passando o mouse). Quatro abas:
+  - **Tokens**: cada moeda e token de cada rede, com o ícone e o da rede no canto, o preço (e a variação de 24 h),
+    a quantidade e o valor; por rede (**Todas as redes** por padrão) e por uma busca, na hora. Os recibos de DeFi
+    numa linha que leva à aba DeFi; os suspeitos ocultos, contados, com um link para mostrá-los;
+    **Não é spam** num suspeito o exibe sempre, em todas as carteiras (o valor conta quando uma leitura achar o preço),
+    e **Ocultar** marca um token como spam. Os ícones: uma
+    cópia guardada pelo servidor (a DefiLlama para as moedas e redes, o do explorer para um token EVM, o da Jupiter
+    para um da Solana; nunca a rede local); um que não deu para pegar mostra a primeira letra.
+  - **DeFi**: os cadastros do [`/defi`](commands/defi.md) com este endereço. Um card por protocolo no topo (clique
+    para ir até ele), depois cada protocolo com o ícone, o link para o app, ↻ ler, 🔔 alerta, ✏️ editar e o valor:
+    num empréstimo (Aave, Morpho), o health factor, o fornecido e o emprestado (token, quantidade, valor) e os
+    juros; numa pool (Orca, Project X, Liquidswap), cada posição com o par, a faixa, as quantidades, as fees a
+    coletar e o valor. Sem cadastro: ＋ adiciona um com o endereço preenchido. A aba DeFi do topo continua com tudo
+    (preços, liquidação, taxas).
+  - **Transações**: os movimentos de todas as redes dela (por período e direção, com os totais, a rede, o outro
+    lado e cada transação).
+  - **Aprovações**: quem pode gastar os tokens da carteira (um `approve` ERC-20 nas redes EVM, pelos eventos
+    `Approval` do Blockscout e o valor de agora pelo RPC; um delegado de uma conta de token na Solana). **Por
+    contrato** ou **Por token**, por rede e por busca: o contrato (o nome que o explorer dá), o token, o valor
+    aprovado (**Ilimitado** em vermelho), o que está em risco (o que a carteira tem do token, até o aprovado, ao
+    preço de agora) e a data. **Revogar** abre o [revoke.cash](https://revoke.cash) na carteira e na rede, onde
+    você assina com a sua carteira (o bot só lê). Lidas a cada 6 horas, ou na hora pelo botão; uma ilimitada nova
+    avisa para onde vão os alertas da carteira (a primeira leitura só registra). Base, Arbitrum e Polygon
+    precisam da `wallets.blockscout.key`.
+
+  ＋ adiciona uma (a rede **Automático**: um `0x` em toda rede EVM em que ele é usado, veja o
+  [`/wallet`](commands/wallet.md)). O ⋯ ao lado de **Ler todas agora**: 🔎 todas as redes EVM em todos os
+  endereços de uma vez (depois de um Sim).
+- **📊 Relatório**, tudo junto:
+  - o **patrimônio líquido**: as carteiras + os cadastros DeFi (o fornecido ou nas pools, com as fees a coletar) −
+    as dívidas deles; a alavancagem (dívidas / patrimônio) e o menor health factor;
+  - **por plataforma**: cada carteira e cada cadastro, com valor, dívida, fees, líquido e fatia;
+  - **exposição por ativo**: o que se tem menos o que se deve, nas carteiras e na DeFi; uma moeda embrulhada conta
+    como a moeda (WETH é ETH, cbBTC e WBTC são BTC, WHYPE é HYPE) e as stablecoins juntas como US$;
+  - um **gráfico do patrimônio por plataforma**, empilhado: as carteiras (exatas pela blockchain) e cada protocolo
+    DeFi por cima. Não existe histórico público das posições DeFi: o bot guarda o valor de cada cadastro na última
+    leitura de cada dia (`defi_daily`), então o gráfico empilhado começa no dia em que todos têm um, nunca chutado;
+    até haver dois desses dias, o gráfico é o das carteiras sozinhas, na escala delas;
+  - um cadastro sem valor agora (não lido, com erro) fica fora dos totais, com o aviso. ↻ lê a DeFi agora;
+  - **💸 juros dos empréstimos**: quanto rendem e custam por ano nas taxas de agora, o APY líquido, cada cadastro e as
+    taxas de cada dia (guardadas com o valor do dia, `defi_daily`), com os juros do período estimados: cada dia
+    guardado conta 1/365 dos juros por ano dele.
 
 🙈 **Ocultar valores** (ligado por padrão, a cada vez que a página é aberta) esconde quantidades, saldos, valores e endereços com
 `*`, como o `/defi -mask`, para compartilhar a tela; o HF, o LTV, os preços do oráculo e de liquidação, a

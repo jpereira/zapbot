@@ -707,14 +707,16 @@ describe('alerts, shortcuts, schedule, stats and settings', () => {
         const sections = await list('alerts');
         assert.deepEqual(sections.map(x => x.title), ['price', 'watch']);
         const [price, watch] = sections;
-        assert.deepEqual(price.rows[0].slice(1, 4), ['crypto', 'BTC', '> 96000']);
-        assert.equal(price.rows[0][6], '🔔 vender!');
+        assert.deepEqual(price.rows[0].slice(1, 3), ['crypto', 'BTC']);
+        assert.equal(price.rows[0][3].text, '> 96000');
+        assert.equal(price.rows[0][4], '', 'one value: no progress');
+        assert.equal(price.rows[0][7], '🔔 vender!');
         assert.equal(price.values[0].message, 'vender!', 'editing keeps the stored message without the display prefix');
         await bot.dbRun("INSERT INTO price_alerts (kind, symbol, op, target, created_at) VALUES ('acao', 'USD', '>', 6.2, 1), ('acao', 'EUR', '<', 5.555, 1), ('crypto', 'ADA', '<', 0.00012, 1)");
         const targets = (await list('alerts'))[0];
-        assert.deepEqual(targets.rows.slice(1).map(r => r[3]), ['> 6.20', '< 5.555', '< 0.00012'], 'a price keeps its cents');
+        assert.deepEqual(targets.rows.slice(1).map(r => r[3].text), ['> 6.20', '< 5.555', '< 0.00012'], 'a price keeps its cents');
         assert.equal(targets.values[1].rule, 'USD > 6.20');
-        assert.deepEqual(price.rows[0][5], { text: 'Fulano', title: 'Fulano' }, 'the text, and the hover with the resolved name');
+        assert.deepEqual(price.rows[0][6], { text: 'Fulano', title: 'Fulano' }, 'the text, and the hover with the resolved name');
         assert.deepEqual(watch.rows.map(r => [r[0], r[3]]), [['boleto', 2], ['/pix/i', 0]]);
     });
 
@@ -1188,14 +1190,45 @@ describe('alerts and notes: editing, deleting and playing', () => {
 
         const section = (await (await get('/api/lists/alerts', cookie)).json()).sections[0];
         assert.equal(section.manage.canEdit, true);
-        assert.deepEqual(section.values[0], { kind: 'stocks', rule: 'USD < 5', message: 'caiu', recipients: [{ id: 'x@c.us', name: 'Fulano', group: false }] });
+        assert.deepEqual(section.values[0], { kind: 'stocks', rule: 'USD < 5', rearm: '', message: 'caiu', recipients: [{ id: 'x@c.us', name: 'Fulano', group: false }] });
         // ⧉ Duplicate: the add form filled with the row's values makes a second alert, the same one
         const copy = await manage({ section: 'price', op: 'add', ...section.values[0], recipients: [] }); // x@c.us: not a real contact here
         assert.equal(copy.status, 200, JSON.stringify(copy.body));
         const copies = await bot.dbAll('SELECT kind, symbol, op, target, message FROM price_alerts ORDER BY id');
         assert.equal(copies.length, 2);
         assert.deepEqual(copies[1], copies[0]);
-        assert.deepEqual(section.manage.editFields, ['rule', 'message', 'recipients']);
+        assert.deepEqual(section.manage.editFields, ['rule', 'rearm', 'message', 'recipients']);
+    });
+
+    test('a price ladder in the web: the steps and the progress, an edit keeps the fired ones, the preview and "group alike"', async () => {
+        const added = await manage({ section: 'price', op: 'add', kind: 'stocks', rule: 'USD < 5.10, 5.00, 4.90', rearm: '2', message: '$COIN $RULE $VALUE' });
+        assert.equal(added.status, 200, JSON.stringify(added.body));
+        const a = await bot.dbGet('SELECT * FROM price_alerts');
+        assert.deepEqual([JSON.parse(a.targets), a.rearm, a.last_price], [[5.1, 5, 4.9], 2, 5.2]);
+
+        // the first step fired: the list shows it, and an edit with the same steps keeps its ✅
+        await bot.dbRun('UPDATE price_alerts SET fired = ?, target = 5 WHERE id = ?', ['[5.1]', a.id]);
+        let section = (await (await get('/api/lists/alerts', cookie)).json()).sections[0];
+        assert.deepEqual(section.rows[0][4], { bar: 1 / 3, text: '1/3' });
+        assert.deepEqual(section.rows[0][3].ladder.steps.map(s => [s.text, s.fired]), [['5.10', true], ['5', false], ['4.90', false]]);
+        assert.equal(section.values[0].rule, 'USD < 5.10, 5, 4.90');
+        const edited = await manage({ section: 'price', op: 'edit', id: a.id, rule: section.values[0].rule, rearm: '', message: 'outra' });
+        assert.equal(edited.status, 200, JSON.stringify(edited.body));
+        const b = await bot.dbGet('SELECT * FROM price_alerts');
+        assert.deepEqual([JSON.parse(b.targets), JSON.parse(b.fired), b.target, b.rearm, b.message], [[5.1, 5, 4.9], [5.1], 5, null, 'outra']);
+
+        const preview = await manage({ section: 'price', op: 'preview', kind: 'stocks', rule: 'USD < 5.30, 5.00', message: '$COIN $RULE $V' });
+        assert.equal(preview.status, 200, JSON.stringify(preview.body));
+        assert.deepEqual(preview.body.steps.map(s => s.met), [true, false]);
+        assert.match(preview.body.message, /USD < R\$ 5,0000$/);
+
+        await manage({ section: 'price', op: 'add', kind: 'stocks', rule: 'USD < 4.80', message: 'outra' });
+        const dry = await manage({ section: 'price', op: 'merge', dry: true });
+        assert.equal(dry.body.groups.length, 1);
+        assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM price_alerts')).n, 2);
+        await manage({ section: 'price', op: 'merge' });
+        const merged = await bot.dbAll('SELECT targets, fired FROM price_alerts');
+        assert.deepEqual(merged.map(r => [JSON.parse(r.targets), JSON.parse(r.fired)]), [[[5.1, 5, 4.9, 4.8], [5.1]]]);
     });
 
     const seal = (text, key) => {

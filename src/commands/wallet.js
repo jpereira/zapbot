@@ -58,13 +58,20 @@ async function cmdWallet({ msg, opts }) {
         const [address, ...name] = words;
         const r = await W.addWallet({ chain, address, name: name.join(' ') });
         if (!r.ok) return msg.reply(r.error);
-        const read = await W.checkWallet(r.wallet, { notify: false });
-        const w = await W.getWallet(r.wallet.id);
-        const chainInfo = W.CHAINS[w.chain];
-        return msg.reply(t(read.ok ? 'wallet.added' : 'wallet.addedNotRead', {
-            name: W.label(w), chain: chainInfo.name, balance: w.balance == null ? '?' : `${W.fmtAmount(w.balance)} ${chainInfo.symbol}`,
-            usd: w.balance_usd != null ? ` (${W.fmtUsd(w.balance_usd)})` : '', count: read.added, error: read.error ?? ''
-        }));
+        // one line for each chain it was added on (an 0x address: every EVM chain it is used on)
+        const lines = [];
+        for (const added of r.wallets) {
+            const read = await W.checkWallet(added, { notify: false });
+            const w = await W.getWallet(added.id);
+            const chainInfo = W.CHAINS[w.chain];
+            lines.push(t(read.ok ? 'wallet.added' : 'wallet.addedNotRead', {
+                name: W.label(w), chain: chainInfo.name, balance: w.balance == null ? '?' : `${W.fmtAmount(w.balance)} ${chainInfo.symbol}`,
+                usd: w.balance_usd != null ? ` (${W.fmtUsd(w.balance_usd)})` : '', count: read.added, error: read.error ?? ''
+            }));
+        }
+        if (r.unused) lines.push(t('wallet.evmUnused'));
+        if (r.unknown.length) lines.push(t('wallet.evmUnknown', { chains: r.unknown.map(u => W.CHAINS[u.chain].name).join(', ') }));
+        return msg.reply(lines.join('\n'));
     }
     if (o.rm) {
         const ws = await pick(words[0] ?? '');
@@ -99,11 +106,15 @@ async function cmdWallet({ msg, opts }) {
         let added = 0;
         const errors = [];
         for (const w of ws) {
-            const r = await W.checkWallet(w);
+            const r = await W.checkWallet(w, { full: true });
             added += r.added;
             if (!r.ok) errors.push(`${W.label(w)}: ${r.error}`);
         }
-        return msg.reply(t('wallet.checked', { n: ws.length, added }) + (errors.length ? `\n⚠️ ${errors.join('\n⚠️ ')}` : ''));
+        // all of them: also the EVM chains each address started to be used on
+        const found = words[0] ? [] : await W.searchEvmChains({ force: true });
+        return msg.reply(t('wallet.checked', { n: ws.length, added }) +
+            (found.length ? `\n${t('wallet.evmFound', { list: found.map(w => `${W.label(w)} · ${W.CHAINS[w.chain].name}`).join(', ') })}` : '') +
+            (errors.length ? `\n⚠️ ${errors.join('\n⚠️ ')}` : ''));
     }
     return list(msg);
 }

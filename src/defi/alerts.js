@@ -69,10 +69,32 @@ async function checkHealth(p, n, wasRead) {
     }
 }
 
-// The last read of a position, for the status of the web (Crypto → DeFi)
+// The last read of a position, for the status of the web (Crypto → DeFi), and its value of the day (Crypto → Report)
 async function saveStatus(p, wasRead, error = null) {
     const status = error ? { error: String(error).slice(0, 200) } : { ...(wasRead.status ?? {}), hf: wasRead.hf ?? wasRead.status?.hf ?? null };
-    await dbRun('UPDATE defi_positions SET last_status = ?, last_read_at = ? WHERE id = ?', [JSON.stringify(status), Date.now(), p.id]);
+    const now = Date.now();
+    await dbRun('UPDATE defi_positions SET last_status = ?, last_read_at = ? WHERE id = ?', [JSON.stringify(status), now, p.id]);
+    const v = error ? null : dailyValue(status);
+    if (v) {
+        await dbRun('INSERT OR REPLACE INTO defi_daily (position_id, day, value_usd, debt_usd, fees_usd, net_usd, yield_usd, cost_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [p.id, new Date(now).toISOString().slice(0, 10), v.value, v.debt, v.fees, v.net, v.yield ?? null, v.cost ?? null]);
+    }
+}
+
+/*
+ * The value of a status: lending, what is supplied, the debt and the net; liquidity, the value of the tokens and the
+ * fees to collect (the net: both). Without a known value (a token without a price): null, not recorded.
+ */
+function dailyValue(s) {
+    if (s.kind === 'lending' && Number.isFinite(s.suppliedUsd) && Number.isFinite(s.borrowedUsd)) {
+        const known = (n) => (Number.isFinite(n) ? n : null);
+        return { value: s.suppliedUsd, debt: s.borrowedUsd, fees: 0, net: s.suppliedUsd - s.borrowedUsd, yield: known(s.yieldUsd), cost: known(s.costUsd) };
+    }
+    if (s.kind === 'liquidity' && Number.isFinite(s.valueUsd)) {
+        const fees = Number.isFinite(s.feesUsd) ? s.feesUsd : 0;
+        return { value: s.valueUsd, debt: 0, fees, net: s.valueUsd + fees };
+    }
+    return null;
 }
 
 let lastCheck = 0;

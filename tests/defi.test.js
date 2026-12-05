@@ -1055,6 +1055,38 @@ describe('/defi morpho', () => {
         assert.ok(bot.logs.some(l => l.includes('[MORPHO] Total borrowed: $5,171,721.19')));
     });
 
+    test('as taxas: Rate do mercado (custo), APY do vault (líquido da taxa dele), recompensas à parte; taxa absurda descartada', async () => {
+        const { readRegistration } = bot.src('commands/defi');
+        const market = { ...MARKET_BTC, market: { ...MARKET_BTC.market, state: { ...MARKET_BTC.market.state, borrowApy: 0.05, netBorrowApy: 0.04, supplyApy: 0.045 } } };
+        byNetwork[8453] = user({
+            marketPositions: [market],
+            vaultV2Positions: [{ vault: { ...VAULT.vault, netApyExcludingRewards: 0.06, netApy: 0.07 }, assets: VAULT.state.assets, assetsUsd: VAULT.state.assetsUsd }]
+        });
+        const { status } = await readRegistration({ protocol: 'morpho', wallet: WALLET });
+        const [loan, vault] = status.parts;
+        // the collateral earns nothing in Morpho; the debt at the market's Rate
+        assert.deepEqual(loan.supplied.map(f => [f.symbol, f.apy]), [['cbBTC', 0]]);
+        assert.deepEqual([loan.owed[0].apy, loan.owed[0].netApy], [0.05, 0.04]);
+        const debt = MARKET_BTC.state.borrowAssetsUsd;
+        assert.ok(Math.abs(loan.costUsd - debt * 0.05) < 1e-6);
+        assert.deepEqual([loan.yieldUsd, loan.supplyApy, loan.borrowApy, loan.carry], [0, 0, 0.05, 0]);
+        assert.ok(Math.abs(loan.netApy - (-debt * 0.05) / loan.netUsd) < 1e-12);
+        assert.ok(Math.abs(loan.rewardsUsd - debt * 0.01) < 1e-6, 'the rewards: 5% − 4% of the debt');
+        // the vault: what the depositor earns (after the fee); the rewards apart
+        assert.ok(Math.abs(vault.yieldUsd - 2499.97 * 0.06) < 1e-9);
+        assert.ok(Math.abs(vault.rewardsUsd - 2499.97 * 0.01) < 1e-9);
+        assert.equal(vault.costUsd, 0);
+        // the totals of the registration: the sum of the parts
+        assert.ok(Math.abs(status.interestUsd - (vault.yieldUsd - loan.costUsd)) < 1e-6);
+        assert.equal(status.partial, false);
+
+        // a broken rate of the API (2979 = 297,995%): unknown, not in a sum (said as partial)
+        morpho.cleanCacheMorpho();
+        byNetwork[8453] = user({ vaultV2Positions: [{ vault: { ...VAULT.vault, netApyExcludingRewards: 2979.95, netApy: 2979.95 }, assets: VAULT.state.assets, assetsUsd: VAULT.state.assetsUsd }] });
+        const broken = (await readRegistration({ protocol: 'morpho', wallet: WALLET })).status;
+        assert.deepEqual([broken.parts[0].supplied[0].apy, broken.yieldUsd, broken.interestUsd], [null, null, null]);
+    });
+
     test('sem dívida: Health Rate ∞, sem LTV nem preço de liquidação', async () => {
         byNetwork[8453].marketPositions = [{
             ...MARKET_BTC,
@@ -1394,7 +1426,7 @@ describe('/defi aave', () => {
         assert.equal(eth, '🌐 *Ethereum*\n\nNet: `$300,000.00`\nHealth Factor: `1.62`\n' +
             'Preço WETH (oráculo): `$2,500.00`\nPreço cbBTC (oráculo): `$100,000.00`\n' +
             'Preço de liquidação (WETH): `$1,543.21`\nPreço de liquidação (cbBTC): `$61,728.40`\n' +
-            '⚠️ _Vários colaterais: cada preço de liquidação vale para todos caindo juntos (38.27%)._\n\n📥 *SUPPLIED*\n\n' +
+            '⚠️ _Vários colaterais: cada preço de liquidação vale para todos caindo juntos (38.27%); as stablecoins e o ativo da dívida ficam._\n\n📥 *SUPPLIED*\n\n' +
             'Ξ *WETH*\n`200.00 WETH`\n`$500,000.00`\n\n₿ *cbBTC*\n`1.00 cbBTC`\n`$100,000.00`\n\n' +
             '📤 *BORROWED*\n\n💵 *USDC*\n`300,000.00 USDC`\n`$300,000.00`');
         assert.equal(base, '🌐 *Base*\n\nNet: `$1,000.00`\nHealth Factor: `∞`\n\n📥 *SUPPLIED*\n\n💵 *USDC*\n`1,000.00 USDC`\n`$1,000.00`');
@@ -1408,7 +1440,7 @@ describe('/defi aave', () => {
         const [r] = await bot.reply('/defi aave -full');
         assert.match(r, /^🟣 \*AAVE V3 — FULL\* · Ethereum\n\n💰 Net Position: `\$300,000\.00`\n📥 Supplied: `\$600,000\.00`\n📤 Borrowed: `\$300,000\.00`\n\n❤️ Health Factor: `1\.62`/);
         assert.match(r, /📊 \*Risco\*\nLTV atual: `50\.00%`\nLTV máximo: `77\.00%`\nLiquidation Threshold: `81\.00%`\nAvailable Borrows: `\$162,000\.00`\nCollateral \(risco\): `\$600,000\.00`/);
-        assert.match(r, /Preço de liquidação \(WETH\): `\$1,543\.21`\nPreço de liquidação \(cbBTC\): `\$61,728\.40`\n⚠️ _Vários colaterais: cada preço de liquidação vale para todos caindo juntos \(38\.27%\)\._/);
+        assert.match(r, /Preço de liquidação \(WETH\): `\$1,543\.21`\nPreço de liquidação \(cbBTC\): `\$61,728\.40`\n⚠️ _Vários colaterais: cada preço de liquidação vale para todos caindo juntos \(38\.27%\); as stablecoins e o ativo da dívida ficam\._/);
         assert.match(r, /\*WETH\*\nAmount: `200\.00`\nValue: `\$500,000\.00`\nCollateral: `Yes`\nSupply APY: `3\.05%`/);
         assert.match(r, /📤 \*DEBT\*\n\n\*USDC\*\nAmount: `300,000\.00`\nValue: `\$300,000\.00`\nBorrow APY: `5\.13%`\nRate Mode: `Variable`/);
         assert.match(r, /⚙️ \*CONFIGURAÇÃO\*\n\neMode: `Disabled`\nIsolation Mode: `No`/);
@@ -1430,9 +1462,40 @@ describe('/defi aave', () => {
         assert.match(short, /❤️ \*Health Factor\*\n`1\.50`\nPreço cbBTC \(oráculo\): `\$100,000\.00`\nPreço de liquidação \(cbBTC\): `\$66,666\.67`/);
         // To repay: the variable and the stable debt of the same token together
         const { status } = await bot.src('commands/defi').readRegistration({ protocol: 'aave', wallet: WALLET });
-        assert.deepEqual(status.parts[0].owed, [{ symbol: 'USDC', qty: 50000, usd: 50000 }]);
+        const o = status.parts[0].owed[0];
+        assert.deepEqual([o.symbol, o.qty, o.usd], ['USDC', 50000, 50000]);
+        // its APY: the variable and the stable weighted by the amount (between the two), and what it costs by year
+        const rates = [...r.matchAll(/Borrow APY: `([\d.]+)%`/g)].map(m => Number(m[1]) / 100);
+        assert.equal(rates.length, 2);
+        assert.ok(o.apy > Math.min(...rates) - 1e-4 && o.apy < Math.max(...rates) + 1e-4, `${o.apy} ${rates}`);
+        assert.ok(Math.abs(status.parts[0].costUsd - 50000 * o.apy) < 1e-6);
+        assert.ok(Math.abs(status.costUsd - status.parts[0].costUsd) < 1e-6);
         assert.match(r, /Rate Mode: `Variable`[\s\S]*Amount: `10,000\.00`[\s\S]*Borrow APY: `6\.18%`\nRate Mode: `Stable`/);
         assert.match(r, /eMode: `Enabled \(ETH correlated\)`\nIsolation Mode: `Yes \(cbBTC, debt ceiling \$10,000\.00\)`/);
+    });
+
+    test('uma stablecoin no colateral não cai com o mercado: a liquidação vem só da queda do que se move', async () => {
+        await bot.setSetting('defi.aave.chains', '1');
+        const { readRegistration } = bot.src('commands/defi');
+        // 1 cbBTC ($100k) and 100k USDC as collateral (LT 80%), 90k USDC borrowed: HF = 160k / 90k
+        Object.assign(chain[1], {
+            account: { collateral: 200000, debt: 90000, available: 0, lt: 8000, ltv: 7500, hf: 160000 / 90000 },
+            balances: { cbBTC: { provided: 1, collateral: true }, USDC: { provided: 100000, collateral: true, variable: 90000 } },
+            cap: {}
+        });
+        let { status } = await readRegistration({ protocol: 'aave', wallet: WALLET });
+        // at $12,500: 12,500 × 0.8 + 100,000 × 0.8 = 90,000, the debt (HF 1); price / HF would say $56,250
+        // (the HF goes to the contract in 18 decimals: a few cents of rounding)
+        const [btc, usdc] = status.parts[0].prices;
+        assert.ok(btc.symbol === 'cbBTC' && Math.abs(btc.liquidation - 12500) < 0.5, `cbBTC liquidation ${btc.liquidation}`);
+        assert.deepEqual([usdc.symbol, usdc.liquidation], ['USDC', null], 'a stablecoin: the oracle, no liquidation price');
+        assert.equal(status.parts[0].jointDrop, null, 'one collateral that moves: no joint fall');
+
+        // 60k borrowed: the USDC alone (80k at 80%) covers it, the cbBTC can go to zero
+        aave.cleanCacheAave();
+        Object.assign(chain[1], { account: { collateral: 200000, debt: 60000, available: 0, lt: 8000, ltv: 7500, hf: 160000 / 60000 }, balances: { cbBTC: { provided: 1, collateral: true }, USDC: { provided: 100000, collateral: true, variable: 60000 } } });
+        ({ status } = await readRegistration({ protocol: 'aave', wallet: WALLET }));
+        assert.deepEqual(status.parts[0].prices.map(o => [o.symbol, o.liquidation]), [['cbBTC', null], ['USDC', null]]);
     });
 
     test('fornecido sem ser colateral: entra no total, sai do risco; sem dívida, HF ∞ e sem LTV atual', async () => {
@@ -1526,7 +1589,10 @@ describe('/defi aave', () => {
         assert.deepEqual(status.parts.map(x => [x.name, x.hf, x.ltv, x.prices.map(o => [o.symbol, o.price, o.liquidation, o.unit])]),
             [['Ethereum', 1.62, 0.5, [['WETH', 2500, 2500 / 1.62, 'USD'], ['cbBTC', 100000, 100000 / 1.62, 'USD']]], ['Base', null, null, []]]);
         assert.equal(status.parts[0].jointDrop.toFixed(4), '0.3827');
-        assert.deepEqual(status.parts.map(x => x.owed), [[{ symbol: 'USDC', qty: 300000, usd: 300000 }], []]);
+        assert.deepEqual(status.parts.map(x => x.owed.map(o => [o.symbol, o.qty, o.usd])), [[['USDC', 300000, 300000]], []]);
+        // the interest of the day is kept with the value (by year)
+        const day = await bot.dbGet('SELECT yield_usd, cost_usd FROM defi_daily');
+        assert.ok(day.cost_usd > 0 && Math.abs(day.cost_usd - status.costUsd) < 1e-6);
 
         // the same HF: no second notice; 1.82 (inside the margin): still nothing; 1.9: it came back
         aave.cleanCacheAave();

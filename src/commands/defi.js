@@ -221,6 +221,8 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
 
 // The health factor that matters: the lowest of the positions with a debt (Infinity: no debt; null: none read)
 const finite = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+// A rate (a fraction): unknown stays null (never 0%)
+const rateOf = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const sum = (xs) => xs.filter(x => Number.isFinite(x)).reduce((a, b) => a + b, 0);
 function lowestHf(values) {
     const known = values.map(finite).filter(v => v !== null);
@@ -236,7 +238,8 @@ function lowestHf(values) {
 function lendingStatus(hf, parts, failures) {
     const suppliedUsd = sum(parts.map(x => x.suppliedUsd));
     const borrowedUsd = sum(parts.map(x => x.borrowedUsd));
-    return { kind: 'lending', hf, netUsd: suppliedUsd - borrowedUsd, suppliedUsd, borrowedUsd, parts, failures };
+    const netUsd = suppliedUsd - borrowedUsd;
+    return { kind: 'lending', hf, netUsd, suppliedUsd, borrowedUsd, ...interestOf(parts.flatMap(x => x.supplied ?? []), parts.flatMap(x => x.owed ?? []), netUsd), parts, failures };
 }
 
 /*
@@ -253,8 +256,15 @@ function liquidityStatus(inRange, parts) {
     };
 }
 
-const usdOrNull = (pairs) => (pairs.every(([qty, usd]) => usd != null && Number.isFinite(usd) && usd > 0)
-    ? pairs.reduce((s, [qty, usd]) => s + qty * usd, 0) : null);
+// The value in US$ of some amounts: null when one that is there (not zero) has no price (never a part of the sum)
+const usdOrNull = (pairs) => {
+    const held = pairs.filter(([qty]) => Number(qty) !== 0);
+    return held.every(([qty, usd]) => Number.isFinite(qty) && usd != null && Number.isFinite(usd) && usd > 0)
+        ? held.reduce((s, [qty, usd]) => s + qty * usd, 0) : null;
+};
+
+// An amount of a token with its value in US$ (null without a price)
+const held = (symbol, qty, price) => ({ symbol, qty, usd: Number.isFinite(qty) && Number.isFinite(price) && price > 0 ? qty * price : (Number(qty) === 0 ? 0 : null) });
 
 function partOrca(d) {
     const n = orcaNumbers(d);
@@ -262,7 +272,7 @@ function partOrca(d) {
     const usdB = n.usdB || null;
     return {
         name: `${n.simA}/${n.simB}`, inRange: d.calculation.inRange, price: n.current, lower: n.inferior, upper: n.superior, unit: n.simB,
-        amounts: [{ symbol: n.simA, qty: n.qtyA }, { symbol: n.simB, qty: n.qtyB }],
+        amounts: [held(n.simA, n.qtyA, usdA), held(n.simB, n.qtyB, usdB)], fees: [held(n.simA, n.rateA, usdA), held(n.simB, n.rateB, usdB)],
         valueUsd: usdOrNull([[n.qtyA, usdA], [n.qtyB, usdB]]), feesUsd: usdOrNull([[n.rateA, usdA], [n.rateB, usdB]])
     };
 }
@@ -270,7 +280,7 @@ function partOrca(d) {
 function partPrjx(x) {
     return {
         name: `${x.symbol0}/${x.symbol1}`, inRange: x.inRange, price: x.price, lower: x.inferior, upper: x.superior, unit: x.symbol1,
-        amounts: [{ symbol: x.symbol0, qty: x.qty0 }, { symbol: x.symbol1, qty: x.qty1 }],
+        amounts: [held(x.symbol0, x.qty0, x.usd0), held(x.symbol1, x.qty1, x.usd1)], fees: [held(x.symbol0, x.rate0, x.usd0), held(x.symbol1, x.rate1, x.usd1)],
         valueUsd: usdOrNull([[x.qty0, x.usd0], [x.qty1, x.usd1]]), feesUsd: usdOrNull([[x.rate0, x.usd0], [x.rate1, x.usd1]])
     };
 }
@@ -279,35 +289,77 @@ function partPrjx(x) {
 function partLiquidswap(x) {
     return {
         name: `${x.symbolX}/${x.symbolY}`, inRange: null, price: x.price, lower: null, upper: null, unit: x.symbolY,
-        amounts: [{ symbol: x.symbolX, qty: x.qtyX }, { symbol: x.symbolY, qty: x.qtyY }],
+        amounts: [held(x.symbolX, x.qtyX, x.usdX), held(x.symbolY, x.qtyY, x.usdY)],
         valueUsd: usdOrNull([[x.qtyX, x.usdX], [x.qtyY, x.usdY]]), feesUsd: null
     };
 }
 
-// What is owed, per token (to close the loan): the debt with the interest up to the read
+// What is owed, per token (to close the loan): the debt with the interest up to the read; its APY weighted by the
+// amount (Aave's variable and stable of the same token together)
 function owed(items) {
     const bySymbol = new Map();
     for (const d of items.filter(Boolean)) {
-        const o = bySymbol.get(d.symbol) ?? { symbol: d.symbol, qty: 0, usd: 0 };
+        const o = bySymbol.get(d.symbol) ?? { symbol: d.symbol, qty: 0, usd: 0, w: 0, apy: 0, netApy: 0 };
         o.qty = d.qty == null || o.qty == null ? null : o.qty + d.qty;
         o.usd = d.usd == null || o.usd == null ? null : o.usd + d.usd;
+        const w = Number(d.qty) || 0;
+        const apy = Number.isFinite(d.apy) ? d.apy : null;
+        o.apy = o.apy == null || apy == null ? null : o.apy + apy * w;
+        o.netApy = o.netApy == null || apy == null ? null : o.netApy + (Number.isFinite(d.netApy) ? d.netApy : apy) * w;
+        o.w += w;
         bySymbol.set(d.symbol, o);
     }
-    return [...bySymbol.values()];
+    return [...bySymbol.values()].map(({ w, ...o }) => ({ ...o, apy: o.apy == null || !w ? null : o.apy / w, netApy: o.netApy == null || !w ? null : o.netApy / w }));
+}
+
+/*
+ * The interest of a loan, by year at the rates of the read (they float: an estimate, not a promise):
+ * yieldUsd, what what is supplied earns; costUsd, what the debt costs; netUsd, the difference.
+ * supplyApy / borrowApy: weighted by the value; netApy: over the net (the equity), the real return of the position.
+ * carry: the yield / the cost (above 1, the supplied pays the debt). rewardsUsd: the rewards on top (Morpho's
+ * netApy), apart. With a rate unknown on a value, partial: the sums are of what is known.
+ */
+function interestOf(supplied, owedList, equityUsd) {
+    const priced = (list) => list.filter(x => Number.isFinite(x.usd) && x.usd > 0);
+    const s = priced(supplied);
+    const o = priced(owedList);
+    const known = (list) => list.filter(x => Number.isFinite(x.apy));
+    if (!known(s).length && !known(o).length) return { yieldUsd: null, costUsd: null, interestUsd: null };
+    const by = (list, key) => known(list).reduce((n, x) => n + x.usd * (Number.isFinite(x[key]) ? x[key] : x.apy), 0);
+    const value = (list) => known(list).reduce((n, x) => n + x.usd, 0);
+    const yieldUsd = by(s, 'apy');
+    const costUsd = by(o, 'apy');
+    const rewardsUsd = (by(s, 'netApy') - yieldUsd) + (costUsd - by(o, 'netApy'));
+    const interestUsd = yieldUsd - costUsd;
+    return {
+        yieldUsd, costUsd, interestUsd,
+        supplyApy: value(s) > 0 ? yieldUsd / value(s) : null,
+        borrowApy: value(o) > 0 ? costUsd / value(o) : null,
+        netApy: equityUsd > 0 ? interestUsd / equityUsd : null,
+        carry: costUsd > 0 ? yieldUsd / costUsd : null,
+        rewardsUsd: Math.abs(rewardsUsd) >= 0.01 ? rewardsUsd : 0,
+        partial: known(s).length < s.length || known(o).length < o.length
+    };
 }
 
 function partAave(x) {
     const debt = x.debtUsd > 0;
     const liquidation = new Map((x.liquidationPrices ?? []).map(l => [l.symbol, l.usd]));
-    return {
+    return withInterest({
         name: x.network, hf: finite(x.hf), netUsd: x.netUsd, suppliedUsd: x.providedUsd, borrowedUsd: x.debtUsd,
         ltv: debt ? finite(x.currentLtv) : null,
+        supplied: (x.provided ?? []).map(f => ({ symbol: f.symbol, qty: f.qty, usd: f.usd, collateral: Boolean(f.collateral), apy: rateOf(f.apy), netApy: rateOf(f.apy) })),
         owed: owed(x.debts ?? []),   // variable and stable of the same token together
         prices: debt ? (x.oraclePrices ?? []).map(o => ({
             symbol: o.symbol, price: o.usd, liquidation: liquidation.get(o.symbol) ?? null, unit: 'USD'
         })) : [],
         jointDrop: x.jointDrop ?? null
-    };
+    });
+}
+
+// A part with its interest (src: the supplied and the owed of the part)
+function withInterest(part) {
+    return { ...part, ...interestOf(part.supplied ?? [], part.owed ?? [], part.netUsd) };
 }
 
 // Morpho's oracle gives the price in the loan token: in US$ (like Aave's) with the loan token price;
@@ -327,12 +379,15 @@ function partMorpho(p) {
     const suppliedUsd = (p.collateral?.usd ?? 0) + (p.provided?.usd ?? 0);
     const borrowedUsd = p.borrowed?.usd ?? 0;
     const withDebt = p.type !== 'vault' && Boolean(p.borrowed);
-    return {
+    return withInterest({
         name: positionTitle(p), hf: withDebt ? finite(p.hf) : null, netUsd: suppliedUsd - borrowedUsd, suppliedUsd, borrowedUsd,
         ltv: withDebt ? finite(p.ltv) : null,
+        supplied: [p.collateral, p.provided].filter(Boolean).map(f => ({
+            symbol: f.symbol, qty: f.qty, usd: f.usd ?? null, collateral: f === p.collateral, apy: rateOf(f.apy), netApy: rateOf(f.netApy)
+        })),
         owed: owed([p.borrowed]),
         prices: withDebt && p.oraclePrice !== null ? [morphoPriceUsd(p)] : []
-    };
+    });
 }
 
 /*
