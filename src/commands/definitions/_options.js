@@ -7,8 +7,8 @@ const OPTION_ALERT_MSG = {
     opts: ['msg', 'm'],
     requires: ['alert'],
     values: ['<text>'],
-    desc: 'The text goes at the start of the notice (with -alert). It runs to the end of the command (may have spaces).',
-    ex: ['-msg Time to sell!'],
+    desc: 'The text goes at the start of the notice (with -alert). It runs to the end of the command (may have spaces). Variables: $COIN (or $TOKEN, $SYMBOL, $TICKER, $ASSET), $RULE (< or >), $RULETEXT (below/above), $VALUE or $V (the step crossed), $PRICE, $CHANGE (since the creation), $STEP (3/5), $NEXT (the next step), $LEFT (how far it is) and $DATE.',
+    ex: ['-msg Time to sell!', '-msg $COIN is $RULE $VALUE (now $PRICE, step $STEP)'],
     cron: false
 };
 
@@ -37,6 +37,15 @@ const OPTION_ALERT_RESUME = {
     values: ['<#...|all>'],
     desc: 'Resumes paused alerts (one, several or all, with -alert). If the price already crossed the value while paused, it notifies on the next check.',
     ex: ['-alert -resume all'],
+    cron: false
+};
+
+const OPTION_ALERT_REARM = {
+    opts: ['rearm'],
+    requires: ['alert'],
+    values: ['<%>'],
+    desc: 'On creating an alert: a fired step is armed again when the price goes this % back from it (0.1 to 50), so a price that keeps going around a value does not notify on every check. Without it, each step fires once.',
+    ex: ['-alert BTC > 100000 -rearm 2'],
     cron: false
 };
 
@@ -90,6 +99,7 @@ module.exports = {
     OPTION_ALERT_MSG,
     OPTION_ALERT_RM,
     OPTION_ALERT_PAUSE,
+    OPTION_ALERT_REARM,
     OPTION_ALERT_RESUME,
     OPTION_ALERT_TO,
     OPTION_VERBOSE_FFMPEG,

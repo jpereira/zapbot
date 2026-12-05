@@ -11,7 +11,7 @@ const TEXTS = {
             lastStatus: 'Latest saved Status', lastSeen: 'Last seen by the monitor',
             failed: 'Could not load contact details.'
         },
-        user: 'Login', password: 'Password', enter: 'Sign in', wrong: 'Wrong login or password.', blocked: (m) => `Too many attempts: try again in ${m} min.`,
+        user: 'Login', password: 'Password', enter: 'Sign in', signingIn: 'Signing in…', loginFailed: 'Could not reach the bot: check the connection and try again.', wrong: 'Wrong login or password.', blocked: (m) => `Too many attempts: try again in ${m} min.`,
         chats: 'Chats', search: 'Search a chat or a number', logout: 'Sign out', pick: 'Pick a chat on the left to see its history.',
         deleted: 'deleted', edited: 'edited', deletedAt: (d) => `deleted at ${d}`, editedAt: (d) => `edited at ${d}`,
         before: 'before', after: 'after', noMessages: 'No messages in this period.', loading: 'Loading…',
@@ -48,13 +48,14 @@ const TEXTS = {
         cmdlog: { tab: 'Commands', keep: 'Keep for', keepDays: (n) => (n ? `${n} days` : 'forever'), keepHint: 'commandLog.days: the daily cleanup takes what is older (0: keep forever)', keepSave: 'Save', keepSaved: (n) => (n ? `Kept for ${n} days.` : 'Kept forever.'), clear: 'Clear', clearTitle: 'Clear the log of the commands', clearWhat: 'What', clearShown: (n) => `What this screen shows (${n})`, clearOlder: 'Older than', clearAll: (n) => `Everything (${n})`, clearDays: 'days', clearText: (n) => `${n} row${n === 1 ? '' : 's'} will be deleted. There is no undo; the commands themselves and the messages are not touched.`, clearNone: 'Nothing to delete.', cleared: (n) => `${n} row${n === 1 ? '' : 's'} deleted.`, stored: (n) => `${n} in the database`,  status: 'Status', title: 'Commands', subtitle: 'Every command that reached the bot: who, where, when, how long it took, and whether it ran, failed or was refused', period: { 1: 'Today', 7: '7 days', 30: '30 days', 90: '90 days' }, statuses: { ok: '✅ Ran', error: '❌ Failed', denied: '🚫 Denied', ignored: '🙈 Ignored', invalid: '❓ Invalid', flood: '🌊 Flood', limit: '⛔ Limit', help: '❔ Help' }, statusHint: { ok: 'Ran to the end', error: 'Ran and answered an error (❌, ⚠️, the usage) or threw', denied: 'Above the level of who typed, out of their commands (/bot +cmd) or an option they cannot use', ignored: 'Someone outside bot.users: the bot stayed quiet', invalid: 'An unknown option, a broken pipe or a command not implemented', flood: 'The same command repeated too fast (bot.flood)', limit: 'The usage limit was over (/bot +limit)', help: 'Asked for the help (-h)' }, all: 'All', allCommands: 'Every command', search: 'Search the text, the chat or the person', total: (n) => `${n} command${n === 1 ? '' : 's'}`, cards: { total: 'Commands', ok: 'Ran', refused: 'Refused', errors: 'Failed', avg: 'Average time', people: 'People' }, top: 'Most used', topHint: 'Count · ✅ ran · 🚫 refused · ❌ failed · average and slowest time', people: 'Who uses the most', chats: 'Where', hours: 'By hour of the day', days: 'By day', slowest: 'The slowest', cols: { when: 'When', who: 'Who', where: 'Where', command: 'Command', status: 'Status', time: 'Time' }, group: 'group', private: 'private', you: 'you', empty: 'No command in this period.', retention: (days) => `Kept for ${days} days (commandLog.days)`, filterBy: 'Click to filter by it' },
         push: { title: '📲 This device', install: '⬇️ Install the app', installed: 'Installed as an app', installHint: 'In Safari: Share → Add to Home Screen', on: '🔔 Notify me here', off: '🔕 Stop notifying here', test: 'Send a test', enabled: '✅ Done: the notices of the bot come to this device too (Settings → 📲 picks which).', testSent: 'Sent: it shows up in a few seconds.', kinds: { monitor: '👀 a monitored contact came online', watch: '🔎 a /watch match', price: '📈 a price alert', web: '🌐 an access to this page', connection: '📲 WhatsApp needs to be paired (the QR Code)' }, devices: (n) => `${n} device${n === 1 ? '' : 's'} get the notices`, needsHttps: 'The notices need the page on https (Tailscale serve, a proxy with a certificate) or on localhost.', unsupported: 'This browser has no push notices.', denied: 'The notices are blocked for this site in the browser: allow them in its settings.', offline: '📴 Offline: the notes you opened are here; the rest comes back with the network.', offlineReady: 'The notes you open stay available offline (never a protected tag).' },
         tryCmd: { check: 'Check', run: '▶️ Test', running: 'Running…', ok: 'ok', unknown: 'does not exist', options: 'options', noInput: 'does not read a pipe', option: (o) => `${o} is not tested here (it changes something)`, command: 'is not tested here (it may change something)', text: 'A text shortcut: its {/commands} run when it is used.', result: (ms) => `What it would answer (${ms} ms), nothing was sent`, nothing: 'It answered nothing.', notRunnable: 'Checked: it is not run here.', voice: 'voice', sticker: 'sticker' },
+        ptest: { title: 'Preview with the price now', now: 'Now', met: 'already crossed: left out', firstStep: 'The notice of the first step', noMessage: 'No -msg: only the standard notice.', vars: 'Variables', gen: 'Generate steps', from: 'from', to: 'to', every: 'every', fill: 'Fill in the rule', merge: 'Group alike', mergeTitle: 'Group alike alerts', mergeNone: 'No alerts alike: each one has its own coin, direction, message or recipients.', mergeIntro: 'Alerts with the same coin, direction, message and recipients become one ladder (the oldest stays, with every step):', mergeLine: (n, sym, op, steps) => `${n} alerts → ${sym} ${op} ${steps}`, mergeYes: 'Yes, group', fired: 'fired', last: 'last check' },
         wtest: { title: 'Try it on the last messages', none: 'No match in the last messages.', matches: (n, total, since) => `Would match ${n} of the last ${total} messages received${since ? ` (since ${since})` : ''}`, many: 'Many matches: a notice for each one. A narrower rule may be better.', chats: 'Where', cheats: 'Insert', regexHint: 'A text matches anywhere, without case and accents. /regex/i for more.' },
         mon: { nav: 'Monitor', subtitle: 'The contacts of /monitor: when each one was seen, and when they usually are', state: { active: '🟢 Checking', paused: '⏸️ Paused', waiting: '⏳ Waiting for WhatsApp', disabled: '🚫 /monitor is disabled' }, every: (t) => `each contact every ${t}`, count: (n, max) => `${n}/${max} contacts`, alerts: (n) => `${n} with 🔔`, pause: '⏸️ Pause', resume: '▶️ Resume', pauseTitle: 'Pause every check (monitor.enabled), keeping the contacts and the history', resumeTitle: 'Turn the checks back on (monitor.enabled)', add: 'Monitor a contact', contact: 'contact', name: 'name (optional)', alertField: '🔔 notify me when it comes online', filter: 'Filter by name or number', empty: 'Nobody monitored yet. ＋ Add picks a contact of your address book.', none: 'No contact matches.', onlineNow: 'online now', seen: (ago) => `seen ${ago}`, notSeen: 'last seen not known', checked: (ago) => `checked ${ago}`, notChecked: 'not checked yet', next: (when) => `next ${when}`, nextRound: 'next in the coming round', peak: (hours) => `usually seen around ${hours.join(' and ')}`, readings: (n) => `${n} reading${n === 1 ? '' : 's'}`, week: 'Last 7 days', habits: 'When it is seen (weekday × hour)', timesWord: 'times', checkNow: 'Check now (in the next round, ~10 s)', queued: 'Queued: it is checked in the next round.', openChat: 'Open the chat', alertOn: 'Notifies you when it comes online: click to turn off', alertOff: 'Does not notify: click to be told when it comes online', removeTitle: 'Stop monitoring', removeText: (name) => `${name} leaves the monitor, with the history of what was read.`, risk: '⚠️ More contacts and short intervals may contribute to a WhatsApp block; no interval guarantees safety.', presence: { 1: 'online', 0: 'offline', null: 'online hidden or not read yet' }, now: 'now', weekAgo: '7 days ago', online: '⏱️ Online (last 7 days)', onlineToday: (t) => `${t} today`, onlineWeek: (t) => `${t} in 7 days`, onlineAvg: (t) => `${t} per visit`, noSessions: 'No online time seen yet: it shows the contacts that do not hide it, from the checks of now on.', sessionTip: (from, to, open) => `${from} → ${open ? 'still online' : to}`, together: '🤝 Online together', togetherHint: 'Both online at the same time in the last 7 days (a coincidence of times, not proof that they talked)', togetherNone: 'No two monitored contacts were online at the same time in the last 7 days.', togetherNow: '🟢 together now', times: (n) => `${n} time${n === 1 ? '' : 's'}`, lastTogether: (ago) => `last ${ago}`, notifyHere: '📲 Notify on this device' },
         home: 'Home', flowsNav: 'Flows', cryptoNav: 'Crypto', navHistory: 'History', notes: 'Notes', alerts: 'Alerts', aliases: 'Shortcuts', schedule: 'Schedule', stats: 'Stats', settings: 'Settings',
         filter: 'Filter', rows: (n) => `${n} ${n === 1 ? 'row' : 'rows'}`, empty: 'Nothing here.', readOnly: 'Changes here use the same checks as the commands.', periodLabel: 'Period',
         sec: { price: 'Price alerts (/stocks, /crypto)', watch: 'Watch rules (/watch)', monitor: 'Monitored contacts (/monitor)', aliases: 'Shortcuts (/alias)', schedule: 'Scheduled (/cron)', days: 'Messages per day', hours: 'Messages per hour', chats: 'Chats with the most messages', people: 'People who talk the most', settings: 'Settings (/set)' },
         sortHint: 'Click to sort (again: the other way; a third time: the original order)',
-        col: { when: 'when', chat: 'chat', who: 'who', 'read at': 'read at', source: 'source', name: 'name', contact: 'contact' }, refresh: 'Refresh',
+        col: { when: 'when', chat: 'chat', who: 'who', 'read at': 'read at', source: 'source', name: 'name', contact: 'contact' }, refresh: 'Refresh', working: 'Working… wait until it finishes',
         storage: 'Storage', total: 'Total', database: 'Database', media: 'Media', notesFiles: 'Notes', contacts: 'Contact photos', backups: 'Backups', temporary: 'Temporary', models: 'STT/TTS models',
         files: (n) => `${n} file${n === 1 ? '' : 's'}`, backupsCount: (n) => `${n} backup${n === 1 ? '' : 's'}`,
         counts2: 'What the bot keeps', chatsCount: 'Chats', messagesCount: 'Messages', deletedCount: 'Deleted', editedCount: 'Edits', reactionsCount: 'Reaction changes', withMedia: 'With media', notesCount: 'Notes', tagsCount: 'Tags', protectedCount: 'Protected tags',
@@ -74,7 +75,7 @@ const TEXTS = {
             lastStatus: 'Último Status salvo', lastSeen: 'Visto por último pelo monitor',
             failed: 'Não foi possível carregar os dados do contato.'
         },
-        user: 'Login', password: 'Senha', enter: 'Entrar', wrong: 'Login ou senha incorretos.', blocked: (m) => `Tentativas demais: tente de novo em ${m} min.`,
+        user: 'Login', password: 'Senha', enter: 'Entrar', signingIn: 'Entrando…', loginFailed: 'Não foi possível falar com o bot: confira a conexão e tente de novo.', wrong: 'Login ou senha incorretos.', blocked: (m) => `Tentativas demais: tente de novo em ${m} min.`,
         chats: 'Conversas', search: 'Buscar uma conversa ou número', logout: 'Sair', pick: 'Escolha uma conversa à esquerda para ver o histórico.',
         deleted: 'apagada', edited: 'editada', deletedAt: (d) => `apagada em ${d}`, editedAt: (d) => `editada em ${d}`,
         before: 'antes', after: 'depois', noMessages: 'Nenhuma mensagem neste período.', loading: 'Carregando…',
@@ -111,13 +112,14 @@ const TEXTS = {
         cmdlog: { tab: 'Comandos', keep: 'Guardar por', keepDays: (n) => (n ? `${n} dias` : 'para sempre'), keepHint: 'commandLog.days: a limpeza diária tira o mais antigo (0: guarda para sempre)', keepSave: 'Salvar', keepSaved: (n) => (n ? `Guardado por ${n} dias.` : 'Guardado para sempre.'), clear: 'Limpar', clearTitle: 'Limpar o registro dos comandos', clearWhat: 'O quê', clearShown: (n) => `O que esta tela mostra (${n})`, clearOlder: 'Mais antigo que', clearAll: (n) => `Tudo (${n})`, clearDays: 'dias', clearText: (n) => `${n} linha${n === 1 ? '' : 's'} ser${n === 1 ? 'á apagada' : 'ão apagadas'}. Não tem como desfazer; os comandos e as mensagens não são tocados.`, clearNone: 'Nada a apagar.', cleared: (n) => `${n} linha${n === 1 ? '' : 's'} apagada${n === 1 ? '' : 's'}.`, stored: (n) => `${n} no banco`,  status: 'Estado', title: 'Comandos', subtitle: 'Todo comando que chegou ao bot: quem, onde, quando, quanto tempo levou, e se rodou, falhou ou foi recusado', period: { 1: 'Hoje', 7: '7 dias', 30: '30 dias', 90: '90 dias' }, statuses: { ok: '✅ Rodou', error: '❌ Falhou', denied: '🚫 Negado', ignored: '🙈 Ignorado', invalid: '❓ Inválido', flood: '🌊 Flood', limit: '⛔ Limite', help: '❔ Ajuda' }, statusHint: { ok: 'Rodou até o fim', error: 'Rodou e respondeu um erro (❌, ⚠️, o uso) ou deu exceção', denied: 'Acima do nível de quem digitou, fora dos comandos dele (/bot +cmd) ou uma opção que ele não pode usar', ignored: 'Alguém fora do bot.users: o bot ficou quieto', invalid: 'Uma opção desconhecida, um pipe quebrado ou um comando não implementado', flood: 'O mesmo comando repetido rápido demais (bot.flood)', limit: 'O limite de uso acabou (/bot +limit)', help: 'Pediu a ajuda (-h)' }, all: 'Todos', allCommands: 'Todos os comandos', search: 'Busque no texto, na conversa ou na pessoa', total: (n) => `${n} comando${n === 1 ? '' : 's'}`, cards: { total: 'Comandos', ok: 'Rodaram', refused: 'Recusados', errors: 'Falharam', avg: 'Tempo médio', people: 'Pessoas' }, top: 'Mais usados', topHint: 'Vezes · ✅ rodou · 🚫 recusado · ❌ falhou · tempo médio e o mais lento', people: 'Quem mais usa', chats: 'Onde', hours: 'Por hora do dia', days: 'Por dia', slowest: 'Os mais lentos', cols: { when: 'Quando', who: 'Quem', where: 'Onde', command: 'Comando', status: 'Situação', time: 'Tempo' }, group: 'grupo', private: 'privado', you: 'você', empty: 'Nenhum comando neste período.', retention: (days) => `Guardados por ${days} dias (commandLog.days)`, filterBy: 'Clique para filtrar por ele' },
         push: { title: '📲 Este aparelho', install: '⬇️ Instalar o app', installed: 'Instalado como app', installHint: 'No Safari: Compartilhar → Adicionar à Tela de Início', on: '🔔 Me avisar aqui', off: '🔕 Parar de avisar aqui', test: 'Mandar um teste', enabled: '✅ Pronto: os avisos do bot chegam também neste aparelho (Settings → 📲 escolhe quais).', testSent: 'Enviado: aparece em alguns segundos.', kinds: { monitor: '👀 um contato monitorado ficou online', watch: '🔎 uma ocorrência do /watch', price: '📈 um alerta de preço', web: '🌐 um acesso a esta página', connection: '📲 o WhatsApp precisa ser pareado (o QR Code)' }, devices: (n) => `${n} aparelho${n === 1 ? '' : 's'} recebe${n === 1 ? '' : 'm'} os avisos`, needsHttps: 'Os avisos precisam da página em https (Tailscale serve, um proxy com certificado) ou em localhost.', unsupported: 'Este navegador não tem avisos push.', denied: 'Os avisos estão bloqueados para este site no navegador: libere nas configurações dele.', offline: '📴 Sem rede: as notas que você abriu estão aqui; o resto volta com a rede.', offlineReady: 'As notas que você abre ficam disponíveis sem rede (nunca as de tag protegida).' },
         tryCmd: { check: 'Checagem', run: '▶️ Testar', running: 'Rodando…', ok: 'ok', unknown: 'não existe', options: 'opções', noInput: 'não lê um pipe', option: (o) => `o ${o} não é testado aqui (muda alguma coisa)`, command: 'não é testado aqui (pode mudar alguma coisa)', text: 'Um atalho de texto: os {/comandos} dele rodam quando ele é usado.', result: (ms) => `O que ele responderia (${ms} ms), nada foi enviado`, nothing: 'Não respondeu nada.', notRunnable: 'Checado: não roda aqui.', voice: 'voz', sticker: 'figurinha' },
+        ptest: { title: 'Prévia com o preço de agora', now: 'Agora', met: 'já cruzado: fica de fora', firstStep: 'O aviso do primeiro degrau', noMessage: 'Sem -msg: só o aviso padrão.', vars: 'Variáveis', gen: 'Gerar degraus', from: 'de', to: 'até', every: 'a cada', fill: 'Preencher a regra', merge: 'Agrupar parecidos', mergeTitle: 'Agrupar alertas parecidos', mergeNone: 'Nenhum alerta parecido: cada um tem moeda, direção, mensagem ou destino diferente.', mergeIntro: 'Alertas com a mesma moeda, direção, mensagem e destino viram uma escada (fica o mais antigo, com todos os degraus):', mergeLine: (n, sym, op, steps) => `${n} alertas → ${sym} ${op} ${steps}`, mergeYes: 'Sim, agrupar', fired: 'disparado', last: 'última verificação' },
         wtest: { title: 'Teste nas últimas mensagens', none: 'Nenhuma ocorrência nas últimas mensagens.', matches: (n, total, since) => `Casaria com ${n} das últimas ${total} mensagens recebidas${since ? ` (desde ${since})` : ''}`, many: 'Muitas ocorrências: um aviso para cada uma. Uma regra mais estreita pode ser melhor.', chats: 'Onde', cheats: 'Inserir', regexHint: 'Um texto casa em qualquer lugar, sem maiúsculas e acentos. /regex/i para mais.' },
         mon: { nav: 'Monitor', subtitle: 'Os contatos do /monitor: quando cada um foi visto e quando costuma aparecer', state: { active: '🟢 Verificando', paused: '⏸️ Pausado', waiting: '⏳ Esperando o WhatsApp', disabled: '🚫 /monitor desativado' }, every: (t) => `cada contato a cada ${t}`, count: (n, max) => `${n}/${max} contatos`, alerts: (n) => `${n} com 🔔`, pause: '⏸️ Pausar', resume: '▶️ Retomar', pauseTitle: 'Pausa todas as consultas (monitor.enabled), sem apagar contatos nem histórico', resumeTitle: 'Liga as consultas de novo (monitor.enabled)', add: 'Monitorar um contato', contact: 'contato', name: 'nome (opcional)', alertField: '🔔 me avisar quando ficar online', filter: 'Filtrar por nome ou número', empty: 'Ninguém monitorado ainda. ＋ Adicionar escolhe um contato da sua agenda.', none: 'Nenhum contato combina.', onlineNow: 'online agora', seen: (ago) => `visto ${ago}`, notSeen: 'visto por último desconhecido', checked: (ago) => `checado ${ago}`, notChecked: 'ainda não checado', next: (when) => `próxima ${when}`, nextRound: 'próxima na rodada que vem', peak: (hours) => `costuma aparecer por volta das ${hours.join(' e das ')}`, readings: (n) => `${n} leitura${n === 1 ? '' : 's'}`, week: 'Últimos 7 dias', habits: 'Quando aparece (dia × hora)', timesWord: 'vezes', checkNow: 'Checar agora (na próxima rodada, ~10 s)', queued: 'Na fila: é checado na próxima rodada.', openChat: 'Abrir a conversa', alertOn: 'Avisa quando ficar online: clique para desligar', alertOff: 'Não avisa: clique para ser avisado quando ficar online', removeTitle: 'Parar de monitorar', removeText: (name) => `${name} sai do monitor, com o histórico do que foi lido.`, risk: '⚠️ Mais contatos e intervalos curtos podem contribuir para um bloqueio do WhatsApp; nenhum intervalo garante segurança.', presence: { 1: 'online', 0: 'offline', null: 'online oculto ou ainda não lido' }, now: 'agora', weekAgo: 'há 7 dias', online: '⏱️ Online (últimos 7 dias)', onlineToday: (t) => `${t} hoje`, onlineWeek: (t) => `${t} em 7 dias`, onlineAvg: (t) => `${t} por visita`, noSessions: 'Nenhum tempo online visto ainda: aparece para os contatos que não escondem, das checagens de agora em diante.', sessionTip: (from, to, open) => `${from} → ${open ? 'ainda online' : to}`, together: '🤝 Online juntos', togetherHint: 'Os dois online ao mesmo tempo nos últimos 7 dias (uma coincidência de horários, não prova de que conversaram)', togetherNone: 'Nenhum par de contatos monitorados ficou online ao mesmo tempo nos últimos 7 dias.', togetherNow: '🟢 juntos agora', times: (n) => `${n} vez${n === 1 ? '' : 'es'}`, lastTogether: (ago) => `última ${ago}`, notifyHere: '📲 Avisar neste aparelho' },
         home: 'Início', flowsNav: 'Fluxos', cryptoNav: 'Cripto', navHistory: 'Histórico', notes: 'Notas', alerts: 'Alertas', aliases: 'Atalhos', schedule: 'Agenda', stats: 'Estatísticas', settings: 'Settings',
         filter: 'Filtrar', rows: (n) => `${n} ${n === 1 ? 'linha' : 'linhas'}`, empty: 'Nada aqui.', readOnly: 'As mudanças aqui passam pelas mesmas checagens dos comandos.', periodLabel: 'Período',
         sec: { price: 'Alertas de preço (/stocks, /crypto)', watch: 'Regras do /watch', monitor: 'Contatos monitorados (/monitor)', aliases: 'Atalhos (/alias)', schedule: 'Agendados (/cron)', days: 'Mensagens por dia', hours: 'Mensagens por hora', chats: 'Conversas com mais mensagens', people: 'Quem mais fala', settings: 'Settings (/set)' },
         sortHint: 'Clique para ordenar (de novo: ao contrário; na terceira: a ordem original)',
-        col: { who: 'quem', 'read at': 'lido em', source: 'origem', name: 'nome', '🔔 alert when it comes online': '🔔 avisar quando ficar online', kind: 'tipo', symbol: 'símbolo', rule: 'regra', created: 'criado', notifies: 'avisa', message: 'mensagem', hits: 'ocorrências', 'last hit': 'última', contact: 'contato', status: 'situação', 'last seen': 'visto por último', 'last checked': 'última checagem', alert: 'alerta', error: 'erro', shortcut: 'atalho', command: 'comando', description: 'descrição', flags: 'marcas', when: 'quando', repeat: 'repete', chat: 'conversa', text: 'texto', state: 'estado', 'alert at': 'alerta', day: 'dia', messages: 'mensagens', media: 'mídia', deleted: 'apagadas', edited: 'editadas', hour: 'hora', person: 'pessoa', setting: 'setting', value: 'valor', default: 'padrão', 'what it does': 'o que faz' }, refresh: 'Atualizar',
+        col: { who: 'quem', 'read at': 'lido em', source: 'origem', name: 'nome', '🔔 alert when it comes online': '🔔 avisar quando ficar online', kind: 'tipo', symbol: 'símbolo', rule: 'regra', progress: 'progresso', 'rearm %': 'rearmar %', created: 'criado', notifies: 'avisa', message: 'mensagem', hits: 'ocorrências', 'last hit': 'última', contact: 'contato', status: 'situação', 'last seen': 'visto por último', 'last checked': 'última checagem', alert: 'alerta', error: 'erro', shortcut: 'atalho', command: 'comando', description: 'descrição', flags: 'marcas', when: 'quando', repeat: 'repete', chat: 'conversa', text: 'texto', state: 'estado', 'alert at': 'alerta', day: 'dia', messages: 'mensagens', media: 'mídia', deleted: 'apagadas', edited: 'editadas', hour: 'hora', person: 'pessoa', setting: 'setting', value: 'valor', default: 'padrão', 'what it does': 'o que faz' }, refresh: 'Atualizar', working: 'Processando… aguarde terminar',
         storage: 'Armazenamento', total: 'Total', database: 'Banco de dados', media: 'Mídias', notesFiles: 'Notas', contacts: 'Fotos de contatos', backups: 'Backups', temporary: 'Temporários', models: 'Modelos de STT/TTS',
         files: (n) => `${n} arquivo${n === 1 ? '' : 's'}`, backupsCount: (n) => `${n} backup${n === 1 ? '' : 's'}`,
         counts2: 'O que o bot guarda', chatsCount: 'Conversas', messagesCount: 'Mensagens', deletedCount: 'Apagadas', editedCount: 'Edições', reactionsCount: 'Mudanças de reação', withMedia: 'Com mídia', notesCount: 'Notas', tagsCount: 'Tags', protectedCount: 'Tags protegidas',
@@ -306,19 +308,49 @@ function showLogin(message = '') {
     clearInterval(sessionTimer);
     sessionTimer = null;
     clearInterval(refreshTimer);
-    const userInput = el('input', { type: 'text', placeholder: T.user, autocomplete: 'username', autofocus: true });
-    const input = el('input', { type: 'password', placeholder: T.password, autocomplete: 'current-password' });
+    const userInput = el('input', { type: 'text', placeholder: T.user, autocomplete: 'username', autofocus: true, required: true });
+    const input = el('input', { type: 'password', placeholder: T.password, autocomplete: 'current-password', required: true });
     const codeInput = el('input', { type: 'text', inputmode: 'numeric', maxlength: '7', placeholder: T.code, autocomplete: 'one-time-code', class: state.needsCode ? '' : 'hidden' });
     const error = el('div', { class: 'error' }, message);
+    const submit = el('button', { type: 'submit' }, T.enter);
+    // One attempt at a time (Enter or the button): the fields and the button locked, a progress bar until the bot
+    // answers and the screen is loaded; a failure (wrong password, no connection) unlocks it with the reason
+    let busy = false;
+    const lock = (on) => {
+        busy = on;
+        for (const x of [userInput, input, codeInput, submit]) x.disabled = on;
+        submit.classList.toggle('busy', on);
+        submit.textContent = on ? T.signingIn : T.enter;
+    };
     const form = el('form', { onsubmit: async (event) => {
         event.preventDefault();
-        const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: userInput.value, password: input.value, code: codeInput.value }) });
-        if (response.ok) return start();
-        const body = await response.json().catch(() => ({}));
-        error.textContent = response.status === 429 ? T.blocked(body.minutes ?? 15) : T.wrong;
-        if (body.needsCode) { state.needsCode = true; codeInput.classList.remove('hidden'); }
-        input.select();
-    } }, el('div', { class: 'brand' }, el('h1', {}, 'ZapBot'), state.version ? el('div', { class: 'version' }, state.version) : null), userInput, input, codeInput, el('button', { type: 'submit' }, T.enter), error);
+        if (busy) return;
+        const body = JSON.stringify({ login: userInput.value, password: input.value, code: codeInput.value });
+        lock(true);
+        error.textContent = '';
+        const bar = progressBar(T.signingIn);
+        bar.creep();
+        let ok = false;
+        try {
+            const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+            if (response.ok) {
+                await start();
+                ok = true;
+                return;
+            }
+            const answer = await response.json().catch(() => ({}));
+            error.textContent = response.status === 429 ? T.blocked(answer.minutes ?? 15) : T.wrong;
+            if (answer.needsCode) { state.needsCode = true; codeInput.classList.remove('hidden'); }
+        } catch {
+            error.textContent = T.loginFailed;
+        } finally {
+            bar.done();
+            if (!ok) {
+                lock(false);
+                input.select();
+            }
+        }
+    } }, el('div', { class: 'brand' }, el('h1', {}, 'ZapBot'), state.version ? el('div', { class: 'version' }, state.version) : null), userInput, input, codeInput, submit, error);
     root.replaceChildren(el('div', { class: 'login' }, form));
     userInput.focus();
 }
@@ -1585,7 +1617,78 @@ function watchTester(input) {
 }
 
 // The forms of the lists that get a try under their fields
-const FORM_TRIES = { alias: (inputs) => commandTester(inputs.command), watch: (inputs) => watchTester(inputs.rule), schedule: (inputs) => scheduleTester(inputs) };
+const FORM_TRIES = { alias: (inputs) => commandTester(inputs.command), watch: (inputs) => watchTester(inputs.rule), schedule: (inputs) => scheduleTester(inputs), price: (inputs, values) => priceTester(inputs, values) };
+
+/*
+ * The form of a price alert: the steps with the price now (the ones already crossed are left out), the notice
+ * of the first step with the $VARIABLES filled in, and a generator of steps (from / to / every)
+ */
+function priceTester(inputs, values = {}) {
+    const P = T.ptest;
+    const out = el('div', { class: 'try-out' });
+    const kind = () => inputs.kind?.value ?? values.kind ?? 'crypto';
+    const run = debounce(async () => {
+        if (!inputs.rule.value.trim()) { fill(out, el('div', { class: 'muted' }, 'BTC < 30000, 28000, 26000 · ETH > 5%, 10% · USD > 5..6/0.25')); return; }
+        const r = await manage({ section: 'price', op: 'preview', kind: kind(), rule: inputs.rule.value, message: inputs.message?.value ?? '' });
+        if (!r.ok) { fill(out, el('div', { class: 'error' }, r.error)); return; }
+        fill(out,
+            el('div', {}, el('span', { class: 'muted' }, `${P.now}: `), el('b', {}, r.price)),
+            el('div', { class: 'ladder-steps' }, r.steps.map(s => el('span', { class: `chip${s.met ? ' step-met' : ''}`, title: s.met ? P.met : '' }, s.value))),
+            el('div', { class: 'muted' }, inputs.message?.value.trim() ? P.firstStep : P.noMessage),
+            r.message ? el('div', { class: 'try-bubble' }, waText(r.message)) : null);
+    }, 600);
+    for (const name of ['rule', 'message', 'kind']) inputs[name]?.addEventListener(name === 'kind' ? 'change' : 'input', run);
+    run();
+
+    // de / até / a cada → "SYM OP v1, v2, ..." (the coin and the direction of what is typed; otherwise from the order)
+    const from = el('input', { type: 'text', inputmode: 'decimal', placeholder: '30000' });
+    const to = el('input', { type: 'text', inputmode: 'decimal', placeholder: '26000' });
+    const every = el('input', { type: 'text', inputmode: 'decimal', placeholder: '1000' });
+    const generate = () => {
+        const [a, b, step] = [from, to, every].map(i => Number(i.value.replace(',', '.')));
+        if (!(a > 0 && b > 0 && step > 0)) return;
+        const count = Math.min(50, Math.floor(Math.abs(b - a) / step + 1e-9) + 1);
+        const decimals = Math.max(...[from, to, every].map(i => (i.value.replace(',', '.').split('.')[1] ?? '').length));
+        const steps = Array.from({ length: count }, (_, i) => (a + (b > a ? 1 : -1) * step * i).toFixed(decimals));
+        const typed = inputs.rule.value.match(/^\s*([a-z0-9.^=-]+)\s*([<>])?/i);
+        const sym = typed?.[1]?.toUpperCase() ?? (kind() === 'stocks' ? 'USD' : 'BTC');
+        const op = typed?.[2] ?? (b < a ? '<' : '>');
+        inputs.rule.value = `${sym} ${op} ${steps.join(', ')}`;
+        inputs.rule.dispatchEvent(new Event('input'));
+    };
+    const vars = ['$COIN', '$RULE', '$RULETEXT', '$VALUE', '$PRICE', '$CHANGE', '$STEP', '$NEXT', '$LEFT', '$DATE'];
+    const insert = (text) => {
+        const input = inputs.message;
+        if (!input) return;
+        const at = input.selectionStart ?? input.value.length;
+        input.value = input.value.slice(0, at) + text + input.value.slice(input.selectionEnd ?? at);
+        input.focus();
+        input.setSelectionRange(at + text.length, at + text.length);
+        input.dispatchEvent(new Event('input'));
+    };
+    return el('div', { class: 'try-box' },
+        el('div', { class: 'try-head' }, el('span', { class: 'muted' }, `🪜 ${P.gen}:`), el('span', { class: 'ladder-gen' },
+            el('span', { class: 'muted' }, P.from), from, el('span', { class: 'muted' }, P.to), to, el('span', { class: 'muted' }, P.every), every,
+            el('button', { type: 'button', class: 'btn chip-btn', onclick: generate }, P.fill))),
+        inputs.message ? el('div', { class: 'try-head' }, el('span', { class: 'muted' }, `${P.vars}:`), vars.map(v => el('button', { type: 'button', class: 'btn chip-btn', onclick: () => insert(v) }, v))) : null,
+        el('div', { class: 'muted' }, `🔎 ${P.title}`),
+        out);
+}
+
+// "Group alike": the plan first (nothing changes), then the Yes
+async function mergePriceAlerts(refresh) {
+    const P = T.ptest;
+    const plan = await manage({ section: 'price', op: 'merge', dry: true });
+    if (plan.error) { messageBox(plan.error); return; }
+    if (!plan.groups.length) { messageBox(P.mergeNone, P.mergeTitle); return; }
+    confirmBox({
+        title: `🧩 ${P.mergeTitle}`,
+        text: [el('div', {}, P.mergeIntro), el('ul', {}, plan.groups.map(g => el('li', {}, P.mergeLine(g.count, g.symbol, g.op, g.steps.join(', ')),
+            g.message ? el('div', { class: 'muted' }, g.message.length > 80 ? `${g.message.slice(0, 80)}…` : g.message) : null)))],
+        submitLabel: `🧩 ${P.mergeYes}`,
+        action: async () => { const r = await manage({ section: 'price', op: 'merge' }); if (!r.error) refresh(); return r; }
+    });
+}
 
 /* 🧪 the test of a scheduled message: what it would send now, its {/commands} run, nothing sent */
 function scheduleResult(r) {
@@ -1755,6 +1858,7 @@ async function showCommandLog(content) {
         const next = await (await api(`/api/commands?${params({ offset: String(rows.length) })}`)).json();
         rows.push(...next.rows);
         tbody.append(...next.rows.map(row));
+        tbody.parentElement?.resort?.();
         more.hidden = rows.length >= next.total;
     });
 
@@ -1786,8 +1890,8 @@ async function showCommandLog(content) {
                 st.byDay.length > 1 ? [el('h3', {}, C.days), bars(st.byDay.map(d => d.n), i => st.byDay[i].day.slice(5).split('-').reverse().join('/'))] : null),
             st.slowest.length ? el('div', { class: 'cmd-panel' }, el('h3', {}, C.slowest),
                 el('div', { class: 'ranking' }, st.slowest.map(s => el('div', { class: 'cmd-slow', title: fmtFull(s.at) }, el('strong', {}, ms(s.ms)), el('code', {}, s.text || s.cmd), el('span', { class: 'muted' }, `${s.senderName ?? ''} · ${s.chatName ?? ''}`))))) : null),
-        el('div', { class: 'tablewrap' }, el('table', { class: 'cmd-table' },
-            el('thead', {}, el('tr', {}, ['when', 'who', 'where', 'command', 'status', 'time'].map(c => el('th', {}, C.cols[c])))), tbody)),
+        el('div', { class: 'tablewrap' }, sortableTable(el('table', { class: 'cmd-table' },
+            el('thead', {}, el('tr', {}, ['when', 'who', 'where', 'command', 'status', 'time'].map(c => el('th', {}, C.cols[c])))), tbody), 'commands')),
         el('div', { class: 'gal-more' }, more)
     ] : [el('div', { class: 'empty' }, C.empty)];
 
@@ -2999,6 +3103,7 @@ function cellNode(cell, row = {}) {
             class: `bell${flag.on ? '' : ' flag-off'}`, title: T.flag[flag.name][flag.on ? 0 : 1], onclick: () => row.toggle?.({ flag: flag.name })
         }, flag.on ? flag.icons[0] : flag.icons[1])));
     }
+    if (cell && typeof cell === 'object' && 'ladder' in cell) return ladderNode(cell.ladder);
     if (cell && typeof cell === 'object' && 'bar' in cell) {
         return el('span', { class: 'barcell' }, el('span', { class: 'fill', style: `width:${Math.round(cell.bar * 100)}%` }), el('span', { class: 'num' }, cell.text));
     }
@@ -3006,6 +3111,23 @@ function cellNode(cell, row = {}) {
     if (cell && typeof cell === 'object' && 'link' in cell) return el('a', { href: '#', class: 'link', title: T.openInHistory, onclick: (event) => { event.preventDefault(); jumpToMessage(cell.link); } }, cell.text);
     if (cell && typeof cell === 'object' && 'title' in cell) return el('span', { class: 'hint', title: cell.title }, cell.text === 'presence' ? T.presenceSource : cell.text);
     return document.createTextNode(cell == null ? '' : String(cell));
+}
+
+// The rule of a price alert: "<" and its steps, and, in a ladder, a track from the first to the last step with a
+// mark on each one (✅ when fired) and the price of the last check
+function ladderNode(l) {
+    const P = T.ptest;
+    const chips = l.steps.map(s => el('span', { class: `chip${s.fired ? ' step-fired' : ''}`, title: s.fired ? P.fired : '' }, s.fired ? `✅ ${s.text}` : s.text));
+    const head = el('span', { class: 'ladder-steps' }, el('b', {}, l.op), chips, l.rearm ? el('span', { class: 'muted', title: 'rearm' }, `🔁 ${l.rearm}%`) : null);
+    if (l.steps.length < 2 || l.price == null) return head;
+    const values = l.steps.map(s => s.value);
+    const [min, max] = [Math.min(...values, l.price), Math.max(...values, l.price)];
+    const at = (v) => (max === min ? 50 : ((v - min) / (max - min)) * 100);
+    return el('span', { class: 'ladder' }, head,
+        el('span', { class: 'ladder-track', title: `${P.last}: ${l.priceText}` },
+            l.steps.map(s => el('span', { class: `ladder-tick${s.fired ? ' fired' : ''}`, style: `left:${at(s.value)}%` })),
+            el('span', { class: 'ladder-price', style: `left:${at(l.price)}%` })),
+        el('span', { class: 'muted ladder-now' }, `${P.now}: ${l.priceText}`));
 }
 
 // A short cell (a number, a date, a symbol) is never broken into pieces; a long text wraps
@@ -3047,7 +3169,11 @@ function sortableTable(table, key) {
     if (!head || !body) return table;
     const original = [...body.rows];
     const ths = [...head.cells];
+    let current = null;
     const apply = (col, dir) => {
+        current = dir ? { col, dir } : null;
+        // the rows added after (a "load more"): in the original order, after the others
+        for (const row of body.rows) if (!original.includes(row)) original.push(row);
         ths.forEach((th, i) => {
             th.classList.toggle('sorted-asc', i === col && dir === 1);
             th.classList.toggle('sorted-desc', i === col && dir === -1);
@@ -3079,6 +3205,7 @@ function sortableTable(table, key) {
     });
     const saved = readSorts()[key];
     if (saved && ths[saved.col]?.classList.contains('sortable')) apply(saved.col, saved.dir);
+    table.resort = () => { if (current) apply(current.col, current.dir); else for (const row of body.rows) if (!original.includes(row)) original.push(row); };
     return table;
 }
 
@@ -3165,7 +3292,13 @@ function openForm({ title, fields, values = {}, onSubmit, submitLabel = null, ca
     const inputs = fields.map((field) => {
         const value = values[field.name] ?? '';
         let input;
-        if (field.type === 'textarea') input = el('textarea', { rows: '4', placeholder: field.placeholder ?? '' }, String(value));
+        if (field.type === 'textarea') {
+            // it grows with the text (up to the max-height of the CSS), so a long message is seen whole
+            input = el('textarea', { rows: '6', placeholder: field.placeholder ?? '' }, String(value));
+            const grow = (area) => { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 2}px`; };
+            input.addEventListener('input', () => grow(input));
+            requestAnimationFrame(() => grow(input));
+        }
         else if (field.type === 'select') input = el('select', {}, field.options.map(([v, label]) => el('option', { value: v, selected: String(value) === String(v) }, label)));
         else if (field.type === 'checkbox') input = el('input', { type: 'checkbox', checked: Boolean(value) });
         else if (field.type === 'people') input = peoplePicker(field, value);
@@ -3176,16 +3309,33 @@ function openForm({ title, fields, values = {}, onSubmit, submitLabel = null, ca
     });
     const error = el('div', { class: 'error' });
     // Something under the fields that reads them (the tries of the shortcut and /watch forms)
-    const extra = addOn ? addOn(Object.fromEntries(inputs.map(([field, input]) => [field.name, input]))) : null;
-    const close = () => overlay.remove();
+    const extra = addOn ? addOn(Object.fromEntries(inputs.map(([field, input]) => [field.name, input])), values) : null;
+    // While the save runs: the form darkened under a progress bar, nothing clickable (a second click would send it
+    // again: "already exists"), and it does not close until the answer comes
+    let busy = null;
+    const close = () => { if (!busy) overlay.remove(); };
     const form = el('form', { class: `modal${extra ? ' wide' : ''}`, onsubmit: async (event) => {
         event.preventDefault();
+        if (busy) return;
         const body = {};
         for (const [field, input] of inputs) {
             if (field.type === 'note') continue;
             body[field.name] = field.type === 'checkbox' ? input.checked : field.type === 'datetime' ? inputToMs(input.value) : field.type === 'people' ? input.pickerValue() : input.value;
         }
-        const result = await onSubmit(body);
+        error.textContent = '';
+        busy = el('div', { class: 'modal-busy' }, loadBar(T.working));
+        form.append(busy);
+        form.classList.add('is-busy');
+        let result;
+        try {
+            result = await onSubmit(body);
+        } catch (err) {
+            result = { error: String(err?.message ?? err) };
+        } finally {
+            busy.remove();
+            busy = null;
+            form.classList.remove('is-busy');
+        }
         if (result?.error) { error.textContent = result.error; return; }
         close();
     } },
@@ -3197,6 +3347,20 @@ function openForm({ title, fields, values = {}, onSubmit, submitLabel = null, ca
     const overlay = el('div', { class: 'overlay', onclick: (event) => { if (event.target === overlay) close(); } }, form);
     document.body.append(overlay);
     (form.querySelector('input:not([type=checkbox]), textarea') ?? form).focus();
+}
+
+/*
+ * While a slow action of a button runs (it reads a blockchain, an API): the page darkened under a progress bar, nothing
+ * clickable, so a second click does not run it again. Gives back what the action gives. (Used by crypto.js.)
+ */
+async function busyWhile(label, action) {
+    const overlay = el('div', { class: 'overlay busy-overlay' }, el('div', { class: 'modal busy-modal' }, loadBar(label ?? T.working)));
+    document.body.append(overlay);
+    try {
+        return await action();
+    } finally {
+        overlay.remove();
+    }
 }
 
 // The page's own popups, never the browser's confirm() and alert(): a question whose action runs on the confirm (its
@@ -3254,11 +3418,12 @@ async function showList(content, view, days = 30) {
                     el('tbody', {}, indexes.map((i) => {
                         // The same "off" look for every row that can be paused/muted (the one cell with a bell/play state)
                         const stateCell = section.rows[i].find(cell => cell && typeof cell === 'object' && 'bell' in cell);
-                        return el('tr', { class: stateCell && !stateCell.bell ? 'row-off' : '' }, section.rows[i].map(cell => el('td', { class: isShort(cell) ? 'nowrap' : '', 'data-sort': sortValue(cell) }, cellNode(cell, { toggle: (extra = {}) => run({ op: 'toggle', id: section.ids[i], ...extra }) }))), hasActions ? buttons(i) : null);
+                        return el('tr', { class: stateCell && !stateCell.bell ? 'row-off' : '' }, section.rows[i].map(cell => el('td', { class: isShort(cell) ? 'nowrap' : '', 'data-sort': sortValue(cell) }, cellNode(cell, { toggle: (extra = {}) => busyWhile(null, () => run({ op: 'toggle', id: section.ids[i], ...extra })) }))), hasActions ? buttons(i) : null);
                     }))), `${view}:${section.title}`)
                 : el('div', { class: 'empty' }, T.empty);
             const add = m.canAdd ? el('button', { class: 'btn on', onclick: () => openForm({ title: `${T.add} · ${T.sec[section.title] ?? section.title}`, fields: m.fields, values: {}, addOn: FORM_TRIES[m.kind], onSubmit: (body) => run({ op: 'add', ...body }) }) }, `＋ ${T.add}`) : null;
-            return el('div', { class: 'section' }, el('div', { class: 'section-head' }, el('h3', {}, `${view === 'settings' ? T.restSettings : (T.sec[section.title] ?? section.title)} · ${T.rows(indexes.length)}`), add), el('div', { class: 'tablewrap' }, table));
+            const merge = m.merge && section.rows.length > 1 ? el('button', { class: 'btn', onclick: () => mergePriceAlerts(refresh) }, `🧩 ${T.ptest.merge}`) : null;
+            return el('div', { class: 'section' }, el('div', { class: 'section-head' }, el('h3', {}, `${view === 'settings' ? T.restSettings : (T.sec[section.title] ?? section.title)} · ${T.rows(indexes.length)}`), el('span', { class: 'toolbar-inline' }, merge, add)), el('div', { class: 'tablewrap' }, table));
         }));
         if (view === 'settings') {
             const again = () => showList(content, view, days);

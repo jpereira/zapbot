@@ -13,11 +13,12 @@ indexes** (MSTR, NVDA, PETR4.SA, the S&P 500...). It shows the enabled symbols (
 | `-quiet`, `-q` | | Only the prices, one line per symbol, with no header, no details and no footer (a symbol that fails shows `-`). Handy for a text (`{/stocks -q USD}`) or for the [`/tts`](tts.md#commands-in-the-text) |
 | `-add`, `-a` | `<SYMBOL>` | Enables a currency (`USD`, `EUR`, `GBP`, `USDT`) or a ticker that exists on Yahoo Finance (bot owner or an [admin](bot.md#extra-admins) only) |
 | `-del`, `-d` | `<SYMBOL>` | Disables a symbol (bot owner or an [admin](bot.md#extra-admins) only) |
-| `-alert`, `-al` | `[rule]` | Without a rule, lists the alerts; with a rule (e.g. `USD > 5.30` or `MSTR < 90`), creates one (bot owner or an [admin](bot.md#extra-admins) only). The symbol can also come first: `/stocks MSTR -alert < 90`. See [Price alerts](#price-alerts) |
+| `-alert`, `-al` | `[rule]` | Without a rule, lists the alerts; with a rule (e.g. `USD > 5.30` or `MSTR < 90`), creates one (bot owner or an [admin](bot.md#extra-admins) only). Several values make a ladder: `BTC < 30000, 28000, 26000`. The symbol can also come first: `/stocks MSTR -alert < 90`. See [Price alerts](#price-alerts) |
 | `-msg`, `-m` | `<text>` | Together with `-alert`: the text goes at the start of the notice. Runs to the end of the command. See [Message in the notice](#message-in-the-notice) |
 | `-rm` | `<no...\|all>` | Together with `-alert`: removes the alerts with those numbers (`-rm 2`, `-rm 1 2 3` or `-rm 1,2,3`), or all of them (`all`). If any number doesn't exist, none is removed |
 | `-pause`, `-pa` | `<#...\|all>` | Together with `-alert`: pauses those alerts (`-pause 2`, `-pause 1 3` or `all`). A paused one stays in the list with ⏸️ and is not checked until `-resume` |
 | `-resume`, `-re` | `<#...\|all>` | Together with `-alert`: resumes paused alerts. If the price crossed the value meanwhile, it notifies on the next check |
+| `-rearm` | `<%>` | Together with `-alert`, when creating: a fired step is armed again when the price goes this % back from it (0.1 to 50). See [Ladders](#ladders-several-values) |
 | `-to` | `<destination>` | Together with `-alert`: notifies a contact (`/Jorge Pereira/`), a mention (`@Fulano Da Silva`), a group (`/L200 Group/`), a number (`+5521999999999`) or by email (`email`) instead of your private chat. Repeat for several: a single alert that notifies all of them. See [Notify another chat or by email](#notify-another-chat-or-by-email) |
 
 ```text
@@ -143,7 +144,8 @@ close.
 `/stocks` and `/crypto` notify you in your **private chat** (or, with
 [`-to`](#notify-another-chat-or-by-email), in contacts, groups, numbers or by email) when a price
 goes past a value, with a text of yours at the start, if you want ([`-msg`](#message-in-the-notice)).
-Each alert fires once and is removed. Only the bot owner (and the
+Each alert fires once and is removed (a [ladder](#ladders-several-values), when its last step
+fires). Only the bot owner (and the
 [extra admins](bot.md#extra-admins)) create, list and remove them.
 
 ```text
@@ -158,6 +160,7 @@ Each alert fires once and is removed. Only the bot owner (and the
 /crypto -alert -rm all        → removes all the /crypto ones
 /stocks -alert -pause 2      → pauses #2 (it stays in the list with ⏸️, without notifying)
 /stocks -alert -resume all   → resumes the paused ones
+/crypto -alert ETH < 3000, 2800, 2500   → a ladder: one notice per step
 ```
 
 - The rule is `<SYMBOL> > value` or `<SYMBOL> < value`. The value accepts `.` or `,` as the decimal
@@ -174,6 +177,31 @@ Each alert fires once and is removed. Only the bot owner (and the
 - A paused alert (`-pause`, or the ⏸️ in [Web > Alerts](../web.md#alerts)) stays in the list, but out of the
   check until `-resume` (or the ▶️).
 - Alerts are kept in the `price_alerts` table and survive restarts.
+
+### Ladders (several values)
+
+Several values in one rule make a **ladder**: a single alert, with one message and the same recipients,
+where each step fires once. The fired steps stay in the list with ✅, and the alert ends with the last one.
+
+```text
+/crypto -alert ETH < 3000, 2800, 2500        → three steps
+/crypto -alert ETH < (3000, 2800, 2500)      → the same, with parentheses
+/crypto -alert BTC < 80000..70000/2500       → a range: 80000, 77500, 75000, 72500 and 70000
+/crypto -alert SOL > 5%, 10%, 20%            → % from the price now (fixed at the creation)
+/stocks -alert USD > 5.50, 5.80, 6.00        → the same in /stocks
+/crypto -alert BTC > 120000 -rearm 2         → fires again after the price goes 2% back
+```
+
+- The values are separated by `, ` (comma and space), `;` or spaces. `5,30` stays a decimal comma;
+  `27500,26500` (3 or more digits on both sides) is two values.
+- A step the price **already** crossed is left out (the bot says which ones); if all of them were
+  crossed, the alert isn't created. At most 50 steps per alert.
+- A fast move that crosses several steps between two checks makes **one** notice with all of them,
+  and a line with the progress: `🪜 Step 2/3 · next: $2,500.00 (-4.12%)`.
+- `-rearm <%>`: a fired step is armed again when the price goes that far back from it (`-rearm 2`:
+  2% above it in a `<`, 2% below it in a `>`). An alert with `-rearm` never ends: remove or pause it.
+- The list shows the steps (`~$3,000.00~ ✅ · *$2,800.00* · *$2,500.00* (1/3)`);
+  [Web > Alerts](../web.md#alerts) also draws a bar with the price among the steps.
 
 ### Message in the notice
 
@@ -198,6 +226,32 @@ This message goes at the start!
 
 - The list (`-alert`) shows the text under the alert: `💬 This message goes...`.
 - The text just can't have a loose ` -to ` in the middle: it's read as a destination.
+
+The text accepts variables, filled in when the alert fires:
+
+| Variable | Becomes |
+|---|---|
+| `$COIN` (or `$TOKEN`, `$SYMBOL`, `$TICKER`, `$ASSET`) | The symbol: `ETH`, `USD`, `MSTR` |
+| `$RULE` / `$RULETEXT` | `<` or `>` / `below` or `above` |
+| `$VALUE` (or `$V`) | The step crossed (several: `$2,800.00 · $2,500.00`) |
+| `$PRICE` | The price now |
+| `$CHANGE` | The change since the creation: `🔴 -8.20%` |
+| `$STEP` / `$NEXT` / `$LEFT` | In a ladder: `2/3` / the next step (or `none (last)`) / how far it is: `-4.12%` |
+| `$DATE` | When the alert was created |
+
+```text
+/crypto -alert ETH < 3000, 2800, 2500 -msg $COIN dropped to $VALUE (step $STEP, next $NEXT)
+```
+
+```text
+ETH dropped to $2,800.00 (step 2/3, next $2,500.00)
+
+🔔 PRICE ALERT
+...
+```
+
+An unknown `$WORD` stays as typed. The form of [Web > Alerts](../web.md#alerts) shows the notice of the
+first step while you type.
 
 ### Notify another chat or by email
 

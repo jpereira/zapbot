@@ -563,6 +563,150 @@ describe('alertas de preço (-alert)', () => {
     });
 });
 
+describe('escadas de alertas (vários valores em uma regra)', () => {
+    const { readRuleAlert, fillMessage, groupSimilarAlerts, previewAlert } = bot.src('priceAlerts');
+    const count = async () => (await bot.dbGet('SELECT COUNT(*) AS n FROM price_alerts')).n;
+
+    test('leitura da regra: lista, parênteses, faixa, % e vírgula decimal', () => {
+        assert.deepEqual(readRuleAlert('BTC < 27500, 26500, 24500').values, [27500, 26500, 24500]);
+        assert.deepEqual(readRuleAlert('btc<(27500,26500)').values, [27500, 26500]);
+        assert.deepEqual(readRuleAlert('BTC < 27500; 26500 25500').values, [27500, 26500, 25500]);
+        assert.deepEqual(readRuleAlert('BTC < 30000..27000/1000').values, [30000, 29000, 28000, 27000]);
+        assert.deepEqual(readRuleAlert('USD > 5..6/0.25').values, [5, 5.25, 5.5, 5.75, 6]);
+        assert.deepEqual(readRuleAlert('BTC < -5%, -10%').percents, [5, 10]);
+        assert.deepEqual(readRuleAlert('USD > 5,30').values, [5.3]);
+        assert.deepEqual(readRuleAlert('USD > 5,30, 5,50').values, [5.3, 5.5]);
+        assert.deepEqual(readRuleAlert('PEPE > 0,0014').values, [0.0014]);
+        assert.equal(readRuleAlert('BTC < 27500, abc'), null);
+        assert.equal(readRuleAlert('BTC < 150%'), null);
+        assert.equal(readRuleAlert('BTC = 5'), null);
+    });
+
+    test('variáveis da mensagem: as conhecidas são trocadas, as outras ficam', () => {
+        const vars = { COIN: 'ETH', RULE: '<', RULETEXT: 'abaixo de', VALUE: '$2,800.00', PRICE: '$2,790.00', STEP: '2/3' };
+        assert.equal(fillMessage('$coin $RULE $V, agora $PRICE ($STEP) $HOJE $TOKEN$', vars), 'ETH < $2,800.00, agora $2,790.00 (2/3) $HOJE ETH$');
+        assert.equal(fillMessage('$VALUES fica', vars), '$VALUES fica');
+    });
+
+    for (const [cmd, rule, sym, steps, cross] of [
+        ['/crypto', 'ETH < 2900, 2800, 2700', 'ETH', [2900, 2800, 2700], [2850, 2650]],
+        ['/stocks', 'USD > 5.30, 5.40, 5.50', 'USD', [5.3, 5.4, 5.5], [5.35, 5.6]]
+    ]) {
+        test(`${cmd}: cada degrau dispara uma vez, vários de uma vez num aviso só, e o último encerra`, async () => {
+            const [created] = await bot.reply(`${cmd} -alert ${rule} -msg $COIN $RULETEXT $VALUE (degrau $STEP, próximo $NEXT)`);
+            assert.match(created, /🔔 \*Alerta criado\*/);
+            assert.match(created, /\(0\/3\)/);
+            assert.equal(await count(), 1);
+
+            // first step: one notice, the alert stays with the step marked ✅
+            prices[sym] = cross[0];
+            let before = bot.client.sent.length;
+            await priceCheckAlerts({ force: true });
+            let sent = bot.client.sent.slice(before);
+            assert.equal(sent.length, 1);
+            assert.match(sent[0].content, new RegExp(`^🔔 ${sym} ${cmd === '/crypto' ? 'abaixo' : 'acima'} de .+ \\(degrau 1\\/3, próximo `));
+            assert.match(sent[0].content, /🪜 Degrau 1\/3 · próximo: .+ _\([+-]\d+,\d\d%\)_/);
+            const row = await bot.dbGet('SELECT targets, fired, target, last_price FROM price_alerts');
+            assert.deepEqual(JSON.parse(row.targets), steps);
+            assert.deepEqual(JSON.parse(row.fired), [steps[0]]);
+            assert.equal(row.target, steps[1]);
+            assert.equal(row.last_price, cross[0]);
+            assert.match((await bot.reply(`${cmd} -alert`))[0], /~.+~ ✅ · \*.+\* · \*.+\* _\(1\/3\)_/);
+
+            // the same price again: nothing
+            before = bot.client.sent.length;
+            await priceCheckAlerts({ force: true });
+            assert.equal(bot.client.sent.length, before);
+
+            // a jump over the other two: ONE notice with both, and the alert is done
+            prices[sym] = cross[1];
+            await priceCheckAlerts({ force: true });
+            sent = bot.client.sent.slice(before);
+            assert.equal(sent.length, 1);
+            assert.match(sent[0].content, /degrau 3\/3, próximo nenhum \(último\)/);
+            assert.match(sent[0].content, / · /);
+            assert.match(sent[0].content, /🪜 Último degrau \(3\/3\): o alerta terminou/);
+            assert.equal(await count(), 0);
+        });
+    }
+
+    test('degraus já cumpridos ficam de fora; todos cumpridos é recusado', async () => {
+        const [created] = await bot.reply('/crypto -alert BTC < 99000, 94000, 93000');
+        assert.match(created, /ℹ️ Ficaram de fora, o preço já está abaixo de eles: \$99,000\.00/);
+        assert.deepEqual(JSON.parse((await bot.dbGet('SELECT targets FROM price_alerts')).targets), [94000, 93000]);
+        assert.match((await bot.reply('/crypto -alert BTC < 99000, 98000'))[0], /já está abaixo de/);
+        assert.equal(await count(), 1);
+    });
+
+    test('% a partir do preço de agora, fixados na criação', async () => {
+        await bot.reply('/crypto -alert BTC < 5%, 10%');
+        const row = await bot.dbGet('SELECT targets FROM price_alerts');
+        assert.deepEqual(JSON.parse(row.targets), [90250, 85500]);
+        await bot.reply('/stocks -alert USD > 10%');
+        assert.equal((await bot.dbGet("SELECT target FROM price_alerts WHERE symbol = 'USD'")).target, 5.72);
+    });
+
+    test('faixa grande demais e -rearm inválido são recusados', async () => {
+        assert.match((await bot.reply('/crypto -alert BTC < 90000..1/1'))[0], /Degraus demais: no máximo 50/);
+        assert.match((await bot.reply('/crypto -alert BTC > 96000 -rearm 90'))[0], /-rearm: um % de 0,1 a 50/);
+        assert.match((await bot.reply('/crypto -alert -rearm 2'))[0], /O -rearm só vale ao criar um alerta/);
+        assert.equal(await count(), 0);
+    });
+
+    test('-rearm: o degrau volta a valer quando o preço se afasta, e o alerta não acaba', async () => {
+        assert.match((await bot.reply('/crypto -alert BTC > 96000 -rearm 2'))[0], /🔁 _2%_/);
+        prices.BTC = 96500;
+        let before = bot.client.sent.length;
+        await priceCheckAlerts({ force: true });
+        assert.equal(bot.client.sent.length, before + 1);
+        assert.equal(await count(), 1);
+
+        // went back only 1%: still fired
+        prices.BTC = 95500;
+        await priceCheckAlerts({ force: true });
+        prices.BTC = 96500;
+        await priceCheckAlerts({ force: true });
+        assert.equal(bot.client.sent.length, before + 1);
+
+        // went back more than 2%: armed again, and fires on the next crossing
+        prices.BTC = 94000;
+        await priceCheckAlerts({ force: true });
+        assert.equal((await bot.dbGet('SELECT fired FROM price_alerts')).fired, null);
+        prices.BTC = 96500;
+        before = bot.client.sent.length;
+        await priceCheckAlerts({ force: true });
+        assert.equal(bot.client.sent.length, before + 1);
+    });
+
+    test('agrupar parecidos: mesma moeda, direção, mensagem e destino viram uma escada', async () => {
+        await bot.reply('/crypto -alert ETH < 2900 -msg Olha o $COIN');
+        await bot.reply('/crypto -alert ETH < 2700 -msg Olha o $COIN');
+        await bot.reply('/crypto -alert ETH < 2800 -msg Olha o $COIN');
+        await bot.reply('/crypto -alert ETH < 2600 -msg Outra mensagem');
+        await bot.reply('/crypto -alert ETH > 3200 -msg Olha o $COIN');
+
+        const plan = await groupSimilarAlerts({ dry: true });
+        assert.equal(plan.length, 1);
+        assert.deepEqual(plan[0].steps, [2900, 2800, 2700]);
+        assert.equal(await count(), 5, 'dry: nada muda');
+
+        await groupSimilarAlerts();
+        assert.equal(await count(), 3);
+        const ladder = await bot.dbGet("SELECT targets, target FROM price_alerts WHERE targets IS NOT NULL");
+        assert.deepEqual(JSON.parse(ladder.targets), [2900, 2800, 2700]);
+        assert.equal(ladder.target, 2900);
+        assert.deepEqual(await groupSimilarAlerts({ dry: true }), []);
+    });
+
+    test('prévia da web: degraus, os já cumpridos e a mensagem do primeiro degrau', async () => {
+        const r = await previewAlert('crypto', { rule: 'BTC < 99000, 90000, 85000', message: '$COIN $RULE $V ($STEP)' });
+        assert.equal(r.ok, true);
+        assert.deepEqual(r.steps.map(x => x.met), [true, false, false]);
+        assert.equal(r.message.endsWith('BTC < $90,000.00 (1/2)'), true);
+        assert.equal((await previewAlert('crypto', { rule: 'BTC ~ 5' })).ok, false);
+    });
+});
+
 describe('-q|-quiet: só os preços, uma linha por item', () => {
     test('/crypto -q: "BTC $preço" por moeda, sem cabeçalho, sem detalhes e sem rodapé', async () => {
         network.responder('get', 'api.binance.com/api/v3/ticker/24hr', [

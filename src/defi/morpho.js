@@ -53,7 +53,7 @@ const QUERY_PER_NETWORK = `
             chain { id network }
             collateralAsset { ${ASSET} }
             loanAsset { ${ASSET} }
-            state { price utilization }
+            state { price utilization supplyApy borrowApy netSupplyApy netBorrowApy }
         }
         state {
             collateral collateralUsd
@@ -62,11 +62,11 @@ const QUERY_PER_NETWORK = `
         }
     }
     vaultPositions {
-        vault { name symbol chain { id network } asset { ${ASSET} } }
+        vault { name symbol chain { id network } asset { ${ASSET} } state { netApy netApyExcludingRewards } }
         state { assets assetsUsd }
     }
     vaultV2Positions {
-        vault { name symbol chain { id network } asset { ${ASSET} } }
+        vault { name symbol chain { id network } asset { ${ASSET} } netApy netApyExcludingRewards }
         assets assetsUsd
     }`;
 
@@ -104,6 +104,9 @@ function integer(v) {
 
 const decimalsValid = (d) => Number.isInteger(d) && d >= 0 && d <= 36;
 const number = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+// A rate of the API (APY, a fraction): out of −100%…1000% it is a broken number (an empty market or vault gives
+// 2979 = 297,995%), unknown and not a rate
+const apyOf = (v) => { const n = number(v); return n !== null && n >= -1 && n <= 10 ? n : null; };
 
 // raw / 10^decimals, without losing the integer part along the way
 function splitPer10(raw, places) {
@@ -207,16 +210,18 @@ function marketPosition(x, network) {
     const collateralQty = inTokens(collateralRaw, collateral.decimals);
     const borrowedQty = inTokens(borrowedRaw, loan.decimals);
     const providedQty = inTokens(providedRaw, loan.decimals);
-    // The side item (collateral, borrowed, supplied), with the amount and the USD value
-    const item = (raw, t, qty, usd) => (raw ? { ...t, qty, usd: inUsd(usd, qty, t) } : null);
+    // The side item (collateral, borrowed, supplied), with the amount, the USD value and its rate (APY, a fraction;
+    // netApy: with the rewards). A collateral earns nothing in Morpho: 0
+    const item = (raw, t, qty, usd, apy, netApy) => (raw ? { ...t, qty, usd: inUsd(usd, qty, t), apy, netApy: netApy ?? apy } : null);
+    const rate = (k) => apyOf(m.state?.[k]);
 
     return {
         type: 'mercado',
         network,
         marketId: m.marketId,
-        collateral: item(collateralRaw, collateral, collateralQty, s.collateralUsd),
-        borrowed: item(borrowedRaw, loan, borrowedQty, s.borrowAssetsUsd),
-        provided: item(providedRaw, loan, providedQty, s.supplyAssetsUsd),
+        collateral: item(collateralRaw, collateral, collateralQty, s.collateralUsd, 0, 0),
+        borrowed: item(borrowedRaw, loan, borrowedQty, s.borrowAssetsUsd, rate('borrowApy'), rate('netBorrowApy')),
+        provided: item(providedRaw, loan, providedQty, s.supplyAssetsUsd, rate('supplyApy'), rate('netSupplyApy')),
         collateralSymbol: collateral.symbol,
         loanSymbol: loan.symbol,
         loanPriceUsd: loan.priceUsd,   // to show the oracle prices in US$ (the web, like Aave's)
@@ -245,7 +250,13 @@ function vaultPosition(x, network) {
         type: 'vault',
         network,
         name: v.name || v.symbol || '?',
-        provided: { ...active, qty, usd: inUsd(x?.state?.assetsUsd ?? x?.assetsUsd, qty, active) }
+        provided: {
+            ...active, qty, usd: inUsd(x?.state?.assetsUsd ?? x?.assetsUsd, qty, active),
+            // what the depositor earns (v1: vault.state; v2: vault), a fraction, after the vault's fee; netApy: with
+            // the rewards too
+            apy: apyOf(v.state?.netApyExcludingRewards ?? v.netApyExcludingRewards),
+            netApy: apyOf(v.state?.netApy ?? v.netApy) ?? apyOf(v.state?.netApyExcludingRewards ?? v.netApyExcludingRewards)
+        }
     };
 }
 

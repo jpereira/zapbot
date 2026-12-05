@@ -1,6 +1,6 @@
 {
   "summary": "Acompanha carteiras cripto: o que entra e o que sai",
-  "usage": "/wallet [-list | -add <rede> <endereço> [nome] | -history <#> [dias] | -alert <#|all> <on|off> | -min <#> <US$> | -name <#> <nome> | -check [#] | -rm <#|all>]",
+  "usage": "/wallet [-list | -add [rede] <endereço> [nome] | -history <#> [dias] | -alert <#|all> <on|off> | -min <#> <US$> | -name <#> <nome> | -check [#] | -rm <#|all>]",
   "help": "🪙 Como a lista de acompanhamento de um explorer: cada carteira é lida a cada wallets.intervalMin minutos e cada movimento fica guardado (wallets.retentionDays): recebido ou enviado, de onde ou para onde, quanto, de qual moeda ou token, em US$, a taxa, pendente ou confirmado. Um movimento novo avisa (no seu privado, ou onde a web disser), a partir do mínimo em US$ da carteira; a primeira leitura só registra. Redes: btc, eth, base, arbitrum, optimism, polygon, sol. Na web: Cripto → Carteiras.",
   "ex": [
     "/wallet",
@@ -26,7 +26,7 @@
         "a"
       ],
       "values": [],
-      "desc": "Adiciona uma carteira: a rede (btc, eth, base, arbitrum, optimism, polygon, sol; sem ela, deduzida pelo endereço: 0x é eth), o endereço e um nome (opcional). A primeira leitura só registra o passado.",
+      "desc": "Adiciona uma carteira: a rede (btc, eth, base, arbitrum, optimism, polygon, sol, ou evm para todas essas EVM; sem ela, deduzida pelo endereço: um 0x vai para toda rede EVM em que ele é usado, e as outras são procuradas de novo a cada 6 h), o endereço e um nome (opcional). A primeira leitura só registra o passado.",
       "ex": [
         "/wallet -add btc bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
         "/wallet -add sol 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU Quente"

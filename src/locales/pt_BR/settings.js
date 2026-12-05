@@ -2,9 +2,10 @@
  * O que cada setting faz (/set <chave>, e os Settings da web). As mesmas chaves de en_US/settings.js
  */
 module.exports = {
+    'setting.desc.wallets.blockscout.key': 'A chave do Blockscout (grátis em dev.blockscout.com, proapi_…) para as carteiras EVM do /wallet: com ela, toda rede EVM pela API do Blockscout. Sem ela, Base, Arbitrum e Polygon recusam (pedem um navegador) e só o saldo é lido, pelo RPC.',
     'setting.desc.wallets.enabled': 'As carteiras acompanhadas (/wallet): desligado, nenhuma é lida (os movimentos guardados ficam).',
     'setting.desc.wallets.intervalMin': 'Minutos entre as leituras de cada carteira do /wallet (as APIs públicas têm limite: 5 é um bom padrão).',
-    'setting.desc.wallets.max': 'No máximo esta quantidade de carteiras no /wallet.',
+    'setting.desc.wallets.max': 'No máximo esta quantidade de carteiras no /wallet (um endereço em várias redes conta uma).',
     'setting.desc.wallets.retentionDays': 'Dias em que os movimentos das carteiras do /wallet ficam no banco.',
     'setting.desc.flows.enabled': 'O atendimento automático (/flow): desligado, nenhum fluxo começa nem responde (as conversas abertas esperam).',
     'setting.desc.flows.expireMinutes': 'Minutos sem resposta para encerrar uma conversa de um fluxo (cada fluxo pode ter o seu).',

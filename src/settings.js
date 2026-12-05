@@ -948,6 +948,12 @@ const SETTINGS_SCHEMA = {
         default: 90,
         type: 'number', min: 1, max: 365,
     },
+    'wallets.blockscout.key': {
+        default: '',
+        type: 'string',
+        allowEmpty: true,
+        secret: true,
+    },
     'wallets.enabled': {
         default: true,
         type: 'boolean',

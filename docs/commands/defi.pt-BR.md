@@ -331,7 +331,7 @@ Preço WETH (oráculo): $2,693.80
 Preço cbBTC (oráculo): $85,038.33
 Preço de liquidação (WETH): $1,603.45
 Preço de liquidação (cbBTC): $50,618.05
-⚠️ Vários colaterais: cada preço de liquidação vale para todos caindo juntos (40.48%).
+⚠️ Vários colaterais: cada preço de liquidação vale para todos caindo juntos (40.48%); as stablecoins e o ativo da dívida ficam.
 
 ━━━━━━━━━━━━━━━━━━
 
@@ -378,10 +378,13 @@ De onde vem cada número:
 - **LTV atual**: a dívida / o colateral.
 - **APY**: a taxa do `PoolDataProvider`, composta por segundo, como na documentação do Aave.
 - **Preço do oráculo e preço de liquidação**: com dívida, também sem `-full` (como no Morpho): o
-  preço de cada colateral no `AaveOracle` e o preço de liquidação dele (se não for também a dívida):
-  o preço atual / o Health Factor. Com vários colaterais, é o preço com todos caindo o mesmo %
-  juntos (1 − 1/HF, mostrado), com o preço da dívida igual; um só caindo depende do que os outros
-  fizerem.
+  preço de cada colateral no `AaveOracle` e o preço de liquidação dele, com o preço da dívida igual.
+  A folga antes da liquidação é (HF − 1) × a dívida; só os colaterais que se movem a consomem (uma
+  stablecoin, ou o mesmo ativo da dívida, fica), então a queda que liquida é (HF − 1) × dívida /
+  Σ(valor × LT dos que se movem). Um colateral só: o preço atual / o Health Factor. Vários que se
+  movem: o preço com todos caindo esse mesmo % (mostrado); um só caindo depende do que os outros
+  fizerem. Se as stablecoins cobrem a dívida sozinhas, não há preço de liquidação. Com e-mode, o LT
+  de cada ativo é ajustado ao da conta.
 
 ## Resumo das taxas
 

@@ -1,6 +1,6 @@
 {
   "summary": "Cotações de moedas, ações, ETFs e índices",
-  "usage": "/stocks [OPÇÃO] [TICKER...]  ou  /stocks [TICKER] -alert [regra] [-to <destino>]... [-msg <texto>]  ou  /stocks -alert -rm|-pause|-resume <nº...|all>",
+  "usage": "/stocks [OPÇÃO] [TICKER...]  ou  /stocks [TICKER] -alert [regra] [-rearm <%>] [-to <destino>]... [-msg <texto>]  ou  /stocks -alert -rm|-pause|-resume <nº...|all>",
   "help": "Cotações de mercado num lugar só: o dólar, o euro, a libra e o USDT contra o real (USD, EUR, GBP, USDT) e ações, ETFs e índices (Yahoo Finance), com a variação desde o fechamento anterior, abertura, máxima e mínima e, nas ações, o volume e a faixa de 52 semanas. Sem símbolos, os habilitados (setting stocks.symbols: USD, EUR, USDT e MSTR por padrão); com símbolos, só eles (ex.: /stocks usd MSTR PETR4.SA). O ticker é o do Yahoo Finance: MSTR, NVDA, PETR4.SA (B3), BRK-B, ^GSPC (S&P 500). Para cripto, o /crypto.",
   "ex": [
     "/stocks",
@@ -39,7 +39,7 @@
         "al"
       ],
       "values": [],
-      "desc": "Sem regra: lista os alertas. Com regra (ex.: USD > 5.30 ou MSTR < 90): avisa você no privado (ou nos destinos do -to) quando o preço cruzar o valor (moedas em reais, ações na moeda do ativo). O símbolo também pode vir antes: /stocks MSTR -alert < 90. Só o dono (ou um admin)."
+      "desc": "Sem regra: lista os alertas. Com regra (ex.: USD > 5.30 ou MSTR < 90): avisa você no privado (ou nos destinos do -to) quando o preço cruzar o valor (moedas em reais, ações na moeda do ativo). Vários valores formam uma escada, e cada degrau dispara uma vez: USD > 5.50, 5.80, 6.00 (ou (5.50, 6.00), uma faixa 5..6/0.25, ou 5%, 10% a partir do preço de agora). O símbolo também pode vir antes: /stocks MSTR -alert < 90. Só o dono (ou um admin)."
     },
     {
       "opts": [
@@ -67,9 +67,10 @@
       "values": [
         "<texto>"
       ],
-      "desc": "O texto vai no início do aviso (com -alert). Vai até o fim do comando (pode ter espaços).",
+      "desc": "O texto vai no início do aviso (com -alert). Vai até o fim do comando (pode ter espaços). Variáveis: $COIN (ou $TOKEN, $SYMBOL, $TICKER, $ASSET), $RULE (< ou >), $RULETEXT (abaixo/acima de), $VALUE ou $V (o degrau rompido), $PRICE, $CHANGE (desde a criação), $STEP (3/5), $NEXT (o próximo degrau), $LEFT (quanto falta) e $DATE.",
       "ex": [
-        "-msg Hora de vender!"
+        "-msg Hora de vender!",
+        "-msg $COIN está $RULE $VALUE (agora $PRICE, degrau $STEP)"
       ]
     },
     {
@@ -105,6 +106,18 @@
       "desc": "Retoma alertas pausados (um, vários ou todos, com -alert). Se o preço já passou do valor enquanto estava pausado, avisa na próxima verificação.",
       "ex": [
         "-alert -resume all"
+      ]
+    },
+    {
+      "opts": [
+        "rearm"
+      ],
+      "values": [
+        "<%>"
+      ],
+      "desc": "Ao criar um alerta: um degrau que já disparou volta a valer quando o preço se afasta este % dele (0,1 a 50), para um preço que fica rondando um valor não avisar a cada verificação. Sem ele, cada degrau dispara uma vez.",
+      "ex": [
+        "-alert BTC > 100000 -rearm 2"
       ]
     },
     {

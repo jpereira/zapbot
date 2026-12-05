@@ -20,7 +20,7 @@ const { cmdAlias } = require('../commands/alias');
 const { destinationColumns, recipientsDe } = require('../destinations');
 const { dbAll, dbGet, dbRun } = require('../db');
 const { printError, printInfo } = require('../log');
-const { priceHandleAlert } = require('../priceAlerts');
+const { firedOf, groupSimilarAlerts, previewAlert, priceHandleAlert, readRuleAlert, stepsOf } = require('../priceAlerts');
 const webNotes = require('./notes');
 const webShow = require('./show');
 const { SETTINGS_SCHEMA, getSetting, setSetting } = require('../settings');
@@ -117,14 +117,21 @@ async function toggleAlias(body) {
 }
 
 /* price alerts */
+// The command line of the form: the rule (a ladder is long), the -rearm and the -msg
+function priceArgs(body) {
+    const rule = str(body.rule, 'rule', { max: 400 }).replace(/\s+/g, ' ');
+    const rearm = str(body.rearm, 'rearm', { max: 10, required: false });
+    const message = str(body.message, 'message', { max: 300, required: false }).replace(/\s+/g, ' ');
+    return { rule, args: `-alert ${rule}${rearm ? ` -rearm ${rearm}` : ''}${message ? ` -msg ${message}` : ''}` };
+}
+
 async function addPrice(body) {
     const kind = PRICE_KINDS[body.kind];
     if (!kind) throw new ManageError('kind: crypto or stocks');
-    const rule = str(body.rule, 'rule', { max: 80 });
-    const message = str(body.message, 'message', { max: 300, required: false }).replace(/\s+/g, ' ');
+    const { args } = priceArgs(body);
     const before = (await dbGet('SELECT COUNT(*) AS n FROM price_alerts')).n;
     const replies = [];
-    await priceHandleAlert(kind, { msg: silentMsg(replies), args: `-alert ${rule}${message ? ` -msg ${message}` : ''}`, admin: true });
+    await priceHandleAlert(kind, { msg: silentMsg(replies), args, admin: true });
     if ((await dbGet('SELECT COUNT(*) AS n FROM price_alerts')).n > before) {
         const people = readRecipients(body.recipients);
         if (people?.length) await setPriceRecipients((await dbGet('SELECT MAX(id) AS id FROM price_alerts')).id, people);
@@ -146,16 +153,25 @@ async function editPrice(body) {
     if (!old) throw new ManageError('alert: not found');
     const kindKey = old.kind;
     const people = readRecipients(body.recipients);
-    const rule = str(body.rule, 'rule', { max: 80 });
-    const message = str(body.message, 'message', { max: 300, required: false }).replace(/\s+/g, ' ');
-    const columns = ['id', 'kind', 'symbol', 'op', 'target', 'price_at_creation', 'created_at', 'dest_id', 'dest_name', 'dest_is_group', 'dest_email', 'recipients', 'message', 'paused'];
+    const { rule, args } = priceArgs(body);
+    const columns = ['id', 'kind', 'symbol', 'op', 'target', 'targets', 'fired', 'rearm', 'last_price', 'last_check_at', 'price_at_creation', 'created_at',
+        'dest_id', 'dest_name', 'dest_is_group', 'dest_email', 'recipients', 'message', 'paused'];
     // Only a row newer than every one before the edit is the new rule: the newest of the kind may be another alert
     const { last } = await dbGet('SELECT COALESCE(MAX(id), 0) AS last FROM price_alerts');
     await dbRun('DELETE FROM price_alerts WHERE id = ?', [old.id]);
     const replies = [];
-    await priceHandleAlert(kindKey, { msg: silentMsg(replies), args: `-alert ${rule}${message ? ` -msg ${message}` : ''}`, admin: true });
-    const fresh = await dbGet('SELECT id FROM price_alerts WHERE kind = ? AND id > ? ORDER BY id DESC LIMIT 1', [kindKey, last]);
+    await priceHandleAlert(kindKey, { msg: silentMsg(replies), args, admin: true });
+    const fresh = await dbGet('SELECT * FROM price_alerts WHERE kind = ? AND id > ? ORDER BY id DESC LIMIT 1', [kindKey, last]);
     if (fresh) {
+        // The steps already fired that are still in the rule keep their ✅ (the command left them out: already met)
+        const parsed = readRuleAlert(rule);
+        const kept = parsed && parsed.op === old.op ? firedOf(old).filter(v => parsed.values.includes(v)) : [];
+        if (kept.length) {
+            const steps = [...new Set([...stepsOf(fresh), ...kept])].sort((a, b) => (old.op === '<' ? b - a : a - b));
+            const pending = steps.filter(v => !kept.includes(v));
+            await dbRun('UPDATE price_alerts SET targets = ?, fired = ?, target = ? WHERE id = ?',
+                [JSON.stringify(steps), JSON.stringify(steps.filter(v => kept.includes(v))), pending[0] ?? fresh.target, fresh.id]);
+        }
         // a paused alert stays paused after the edit
         await dbRun('UPDATE price_alerts SET created_at = ?, dest_id = ?, dest_name = ?, dest_is_group = ?, dest_email = ?, recipients = ?, paused = ? WHERE id = ?',
             [old.created_at, old.dest_id, old.dest_name, old.dest_is_group, old.dest_email, old.recipients, old.paused ?? 0, fresh.id]);
@@ -482,7 +498,11 @@ async function cleanCachePicked(body) {
 
 const HANDLERS = {
     alias: { add: saveAlias, edit: saveAlias, delete: deleteAlias, toggle: toggleAlias },
-    price: { add: addPrice, edit: editPrice, delete: deletePrice, toggle: pausePrice },
+    price: {
+        add: addPrice, edit: editPrice, delete: deletePrice, toggle: pausePrice,
+        preview: async (body) => previewAlert(PRICE_KINDS[body.kind] ?? body.kind, body),
+        merge: async (body) => ({ ok: true, groups: await groupSimilarAlerts({ dry: body.dry === true }) })
+    },
     tag: { add: async (body, token) => noteResult(await webNotes.addTag(token, body)), edit: async (body, token) => noteResult(await webNotes.editTag(token, body)), copy: async (body, token) => noteResult(await webNotes.copyTag(token, body)), move: async (body, token) => noteResult(await webNotes.moveTag(token, body)), delete: async (body, token) => noteResult(await webNotes.deleteTag(token, body)) },
     note: { add: async (body, token) => noteResult(await webNotes.addNote(token, body)), edit: async (body, token) => noteResult(await webNotes.updateNote(token, body)), move: async (body, token) => noteResult(await webNotes.moveNote(token, body)), copy: async (body, token) => noteResult(await webNotes.copyNote(token, body)), delete: async (body, token) => noteResult(await webNotes.deleteNote(token, body.id)) },
     watch: { add: saveWatch, edit: saveWatch, delete: deleteWatch, toggle: toggleWatch },
@@ -533,7 +553,7 @@ const HANDLERS = {
     sound: Object.fromEntries(['save', 'edit', 'restore', 'duplicate', 'delete', 'send'].map(op => [op, async (body) => noteResult(await require('./sounds').manageSound(op, body))])),
     // Crypto: the /defi registrations (status, alerts) and the /wallet wallets (src/web/crypto.js)
     defi: Object.fromEntries(['refresh', 'add', 'edit', 'delete'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('defi', op, body))])),
-    wallet: Object.fromEntries(['add', 'edit', 'delete', 'check'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('wallet', op, body))])),
+    wallet: Object.fromEntries(['add', 'edit', 'delete', 'deleteAddress', 'check', 'spam', 'evm', 'evmAll', 'rehistory'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('wallet', op, body))])),
     // Flows: the automatic service (src/web/flows.js): make, save, turn on/off, copy, import, the simulator, the queue
     flow: Object.fromEntries(['add', 'save', 'toggle', 'delete', 'duplicate', 'import', 'simulate', 'check', 'close', 'closeBridge', 'deleteMedia']
         .map(op => [op, async (body) => noteResult(await require('./flows').manageFlow(op, body))])),

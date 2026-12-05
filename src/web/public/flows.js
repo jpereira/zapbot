@@ -20,6 +20,7 @@ const FLOW_TEXT = {
         today: 'today', open: 'open', withHuman: 'with a human', total: 'total', problems: (n) => `${n} problem${n === 1 ? '' : 's'}`,
         edit: 'Edit', stats: 'Statistics', test: 'Simulator', duplicate: 'Duplicate', export: 'Export (.json)', remove: 'Delete',
         removeText: (name) => `The flow "${name}" is deleted (its statistics stay in the database).`,
+        qcols: { who: 'contact', flow: 'flow', since: 'since', bridge: 'agent', actions: '' }, bcols: { who: 'chat', agents: 'agents', since: 'since', actions: '' }, acols: { name: 'agent', count: 'services', first: 'first reply', resolution: 'resolution' },
         queue: 'With a human now', queueEmpty: 'Nobody waiting for a human.', close: 'End', closeText: 'The conversation ends; the bot answers this contact again from the next message.',
         bridge: 'Bridge', agent: 'agent', waiting: 'nobody took it yet', since: 'since', closeBridge: 'Close the bridge', bridges: 'Open bridges (mirror)',
         back: 'Flows', save: 'Save', saved: 'Saved.', unsaved: 'not saved', priority: 'Priority', priorityHint: 'the lower runs first',
@@ -70,6 +71,7 @@ const FLOW_TEXT = {
         today: 'hoje', open: 'abertas', withHuman: 'com humano', total: 'total', problems: (n) => `${n} problema${n === 1 ? '' : 's'}`,
         edit: 'Editar', stats: 'Estatísticas', test: 'Simulador', duplicate: 'Duplicar', export: 'Exportar (.json)', remove: 'Apagar',
         removeText: (name) => `O fluxo "${name}" é apagado (as estatísticas dele ficam no banco).`,
+        qcols: { who: 'contato', flow: 'fluxo', since: 'desde', bridge: 'atendente', actions: '' }, bcols: { who: 'conversa', agents: 'atendentes', since: 'desde', actions: '' }, acols: { name: 'atendente', count: 'atendimentos', first: 'primeira resposta', resolution: 'resolução' },
         queue: 'Com um humano agora', queueEmpty: 'Ninguém esperando um humano.', close: 'Encerrar', closeText: 'A conversa é encerrada; o bot volta a atender este contato a partir da próxima mensagem.',
         bridge: 'Ponte', agent: 'atendente', waiting: 'ninguém assumiu ainda', since: 'desde', closeBridge: 'Fechar a ponte', bridges: 'Pontes abertas (espelho)',
         back: 'Fluxos', save: 'Salvar', saved: 'Salvo.', unsaved: 'não salvo', priority: 'Prioridade', priorityHint: 'o menor roda primeiro',
@@ -167,16 +169,16 @@ async function showFlows(content) {
             el('button', { class: 'icon-btn', title: F.remove, onclick: () => confirmBox({ title: F.remove, text: F.removeText(f.name), action: () => run({ op: 'delete', id: f.id }) }) }, '🗑️'))));
 
     const queue = data.queue.length
-        ? el('div', { class: 'tablewrap' }, el('table', {}, el('tbody', {}, data.queue.map(q => el('tr', {},
+        ? el('div', { class: 'tablewrap' }, sortableTable(el('table', {}, el('thead', {}, el('tr', {}, Object.values(F.qcols).map(h => el('th', {}, h)))), el('tbody', {}, data.queue.map(q => el('tr', {},
             el('td', {}, `🙋 ${q.name || q.chat.split('@')[0]}`, el('span', { class: 'muted' }, ` +${q.chat.split('@')[0]}`)),
             el('td', { class: 'muted' }, q.flow ?? ''),
-            el('td', { class: 'nowrap' }, `${F.since} ${fmtFull(q.since)}`),
+            el('td', { class: 'nowrap', 'data-sort': q.since }, `${F.since} ${fmtFull(q.since)}`),
             el('td', {}, q.bridge ? (q.agent ? `🔁 ${q.agent}` : `🔁 ${F.waiting}`) : ''),
-            el('td', { class: 'row-actions' }, el('button', { class: 'btn', onclick: () => confirmBox({ title: F.close, text: F.closeText, submitLabel: `✅ ${F.close}`, action: () => run({ op: 'close', session: q.session }) }) }, `✅ ${F.close}`)))))))
+            el('td', { class: 'row-actions' }, el('button', { class: 'btn', onclick: () => confirmBox({ title: F.close, text: F.closeText, submitLabel: `✅ ${F.close}`, action: () => run({ op: 'close', session: q.session }) }) }, `✅ ${F.close}`)))))), 'flow-queue'))
         : el('div', { class: 'muted' }, F.queueEmpty);
-    const bridges = data.bridges.length ? [el('h3', {}, `🔁 ${F.bridges}`), el('div', { class: 'tablewrap' }, el('table', {}, el('tbody', {}, data.bridges.map(b => el('tr', {},
-        el('td', {}, `${b.mode === 'bridge' ? '🔁' : '👁️'} ${b.name || b.chat.split('@')[0]}`), el('td', { class: 'muted' }, b.agents.join(', ')), el('td', {}, fmtFull(b.since)),
-        el('td', { class: 'row-actions' }, el('button', { class: 'btn', onclick: () => run({ op: 'closeBridge', bridge: b.id }) }, F.closeBridge)))))))] : [];
+    const bridges = data.bridges.length ? [el('h3', {}, `🔁 ${F.bridges}`), el('div', { class: 'tablewrap' }, sortableTable(el('table', {}, el('thead', {}, el('tr', {}, Object.values(F.bcols).map(h => el('th', {}, h)))), el('tbody', {}, data.bridges.map(b => el('tr', {},
+        el('td', {}, `${b.mode === 'bridge' ? '🔁' : '👁️'} ${b.name || b.chat.split('@')[0]}`), el('td', { class: 'muted' }, b.agents.join(', ')), el('td', { 'data-sort': b.since }, fmtFull(b.since)),
+        el('td', { class: 'row-actions' }, el('button', { class: 'btn', onclick: () => run({ op: 'closeBridge', bridge: b.id }) }, F.closeBridge)))))), 'flow-bridges'))] : [];
 
     content.replaceChildren(el('div', { class: 'page' },
         el('div', { class: 'page-head' }, el('h2', {}, `🤖 ${F.title}`), el('div', { class: 'toolbar-inline' },
@@ -736,8 +738,8 @@ async function drawStats(body) {
         ...section(F.ratings, s.ratings.total ? bars(s.ratings.counts.map((n, i) => ({ label: '⭐'.repeat(i + 1), n }))) : el('div', { class: 'muted' }, F.none)),
         ...(s.variants.length ? section(F.abTest, el('div', {}, s.variants.map(v => el('div', {}, el('strong', {}, v.name),
             bars(v.variants.map(x => ({ label: x.variant ? `${F.variant} ${String.fromCharCode(65 + x.variant)}` : `${F.variant} A`, n: x.shown, text: `${x.shown} ${F.shown} · ${x.ended} ${F.endedOf} (${x.shown ? Math.round(x.ended / x.shown * 100) : 0}%)` }))))))) : []),
-        ...section(F.agents, s.agents.length ? el('div', { class: 'tablewrap' }, el('table', {}, el('tbody', {}, s.agents.map(a => el('tr', {},
-            el('td', {}, a.name), el('td', {}, `${a.count} ${F.services}`), el('td', {}, `${F.firstReply} ${fmtDuration(a.firstReplyMs)}`), el('td', {}, `${F.resolution} ${fmtDuration(a.resolutionMs)}`)))))) : el('div', { class: 'muted' }, F.none))));
+        ...section(F.agents, s.agents.length ? el('div', { class: 'tablewrap' }, sortableTable(el('table', {}, el('thead', {}, el('tr', {}, Object.values(F.acols).map(h => el('th', {}, h)))), el('tbody', {}, s.agents.map(a => el('tr', {},
+            el('td', {}, a.name), el('td', { 'data-sort': a.count }, `${a.count} ${F.services}`), el('td', { 'data-sort': a.firstReplyMs ?? '' }, `${F.firstReply} ${fmtDuration(a.firstReplyMs)}`), el('td', { 'data-sort': a.resolutionMs ?? '' }, `${F.resolution} ${fmtDuration(a.resolutionMs)}`))))), 'flow-agents')) : el('div', { class: 'muted' }, F.none))));
 }
 
 async function drawSessions(body) {
