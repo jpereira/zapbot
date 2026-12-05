@@ -171,7 +171,7 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
         const hf = lowestHf(r.networks.map(x => x.hf));
         return {
             inRange: null, texts: something ? [textAave(r, end, p.name, { full, m })] : [], outOfRange: [], ratesUsd: null, hf,
-            status: { kind: 'lending', hf, netUsd: sum(r.networks.map(x => x.netUsd)), networks: r.networks.map(x => ({ name: x.network, hf: finite(x.hf), netUsd: x.netUsd })), failures: r.failures.length }
+            status: lendingStatus(hf, r.networks.map(partAave), r.failures.length)
         };
     }
 
@@ -180,7 +180,7 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
         const hf = lowestHf(r.positions.map(x => x.hf));
         return {
             inRange: null, texts: r.positions.length ? [textMorpho(r, end, p.name, m)] : [], outOfRange: [], ratesUsd: null, hf,
-            status: { kind: 'lending', hf, providedUsd: r.totals?.provided ?? null, borrowedUsd: r.totals?.borrowed ?? null, positions: r.positions.length }
+            status: lendingStatus(hf, r.positions.map(partMorpho), 0)
         };
     }
 
@@ -188,7 +188,7 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
         const positions = await positionsLiquidswap(p.wallet);
         return {
             inRange: null, texts: positions.map(x => positionLiquidswapText(x, p.name, m)), outOfRange: [], ratesUsd: null, hf: null,
-            status: { kind: 'liquidity', inRange: null, positions: positions.length }
+            status: liquidityStatus(null, positions.map(partLiquidswap))
         };
     }
 
@@ -202,7 +202,7 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
             texts: positions.map(x => positionPrjxText(x, p.name, m)),
             outOfRange: positions.filter(x => !x.inRange).map(x => positionPrjxText(x, p.name, m)),
             ratesUsd, hf: null,
-            status: { kind: 'liquidity', inRange, positions: positions.length, outOfRange: positions.filter(x => !x.inRange).length, feesUsd: ratesUsd }
+            status: liquidityStatus(inRange, positions.map(partPrjx))
         };
     }
 
@@ -215,7 +215,7 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
         texts: [text],
         outOfRange: d.calculation.inRange ? [] : [text],
         ratesUsd, hf: null,
-        status: { kind: 'liquidity', inRange: d.calculation.inRange, positions: 1, feesUsd: ratesUsd, pair: `${d.tokenA?.symbol ?? '?'}/${d.tokenB?.symbol ?? '?'}` }
+        status: liquidityStatus(d.calculation.inRange, [partOrca(d)])
     };
 }
 
@@ -225,6 +225,114 @@ const sum = (xs) => xs.filter(x => Number.isFinite(x)).reduce((a, b) => a + b, 0
 function lowestHf(values) {
     const known = values.map(finite).filter(v => v !== null);
     return known.length ? Math.min(...known) : null;
+}
+
+/*
+ * The status of a lending registration (Aave and Morpho alike, for the web's card): the totals and
+ * each part (an Aave network, a Morpho market or vault) with its HF, LTV, the oracle price of the
+ * collateral and the liquidation price, in US$ (`unit`; Morpho's in the loan token only without
+ * its price).
+ */
+function lendingStatus(hf, parts, failures) {
+    const suppliedUsd = sum(parts.map(x => x.suppliedUsd));
+    const borrowedUsd = sum(parts.map(x => x.borrowedUsd));
+    return { kind: 'lending', hf, netUsd: suppliedUsd - borrowedUsd, suppliedUsd, borrowedUsd, parts, failures };
+}
+
+/*
+ * The status of a liquidity registration (Orca, Project X, Liquidswap alike, for the web's card): the
+ * totals and each position with the pair, in/out of the range, the price now and the limits (the
+ * second token per the first), the value and the fees to collect (US$, null without a price).
+ */
+function liquidityStatus(inRange, parts) {
+    const known = (key) => (parts.some(x => x[key] != null) ? sum(parts.map(x => x[key])) : null);
+    const pair = [...new Set(parts.map(x => x.name))];
+    return {
+        kind: 'liquidity', inRange, positions: parts.length, outOfRange: parts.filter(x => x.inRange === false).length,
+        valueUsd: known('valueUsd'), feesUsd: known('feesUsd'), pair: pair.length === 1 ? pair[0] : null, parts
+    };
+}
+
+const usdOrNull = (pairs) => (pairs.every(([qty, usd]) => usd != null && Number.isFinite(usd) && usd > 0)
+    ? pairs.reduce((s, [qty, usd]) => s + qty * usd, 0) : null);
+
+function partOrca(d) {
+    const n = orcaNumbers(d);
+    const usdA = n.usdA || null;
+    const usdB = n.usdB || null;
+    return {
+        name: `${n.simA}/${n.simB}`, inRange: d.calculation.inRange, price: n.current, lower: n.inferior, upper: n.superior, unit: n.simB,
+        amounts: [{ symbol: n.simA, qty: n.qtyA }, { symbol: n.simB, qty: n.qtyB }],
+        valueUsd: usdOrNull([[n.qtyA, usdA], [n.qtyB, usdB]]), feesUsd: usdOrNull([[n.rateA, usdA], [n.rateB, usdB]])
+    };
+}
+
+function partPrjx(x) {
+    return {
+        name: `${x.symbol0}/${x.symbol1}`, inRange: x.inRange, price: x.price, lower: x.inferior, upper: x.superior, unit: x.symbol1,
+        amounts: [{ symbol: x.symbol0, qty: x.qty0 }, { symbol: x.symbol1, qty: x.qty1 }],
+        valueUsd: usdOrNull([[x.qty0, x.usd0], [x.qty1, x.usd1]]), feesUsd: usdOrNull([[x.rate0, x.usd0], [x.rate1, x.usd1]])
+    };
+}
+
+// An AMM (x·y = k): no range and no fees to collect (they go into the pool)
+function partLiquidswap(x) {
+    return {
+        name: `${x.symbolX}/${x.symbolY}`, inRange: null, price: x.price, lower: null, upper: null, unit: x.symbolY,
+        amounts: [{ symbol: x.symbolX, qty: x.qtyX }, { symbol: x.symbolY, qty: x.qtyY }],
+        valueUsd: usdOrNull([[x.qtyX, x.usdX], [x.qtyY, x.usdY]]), feesUsd: null
+    };
+}
+
+// What is owed, per token (to close the loan): the debt with the interest up to the read
+function owed(items) {
+    const bySymbol = new Map();
+    for (const d of items.filter(Boolean)) {
+        const o = bySymbol.get(d.symbol) ?? { symbol: d.symbol, qty: 0, usd: 0 };
+        o.qty = d.qty == null || o.qty == null ? null : o.qty + d.qty;
+        o.usd = d.usd == null || o.usd == null ? null : o.usd + d.usd;
+        bySymbol.set(d.symbol, o);
+    }
+    return [...bySymbol.values()];
+}
+
+function partAave(x) {
+    const debt = x.debtUsd > 0;
+    const liquidation = new Map((x.liquidationPrices ?? []).map(l => [l.symbol, l.usd]));
+    return {
+        name: x.network, hf: finite(x.hf), netUsd: x.netUsd, suppliedUsd: x.providedUsd, borrowedUsd: x.debtUsd,
+        ltv: debt ? finite(x.currentLtv) : null,
+        owed: owed(x.debts ?? []),   // variable and stable of the same token together
+        prices: debt ? (x.oraclePrices ?? []).map(o => ({
+            symbol: o.symbol, price: o.usd, liquidation: liquidation.get(o.symbol) ?? null, unit: 'USD'
+        })) : [],
+        jointDrop: x.jointDrop ?? null
+    };
+}
+
+// Morpho's oracle gives the price in the loan token: in US$ (like Aave's) with the loan token price;
+// without it, in the loan token
+function morphoPriceUsd(p) {
+    const k = p.loanPriceUsd;
+    return Number.isFinite(k) && k > 0
+        ? {
+            symbol: p.collateralSymbol, price: p.oraclePrice * k, liquidation: p.liquidationPrice === null ? null : p.liquidationPrice * k, unit: 'USD',
+            // as the oracle gives it (the web's tooltip)
+            native: { price: p.oraclePrice, liquidation: p.liquidationPrice, unit: p.loanSymbol, rate: k }
+        }
+        : { symbol: p.collateralSymbol, price: p.oraclePrice, liquidation: p.liquidationPrice, unit: p.loanSymbol };
+}
+
+function partMorpho(p) {
+    const suppliedUsd = (p.collateral?.usd ?? 0) + (p.provided?.usd ?? 0);
+    const borrowedUsd = p.borrowed?.usd ?? 0;
+    const withDebt = p.type !== 'vault' && Boolean(p.borrowed);
+    return {
+        name: positionTitle(p), hf: withDebt ? finite(p.hf) : null, netUsd: suppliedUsd - borrowedUsd, suppliedUsd, borrowedUsd,
+        ltv: withDebt ? finite(p.ltv) : null,
+        owed: owed([p.borrowed]),
+        prices: withDebt && p.oraclePrice !== null ? [morphoPriceUsd(p)] : []
+    };
 }
 
 /*
@@ -652,8 +760,8 @@ function liquidationAave(x) {
     if (!(x.debtUsd > 0)) return [];
     return [
         ...(x.oraclePrices ?? []).map(o => t('defi.oraclePrice', { symbol: o.symbol, value: fmtUsd(o.usd) })),
-        x.liquidationPrice && t('defi.liquidationPriceOf', { symbol: x.liquidationPrice.symbol, value: fmtUsd(x.liquidationPrice.usd) }),
-        x.liquidationAmbiguous && t('defi.ambiguousLiquidation')
+        ...(x.liquidationPrices ?? []).map(l => t('defi.liquidationPriceOf', { symbol: l.symbol, value: fmtUsd(l.usd) })),
+        x.jointDrop != null && t('defi.jointLiquidation', { drop: fmtPct(x.jointDrop) })
     ].filter(Boolean);
 }
 

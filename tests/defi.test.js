@@ -163,6 +163,18 @@ describe('/defi', () => {
         assert.match(r, new RegExp(`778\\.16\\d* SOL \\(\\$${Math.round(778.16 * usdSol).toLocaleString('en-US').slice(0, 4)}`));
     });
 
+    test('o status da web: o par, a faixa, o preço e os limites, as quantidades, o valor e as taxas', async () => {
+        await bot.reply(REGISTRATION);
+        const row = await bot.dbGet('SELECT * FROM defi_positions');
+        const { status } = await bot.src('commands/defi').readRegistration(row);
+        assert.deepEqual([status.kind, status.inRange, status.positions, status.pair], ['liquidity', true, 1, 'SOL/cbBTC']);
+        const [x] = status.parts;
+        assert.deepEqual([x.name, x.unit, x.inRange, x.price.toFixed(8), x.lower.toFixed(8), x.upper.toFixed(7)],
+            ['SOL/cbBTC', 'cbBTC', true, '0.00140382', '0.00140324', '0.0014605']);
+        assert.deepEqual(x.amounts.map(a => [a.symbol, Number(a.qty.toFixed(2))]), [['SOL', 778.16], ['cbBTC', 0.01]]);
+        assert.ok(x.valueUsd > 0 && x.feesUsd > 0 && status.valueUsd === x.valueUsd && status.feesUsd === x.feesUsd);
+    });
+
     test('-mask: os números da carteira viram *; preço, faixa e pool continuam', async () => {
         await bot.reply(REGISTRATION);
         const [normal] = await bot.reply('/defi orca');
@@ -531,6 +543,15 @@ describe('/defi: Project X (HyperEVM)', () => {
         assert.ok(Math.abs(dollars(btc) - (q0 * 86000 + q1)) < 0.01, `saldo ${dollars(btc)} ≠ ${q0 * 86000 + q1}`);
         assert.match(btc, /📏 \*Faixa:\* [\d,.]+ – [\d,.]+ USD₮0 por UBTC\n🎯 \*Preço atual:\* 86,000 USD₮0 por UBTC\n {3}▕─+●─+▏ \d+% da faixa/);
         assert.match(btc, /💸 \*Taxas a coletar:\* \$98\.50\n {3}• 0\.001 UBTC \(\$86\.00\)\n {3}• 12\.5 USD₮0 \(\$12\.50\)$/);
+
+        // The web's status: each position like Orca's (the pair, in/out of the range, the price, the fees)
+        const row = await bot.dbGet('SELECT * FROM defi_positions');
+        const { status } = await bot.src('commands/defi').readRegistration(row);
+        assert.deepEqual([status.inRange, status.positions, status.outOfRange, status.pair], [false, 2, 1, null]);
+        const parts = Object.fromEntries(status.parts.map(x => [x.name, x]));
+        assert.deepEqual([parts['UBTC/USD₮0'].inRange, parts['UBTC/USD₮0'].price, parts['UBTC/USD₮0'].unit, parts['UBTC/USD₮0'].feesUsd.toFixed(2)],
+            [true, 86000, 'USD₮0', '98.50']);
+        assert.equal(parts['WHYPE/USD₮0'].inRange, false);
 
         assert.match(hype, /^🌊 \*Project X · WHYPE\/USD₮0\* · taxa 0\.3%\n📍 #9 · ⚠️ \*fora da faixa\* \(preço abaixo: a posição não rende taxas\)/);
         const [h0] = expected(chain.positions[9], RAW_HYPE, 18, 6);
@@ -1012,6 +1033,18 @@ describe('/defi morpho', () => {
         ].join(SEP));
         assert.match(r.split(SEP).at(-1), /^👛 Carteira: `0x74…97C4`\n🌐 Rede: `Base`\n🕐 Atualizado: `\d\d:\d\d:\d\d`$/);
 
+        // The web's status: the same shape as Aave's (the totals and each market with its risk)
+        const { readRegistration } = bot.src('commands/defi');
+        const { status } = await readRegistration({ protocol: 'morpho', wallet: WALLET });
+        assert.deepEqual([status.kind, status.hf.toFixed(2), status.netUsd.toFixed(2), status.parts.length], ['lending', '2.73', '11236161.74', 1]);
+        const [market] = status.parts;
+        assert.deepEqual([market.name, market.ltv.toFixed(4), market.prices[0].symbol, market.prices[0].unit, market.prices[0].price.toFixed(2), market.prices[0].liquidation.toFixed(2)],
+            // in US$, like Aave's: the oracle price (in USDC) × the USDC price
+            ['cbBTC/USDC · Base', '0.3152', 'cbBTC', 'USD', '84908.41', '31119.71']);
+        const { native } = market.prices[0];   // as the oracle gives it, for the web's tooltip
+        assert.deepEqual([native.unit, native.price.toFixed(2), native.liquidation.toFixed(2)], ['USDC', '84909.56', '31120.13']);
+        assert.deepEqual(market.owed.map(o => [o.symbol, o.qty.toFixed(2), o.usd.toFixed(2)]), [['USDC', '5171791.56', '5171721.19']]);
+
         // Read-only: one POST with the query, the wallet and the timeout
         const [call] = network.calls;
         assert.equal(call.url, 'https://api.morpho.org/graphql');
@@ -1360,7 +1393,8 @@ describe('/defi aave', () => {
         assert.equal(global, '🟣 *AAVE V3*\n\n💰 *TOTAL GLOBAL*\nNet: `$301,000.00`');
         assert.equal(eth, '🌐 *Ethereum*\n\nNet: `$300,000.00`\nHealth Factor: `1.62`\n' +
             'Preço WETH (oráculo): `$2,500.00`\nPreço cbBTC (oráculo): `$100,000.00`\n' +
-            '⚠️ _Preço de liquidação individual não é determinístico com múltiplos collaterals._\n\n📥 *SUPPLIED*\n\n' +
+            'Preço de liquidação (WETH): `$1,543.21`\nPreço de liquidação (cbBTC): `$61,728.40`\n' +
+            '⚠️ _Vários colaterais: cada preço de liquidação vale para todos caindo juntos (38.27%)._\n\n📥 *SUPPLIED*\n\n' +
             'Ξ *WETH*\n`200.00 WETH`\n`$500,000.00`\n\n₿ *cbBTC*\n`1.00 cbBTC`\n`$100,000.00`\n\n' +
             '📤 *BORROWED*\n\n💵 *USDC*\n`300,000.00 USDC`\n`$300,000.00`');
         assert.equal(base, '🌐 *Base*\n\nNet: `$1,000.00`\nHealth Factor: `∞`\n\n📥 *SUPPLIED*\n\n💵 *USDC*\n`1,000.00 USDC`\n`$1,000.00`');
@@ -1374,7 +1408,7 @@ describe('/defi aave', () => {
         const [r] = await bot.reply('/defi aave -full');
         assert.match(r, /^🟣 \*AAVE V3 — FULL\* · Ethereum\n\n💰 Net Position: `\$300,000\.00`\n📥 Supplied: `\$600,000\.00`\n📤 Borrowed: `\$300,000\.00`\n\n❤️ Health Factor: `1\.62`/);
         assert.match(r, /📊 \*Risco\*\nLTV atual: `50\.00%`\nLTV máximo: `77\.00%`\nLiquidation Threshold: `81\.00%`\nAvailable Borrows: `\$162,000\.00`\nCollateral \(risco\): `\$600,000\.00`/);
-        assert.match(r, /⚠️ _Preço de liquidação individual não é determinístico com múltiplos collaterals\._/);
+        assert.match(r, /Preço de liquidação \(WETH\): `\$1,543\.21`\nPreço de liquidação \(cbBTC\): `\$61,728\.40`\n⚠️ _Vários colaterais: cada preço de liquidação vale para todos caindo juntos \(38\.27%\)\._/);
         assert.match(r, /\*WETH\*\nAmount: `200\.00`\nValue: `\$500,000\.00`\nCollateral: `Yes`\nSupply APY: `3\.05%`/);
         assert.match(r, /📤 \*DEBT\*\n\n\*USDC\*\nAmount: `300,000\.00`\nValue: `\$300,000\.00`\nBorrow APY: `5\.13%`\nRate Mode: `Variable`/);
         assert.match(r, /⚙️ \*CONFIGURAÇÃO\*\n\neMode: `Disabled`\nIsolation Mode: `No`/);
@@ -1394,6 +1428,9 @@ describe('/defi aave', () => {
         // Without -full too, after the Health Factor (as in Morpho)
         const [short] = await bot.reply('/defi aave');
         assert.match(short, /❤️ \*Health Factor\*\n`1\.50`\nPreço cbBTC \(oráculo\): `\$100,000\.00`\nPreço de liquidação \(cbBTC\): `\$66,666\.67`/);
+        // To repay: the variable and the stable debt of the same token together
+        const { status } = await bot.src('commands/defi').readRegistration({ protocol: 'aave', wallet: WALLET });
+        assert.deepEqual(status.parts[0].owed, [{ symbol: 'USDC', qty: 50000, usd: 50000 }]);
         assert.match(r, /Rate Mode: `Variable`[\s\S]*Amount: `10,000\.00`[\s\S]*Borrow APY: `6\.18%`\nRate Mode: `Stable`/);
         assert.match(r, /eMode: `Enabled \(ETH correlated\)`\nIsolation Mode: `Yes \(cbBTC, debt ceiling \$10,000\.00\)`/);
     });
@@ -1485,7 +1522,11 @@ describe('/defi aave', () => {
         await checkAlertsDefi({ force: true });
         assert.match(sentTo().slice(before).join('\n'), /health factor de .* está em 1\.62, abaixo de 1\.8/);
         const status = JSON.parse((await bot.dbGet('SELECT last_status FROM defi_positions')).last_status);
-        assert.deepEqual([status.kind, status.hf], ['lending', 1.62]);
+        assert.deepEqual([status.kind, status.hf, status.netUsd, status.suppliedUsd, status.borrowedUsd], ['lending', 1.62, 301000, 601000, 300000]);
+        assert.deepEqual(status.parts.map(x => [x.name, x.hf, x.ltv, x.prices.map(o => [o.symbol, o.price, o.liquidation, o.unit])]),
+            [['Ethereum', 1.62, 0.5, [['WETH', 2500, 2500 / 1.62, 'USD'], ['cbBTC', 100000, 100000 / 1.62, 'USD']]], ['Base', null, null, []]]);
+        assert.equal(status.parts[0].jointDrop.toFixed(4), '0.3827');
+        assert.deepEqual(status.parts.map(x => x.owed), [[{ symbol: 'USDC', qty: 300000, usd: 300000 }], []]);
 
         // the same HF: no second notice; 1.82 (inside the margin): still nothing; 1.9: it came back
         aave.cleanCacheAave();

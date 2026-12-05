@@ -11,6 +11,7 @@
  */
 
 const { CHAINS, addressUrl, readWallet, txUrl } = require('./chains');
+const { createTables: createPortfolioTables, recordDaily } = require('./portfolio');
 const { priceUsd } = require('./prices');
 const { client } = require('../client');
 const { dbAll, dbGet, dbRun } = require('../db');
@@ -54,6 +55,8 @@ async function createTables() {
         UNIQUE (wallet_id, hash, asset, direction)
     )`);
     await dbRun('CREATE INDEX IF NOT EXISTS idx_crypto_movements_wallet ON crypto_movements (wallet_id, at)');
+    // the reading of each day (the history of the summary of the web: src/crypto/portfolio.js)
+    await createPortfolioTables();
 }
 
 /* the wallets */
@@ -111,6 +114,7 @@ async function editWallet(id, { name, alert, minUsd, recipients } = {}) {
 
 async function removeWallet(id) {
     await dbRun('DELETE FROM crypto_movements WHERE wallet_id = ?', [id]);
+    await dbRun('DELETE FROM crypto_wallet_daily WHERE wallet_id = ?', [id]);
     return (await dbRun('DELETE FROM crypto_wallets WHERE id = ?', [id])).changes > 0;
 }
 
@@ -171,6 +175,7 @@ async function checkWallet(w, { notify = true } = {}) {
     await dbRun('UPDATE crypto_wallets SET balance = ?, balance_usd = ?, seeded = 1, last_check_at = ?, last_error = NULL WHERE id = ?', [
         read.balance.amount, nativePrice != null ? read.balance.amount * nativePrice : null, Date.now(), w.id
     ]);
+    await recordDaily(w.id, read.balance.amount, nativePrice);
     if (fresh.length) printInfo(`/wallet ${label(w)}: ${fresh.length} new movement(s)`);
     // the first read only records; after it, each new movement (from the oldest) notifies, from the least in US$ up
     if (notify && w.seeded && w.alert) {

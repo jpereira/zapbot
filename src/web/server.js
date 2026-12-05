@@ -650,6 +650,8 @@ async function api(req, res, url) {
             return sendJson(res, 200, await require('./crypto').defiList());
         case '/api/crypto/wallets':
             return sendJson(res, 200, await require('./crypto').walletsList());
+        case '/api/crypto/portfolio':
+            return sendJson(res, 200, await require('./crypto').walletsPortfolio(url.searchParams.get('days')));
         case '/api/crypto/movements': {
             const found = await require('./crypto').walletMovements(url.searchParams.get('wallet'), url.searchParams.get('days'), url.searchParams.get('direction'));
             return found ? sendJson(res, 200, found) : sendJson(res, 404, { error: 'no wallet' });

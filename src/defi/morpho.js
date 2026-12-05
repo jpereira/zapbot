@@ -219,6 +219,7 @@ function marketPosition(x, network) {
         provided: item(providedRaw, loan, providedQty, s.supplyAssetsUsd),
         collateralSymbol: collateral.symbol,
         loanSymbol: loan.symbol,
+        loanPriceUsd: loan.priceUsd,   // to show the oracle prices in US$ (the web, like Aave's)
         lltv: Number((lltv * PRECISION) / WAD) / Number(PRECISION),
         hf: risk.hf,
         ltv: risk.ltv,

@@ -393,7 +393,7 @@ module.exports = {
     'defi.netTotal': '💰 *Total líquido*',
     'defi.positionN': '*POSIÇÃO {n}*',
     'defi.collateralRisk': 'Collateral (risco)',
-    'defi.ambiguousLiquidation': '⚠️ _Preço de liquidação individual não é determinístico com múltiplos collaterals._',
+    'defi.jointLiquidation': '⚠️ _Vários colaterais: cada preço de liquidação vale para todos caindo juntos ({drop})._',
     'defi.category': 'categoria {id}',
     'defi.configTitle': '⚙️ *CONFIGURAÇÃO*',
     'defi.noPosition': '{head}\n\nNenhuma posição aberta na carteira `{wallet}` (chain {chains}).',
