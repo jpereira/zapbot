@@ -260,10 +260,10 @@ and a shortcut's name doesn't go in `+cmd`.
 [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md),
 [`/watch`](watch.md)
 
-**owner** (the owner only) (6):
+**owner** (the owner only) (7):
 
 [`/backup`](backup.md), [`/cache`](cache.md), [`/contacts`](contacts.md), [`/debug`](debug.md),
-[`/flow`](flow.md), [`/web`](web.md)
+[`/flow`](flow.md), [`/wallet`](wallet.md), [`/web`](web.md)
 <!-- /gerado:roles -->
 
 The **bot's own replies** also go out through your account, but they're never treated as commands,
@@ -365,6 +365,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/usage`](usage.md) | | `user` | Your usage limits (set by the owner with `/bot +limit`): used, left and when they renew; `-l` shows your last calls |
 | [`/version`](version.md) | | `user` | Bot version (same banner as `/uptime`) |
 | [`/walissu`](walissu.md) | | `user` | Joke: Walissu CVE BOT: tags 2 members with a random CVE |
+| [`/wallet`](wallet.md) | | `owner` | Watches wallets (Bitcoin, Ethereum and L2s, Solana) like an explorer: each movement in or out (from/to, how much, US$) kept and notified |
 | [`/warn`](warn.md) | | `admin` · delegable | Warns someone in the group; at the limit, they are removed |
 | [`/watch`](watch.md) | | `admin` | Text/regex rules, with an optional source in `-in`; lists occurrences, searches them with `-q`, and notifies the `-to` destinations; `-mask` obfuscates phone numbers and `-mask N` turns on 🔒 for rule N |
 | [`/weather`](weather.md) | | `user` | Weather now and the day's max/min (Open-Meteo); `/weather 16d` shows up to 16 days, counting today; without a city it uses `weather.city` |

@@ -170,6 +170,10 @@ em português).
 | `tts.volume` | 20–300 | `100` | Volume da voz do [`/tts`](commands/tts.md) e do `/gpt -voice`, em % (`100` normal, `200` o dobro). O `-volume` (`-vol`) muda na chamada |
 | `usage.footer` | on/off | `on` | Depois de um comando com limite de uso, avisa quantas chamadas restam (`📊 /gpt: restam 1 de 3 por dia`) |
 | `usage.logDays` | 1–365 | `90` | Dias que o histórico das chamadas com limite (`/usage -l`) fica guardado |
+| `wallets.enabled` | on/off | `on` | As carteiras acompanhadas ([`/wallet`](commands/wallet.md)): desligado, nenhuma é lida (os movimentos guardados ficam) |
+| `wallets.intervalMin` | 1–1440 | `5` | Minutos entre as leituras de cada carteira do `/wallet` (as APIs públicas têm limite: 5 é um bom padrão) |
+| `wallets.max` | 1–100 | `20` | No máximo esta quantidade de carteiras no `/wallet` |
+| `wallets.retentionDays` | 1–3650 | `365` | Dias em que os movimentos das carteiras do `/wallet` ficam no banco |
 | `warn.max` | 0–20 | `3` | Quantos avisos do [`/warn`](commands/warn.md) tiram a pessoa do grupo (o bot precisa ser admin dele). `0`: só conta, nunca remove |
 | `watch.hitsRetentionDays` | 1–365 | `30` | Dias que as ocorrências do `/watch` ficam guardadas |
 | `watch.max` | 1–100 | `20` | Máximo de regras do `/watch` |

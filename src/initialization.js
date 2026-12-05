@@ -233,6 +233,8 @@ async function initializeDb() {
 
     // The automatic service (/flow, the Flows of the web): src/flows/store.js
     await require('./flows/store').createTables();
+    // The watched wallets (/wallet, Crypto of the web): src/crypto/wallets.js
+    await require('./crypto/wallets').createTables();
 
     /*
      * Edited messages (for /show -e): one row per edit, with the text of

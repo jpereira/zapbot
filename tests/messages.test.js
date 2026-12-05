@@ -131,7 +131,7 @@ describe('comandos', () => {
         assert.deepEqual(await bot.reply('/un'),
             ["🤔 Comando '/un' ambíguo. Possíveis comandos: /unblock, /unmute"]);
         assert.deepEqual(await bot.reply('/wa'),
-            ["🤔 Comando '/wa' ambíguo. Possíveis comandos: /walissu, /warn, /watch"]);
+            ["🤔 Comando '/wa' ambíguo. Possíveis comandos: /walissu, /wallet, /warn, /watch"]);
         assert.match((await bot.reply('/watc -h'))[0], /`\/watch/);
         assert.deepEqual(await bot.reply('/'),
             ["⚠️ Comando '/' desconhecido, tente: /help"]);

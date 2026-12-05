@@ -15,7 +15,7 @@ const ROLES_IN_HELP = [ROLES.OWNER, ROLES.ADMIN, ROLES.USER];
 const CATEGORIES = {
     media: 'ascii carbon get giphy meme pixelart screenshot sound sticker stt tts',
     ai: 'draw gpt ocr tldr translate',
-    finance: 'bills crypto defi stocks',
+    finance: 'bills crypto defi stocks wallet',
     admin: 'alias backup batch block bot cache call contacts cron debug flow for forward monitor mute search set show status unblock unmute watch web'
 };
 const GROUP_SECTIONS = {

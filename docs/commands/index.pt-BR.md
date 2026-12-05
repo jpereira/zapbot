@@ -259,10 +259,10 @@ destino: quem pode o `/gpt` usa os atalhos para ele, e o nome de um atalho não 
 [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md),
 [`/watch`](watch.md)
 
-**owner** (só o dono) (6):
+**owner** (só o dono) (7):
 
 [`/backup`](backup.md), [`/cache`](cache.md), [`/contacts`](contacts.md), [`/debug`](debug.md),
-[`/flow`](flow.md), [`/web`](web.md)
+[`/flow`](flow.md), [`/wallet`](wallet.md), [`/web`](web.md)
 <!-- /gerado:roles -->
 
 As **respostas do próprio bot** também saem pela sua conta, mas nunca são tratadas como comando,
@@ -364,6 +364,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/usage`](usage.md) | | `user` | Os seus limites de uso (definidos pelo dono com o `/bot +limit`): usados, restantes e quando renovam; `-l` mostra as suas últimas chamadas |
 | [`/version`](version.md) | | `user` | Versão do bot (mesmo banner do `/uptime`) |
 | [`/walissu`](walissu.md) | | `user` | Piada: Walissu CVE BOT: marca 2 membros com uma CVE aleatória |
+| [`/wallet`](wallet.md) | | `owner` | Acompanha carteiras (Bitcoin, Ethereum e L2s, Solana) como um explorer: cada movimento de entrada ou saída (de/para, quanto, US$) guardado e avisado |
 | [`/warn`](warn.md) | | `admin` · delegável | Avisa alguém no grupo; no limite, a pessoa é removida |
 | [`/watch`](watch.md) | | `admin` | Regras de texto/regex, com origem opcional em `-in`; lista ocorrências, busca nelas com `-q` e avisa nos destinos de `-to`; `-mask` ofusca telefones e `-mask N` liga o 🔒 na regra N |
 | [`/weather`](weather.md) | | `user` | Tempo agora e máx./mín. do dia (Open-Meteo); `/weather 16d` mostra até 16 dias, contando hoje; sem cidade usa `weather.city` |

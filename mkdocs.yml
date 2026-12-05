@@ -189,6 +189,7 @@ nav:
       - /usage: commands/usage.md
       - /version: commands/version.md
       - /walissu: commands/walissu.md
+      - /wallet: commands/wallet.md
       - /warn: commands/warn.md
       - /watch: commands/watch.md
       - /weather: commands/weather.md

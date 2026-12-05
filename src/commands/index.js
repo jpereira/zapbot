@@ -72,6 +72,7 @@ const { cmdStt } = require('./stt');
 const { cmdTranslate } = require('./translate');
 const { cmdUptime } = require('./uptime');
 const { cmdFlow } = require('./flow');
+const { cmdWallet } = require('./wallet');
 const { cmdWalissu } = require('./walissu');
 const { cmdWarn } = require('./warn');
 const { cmdWatch } = require('./watch');
@@ -153,6 +154,7 @@ const HANDLERS = {
     '/usage': cmdUsage,
     '/version': cmdUptime,
     '/walissu': cmdWalissu,
+    '/wallet': cmdWallet,
     '/warn': cmdWarn,
     '/watch': cmdWatch,
     '/weather': cmdWeather,
