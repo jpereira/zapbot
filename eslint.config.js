@@ -35,7 +35,7 @@ module.exports = [
     },
     {
         // Flows (flows.js) is a classic script after app.js: it uses app.js' helpers, and app.js calls its showFlows
-        files: ['src/web/public/flows.js'],
+        files: ['src/web/public/flows.js', 'src/web/public/crypto.js'],
         languageOptions: {
             sourceType: 'script',
             globals: {
@@ -46,7 +46,7 @@ module.exports = [
     },
     {
         files: ['src/web/public/app.js'],
-        languageOptions: { globals: { ...globals.browser, showFlows: 'readonly' } }
+        languageOptions: { globals: { ...globals.browser, showFlows: 'readonly', showCrypto: 'readonly' } }
     },
     {
         files: ['src/web/public/sw.js'],

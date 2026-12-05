@@ -1,7 +1,7 @@
 /*
  * /wallet (src/crypto): Bitcoin (mempool.space), Ethereum (Blockscout, the coin and an ERC-20) and Solana (the RPC, SOL
  * and an SPL token), read without a network: the first read only records, a new movement notifies (from the least in
- * US$), a pending one gets confirmed, the retention, the command (list, history, alert, min, name, rm).
+ * US$), a pending one gets confirmed, the retention, the command (list, history, alert, min, name, rm) and the web.
  */
 const bot = require('./helpers/bot');
 
@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const { network, errorHttp } = bot;
 const W = bot.src('crypto/wallets');
 const { resetPrices } = bot.src('crypto/prices');
+const { createServer, resetWeb } = bot.src('web/server');
 
 const BTC = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh';
 const BTC_OTHER = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
@@ -161,5 +162,68 @@ describe('/wallet: Ethereum and Solana', () => {
         const calls = network.calls.filter(c => c.cfg.body?.method === 'getTransaction').length;
         await W.checkWallet(await W.getWallet(r.wallet.id));
         assert.equal(network.calls.filter(c => c.cfg.body?.method === 'getTransaction').length, calls);
+    });
+});
+
+describe('Crypto in the web', () => {
+    let server;
+    let base;
+    let cookie;
+    before(async () => {
+        server = createServer();
+        await new Promise(r => server.listen(0, '127.0.0.1', r));
+        base = `http://127.0.0.1:${server.address().port}`;
+    });
+    after(() => new Promise(r => server.close(r)));
+    beforeEach(async () => {
+        resetWeb();
+        await bot.setSetting('zapbot.web.login', 'jorge');
+        await bot.setSetting('zapbot.web.password', 'uma-senha-bem-longa');
+        const r = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ login: 'jorge', password: 'uma-senha-bem-longa' }) });
+        cookie = (r.headers.get('set-cookie') ?? '').split(';')[0];
+    });
+    const json = async (route) => (await fetch(base + route, { headers: { cookie } })).json();
+    const manage = async (body) => {
+        const r = await fetch(`${base}/api/manage`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        return { status: r.status, ...(await r.json()) };
+    };
+
+    test('wallets: add (read at once), the list with 30 days, the movements by direction, edit, check, delete', async () => {
+        const added = await manage({ section: 'wallet', op: 'add', chain: 'btc', address: BTC, name: 'Fria' });
+        assert.deepEqual([added.status, added.read, added.added], [200, true, 2]);
+        const { wallets, chains } = await json('/api/crypto/wallets');
+        assert.deepEqual([wallets[0].name, wallets[0].balance, wallets[0].balanceUsd, wallets[0].in30, wallets[0].out30, wallets[0].count30], ['Fria', 1, 100000, 100000, 50000, 2]);
+        assert.ok(chains.some(c => c.key === 'sol'));
+        const moves = await json(`/api/crypto/movements?wallet=${added.id}&days=30&direction=in`);
+        assert.deepEqual(moves.movements.map(m => [m.hash, m.direction, m.url]), [['a1', 'in', 'https://mempool.space/tx/a1']]);
+        assert.equal((await manage({ section: 'wallet', op: 'edit', id: added.id, alert: false, minUsd: '10' })).status, 200);
+        assert.equal((await json('/api/crypto/wallets')).wallets[0].alert, false);
+        assert.equal((await manage({ section: 'wallet', op: 'check' })).status, 200);
+        assert.match((await manage({ section: 'wallet', op: 'add', chain: 'eth', address: 'nope' })).error, /não é um endereço Ethereum/);
+        await manage({ section: 'wallet', op: 'delete', id: added.id });
+        assert.deepEqual((await json('/api/crypto/wallets')).wallets, []);
+    });
+
+    test('DeFi: the registrations with their alerts; edit checks the health factor and the kind', async () => {
+        const added = await manage({ section: 'defi', op: 'add', protocol: 'aave', wallet: ETH, name: 'Empréstimo' });
+        assert.equal(added.status, 200);
+        assert.match((await manage({ section: 'defi', op: 'add', protocol: 'aave', wallet: ETH })).error, /already registered/);
+        assert.match((await manage({ section: 'defi', op: 'add', protocol: 'morpho', wallet: 'x' })).error, /not an EVM address/);
+        assert.match((await manage({ section: 'defi', op: 'edit', id: added.id, alertHf: '0.9' })).error, /between 1 and 10/);
+        assert.equal((await manage({ section: 'defi', op: 'edit', id: added.id, alert: true, alertHf: '1.4', recipients: [{ email: 'eu@example.com' }] })).status, 200);
+        const { positions } = await json('/api/crypto/defi');
+        assert.deepEqual([positions[0].protocol, positions[0].kind, positions[0].alert, positions[0].alertHf, positions[0].recipients], ['aave', 'lending', true, 1.4, [{ email: 'eu@example.com' }]]);
+        // The 🔔/🔕 of the card sends only the alert: the health factor and the recipients stay
+        await manage({ section: 'defi', op: 'edit', id: added.id, alert: false });
+        const [off] = (await json('/api/crypto/defi')).positions;
+        assert.deepEqual([off.alert, off.alertHf, off.recipients], [false, 1.4, [{ email: 'eu@example.com' }]]);
+        await manage({ section: 'defi', op: 'delete', id: added.id });
+        assert.deepEqual((await json('/api/crypto/defi')).positions, []);
+    });
+
+    test('the page loads crypto.js', async () => {
+        const html = await (await fetch(`${base}/`)).text();
+        assert.ok(html.indexOf('/flows.js') < html.indexOf('/crypto.js'));
+        assert.match(await (await fetch(`${base}/crypto.js`)).text(), /async function showCrypto\(content\)/);
     });
 });

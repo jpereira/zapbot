@@ -160,8 +160,13 @@ describe('/api/flows', () => {
         const path = require('path');
         const names = (file) => new Set([...fs.readFileSync(path.join(bot.ROOT, 'src/web/public', file), 'utf8')
             .matchAll(/^(?:async function|function|const|let|class) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]));
-        const app = names('app.js');
-        assert.deepEqual([...names('flows.js')].filter(n => app.has(n)), []);
+        const files = ['app.js', 'flows.js', 'crypto.js'];
+        for (const [i, a] of files.entries()) {
+            for (const b of files.slice(i + 1)) {
+                const theirs = names(b);
+                assert.deepEqual([...names(a)].filter(n => theirs.has(n)), [], `${a} × ${b}`);
+            }
+        }
     });
 
     test('the page loads flows.js after app.js', async () => {

@@ -65,6 +65,7 @@ const STATIC = {
     '/': ['index.html', 'text/html; charset=utf-8'],
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
     '/flows.js': ['flows.js', 'text/javascript; charset=utf-8'],
+    '/crypto.js': ['crypto.js', 'text/javascript; charset=utf-8'],
     '/style.css': ['style.css', 'text/css; charset=utf-8'],
     // the link of the first setup (/setup#token): the page itself, which reads the token
     '/setup': ['index.html', 'text/html; charset=utf-8'],
@@ -643,6 +644,15 @@ async function api(req, res, url) {
             }
             res.writeHead(200, { ...headers, 'Content-Length': audio.length });
             return res.end(audio);
+        }
+        // Crypto: DeFi and the wallets (src/web/crypto.js)
+        case '/api/crypto/defi':
+            return sendJson(res, 200, await require('./crypto').defiList());
+        case '/api/crypto/wallets':
+            return sendJson(res, 200, await require('./crypto').walletsList());
+        case '/api/crypto/movements': {
+            const found = await require('./crypto').walletMovements(url.searchParams.get('wallet'), url.searchParams.get('days'), url.searchParams.get('direction'));
+            return found ? sendJson(res, 200, found) : sendJson(res, 404, { error: 'no wallet' });
         }
         // Flows: the automatic service (src/web/flows.js)
         case '/api/flows':

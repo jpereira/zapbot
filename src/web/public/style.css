@@ -896,3 +896,24 @@ th.sortable:hover::after { opacity: .5; }
 th.sorted-asc::after { content: ' ▲'; opacity: 1; color: var(--accent); }
 th.sorted-desc::after { content: ' ▼'; opacity: 1; color: var(--accent); }
 
+/* Crypto (crypto.js): the DeFi cards (the health factor in colors) and the wallets (in green, out red) */
+.crypto-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 10px; }
+.crypto-card { display: flex; flex-direction: column; gap: 6px; }
+.crypto-card.alarm { border-color: #e5484d; }
+.crypto-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.crypto-addr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.crypto-status { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.crypto-hf { display: flex; align-items: baseline; gap: 8px; }
+.crypto-hf strong { font-size: 26px; }
+.crypto-range { font-weight: 600; }
+.hf-ok { color: #30a46c; }
+.hf-warn { color: #f5a524; }
+.hf-bad { color: #e5484d; }
+.crypto-alerts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.crypto-alerts .chip { background: var(--chip); border-radius: 10px; padding: 2px 8px; }
+.crypto-alerts .chip-toggle { border: 0; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.crypto-alerts .chip-toggle:hover { filter: brightness(.92); }
+.crypto-card-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: auto; }
+.crypto-in, .crypto-in .card-value { color: #30a46c; }
+.crypto-out, .crypto-out .card-value { color: #e5484d; }
+.crypto-history { margin-top: 16px; }
