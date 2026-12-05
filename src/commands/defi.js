@@ -168,39 +168,63 @@ async function readRegistration(p, end = short, { full = false, m = SHOW } = {})
     if (p.protocol === 'aave') {
         const r = await positionsAave(p.wallet);
         const something = r.networks.length || r.failures.length;
-        return { inRange: null, texts: something ? [textAave(r, end, p.name, { full, m })] : [], outOfRange: [], ratesUsd: null };
+        const hf = lowestHf(r.networks.map(x => x.hf));
+        return {
+            inRange: null, texts: something ? [textAave(r, end, p.name, { full, m })] : [], outOfRange: [], ratesUsd: null, hf,
+            status: { kind: 'lending', hf, netUsd: sum(r.networks.map(x => x.netUsd)), networks: r.networks.map(x => ({ name: x.network, hf: finite(x.hf), netUsd: x.netUsd })), failures: r.failures.length }
+        };
     }
 
     if (p.protocol === 'morpho') {
         const r = await positionsMorpho(p.wallet);
-        return { inRange: null, texts: r.positions.length ? [textMorpho(r, end, p.name, m)] : [], outOfRange: [], ratesUsd: null };
+        const hf = lowestHf(r.positions.map(x => x.hf));
+        return {
+            inRange: null, texts: r.positions.length ? [textMorpho(r, end, p.name, m)] : [], outOfRange: [], ratesUsd: null, hf,
+            status: { kind: 'lending', hf, providedUsd: r.totals?.provided ?? null, borrowedUsd: r.totals?.borrowed ?? null, positions: r.positions.length }
+        };
     }
 
     if (p.protocol === 'liquidswap') {
         const positions = await positionsLiquidswap(p.wallet);
-        return { inRange: null, texts: positions.map(x => positionLiquidswapText(x, p.name, m)), outOfRange: [], ratesUsd: null };
+        return {
+            inRange: null, texts: positions.map(x => positionLiquidswapText(x, p.name, m)), outOfRange: [], ratesUsd: null, hf: null,
+            status: { kind: 'liquidity', inRange: null, positions: positions.length }
+        };
     }
 
     if (p.protocol === 'prjx') {
         const positions = await walletPositions(p.wallet);
         const withPrice = positions.filter(x => x.usd1 !== null);
+        const ratesUsd = withPrice.length ? withPrice.reduce((s, x) => s + x.rate0 * x.usd0 + x.rate1 * x.usd1, 0) : null;
+        const inRange = positions.length ? positions.every(x => x.inRange) : null;
         return {
-            inRange: positions.length ? positions.every(x => x.inRange) : null,
+            inRange,
             texts: positions.map(x => positionPrjxText(x, p.name, m)),
             outOfRange: positions.filter(x => !x.inRange).map(x => positionPrjxText(x, p.name, m)),
-            ratesUsd: withPrice.length ? withPrice.reduce((s, x) => s + x.rate0 * x.usd0 + x.rate1 * x.usd1, 0) : null
+            ratesUsd, hf: null,
+            status: { kind: 'liquidity', inRange, positions: positions.length, outOfRange: positions.filter(x => !x.inRange).length, feesUsd: ratesUsd }
         };
     }
 
     const d = await positionDetails(p.address, p.pool);
     const text = positionText(d, end, p.name, m);
     const inUsd = (qty, token) => (Number(qty) / 10 ** token.decimals) * Number(token.priceUsdc ?? 0);
+    const ratesUsd = inUsd(d.calculation.rateA, d.tokenA) + inUsd(d.calculation.rateB, d.tokenB);
     return {
         inRange: d.calculation.inRange,
         texts: [text],
         outOfRange: d.calculation.inRange ? [] : [text],
-        ratesUsd: inUsd(d.calculation.rateA, d.tokenA) + inUsd(d.calculation.rateB, d.tokenB)
+        ratesUsd, hf: null,
+        status: { kind: 'liquidity', inRange: d.calculation.inRange, positions: 1, feesUsd: ratesUsd, pair: `${d.tokenA?.symbol ?? '?'}/${d.tokenB?.symbol ?? '?'}` }
     };
+}
+
+// The health factor that matters: the lowest of the positions with a debt (Infinity: no debt; null: none read)
+const finite = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+const sum = (xs) => xs.filter(x => Number.isFinite(x)).reduce((a, b) => a + b, 0);
+function lowestHf(values) {
+    const known = values.map(finite).filter(v => v !== null);
+    return known.length ? Math.min(...known) : null;
 }
 
 /*
@@ -623,13 +647,24 @@ function itemAaveFull(x, debt, m = SHOW) {
     ].filter(Boolean).join('\n');
 }
 
+// With debt: the oracle price of each collateral and the liquidation price (as in Morpho's)
+function liquidationAave(x) {
+    if (!(x.debtUsd > 0)) return [];
+    return [
+        ...(x.oraclePrices ?? []).map(o => t('defi.oraclePrice', { symbol: o.symbol, value: fmtUsd(o.usd) })),
+        x.liquidationPrice && t('defi.liquidationPriceOf', { symbol: x.liquidationPrice.symbol, value: fmtUsd(x.liquidationPrice.usd) }),
+        x.liquidationAmbiguous && t('defi.ambiguousLiquidation')
+    ].filter(Boolean);
+}
+
 // The network summary: the short one (with highlight, on a single network) or the technical one (-full)
 function summaryAave(x, { full, highlight, m = SHOW }) {
     const withoutPrice = x.noPrice.length ? '\n' + t('defi.noPrice', { list: x.noPrice.join(', ') }) : '';
     if (!full) {
+        const liquidation = liquidationAave(x).map(l => `\n${l}`).join('');
         return highlight
-            ? `${t('defi.netPosition')}\n\`${m(fmtUsdWithSignal(x.netUsd))}\`\n\n❤️ *Health Factor*\n\`${fmtHf(x.hf)}\`${withoutPrice}`
-            : `Net: \`${m(fmtUsdWithSignal(x.netUsd))}\`\nHealth Factor: \`${fmtHf(x.hf)}\`${withoutPrice}`;
+            ? `${t('defi.netPosition')}\n\`${m(fmtUsdWithSignal(x.netUsd))}\`\n\n❤️ *Health Factor*\n\`${fmtHf(x.hf)}\`${liquidation}${withoutPrice}`
+            : `Net: \`${m(fmtUsdWithSignal(x.netUsd))}\`\nHealth Factor: \`${fmtHf(x.hf)}\`${liquidation}${withoutPrice}`;
     }
 
     const risk = [
@@ -638,8 +673,7 @@ function summaryAave(x, { full, highlight, m = SHOW }) {
         `Liquidation Threshold: \`${fmtPct(x.liquidationThreshold)}\``,
         `Available Borrows: \`${m(fmtUsd(x.availableUsd))}\``,
         `${t('defi.collateralRisk')}: \`${m(fmtUsd(x.collateralUsd))}\``,
-        x.liquidationPrice && t('defi.liquidationPriceOf', { symbol: x.liquidationPrice.symbol, value: fmtUsd(x.liquidationPrice.usd) }),
-        x.liquidationAmbiguous && t('defi.ambiguousLiquidation')
+        ...liquidationAave(x)
     ].filter(Boolean).join('\n');
 
     return `💰 Net Position: \`${m(fmtUsdWithSignal(x.netUsd))}\`\n` +
@@ -1067,6 +1101,26 @@ function listText(positions, end, endPool = end) {
         t('defi.listFooter');
 }
 
+/*
+ * -hf: below the value, the health factor of an Aave or Morpho wallet notifies (src/defi/alerts.js), and again when it
+ * comes back. Between 1 (liquidation) and 10; off takes it out. It turns the alert of the registration on.
+ */
+async function handleHf(msg, which, argv, positions) {
+    const n = Number(String(which).replace('#', ''));
+    const value = String(argv[0] ?? '').replace(',', '.').toLowerCase();
+    const p = Number.isInteger(n) ? positions[n - 1] : null;
+    if (!p) return msg.reply(t('defi.hfUsage'));
+    if (!['aave', 'morpho'].includes(p.protocol)) return msg.reply(t('defi.hfOnlyLending', { desc: describe(p) }));
+    if (value === 'off' || value === '0') {
+        await dbRun('UPDATE defi_positions SET alert_hf = NULL, hf_notified = 0 WHERE id = ?', [p.id]);
+        return msg.reply(t('defi.hfOff', { n, desc: describe(p) }));
+    }
+    const limit = Number(value);
+    if (!(limit > 1 && limit <= 10)) return msg.reply(t('defi.hfUsage'));
+    await dbRun('UPDATE defi_positions SET alert = 1, alert_hf = ?, hf_notified = 0 WHERE id = ?', [limit, p.id]);
+    return msg.reply(t('defi.hfSet', { n, desc: describe(p), limit }));
+}
+
 async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
     await dbReady;
 
@@ -1118,6 +1172,12 @@ async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
     }
 
     const positions = await dbAll('SELECT * FROM defi_positions ORDER BY id');
+
+    // -hf <#> <value|off>: the health factor alert of an Aave or Morpho registration
+    if (opts.given.has('hf')) {
+        await handleHf(msg, String(o.hf ?? ''), argv, positions);
+        return;
+    }
 
     // -fees -alert (both without a value): the fee summary with each registration's alert
     const summaryWithAlert = opts.given.has('fees') && opts.given.has('alert') && !o.fees && !o.alert &&

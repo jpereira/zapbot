@@ -47,6 +47,19 @@
     },
     {
       "opts": [
+        "hf"
+      ],
+      "values": [
+        "<#> <valor|off>"
+      ],
+      "desc": "Com um cadastro do Aave ou do Morpho: avisa quando o health factor (o menor das posições com dívida) ficar abaixo do valor, e de novo quando voltar acima dele. Entre 1 (liquidação) e 10; off tira. Conferido a cada defi.alert.intervalMin minutos, nos destinos -to do alerta (padrão: o seu privado).",
+      "ex": [
+        "/defi -hf 1 1.5",
+        "/defi -hf 2 off"
+      ]
+    },
+    {
+      "opts": [
         "list",
         "l"
       ],

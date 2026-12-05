@@ -467,6 +467,12 @@ module.exports = {
     'defi.alertTip': '💡 _Turn off with /defi -a -rm {n}._',
     'defi.backInRange': 'DeFi: {desc} is back in range',
     'defi.leftRange': 'DeFi: {desc} left the range',
+    'defi.hfLow': 'DeFi: the health factor of {desc} is {hf}, below {limit}',
+    'defi.hfBack': 'DeFi: the health factor of {desc} is back to {hf} (above {limit})',
+    'defi.hfSet': '🔔 #{n} {desc}: I let you know when the health factor goes below {limit} (and when it comes back). Checked every defi.alert.intervalMin minutes.',
+    'defi.hfOff': '🔕 #{n} {desc}: no more health factor alert.',
+    'defi.hfOnlyLending': '❌ The health factor is of Aave and Morpho; {desc} is a liquidity position (its alert is the range: /defi -a #).',
+    'defi.hfUsage': '❌ Usage: /defi -hf <#> <value> (between 1 and 10, e.g. 1.5) or /defi -hf <#> off. The # is the one of /defi -l.',
     'defi.feesOver': 'DeFi: {desc} has {fees} in fees to collect (over {limit})',
 
     // /defi: read errors (src/defi/*.js)

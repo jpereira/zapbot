@@ -1358,7 +1358,9 @@ describe('/defi aave', () => {
         const [global, eth, base, footer] = r.split(SEP);
 
         assert.equal(global, '🟣 *AAVE V3*\n\n💰 *TOTAL GLOBAL*\nNet: `$301,000.00`');
-        assert.equal(eth, '🌐 *Ethereum*\n\nNet: `$300,000.00`\nHealth Factor: `1.62`\n\n📥 *SUPPLIED*\n\n' +
+        assert.equal(eth, '🌐 *Ethereum*\n\nNet: `$300,000.00`\nHealth Factor: `1.62`\n' +
+            'Preço WETH (oráculo): `$2,500.00`\nPreço cbBTC (oráculo): `$100,000.00`\n' +
+            '⚠️ _Preço de liquidação individual não é determinístico com múltiplos collaterals._\n\n📥 *SUPPLIED*\n\n' +
             'Ξ *WETH*\n`200.00 WETH`\n`$500,000.00`\n\n₿ *cbBTC*\n`1.00 cbBTC`\n`$100,000.00`\n\n' +
             '📤 *BORROWED*\n\n💵 *USDC*\n`300,000.00 USDC`\n`$300,000.00`');
         assert.equal(base, '🌐 *Base*\n\nNet: `$1,000.00`\nHealth Factor: `∞`\n\n📥 *SUPPLIED*\n\n💵 *USDC*\n`1,000.00 USDC`\n`$1,000.00`');
@@ -1389,6 +1391,9 @@ describe('/defi aave', () => {
         const [r] = await bot.reply('/defi aave -f');
         assert.match(r, /Preço de liquidação \(cbBTC\): `\$66,666\.67`/);
         assert.doesNotMatch(r, /não é determinístico/);
+        // Without -full too, after the Health Factor (as in Morpho)
+        const [short] = await bot.reply('/defi aave');
+        assert.match(short, /❤️ \*Health Factor\*\n`1\.50`\nPreço cbBTC \(oráculo\): `\$100,000\.00`\nPreço de liquidação \(cbBTC\): `\$66,666\.67`/);
         assert.match(r, /Rate Mode: `Variable`[\s\S]*Amount: `10,000\.00`[\s\S]*Borrow APY: `6\.18%`\nRate Mode: `Stable`/);
         assert.match(r, /eMode: `Enabled \(ETH correlated\)`\nIsolation Mode: `Yes \(cbBTC, debt ceiling \$10,000\.00\)`/);
     });
@@ -1468,5 +1473,34 @@ describe('/defi aave', () => {
         const calls = network.calls.length;
         await bot.reply('/defi aave -full');
         assert.equal(network.calls.length, calls);
+    });
+
+    test('-hf: below the value it notifies once, again when the HF comes back above it (with the margin); the status is kept', async () => {
+        await bot.reply(`/defi aave -wallet ${WALLET}`);
+        assert.match((await bot.reply('/defi -hf 1 1.8'))[0], /aviso quando o health factor ficar abaixo de 1\.8/);
+        assert.match((await bot.reply('/defi -hf 1 0.5'))[0], /Uso: \/defi -hf/);
+
+        const sentTo = () => bot.client.sent.map(e => bot.text(e.content, e.options));
+        let before = bot.client.sent.length;
+        await checkAlertsDefi({ force: true });
+        assert.match(sentTo().slice(before).join('\n'), /health factor de .* está em 1\.62, abaixo de 1\.8/);
+        const status = JSON.parse((await bot.dbGet('SELECT last_status FROM defi_positions')).last_status);
+        assert.deepEqual([status.kind, status.hf], ['lending', 1.62]);
+
+        // the same HF: no second notice; 1.82 (inside the margin): still nothing; 1.9: it came back
+        aave.cleanCacheAave();
+        before = bot.client.sent.length;
+        await checkAlertsDefi({ force: true });
+        chain[1].account.hf = 1.82;
+        aave.cleanCacheAave();
+        await checkAlertsDefi({ force: true });
+        assert.equal(bot.client.sent.length, before);
+        chain[1].account.hf = 1.9;
+        aave.cleanCacheAave();
+        await checkAlertsDefi({ force: true });
+        assert.match(sentTo().slice(before).join('\n'), /health factor de .* voltou para 1\.90 \(acima de 1\.8\)/);
+
+        assert.match((await bot.reply('/defi -hf 1 off'))[0], /sem alerta de health factor/);
+        assert.equal((await bot.dbGet('SELECT alert_hf FROM defi_positions')).alert_hf, null);
     });
 });

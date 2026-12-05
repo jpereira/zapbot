@@ -92,6 +92,7 @@ For Aave:
 | `-mask`, `-m` | | Hides the wallet numbers with `*`, keeping the format (`$**,***.**`): balances, amounts, values and yield. Fees to collect stay visible. Position (-address) and wallet (-wallet) addresses are hidden too, even in private chat. Price, range, pool, Health Factor, LTV and APY stay. Works with any protocol (`/defi -m`, `/defi aave -mask`) |
 | `-name`, `-n` | `<name>` | With `-address` or `-wallet`: a name for the position or wallet (optional, up to 40 characters), shown next to the address (`Orca · Position X (ime1…VPcg)`, `Project X · Hare Wallet (0x12…5678)`). With spaces, quoted or not. On one that's already registered, changes the name |
 | `-full`, `-f` | | With `aave`: the position details: LTV, liquidation threshold, available borrows, each asset's APY, what is collateral, eMode and isolation mode. See [Aave V3](#aave-v3) |
+| `-hf` | `<#> <value\|off>` | With an `aave` or `morpho` registration: notifies when the health factor (the lowest of the positions with a debt) goes below the value, and again when it comes back above it (0.05 of margin). Between 1 (liquidation) and 10; `off` takes it out |
 
 ```text
 /defi orca -address ime16qBVbQBfByHQPME5gdCMhX9e2NqpL8UB5sJVPcg -pool J7HzHnKDshpc5Dvc1zW6SvA8Ltkkwn1tpwtBUrnCbHCh -nft 9UkHH3evduHjCojFxGGabCvRyRLsimbUY8iiNSaCoQqv
@@ -327,6 +328,9 @@ $364,079.92
 
 ❤️ Health Factor
 1.68
+WETH price (oracle): $2,693.80
+cbBTC price (oracle): $85,038.33
+⚠️ The individual liquidation price is not deterministic with multiple collaterals.
 
 ━━━━━━━━━━━━━━━━━━
 
@@ -374,9 +378,10 @@ Where each number comes from:
 - **Net position**: everything supplied (collateral or not) − the debt.
 - **Current LTV**: the debt / the collateral.
 - **APY**: the rate from the `PoolDataProvider`, compounded per second, as in Aave's documentation.
-- **Liquidation price**: only with `-full` and only with a single collateral that isn't also the
-  debt: the current price / the Health Factor. With several collaterals, it depends on what the
-  others do, and the bot warns instead of calculating.
+- **Oracle price and liquidation price**: with debt, also without `-full` (as in Morpho): the
+  `AaveOracle` price of each collateral and, with a single collateral that isn't also the debt,
+  the liquidation price: the current price / the Health Factor. With several collaterals, it
+  depends on what the others do, and the bot warns instead of calculating.
 
 ## Fee summary
 
