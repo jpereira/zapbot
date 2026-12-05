@@ -53,6 +53,7 @@ const TEXTS = {
         home: 'Home', flowsNav: 'Flows', navHistory: 'History', notes: 'Notes', alerts: 'Alerts', aliases: 'Shortcuts', schedule: 'Schedule', stats: 'Stats', settings: 'Settings',
         filter: 'Filter', rows: (n) => `${n} ${n === 1 ? 'row' : 'rows'}`, empty: 'Nothing here.', readOnly: 'Changes here use the same checks as the commands.', periodLabel: 'Period',
         sec: { price: 'Price alerts (/stocks, /crypto)', watch: 'Watch rules (/watch)', monitor: 'Monitored contacts (/monitor)', aliases: 'Shortcuts (/alias)', schedule: 'Scheduled (/cron)', days: 'Messages per day', hours: 'Messages per hour', chats: 'Chats with the most messages', people: 'People who talk the most', settings: 'Settings (/set)' },
+        sortHint: 'Click to sort (again: the other way; a third time: the original order)',
         col: { when: 'when', chat: 'chat', who: 'who', 'read at': 'read at', source: 'source', name: 'name', contact: 'contact' }, refresh: 'Refresh',
         storage: 'Storage', total: 'Total', database: 'Database', media: 'Media', notesFiles: 'Notes', contacts: 'Contact photos', backups: 'Backups', temporary: 'Temporary', models: 'STT/TTS models',
         files: (n) => `${n} file${n === 1 ? '' : 's'}`, backupsCount: (n) => `${n} backup${n === 1 ? '' : 's'}`,
@@ -115,6 +116,7 @@ const TEXTS = {
         home: 'Início', flowsNav: 'Fluxos', navHistory: 'Histórico', notes: 'Notas', alerts: 'Alertas', aliases: 'Atalhos', schedule: 'Agenda', stats: 'Estatísticas', settings: 'Settings',
         filter: 'Filtrar', rows: (n) => `${n} ${n === 1 ? 'linha' : 'linhas'}`, empty: 'Nada aqui.', readOnly: 'As mudanças aqui passam pelas mesmas checagens dos comandos.', periodLabel: 'Período',
         sec: { price: 'Alertas de preço (/stocks, /crypto)', watch: 'Regras do /watch', monitor: 'Contatos monitorados (/monitor)', aliases: 'Atalhos (/alias)', schedule: 'Agendados (/cron)', days: 'Mensagens por dia', hours: 'Mensagens por hora', chats: 'Conversas com mais mensagens', people: 'Quem mais fala', settings: 'Settings (/set)' },
+        sortHint: 'Clique para ordenar (de novo: ao contrário; na terceira: a ordem original)',
         col: { who: 'quem', 'read at': 'lido em', source: 'origem', name: 'nome', '🔔 alert when it comes online': '🔔 avisar quando ficar online', kind: 'tipo', symbol: 'símbolo', rule: 'regra', created: 'criado', notifies: 'avisa', message: 'mensagem', hits: 'ocorrências', 'last hit': 'última', contact: 'contato', status: 'situação', 'last seen': 'visto por último', 'last checked': 'última checagem', alert: 'alerta', error: 'erro', shortcut: 'atalho', command: 'comando', description: 'descrição', flags: 'marcas', when: 'quando', repeat: 'repete', chat: 'conversa', text: 'texto', state: 'estado', 'alert at': 'alerta', day: 'dia', messages: 'mensagens', media: 'mídia', deleted: 'apagadas', edited: 'editadas', hour: 'hora', person: 'pessoa', setting: 'setting', value: 'valor', default: 'padrão', 'what it does': 'o que faz' }, refresh: 'Atualizar',
         storage: 'Armazenamento', total: 'Total', database: 'Banco de dados', media: 'Mídias', notesFiles: 'Notas', contacts: 'Fotos de contatos', backups: 'Backups', temporary: 'Temporários', models: 'Modelos de STT/TTS',
         files: (n) => `${n} arquivo${n === 1 ? '' : 's'}`, backupsCount: (n) => `${n} backup${n === 1 ? '' : 's'}`,
@@ -3008,6 +3010,77 @@ function cellNode(cell, row = {}) {
 // A short cell (a number, a date, a symbol) is never broken into pieces; a long text wraps
 const isShort = (cell) => (cell && typeof cell === 'object' ? ('date' in cell || 'bar' in cell) : String(cell ?? '').length <= 28);
 
+// What a cell sorts by: a date by its time, a bar by its value, a bell by on/off; the rest by its text
+function sortValue(cell) {
+    if (cell && typeof cell === 'object') {
+        if ('date' in cell) return cell.date ?? '';
+        if ('bar' in cell) return cell.bar;
+        if ('bell' in cell) return cell.bell ? 1 : 0;
+        return cell.text ?? '';
+    }
+    return cell ?? '';
+}
+
+/*
+ * Any table with a header: a click on a column sorts by it, again the other way, a third time back to the order it came
+ * in. ▲/▼ mark it; each table (key) remembers its order in this browser. A cell sorts by its data-sort (a date's time)
+ * or its text; numbers as numbers; the empty and the "—" always last. A header without text (the actions) does not sort.
+ */
+const SORT_STORE = 'zb_sort';
+const readSorts = () => { try { return JSON.parse(localStorage.getItem(SORT_STORE) || '{}'); } catch { return {}; } };
+function cellSortKey(td) {
+    const raw = (td?.dataset.sort ?? td?.textContent ?? '').trim();
+    if (!raw || raw === '—') return null;
+    const n = /^-?[\d.,]+%?$/.test(raw) ? Number((raw.includes(',') && raw.includes('.') ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(',', '.')).replace('%', '')) : NaN;
+    return Number.isFinite(n) ? n : raw.toLowerCase();
+}
+function compareCells(a, b) {
+    const x = cellSortKey(a), y = cellSortKey(b);
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    if (typeof x === 'number' && typeof y === 'number') return x - y;
+    return String(x).localeCompare(String(y), locale, { numeric: true, sensitivity: 'base' });
+}
+function sortableTable(table, key) {
+    const head = table.tHead?.rows[0];
+    const body = table.tBodies[0];
+    if (!head || !body) return table;
+    const original = [...body.rows];
+    const ths = [...head.cells];
+    const apply = (col, dir) => {
+        ths.forEach((th, i) => {
+            th.classList.toggle('sorted-asc', i === col && dir === 1);
+            th.classList.toggle('sorted-desc', i === col && dir === -1);
+            if (th.classList.contains('sortable')) th.setAttribute('aria-sort', i === col && dir ? (dir === 1 ? 'ascending' : 'descending') : 'none');
+        });
+        // empty cells stay last both ways
+        const rows = dir ? [...original].sort((a, b) => {
+            const x = cellSortKey(a.cells[col]), y = cellSortKey(b.cells[col]);
+            if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+            return compareCells(a.cells[col], b.cells[col]) * dir;
+        }) : original;
+        body.append(...rows);
+    };
+    ths.forEach((th, i) => {
+        if (!th.textContent.trim() || 'nosort' in th.dataset) return;
+        th.classList.add('sortable');
+        th.tabIndex = 0;
+        th.title = T.sortHint;
+        const click = () => {
+            const all = readSorts();
+            const now = all[key];
+            const dir = now?.col === i ? (now.dir === 1 ? -1 : 0) : 1;
+            if (dir) all[key] = { col: i, dir }; else delete all[key];
+            try { localStorage.setItem(SORT_STORE, JSON.stringify(all)); } catch { /* private mode: only this time */ }
+            apply(i, dir);
+        };
+        th.addEventListener('click', click);
+        th.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); click(); } });
+    });
+    const saved = readSorts()[key];
+    if (saved && ths[saved.col]?.classList.contains('sortable')) apply(saved.col, saved.dir);
+    return table;
+}
+
 const cellText = (cell) => (cell && typeof cell === 'object' ? (cell.text ?? '') : String(cell ?? '')).toLowerCase();
 
 /*
@@ -3071,14 +3144,14 @@ async function openHistory(kind, id) {
     }
     const close = () => overlay.remove();
     const body = data.rows.length
-        ? el('div', { class: 'tablewrap' }, el('table', {}, el('thead', {}, el('tr', {}, data.columns.map(c => el('th', {}, T.col[c] ?? c)), kind === 'monitor' ? el('th', {}) : null)),
-            el('tbody', {}, data.rows.map((row, i) => el('tr', {}, row.map(cell => el('td', { class: isShort(cell) ? 'nowrap' : '' }, cellNode(cell))),
+        ? el('div', { class: 'tablewrap' }, sortableTable(el('table', {}, el('thead', {}, el('tr', {}, data.columns.map(c => el('th', {}, T.col[c] ?? c)), kind === 'monitor' ? el('th', {}) : null)),
+            el('tbody', {}, data.rows.map((row, i) => el('tr', {}, row.map(cell => el('td', { class: isShort(cell) ? 'nowrap' : '', 'data-sort': sortValue(cell) }, cellNode(cell))),
                 kind === 'monitor' ? el('td', { class: 'row-actions' }, el('button', { class: 'icon-btn', title: T.removeReading, onclick: async () => {
                     const result = await manage({ section: 'monitorReading', op: 'delete', id: data.ids[i] });
                     if (result.error) { messageBox(result.error); return; }
                     close();
                     openHistory(kind, id);
-                } }, '🗑️')) : null)))))
+                } }, '🗑️')) : null)))), `history:${kind}`))
         : el('div', { class: 'empty' }, T.noHistory);
     const overlay = el('div', { class: 'overlay', onclick: (event) => { if (event.target === overlay) close(); } },
         el('div', { class: 'modal wide' }, el('h3', {}, `📜 ${T.historyOf(data.title, data.total)}`), body,
@@ -3176,12 +3249,12 @@ async function showList(content, view, days = 30) {
                 } }, m.deleteLabel ? '↺' : '🗑️') : (section.values[i].protected ? el('span', { class: 'muted', title: T.protectedSetting }, '🔒') : null));
             const hasActions = m.canEdit || m.canDelete || m.history;
             const table = indexes.length
-                ? el('table', {}, el('thead', {}, el('tr', {}, section.columns.map(c => el('th', {}, T.col[c] ?? c)), hasActions ? el('th', {}, T.actions) : null)),
+                ? sortableTable(el('table', {}, el('thead', {}, el('tr', {}, section.columns.map(c => el('th', {}, T.col[c] ?? c)), hasActions ? el('th', { 'data-nosort': '' }, T.actions) : null)),
                     el('tbody', {}, indexes.map((i) => {
                         // The same "off" look for every row that can be paused/muted (the one cell with a bell/play state)
                         const stateCell = section.rows[i].find(cell => cell && typeof cell === 'object' && 'bell' in cell);
-                        return el('tr', { class: stateCell && !stateCell.bell ? 'row-off' : '' }, section.rows[i].map(cell => el('td', { class: isShort(cell) ? 'nowrap' : '' }, cellNode(cell, { toggle: (extra = {}) => run({ op: 'toggle', id: section.ids[i], ...extra }) }))), hasActions ? buttons(i) : null);
-                    })))
+                        return el('tr', { class: stateCell && !stateCell.bell ? 'row-off' : '' }, section.rows[i].map(cell => el('td', { class: isShort(cell) ? 'nowrap' : '', 'data-sort': sortValue(cell) }, cellNode(cell, { toggle: (extra = {}) => run({ op: 'toggle', id: section.ids[i], ...extra }) }))), hasActions ? buttons(i) : null);
+                    }))), `${view}:${section.title}`)
                 : el('div', { class: 'empty' }, T.empty);
             const add = m.canAdd ? el('button', { class: 'btn on', onclick: () => openForm({ title: `${T.add} · ${T.sec[section.title] ?? section.title}`, fields: m.fields, values: {}, addOn: FORM_TRIES[m.kind], onSubmit: (body) => run({ op: 'add', ...body }) }) }, `＋ ${T.add}`) : null;
             return el('div', { class: 'section' }, el('div', { class: 'section-head' }, el('h3', {}, `${view === 'settings' ? T.restSettings : (T.sec[section.title] ?? section.title)} · ${T.rows(indexes.length)}`), add), el('div', { class: 'tablewrap' }, table));

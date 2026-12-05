@@ -157,7 +157,7 @@ async function showFlows(content) {
             f.problems.length ? el('span', { class: 'flow-warn', title: f.problems.join('\n') }, ` ⚠️ ${F.problems(f.problems.length)}`) : null),
         el('td', { class: 'muted' }, f.mode === 'rule' ? `⚡ ${F.rule}` : `💬 ${F.conversation}`),
         el('td', {}, triggerSummary(f.trigger)),
-        el('td', { class: 'nowrap' }, `${f.counters.today} ${F.today} · ${f.counters.active} ${F.open} · ${f.counters.human} ${F.withHuman}`),
+        el('td', { class: 'nowrap', 'data-sort': f.counters.today }, `${f.counters.today} ${F.today} · ${f.counters.active} ${F.open} · ${f.counters.human} ${F.withHuman}`),
         el('td', { class: 'nowrap muted' }, String(f.priority)),
         el('td', { class: 'row-actions' },
             el('button', { class: 'icon-btn', title: F.edit, onclick: () => { flowUi.id = f.id; flowUi.tab = 'steps'; refresh(); } }, '✏️'),
@@ -185,9 +185,9 @@ async function showFlows(content) {
             el('button', { class: 'btn', onclick: refresh }, `↻ ${T.refresh}`))),
         el('p', { class: 'muted' }, F.subtitle),
         data.flows.length
-            ? el('div', { class: 'tablewrap' }, el('table', {},
+            ? el('div', { class: 'tablewrap' }, sortableTable(el('table', {},
                 el('thead', {}, el('tr', {}, ['', F.name, F.kind, F.triggerCol, F.numbers, F.priority, ''].map(h => el('th', {}, h)))),
-                el('tbody', {}, rows)))
+                el('tbody', {}, rows)), 'flows'))
             : el('div', { class: 'empty' }, F.empty),
         el('h3', {}, `🙋 ${F.queue}`), queue, ...bridges));
 }
@@ -754,12 +754,12 @@ async function drawSessions(body) {
         });
     };
     body.replaceChildren(el('div', {}, el('div', { class: 'toolbar-inline' }, filter),
-        sessions.length ? el('div', { class: 'tablewrap' }, el('table', {},
+        sessions.length ? el('div', { class: 'tablewrap' }, sortableTable(el('table', {},
             el('thead', {}, el('tr', {}, [T.col.who ?? 'who', F.status, F.step, F.startedAt, F.lastAt].map(h => el('th', {}, h)))),
             el('tbody', {}, sessions.map(s => el('tr', { class: 'clickable', onclick: () => open(s.id) },
                 el('td', {}, `${s.name || '?'} `, el('span', { class: 'muted' }, `+${s.chat.split('@')[0]}`)),
                 el('td', {}, F.statuses[s.status] ?? s.status), el('td', { class: 'muted' }, s.node ?? ''),
-                el('td', { class: 'nowrap' }, fmtFull(s.started)), el('td', { class: 'nowrap' }, fmtFull(s.updated)))))))
+                el('td', { class: 'nowrap', 'data-sort': s.started }, fmtFull(s.started)), el('td', { class: 'nowrap', 'data-sort': s.updated }, fmtFull(s.updated)))))), 'flow-sessions'))
             : el('div', { class: 'empty' }, F.none)));
 }
 
