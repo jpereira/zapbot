@@ -887,3 +887,12 @@ tr.clickable { cursor: pointer; }
 .flow-page input:focus, .flow-page textarea:focus, .flow-page select:focus { outline: 1px solid var(--accent); }
 .flow-name { font-size: 18px !important; font-weight: 600; }
 .flow-off td { opacity: .55; }
+
+/* Sortable tables (sortableTable in app.js): the header says it can be clicked, and which way it is sorted */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover, th.sortable:focus-visible { color: var(--accent); outline: none; }
+th.sortable::after { content: ' ↕'; opacity: 0; font-size: 11px; transition: opacity .15s; }
+th.sortable:hover::after { opacity: .5; }
+th.sorted-asc::after { content: ' ▲'; opacity: 1; color: var(--accent); }
+th.sorted-desc::after { content: ' ▼'; opacity: 1; color: var(--accent); }
+
