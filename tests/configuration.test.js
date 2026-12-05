@@ -701,14 +701,14 @@ describe('ajuda', () => {
     test('ajuda por protocolo: a geral agrupa as opções; a de um protocolo só traz as dele', async () => {
         const general = formatCommandHelp(findCommand('/defi'));
         const groups = general.split('\n').filter(l => /^_.+_$/.test(l));
-        assert.deepEqual(groups, ['_Orca_', '_Aave_', '_Orca e Project X_', '_Project X, Liquidswap, Morpho e Aave_', '_Todos_']);
+        assert.deepEqual(groups, ['_Orca_', '_Aave_', '_Orca e Project X_', '_Aave e Morpho_', '_Project X, Liquidswap, Morpho e Aave_', '_Todos_']);
         assert.match(general, /_Orca_\n`-ad <endereço>` · cadastra a posição da Orca/);
 
         const morpho = formatCommandHelp(findCommand('/defi'), { protocol: 'morpho' });
         assert.match(morpho, /^\*\/defi morpho\* · Posição, empréstimos e risco no Morpho/);
         assert.match(morpho, /\*Uso\*\n`\/defi morpho \[-mask\]`\n`\/defi morpho -wallet <0x\.\.\.> \[-name <nome>\]`/);
         const options = morpho.match(/^`-[^ `]+/gm);
-        assert.deepEqual(options, ['`-l', '`-m', '`-n', '`-rm', '`-w']);
+        assert.deepEqual(options, ['`-hf', '`-l', '`-m', '`-n', '`-rm', '`-w']);
         assert.doesNotMatch(morpho, /^_|Argumentos/m);
 
         const orca = formatCommandHelp(findCommand('/defi'), { protocol: 'orca' });

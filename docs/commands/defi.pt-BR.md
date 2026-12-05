@@ -91,6 +91,7 @@ Para o Aave:
 | `-mask`, `-m` | | Esconde os números da carteira com `*`, mantendo o formato (`$**,***.**`): saldos, quantidades, valores e o rendimento. As taxas a coletar ficam visíveis. Os endereços da posição (-address) e da carteira (-wallet) também ficam ocultos, inclusive no privado. Preço, faixa, pool, Health Factor, LTV e APY continuam. Vale com qualquer protocolo (`/defi -m`, `/defi aave -mask`) |
 | `-name`, `-n` | `<nome>` | Com `-address` ou `-wallet`: um nome para a posição ou a carteira (opcional, até 40 caracteres), mostrado junto do endereço (`Orca · Posição TAL (ime1…VPcg)`, `Project X · Carteira Hare (0x12…5678)`). Com espaços, com ou sem aspas. Numa já cadastrada, troca o nome |
 | `-full`, `-f` | | Com `aave`: os detalhes da posição: LTV, liquidation threshold, available borrows, o APY de cada ativo, o que é colateral, eMode e isolation mode. Veja [Aave V3](#aave-v3) |
+| `-hf` | `<#> <valor\|off>` | Com um cadastro do `aave` ou do `morpho`: avisa quando o health factor (o menor das posições com dívida) ficar abaixo do valor, e de novo quando voltar acima dele (com 0,05 de folga). Entre 1 (liquidação) e 10; `off` tira |
 
 ```text
 /defi orca -address ime16qBVbQBfByHQPME5gdCMhX9e2NqpL8UB5sJVPcg -pool J7HzHnKDshpc5Dvc1zW6SvA8Ltkkwn1tpwtBUrnCbHCh -nft 9UkHH3evduHjCojFxGGabCvRyRLsimbUY8iiNSaCoQqv
@@ -326,6 +327,9 @@ $364,079.92
 
 ❤️ Health Factor
 1.68
+Preço WETH (oráculo): $2,693.80
+Preço cbBTC (oráculo): $85,038.33
+⚠️ Preço de liquidação individual não é determinístico com múltiplos collaterals.
 
 ━━━━━━━━━━━━━━━━━━
 
@@ -371,8 +375,9 @@ De onde vem cada número:
 - **Posição líquida**: todo o fornecido (colateral ou não) − a dívida.
 - **LTV atual**: a dívida / o colateral.
 - **APY**: a taxa do `PoolDataProvider`, composta por segundo, como na documentação do Aave.
-- **Preço de liquidação**: só no `-full` e só com um colateral, que não seja também a dívida: o
-  preço atual / o Health Factor. Com vários colaterais, ele depende do que os outros fizerem, e o
+- **Preço do oráculo e preço de liquidação**: com dívida, também sem `-full` (como no Morpho): o
+  preço de cada colateral no `AaveOracle` e, com um colateral só, que não seja também a dívida, o
+  preço de liquidação: o preço atual / o Health Factor. Com vários colaterais, ele depende do que os outros fizerem, e o
   bot avisa em vez de calcular.
 
 ## Resumo das taxas

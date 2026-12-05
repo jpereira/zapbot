@@ -23,6 +23,7 @@
  * net position = sum of supplied (collateral or not) − debt
  * Current LTV = debt / collateral (both from getUserAccountData)
  * APY = (1 + rate/year in seconds)^(seconds in the year) − 1, with the rate in ray
+ * oracle price: AaveOracle's, of each collateral (shown with debt, like Morpho's)
  * liquidation price: only with ONE collateral (the HF is proportional to the price
  * its): current price / HF. With several, it depends on what the others do, and
  * the bot does not guess.
@@ -301,6 +302,8 @@ async function readNetwork(id, wallet) {
         noPrice: [...withoutPrice],
         emode: emode ? { id: emode, name: emodeName } : null,
         isolation: isolated ? { symbol: isolated.symbol, capUsd: isolated.debtCap } : null,
+        // The oracle price of each collateral (what the liquidation price is compared to)
+        oraclePrices: collaterals.filter(f => f.priceUsd).map(f => ({ symbol: f.symbol, usd: f.priceUsd })),
         liquidationPrice: priceSettlement,
         liquidationAmbiguous: debtRaw > 0n && collaterals.length > 1
     };

@@ -40,6 +40,14 @@ module.exports = {
             protocols: ['aave']
         },
         {
+            opts: ['hf'],
+            values: ['<#> <value|off>'],
+            desc: 'With an Aave or Morpho registration: notifies when the health factor (the lowest of the positions with a debt) goes below the value, and again when it comes back above it. Between 1 (liquidation) and 10; off takes it out. Checked every defi.alert.intervalMin minutes, at the -to destinations of the alert (default: your private chat).',
+            ex: ['/defi -hf 1 1.5', '/defi -hf 2 off'],
+            cron: false,
+            protocols: ['aave', 'morpho']
+        },
+        {
             opts: ['list', 'l'],
             values: [],
             desc: 'Lists the registrations, with 🔔 on the ones that have an alert (and the fee limit). In your private chat, with full addresses; elsewhere, abbreviated.'

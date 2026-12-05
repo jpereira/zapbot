@@ -51,6 +51,30 @@ async function checkRates(p, n, wasRead) {
     }
 }
 
+/*
+ * The health factor (Aave, Morpho): below alert_hf, a notice once; back above it (with 0.05 of margin, so a HF going
+ * around the limit does not notify at each read), another. No debt (no HF): nothing to watch.
+ */
+const HF_MARGIN = 0.05;
+
+async function checkHealth(p, n, wasRead) {
+    if (!p.alert_hf || wasRead.hf === null || wasRead.hf === undefined) return;
+    const below = wasRead.hf < p.alert_hf;
+    if (below && !p.hf_notified) {
+        await dbRun('UPDATE defi_positions SET hf_notified = 1 WHERE id = ?', [p.id]);
+        await notify(p, n, '🚨', t('defi.hfLow', { desc: describe(p), hf: wasRead.hf.toFixed(2), limit: p.alert_hf }), wasRead.texts);
+    } else if (!below && p.hf_notified && wasRead.hf >= p.alert_hf + HF_MARGIN) {
+        await dbRun('UPDATE defi_positions SET hf_notified = 0 WHERE id = ?', [p.id]);
+        await notify(p, n, '✅', t('defi.hfBack', { desc: describe(p), hf: wasRead.hf.toFixed(2), limit: p.alert_hf }), wasRead.texts);
+    }
+}
+
+// The last read of a position, for the status of the web (Crypto → DeFi)
+async function saveStatus(p, wasRead, error = null) {
+    const status = error ? { error: String(error).slice(0, 200) } : { ...(wasRead.status ?? {}), hf: wasRead.hf ?? wasRead.status?.hf ?? null };
+    await dbRun('UPDATE defi_positions SET last_status = ?, last_read_at = ? WHERE id = ?', [JSON.stringify(status), Date.now(), p.id]);
+}
+
 let lastCheck = 0;
 const guard = loopGuard('/defi alerts');
 
@@ -74,11 +98,14 @@ async function checkAlertsDefi({ force = false } = {}) {
                 wasRead = await readRegistration(p);
             } catch (err) {
                 printError(`/defi -alert: could not read ${walletAddress(p)}:`, err.message);
+                await saveStatus(p, null, err.reason ?? err.message);
                 continue;
             }
 
+            await saveStatus(p, wasRead);
             await checkRange(p, i + 1, wasRead);
             await checkRates(p, i + 1, wasRead);
+            await checkHealth(p, i + 1, wasRead);
         }
     } catch (err) {
         printError('Error checking the /defi alerts:', err.message);
@@ -93,6 +120,7 @@ function startAlertsDefi() {
 }
 
 module.exports = {
-    startAlertsDefi,
-    checkAlertsDefi
+    checkAlertsDefi,
+    saveStatus,
+    startAlertsDefi
 };

@@ -54,7 +54,11 @@ const ALERT_DEFI_COLUMNS = {
     alert_recipients: 'TEXT',           // JSON with the destinations of several -to (the alert_dest_*: the first)
     alert_fees: 'REAL',                 // -fees: notifies when the fees to collect go above that (US$)
     fees_notified: 'INTEGER DEFAULT 0', // already notified about this value (goes back to 0 when collected)
-    in_range: 'INTEGER'
+    in_range: 'INTEGER',
+    alert_hf: 'REAL',                   // -hf: notifies when the health factor (Aave, Morpho) goes below that
+    hf_notified: 'INTEGER DEFAULT 0',   // already notified about it (back to 0 when the HF recovers)
+    last_status: 'TEXT',                // JSON of the last read (the web's status of each position)
+    last_read_at: 'INTEGER'
 };
 
 /*
