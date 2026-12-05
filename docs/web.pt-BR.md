@@ -148,6 +148,7 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 | 📝 | Notas | Tudo do [`/notes`](commands/notes.md): tags, notas, imagens, tags protegidas |
 | 🔔 | Alertas | Alertas de preço e regras do [`/watch`](commands/watch.md), com seus históricos |
 | 👀 | Monitor | Os contatos do [`/monitor`](commands/monitor.md): presença, tempo online, quem ficou online junto e hábitos |
+| 🪙 | Cripto | As posições do [`/defi`](commands/defi.md) com o status e os alertas, e as carteiras do [`/wallet`](commands/wallet.md) com os movimentos |
 | 🤖 | Fluxos | O [atendimento automático](flows.md): menus, perguntas, um humano, encaminhar e espelhar, com simulador e estatísticas |
 | ⚡ | Atalhos | A lista do [`/alias`](commands/alias.md) |
 | ⏰ | Agenda | O que o [`/cron`](commands/cron.md) tem agendado |
@@ -463,6 +464,19 @@ liga os avisos do bot neste navegador: um alerta de *online* chega como notifica
 🤖 O atendimento automático: menus ("Digite 1 para Vendas"), perguntas, arquivos, um humano com a conversa
 espelhada, encaminhamentos e as estatísticas de cada fluxo. A lista, o editor (cartões ou canvas), o simulador e
 todo o resto estão em [Atendimento automático](flows.md).
+
+## Cripto
+
+🪙 Duas abas:
+
+- **DeFi**: um cartão para cada cadastro do [`/defi`](commands/defi.md) com o status da última leitura: o **health
+  factor** do Aave e do Morpho em cores (verde a partir de 2, amarelo a partir de 1,3, vermelho abaixo), o líquido, o
+  fornecido e o emprestado; da Orca, do Project X e do Liquidswap, dentro ou fora da faixa, as posições e as taxas a
+  coletar. ✏️ ajusta os alertas: ligado/desligado (a faixa de uma posição de liquidez), o health factor
+  (`/defi -hf`), as taxas e quem é avisado; ↻ lê agora; ＋ adiciona um cadastro (as mesmas conferências do comando).
+- **Carteiras**: as carteiras do [`/wallet`](commands/wallet.md) (uma tabela ordenável: o saldo, US$, entradas e
+  saídas em 30 dias, o último movimento, o alerta), ＋ para adicionar, e 📜 para os movimentos de uma carteira: por
+  período e direção, com os totais, o outro lado (um link para o explorer) e cada transação.
 
 ## Atalhos
 

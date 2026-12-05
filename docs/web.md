@@ -147,6 +147,7 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 | 📝 | Notes | Everything of [`/notes`](commands/notes.md): tags, notes, images, protected tags |
 | 🔔 | Alerts | Price alerts and [`/watch`](commands/watch.md) rules, with their histories |
 | 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
+| 🪙 | Crypto | The [`/defi`](commands/defi.md) positions with their status and alerts, and the [`/wallet`](commands/wallet.md) wallets with their movements |
 | 🤖 | Flows | The [automatic service](flows.md): menus, questions, a human, forward and mirror, with a simulator and statistics |
 | ⚡ | Shortcuts | The [`/alias`](commands/alias.md) list |
 | ⏰ | Schedule | What [`/cron`](commands/cron.md) has scheduled |
@@ -460,6 +461,19 @@ turns on the notices of the bot in this browser: an *online* alert arrives as a 
 🤖 The automatic service: menus ("Type 1 for Sales"), questions, files, a human with the conversation mirrored,
 forwards and the statistics of each flow. The list, the editor (cards or canvas), the simulator and everything
 else are in [Automatic service](flows.md).
+
+## Crypto
+
+🪙 Two tabs:
+
+- **DeFi**: a card for each [`/defi`](commands/defi.md) registration with the status of the last read: the
+  **health factor** of Aave and Morpho in colors (green from 2, yellow from 1.3, red below), the net, the supplied
+  and the borrowed; for Orca, Project X and Liquidswap, in or out of the range, the positions and the fees to collect.
+  ✏️ sets the alerts: on/off (the range of a liquidity position), the health factor (`/defi -hf`), the fees, and who
+  is notified; ↻ reads it now; ＋ adds a registration (the same checks of the command).
+- **Wallets**: the [`/wallet`](commands/wallet.md) wallets (a sortable table: the balance, US$, in and out in 30
+  days, the last movement, the alert), ＋ to add one, and 📜 for the movements of a wallet: by period and direction,
+  with the totals, the other side (a link to the explorer) and each transaction.
 
 ## Shortcuts
 
