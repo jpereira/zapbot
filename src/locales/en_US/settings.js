@@ -2,6 +2,10 @@
  * What each setting does (/set <key>, and the Settings of the web). The same keys in pt_BR/settings.js
  */
 module.exports = {
+    'setting.desc.wallets.enabled': 'The watched wallets (/wallet): off, none is read (the movements kept stay).',
+    'setting.desc.wallets.intervalMin': 'Minutes between the reads of each wallet of /wallet (the public APIs have limits: 5 is a good default).',
+    'setting.desc.wallets.max': 'At most this many wallets in /wallet.',
+    'setting.desc.wallets.retentionDays': 'Days the movements of the wallets of /wallet are kept in the database.',
     'setting.desc.flows.enabled': 'The automatic service (/flow): off, no flow starts nor answers (the open conversations wait).',
     'setting.desc.flows.expireMinutes': 'Minutes without an answer to close a conversation of a flow (each flow can have its own).',
     'setting.desc.flows.humanHours': 'Hours the bot stays quiet in a conversation handed to a human (each new reply of the agent counts again).',

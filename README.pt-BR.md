@@ -497,6 +497,7 @@ e deixe o bot do seu jeito:
 | [`/usage`](https://jpereira.github.io/zapbot/pt-BR/commands/usage/) | | `user` | Os seus limites de uso (definidos pelo dono com o `/bot +limit`): usados, restantes e quando renovam; `-l` mostra as suas últimas chamadas |
 | [`/version`](https://jpereira.github.io/zapbot/pt-BR/commands/version/) | | `user` | Versão do bot (mesmo banner do `/uptime`) |
 | [`/walissu`](https://jpereira.github.io/zapbot/pt-BR/commands/walissu/) | | `user` | Piada: Walissu CVE BOT: marca 2 membros com uma CVE aleatória |
+| [`/wallet`](https://jpereira.github.io/zapbot/pt-BR/commands/wallet/) | | `owner` | Acompanha carteiras (Bitcoin, Ethereum e L2s, Solana) como um explorer: cada movimento de entrada ou saída (de/para, quanto, US$) guardado e avisado |
 | [`/warn`](https://jpereira.github.io/zapbot/pt-BR/commands/warn/) | | `admin` · delegável | Avisa alguém no grupo; no limite, a pessoa é removida |
 | [`/watch`](https://jpereira.github.io/zapbot/pt-BR/commands/watch/) | | `admin` | Regras de texto/regex, com origem opcional em `-in`; lista ocorrências, busca nelas com `-q` e avisa nos destinos de `-to`; `-mask` ofusca telefones e `-mask N` liga o 🔒 na regra N |
 | [`/weather`](https://jpereira.github.io/zapbot/pt-BR/commands/weather/) | | `user` | Tempo agora e máx./mín. do dia (Open-Meteo); `/weather 16d` mostra até 16 dias, contando hoje; sem cidade usa `weather.city` |

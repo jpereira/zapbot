@@ -948,6 +948,22 @@ const SETTINGS_SCHEMA = {
         default: 90,
         type: 'number', min: 1, max: 365,
     },
+    'wallets.enabled': {
+        default: true,
+        type: 'boolean',
+    },
+    'wallets.intervalMin': {
+        default: 5,
+        type: 'number', min: 1, max: 1440,
+    },
+    'wallets.max': {
+        default: 20,
+        type: 'number', min: 1, max: 100,
+    },
+    'wallets.retentionDays': {
+        default: 365,
+        type: 'number', min: 1, max: 3650,
+    },
     'warn.max': {
         default: 3,
         type: 'number', min: 0, max: 20,

@@ -1,0 +1,103 @@
+{
+  "summary": "Acompanha carteiras cripto: o que entra e o que sai",
+  "usage": "/wallet [-list | -add <rede> <endereço> [nome] | -history <#> [dias] | -alert <#|all> <on|off> | -min <#> <US$> | -name <#> <nome> | -check [#] | -rm <#|all>]",
+  "help": "🪙 Como a lista de acompanhamento de um explorer: cada carteira é lida a cada wallets.intervalMin minutos e cada movimento fica guardado (wallets.retentionDays): recebido ou enviado, de onde ou para onde, quanto, de qual moeda ou token, em US$, a taxa, pendente ou confirmado. Um movimento novo avisa (no seu privado, ou onde a web disser), a partir do mínimo em US$ da carteira; a primeira leitura só registra. Redes: btc, eth, base, arbitrum, optimism, polygon, sol. Na web: Cripto → Carteiras.",
+  "ex": [
+    "/wallet",
+    "/wallet -add eth 0x12b2C3d4E5f60718293A4b5C6d7E8f9012345678 Fria",
+    "/wallet -history 1 7",
+    "/wallet -min 1 100"
+  ],
+  "cmd_opts": [
+    {
+      "opts": [
+        "list",
+        "l"
+      ],
+      "values": [],
+      "desc": "As carteiras (o padrão): o saldo (e em US$), o que entrou e saiu em 30 dias, o último movimento e o alerta.",
+      "ex": [
+        "/wallet -l"
+      ]
+    },
+    {
+      "opts": [
+        "add",
+        "a"
+      ],
+      "values": [],
+      "desc": "Adiciona uma carteira: a rede (btc, eth, base, arbitrum, optimism, polygon, sol; sem ela, deduzida pelo endereço: 0x é eth), o endereço e um nome (opcional). A primeira leitura só registra o passado.",
+      "ex": [
+        "/wallet -add btc bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+        "/wallet -add sol 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU Quente"
+      ]
+    },
+    {
+      "opts": [
+        "history",
+        "hi"
+      ],
+      "values": [],
+      "desc": "Os movimentos de uma carteira nos últimos dias (padrão 7): 🟢 recebido / 🔴 enviado, quanto, de ou para quem, quando, e os totais.",
+      "ex": [
+        "/wallet -history 1",
+        "/wallet -hi 2 30"
+      ]
+    },
+    {
+      "opts": [
+        "alert",
+        "al"
+      ],
+      "values": [],
+      "desc": "Liga ou desliga o aviso de movimentos novos de uma carteira (ou de todas).",
+      "ex": [
+        "/wallet -alert 1 off",
+        "/wallet -alert all on"
+      ]
+    },
+    {
+      "opts": [
+        "min"
+      ],
+      "values": [],
+      "desc": "Só avisa movimentos de pelo menos tantos US$ (0: todos). Um sem preço sempre avisa.",
+      "ex": [
+        "/wallet -min 1 50"
+      ]
+    },
+    {
+      "opts": [
+        "name",
+        "n"
+      ],
+      "values": [],
+      "desc": "Renomeia uma carteira (vazio: tira o nome).",
+      "ex": [
+        "/wallet -name 1 Carteira fria"
+      ]
+    },
+    {
+      "opts": [
+        "check",
+        "c"
+      ],
+      "values": [],
+      "desc": "Lê agora todas as carteiras (ou uma), sem esperar o wallets.intervalMin.",
+      "ex": [
+        "/wallet -check",
+        "/wallet -c 2"
+      ]
+    },
+    {
+      "opts": [
+        "rm"
+      ],
+      "values": [],
+      "desc": "Remove uma carteira (ou todas), com os movimentos dela.",
+      "ex": [
+        "/wallet -rm 2"
+      ]
+    }
+  ]
+}

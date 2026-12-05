@@ -126,6 +126,7 @@ startNotes();
 startAlertsDefi();
 startSchedule();
 require('./src/flows/engine').startFlows();
+require('./src/crypto/wallets').startWallets();
 startBackup();
 startPricesAutomatic();
 startMonitor();
