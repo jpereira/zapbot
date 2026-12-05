@@ -13,11 +13,12 @@ pedidos. Para **cripto**, use o [`/crypto`](crypto.md) (BTC, ETH,
 | `-quiet`, `-q` | | Só os preços, uma linha por símbolo, sem cabeçalho, sem detalhes e sem rodapé (um símbolo que falha aparece com `-`). Bom para um texto (`{/stocks -q USD}`) ou para o [`/tts`](tts.md#comandos-no-texto) |
 | `-add`, `-a` | `<SÍMBOLO>` | Habilita uma moeda (`USD`, `EUR`, `GBP`, `USDT`) ou um ticker que exista no Yahoo Finance (só o dono do bot ou um [admin](bot.md#admins-extras)) |
 | `-del`, `-d` | `<SÍMBOLO>` | Desabilita um símbolo (só o dono do bot ou um [admin](bot.md#admins-extras)) |
-| `-alert`, `-al` | `[regra]` | Sem regra, lista os alertas; com regra (ex.: `USD > 5.30` ou `MSTR < 90`), cria um (só o dono do bot ou um [admin](bot.md#admins-extras)). O símbolo também pode vir antes: `/stocks MSTR -alert < 90`. Veja [Alertas de preço](#alertas-de-preço) |
+| `-alert`, `-al` | `[regra]` | Sem regra, lista os alertas; com regra (ex.: `USD > 5.30` ou `MSTR < 90`), cria um (só o dono do bot ou um [admin](bot.md#admins-extras)). Vários valores formam uma escada: `BTC < 30000, 28000, 26000`. O símbolo também pode vir antes: `/stocks MSTR -alert < 90`. Veja [Alertas de preço](#alertas-de-preço) |
 | `-msg`, `-m` | `<texto>` | Junto do `-alert`: o texto vai no começo do aviso. Vai até o fim do comando. Veja [Mensagem no aviso](#mensagem-no-aviso) |
 | `-rm` | `<nº...\|all>` | Junto do `-alert`: remove os alertas com esses números (`-rm 2`, `-rm 1 2 3` ou `-rm 1,2,3`), ou todos (`all`). Se algum número não existir, nenhum é removido |
 | `-pause`, `-pa` | `<nº...\|all>` | Junto com `-alert`: pausa esses alertas (`-pause 2`, `-pause 1 3` ou `all`). O pausado fica na lista com ⏸️ e não é verificado até o `-resume` |
 | `-resume`, `-re` | `<nº...\|all>` | Junto com `-alert`: retoma alertas pausados. Se o preço passou do valor nesse meio-tempo, avisa na próxima verificação |
+| `-rearm` | `<%>` | Junto com `-alert`, ao criar: um degrau que já disparou volta a valer quando o preço se afasta este % dele (0,1 a 50). Veja [Escadas](#escadas-vários-valores) |
 | `-to` | `<destino>` | Junto do `-alert`: avisa um contato (`/Jorge Pereira/`), uma menção (`@Fulano Da Silva`), um grupo (`/Grupo L200/`), um número (`+5521999999999`) ou por e-mail (`email`) em vez do seu privado. Repita para vários: um alerta só que avisa todos. Veja [Avisar em outro chat ou por e-mail](#avisar-em-outro-chat-ou-por-e-mail) |
 
 ```text
@@ -142,7 +143,8 @@ fechamento.
 O `/stocks` e o `/crypto` avisam no **seu privado** (ou, com
 [`-to`](#avisar-em-outro-chat-ou-por-e-mail), em contatos, grupos, números ou por e-mail) quando um
 preço passa de um valor, com um texto seu no início, se quiser ([`-msg`](#mensagem-no-aviso)). Cada
-alerta dispara uma vez e é removido. Só o dono do bot (e os [admins extras](bot.md#admins-extras))
+alerta dispara uma vez e é removido (uma [escada](#escadas-vários-valores), quando o último degrau
+dispara). Só o dono do bot (e os [admins extras](bot.md#admins-extras))
 cria, lista e remove.
 
 ```text
@@ -157,6 +159,7 @@ cria, lista e remove.
 /crypto -alert -rm all        → remove todos os do /crypto
 /stocks -alert -pause 2      → pausa o nº 2 (fica na lista com ⏸️, sem avisar)
 /stocks -alert -resume all   → retoma os pausados
+/crypto -alert ETH < 3000, 2800, 2500   → uma escada: um aviso por degrau
 ```
 
 - A regra é `<SÍMBOLO> > valor` ou `<SÍMBOLO> < valor`. O valor aceita `.` ou `,` como decimal, **sem**
@@ -173,6 +176,33 @@ cria, lista e remove.
 - Um alerta pausado (`-pause`, ou o ⏸️ no [Web > Alertas](../web.md#alertas)) continua na lista, mas fica fora
   da verificação até o `-resume` (ou o ▶️).
 - Os alertas ficam na tabela `price_alerts` e sobrevivem a reinícios.
+
+### Escadas (vários valores)
+
+Vários valores em uma regra formam uma **escada**: um único alerta, com uma mensagem e os mesmos
+destinos, em que cada degrau dispara uma vez. Os degraus disparados ficam na lista com ✅, e o alerta
+termina com o último.
+
+```text
+/crypto -alert ETH < 3000, 2800, 2500        → três degraus
+/crypto -alert ETH < (3000, 2800, 2500)      → o mesmo, com parênteses
+/crypto -alert BTC < 80000..70000/2500       → uma faixa: 80000, 77500, 75000, 72500 e 70000
+/crypto -alert SOL > 5%, 10%, 20%            → % a partir do preço de agora (fixados na criação)
+/stocks -alert USD > 5.50, 5.80, 6.00        → o mesmo no /stocks
+/crypto -alert BTC > 120000 -rearm 2         → dispara de novo depois que o preço volta 2%
+```
+
+- Os valores são separados por `, ` (vírgula e espaço), `;` ou espaços. `5,30` continua vírgula
+  decimal; `27500,26500` (3 ou mais dígitos dos dois lados) são dois valores.
+- Um degrau que o preço **já** cruzou fica de fora (o bot diz quais); se todos foram cruzados, o
+  alerta não é criado. No máximo 50 degraus por alerta.
+- Um movimento rápido que cruza vários degraus entre duas verificações gera **um** aviso com todos,
+  e uma linha com o progresso: `🪜 Degrau 2/3 · próximo: $2,500.00 (-4,12%)`.
+- `-rearm <%>`: um degrau que disparou volta a valer quando o preço se afasta esse tanto dele
+  (`-rearm 2`: 2% acima dele num `<`, 2% abaixo num `>`). Um alerta com `-rearm` não termina: remova ou
+  pause.
+- A lista mostra os degraus (`~$3,000.00~ ✅ · *$2,800.00* · *$2,500.00* (1/3)`); o
+  [Web > Alertas](../web.md#alertas) também desenha uma barra com o preço entre os degraus.
 
 ### Mensagem no aviso
 
@@ -196,6 +226,32 @@ Isso é uma mensagem que vai no início!
 
 - A lista (`-alert`) mostra o texto embaixo do alerta: `💬 Isso é uma mensagem...`.
 - O texto só não pode ter um ` -to ` solto no meio: ele é lido como destino.
+
+O texto aceita variáveis, preenchidas quando o alerta dispara:
+
+| Variável | Vira |
+|---|---|
+| `$COIN` (ou `$TOKEN`, `$SYMBOL`, `$TICKER`, `$ASSET`) | O símbolo: `ETH`, `USD`, `MSTR` |
+| `$RULE` / `$RULETEXT` | `<` ou `>` / `abaixo de` ou `acima de` |
+| `$VALUE` (ou `$V`) | O degrau cruzado (vários: `$2,800.00 · $2,500.00`) |
+| `$PRICE` | O preço agora |
+| `$CHANGE` | A variação desde a criação: `🔴 -8,20%` |
+| `$STEP` / `$NEXT` / `$LEFT` | Numa escada: `2/3` / o próximo degrau (ou `nenhum (último)`) / quanto falta: `-4,12%` |
+| `$DATE` | Quando o alerta foi criado |
+
+```text
+/crypto -alert ETH < 3000, 2800, 2500 -msg $COIN caiu para $VALUE (degrau $STEP, próximo $NEXT)
+```
+
+```text
+ETH caiu para $2,800.00 (degrau 2/3, próximo $2,500.00)
+
+🔔 ALERTA DE PREÇO
+...
+```
+
+Um `$PALAVRA` desconhecido fica como foi digitado. O formulário do [Web > Alertas](../web.md#alertas)
+mostra o aviso do primeiro degrau enquanto você digita.
 
 ### Avisar em outro chat ou por e-mail
 

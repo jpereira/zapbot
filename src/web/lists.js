@@ -10,6 +10,7 @@ const { destinationsSaved, lineDestination } = require('../destinations');
 const { chatName } = require('./data');
 const { SETTINGS_SCHEMA, getSetting, settingDesc } = require('../settings');
 const { PROTECTED_SETTINGS } = require('./manage');
+const { firedOf, stepsOf } = require('../priceAlerts');
 
 const MASK = '••••••••';
 
@@ -65,6 +66,27 @@ const area = (name, label, extra = {}) => ({ name, label, type: 'textarea', ...e
 const people = (name, label, extra = {}) => ({ name, label, type: 'people', ...extra });
 const select = (name, label, options, extra = {}) => ({ name, label, type: 'select', options, ...extra });
 
+/*
+ * The rule of a price alert: the steps (the fired ones marked) and the price of the last check, which the page
+ * draws as a bar among them; text: what the filter and the sort read
+ */
+function ladderCell(a) {
+    const fired = new Set(firedOf(a));
+    const steps = stepsOf(a).map(v => ({ value: v, text: priceText(v), fired: fired.has(v) }));
+    return {
+        ladder: { op: a.op, steps, price: a.last_price ?? null, priceText: a.last_price != null ? priceText(Number(a.last_price.toPrecision(6))) : '', rearm: a.rearm ?? null },
+        text: `${a.op} ${steps.map(s => s.text).join(', ')}`
+    };
+}
+
+// "2/5" with a bar, only in a ladder
+function progressCell(a) {
+    const steps = stepsOf(a);
+    if (steps.length < 2) return '';
+    const n = firedOf(a).filter(v => steps.includes(v)).length;
+    return { bar: n / steps.length, text: `${n}/${steps.length}` };
+}
+
 /** The price alerts (/stocks, /crypto -alert) and the /watch rules with how many hits each has (/monitor: ./monitor.js) */
 async function alerts() {
     const price = await dbAll('SELECT * FROM price_alerts ORDER BY id');
@@ -75,17 +97,19 @@ async function alerts() {
     return {
         sections: [
             {
-                title: 'price', columns: ['#', 'kind', 'symbol', 'rule', 'created', 'notifies', 'message', 'alert'],
+                title: 'price', columns: ['#', 'kind', 'symbol', 'rule', 'progress', 'created', 'notifies', 'message', 'alert'],
                 rows: await Promise.all(price.map(async a => {
                     const setting = a.kind === 'acao' ? 'stocks' : 'crypto';
-                    return [a.id, setting, a.symbol, `${a.op} ${priceText(a.target)}`, { date: a.created_at },
+                    return [a.id, setting, a.symbol, ladderCell(a), progressCell(a), { date: a.created_at },
                         await recipientCell(a, { id: 'dest_id', name: 'dest_name', email: 'dest_email', group: 'dest_is_group' }),
                         a.message ? `${getSetting(`${setting}.alert.msgPrepend`)}${a.message}` : '', bell(!a.paused, PLAY)];
                 })),
-                ids: price.map(a => a.id), values: price.map(a => ({ kind: a.kind === 'acao' ? 'stocks' : 'crypto', rule: `${a.symbol} ${a.op} ${priceText(a.target)}`, message: a.message ?? '', recipients: peopleOf(a) })),
+                ids: price.map(a => a.id),
+                values: price.map(a => ({ kind: a.kind === 'acao' ? 'stocks' : 'crypto', rule: `${a.symbol} ${a.op} ${stepsOf(a).map(priceText).join(', ')}`, rearm: a.rearm ?? '', message: a.message ?? '', recipients: peopleOf(a) })),
                 manage: {
-                    kind: 'price', canAdd: true, canEdit: true, canDelete: true, editFields: ['rule', 'message', 'recipients'],
-                    fields: [select('kind', 'kind', [['crypto', '/crypto'], ['stocks', '/stocks']]), text('rule', 'rule', { placeholder: 'BTC > 90000', required: true }), text('message', 'message'), people('recipients', 'notifies')]
+                    kind: 'price', canAdd: true, canEdit: true, canDelete: true, merge: true, editFields: ['rule', 'rearm', 'message', 'recipients'],
+                    fields: [select('kind', 'kind', [['crypto', '/crypto'], ['stocks', '/stocks']]), text('rule', 'rule', { placeholder: 'BTC < 30000, 28000, 26000', required: true }),
+                        text('rearm', 'rearm %', { placeholder: '2' }), text('message', 'message', { placeholder: '$COIN $RULE $VALUE ($STEP)' }), people('recipients', 'notifies')]
                 }
             },
             {

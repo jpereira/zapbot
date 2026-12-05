@@ -170,9 +170,11 @@ shows are in Portuguese; the ones here are in English).
 | `tts.volume` | 20–300 | `100` | Volume of the [`/tts`](commands/tts.md) and `/gpt -voice` voice, in % (`100` normal, `200` twice as loud). `-volume` (`-vol`) changes it per call |
 | `usage.footer` | on/off | `on` | After a command with a usage limit, says how many calls are left (`📊 /gpt: 1 of 3 per day left`) |
 | `usage.logDays` | 1–365 | `90` | Days the history of limited calls (`/usage -l`) is kept |
+| `wallets.blockscout.key` | text (can be empty) | `""` | Blockscout's key (free at [dev.blockscout.com](https://dev.blockscout.com), `proapi_…`) for the EVM wallets of `/wallet`: with it, every EVM chain by its API; without it, the chains whose explorer refuses (Base, Arbitrum, Polygon) get only the balance. Shown masked |
 | `wallets.enabled` | on/off | `on` | The watched wallets ([`/wallet`](commands/wallet.md)): off, none is read (the movements kept stay) |
+| `wallets.etherscan.key` | text (can be empty) | `""` | The Etherscan key (free at [etherscan.io/apis](https://etherscan.io/apis)) for the EVM wallets of `/wallet`: with it, Ethereum, Arbitrum and Polygon are read by Etherscan (100 thousand calls a day on the free plan), saving Blockscout's credits for Base and Optimism. Shown masked |
 | `wallets.intervalMin` | 1–1440 | `5` | Minutes between the reads of each wallet of `/wallet` (the public APIs have limits: 5 is a good default) |
-| `wallets.max` | 1–100 | `20` | At most this many wallets in `/wallet` |
+| `wallets.max` | 1–100 | `20` | At most this many wallets in `/wallet` (an address on many chains counts as one) |
 | `wallets.retentionDays` | 1–3650 | `365` | Days the movements of the wallets of `/wallet` are kept in the database |
 | `warn.max` | 0–20 | `3` | How many [`/warn`](commands/warn.md) warnings remove someone from the group (the bot has to be an admin of it). `0`: only counts, never removes |
 | `watch.hitsRetentionDays` | 1–365 | `30` | Days `/watch` hits are kept |

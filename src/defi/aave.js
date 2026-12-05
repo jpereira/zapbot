@@ -25,8 +25,8 @@
  * APY = (1 + rate/year in seconds)^(seconds in the year) − 1, with the rate in ray
  * oracle price: AaveOracle's, of each collateral (shown with debt, like Morpho's)
  * liquidation price: current price / HF (the HF is proportional to the collateral prices).
- * With several collaterals, that is when all of them fall by the same % (1 − 1/HF); one alone
- * falling depends on what the others do, and the bot does not guess.
+ * With several collaterals, that is when all the ones that move (not the stablecoins, not the asset of the
+ * debt) fall by the same %; one alone falling depends on what the others do, and the bot does not guess.
  */
 
 const { ErrorEvm, addressesAbiList, uintList, multicall, textInWord } = require('./evm');
@@ -40,6 +40,8 @@ const SECONDS_IN_YEAR = 31536000;
 const RAY = 10n ** 27n;
 const WAD = 10n ** 18n;
 const PRECISION = 10n ** 6n;
+// The collaterals that do not fall with the market (a liquidation price does not apply to them)
+const STABLES = new Set(['USDC', 'USDT', 'DAI', 'GHO', 'USDS', 'PYUSD', 'FDUSD', 'LUSD', 'FRAX', 'USDBC', 'USDC.E', 'USDE', 'RLUSD', 'EURC']);
 
 /*
  * The networks: the main market's PoolAddressesProvider (the "Core") and the RPC
@@ -242,6 +244,7 @@ async function readNetwork(id, wallet) {
                 collateral: a.collateral,
                 apy: reserve?.ok ? apy(uintFrom(reserve.data, 5)) : null,
                 debtCap: ceiling?.ok ? Number(uintFrom(ceiling.data)) / 100 : 0,   // 2 decimals, in USD
+                lt: Number(uintFrom(config, 2)) / 10000,   // the liquidation threshold of the asset (85% = 0.85)
                 priceUsd: price && base ? withPlaces((price * PRECISION) / base) : null
             }));
         }
@@ -275,12 +278,25 @@ async function readNetwork(id, wallet) {
     const providedUsd = provided.reduce((s, f) => s + (f.usd ?? 0), 0);
     const collaterals = provided.filter(f => f.collateral);
 
-    // Liquidation price of each collateral (not also the debt): the HF is proportional to the
-    // collateral prices, so it reaches 1 at price / HF. With several collaterals, that is when all of
-    // them fall by the same % together (1 − 1/HF), the debt price unchanged
+    /*
+     * Liquidation prices, the debt price unchanged. HF = Σ(collateral value × its LT) / debt, so the room before a
+     * liquidation is (HF − 1) × debt. Only the collaterals that move fall: a stablecoin, or the same asset as the debt,
+     * stays. If all the ones that move fall by the same %, the liquidation comes at
+     *   drop = (HF − 1) × debt / Σ(value × LT of the ones that move)
+     * (one collateral alone: drop = 1 − 1/HF, the price / HF). The LT of each asset comes from its reserve; with
+     * e-mode the account's (accountData) wins, so they are scaled to it. A drop of 100% or more: the ones that
+     * move do not liquidate the position by themselves (no price).
+     */
     const withHf = debtRaw > 0n && Number.isFinite(hf) && hf > 0;
-    const liquidationPrices = withHf
-        ? collaterals.filter(f => f.priceUsd && !debts.some(d => d.symbol === f.symbol)).map(f => ({ symbol: f.symbol, usd: f.priceUsd / hf }))
+    const accountLt = Number(uintFrom(accountData, 3)) / 10000;
+    const weighted = collaterals.reduce((s, f) => s + (f.usd ?? 0) * (f.lt ?? 0), 0);
+    const scale = weighted > 0 && accountLt > 0 && collateralUsd > 0 ? (accountLt * collateralUsd) / weighted : 1;
+    const fixed = (f) => STABLES.has(String(f.symbol).toUpperCase()) || debts.some(d => d.symbol === f.symbol);
+    const moving = collaterals.filter(f => f.priceUsd && (f.usd ?? 0) > 0 && f.lt > 0 && !fixed(f));
+    const movingWeight = moving.reduce((s, f) => s + f.usd * f.lt * scale, 0);
+    const drop = withHf && movingWeight > 0 ? ((hf - 1) * debtUsd) / movingWeight : null;
+    const liquidationPrices = drop !== null && drop < 1
+        ? moving.map(f => ({ symbol: f.symbol, usd: f.priceUsd * (1 - Math.max(0, drop)) }))
         : [];
 
     const isolated = collaterals.find(f => f.debtCap > 0);
@@ -304,8 +320,8 @@ async function readNetwork(id, wallet) {
         // The oracle price of each collateral (what the liquidation price is compared to)
         oraclePrices: collaterals.filter(f => f.priceUsd).map(f => ({ symbol: f.symbol, usd: f.priceUsd })),
         liquidationPrices,
-        // several collaterals: the prices above are of a joint fall of this much (0.52 = −52%)
-        jointDrop: withHf && collaterals.length > 1 ? 1 - 1 / hf : null
+        // several collaterals that move: the prices above are of a joint fall of this much (0.52 = −52%)
+        jointDrop: drop !== null && drop < 1 && moving.length > 1 ? Math.max(0, drop) : null
     };
 }
 

@@ -170,9 +170,11 @@ em português).
 | `tts.volume` | 20–300 | `100` | Volume da voz do [`/tts`](commands/tts.md) e do `/gpt -voice`, em % (`100` normal, `200` o dobro). O `-volume` (`-vol`) muda na chamada |
 | `usage.footer` | on/off | `on` | Depois de um comando com limite de uso, avisa quantas chamadas restam (`📊 /gpt: restam 1 de 3 por dia`) |
 | `usage.logDays` | 1–365 | `90` | Dias que o histórico das chamadas com limite (`/usage -l`) fica guardado |
+| `wallets.blockscout.key` | texto (pode ser vazio) | `""` | A chave do Blockscout (grátis em [dev.blockscout.com](https://dev.blockscout.com), `proapi_…`) para as carteiras EVM do `/wallet`: com ela, toda rede EVM pela API dele; sem ela, as redes cujo explorer recusa (Base, Arbitrum, Polygon) ficam só com o saldo. Exibida mascarada |
 | `wallets.enabled` | on/off | `on` | As carteiras acompanhadas ([`/wallet`](commands/wallet.md)): desligado, nenhuma é lida (os movimentos guardados ficam) |
+| `wallets.etherscan.key` | texto (pode ser vazio) | `""` | A chave do Etherscan (grátis em [etherscan.io/apis](https://etherscan.io/apis)) para as carteiras EVM do `/wallet`: com ela, Ethereum, Arbitrum e Polygon são lidas pelo Etherscan (100 mil chamadas por dia no plano grátis), poupando os créditos do Blockscout para Base e Optimism. Exibida mascarada |
 | `wallets.intervalMin` | 1–1440 | `5` | Minutos entre as leituras de cada carteira do `/wallet` (as APIs públicas têm limite: 5 é um bom padrão) |
-| `wallets.max` | 1–100 | `20` | No máximo esta quantidade de carteiras no `/wallet` |
+| `wallets.max` | 1–100 | `20` | No máximo esta quantidade de carteiras no `/wallet` (um endereço em várias redes conta uma) |
 | `wallets.retentionDays` | 1–3650 | `365` | Dias em que os movimentos das carteiras do `/wallet` ficam no banco |
 | `warn.max` | 0–20 | `3` | Quantos avisos do [`/warn`](commands/warn.md) tiram a pessoa do grupo (o bot precisa ser admin dele). `0`: só conta, nunca remove |
 | `watch.hitsRetentionDays` | 1–365 | `30` | Dias que as ocorrências do `/watch` ficam guardadas |

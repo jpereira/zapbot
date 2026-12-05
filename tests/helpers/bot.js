@@ -34,10 +34,11 @@ let db = null;
 const prepare = () => (db ??= initializeDb().then(markDbReady));
 
 const TABLES = ['command_aliases', 'command_log', 'messages', 'message_edits', 'stats', 'watch_hits', 'watch_destinations', 'price_alerts',
-    'settings', 'polls', 'poll_votes', 'schedules', 'defi_positions', 'mutes', 'mute_hits',
+    'settings', 'polls', 'poll_votes', 'schedules', 'defi_positions', 'defi_daily', 'mutes', 'mute_hits',
     'alerts', 'watch_sources', 'watch_masks', 'watch_muted', 'reactions', 'reaction_changes', 'monitor_contacts', 'monitor_history', 'group_greetings', 'forward_lists', 'warns', 'antilink', 'group_reopen', 'call_deny', 'group_rules', 'notes', 'note_tags', 'note_locks',
     'flows', 'flow_sessions', 'flow_events', 'flow_leads', 'flow_tags', 'flow_bridges', 'flow_relays', 'flow_polls', 'flow_optout', 'flow_media',
-    'crypto_wallets', 'crypto_movements', 'crypto_wallet_daily'];
+    'crypto_wallets', 'crypto_movements', 'crypto_wallet_daily', 'crypto_balance_points', 'crypto_token_points', 'crypto_wallet_tokens', 'crypto_token_flags', 'crypto_wallet_skips',
+    'crypto_approvals', 'crypto_approval_reads', 'crypto_contract_names'];
 
 /*
  * Clean state for each test: empty tables, settings at default, no
@@ -58,6 +59,9 @@ async function restart() {
     await setSetting('bot.denied.enabled', false); // the default is on; the tests that count replies expect silence
     await setSetting('zapbot.lang', 'pt_BR'); // the test assertions are in Portuguese; en_US has separate tests
     await setSetting('bot.flood.maxCommandRepeated', 0);
+    src('crypto/chains').setBlockscoutPace(0, 0); // Blockscout's pace (5 requests a second): none in the tests
+    src('crypto/chains').setEtherscanPace(0);
+    src('crypto/chains').setArchivePace(0);
     await setSetting('commands.disabled', []); // /cve, /kernel, /news and /walissu come disabled; tests/commands-disabled.test.js has the default
 
     // The /get downloads cache does not leak from one test to the next

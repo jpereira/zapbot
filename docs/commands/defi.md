@@ -332,7 +332,7 @@ WETH price (oracle): $2,693.80
 cbBTC price (oracle): $85,038.33
 Liquidation price (WETH): $1,603.45
 Liquidation price (cbBTC): $50,618.05
-⚠️ Several collaterals: each liquidation price is for all of them falling together (40.48%).
+⚠️ Several collaterals: each liquidation price is for all of them falling together (40.48%); the stablecoins and the asset of the debt stay.
 
 ━━━━━━━━━━━━━━━━━━
 
@@ -381,10 +381,13 @@ Where each number comes from:
 - **Current LTV**: the debt / the collateral.
 - **APY**: the rate from the `PoolDataProvider`, compounded per second, as in Aave's documentation.
 - **Oracle price and liquidation price**: with debt, also without `-full` (as in Morpho): the
-  `AaveOracle` price of each collateral and its liquidation price (unless it is also the debt):
-  the current price / the Health Factor. With several collaterals, that is the price with all of
-  them falling by the same % together (1 − 1/HF, shown), the debt price unchanged; one alone
-  falling depends on what the others do.
+  `AaveOracle` price of each collateral and its liquidation price, the debt price unchanged. The
+  room before a liquidation is (HF − 1) × the debt; only the collaterals that move use it up (a
+  stablecoin, or the same asset as the debt, stays), so the fall that liquidates is (HF − 1) × debt /
+  Σ(value × LT of the ones that move). One collateral alone: the current price / the Health Factor.
+  Several that move: the price with all of them falling by that same % (shown); one alone falling
+  depends on what the others do. If the stablecoins cover the debt by themselves, there is no
+  liquidation price. With e-mode, the LT of each asset is scaled to the account's.
 
 ## Fee summary
 

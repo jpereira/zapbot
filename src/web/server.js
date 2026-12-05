@@ -650,8 +650,24 @@ async function api(req, res, url) {
             return sendJson(res, 200, await require('./crypto').defiList());
         case '/api/crypto/wallets':
             return sendJson(res, 200, await require('./crypto').walletsList());
+        case '/api/crypto/report':
+            return sendJson(res, 200, await require('./crypto').cryptoReport(url.searchParams.get('days')));
         case '/api/crypto/portfolio':
-            return sendJson(res, 200, await require('./crypto').walletsPortfolio(url.searchParams.get('days')));
+            return sendJson(res, 200, await require('./crypto').walletsPortfolio(url.searchParams.get('days'), url.searchParams.get('ids')));
+        // how far the re-read of the histories got (0 to 100%)
+        case '/api/crypto/reread':
+            return sendJson(res, 200, require('../crypto/portfolio').rereadStatus());
+        // the icon of a coin, a chain or a token (a copy kept by the server: the page loads images only from here)
+        case '/api/crypto/icon': {
+            const q = url.searchParams;
+            const png = await require('../crypto/icons').icon({ coin: q.get('coin'), chain: q.get('chain'), token: q.get('token'), protocol: q.get('protocol') });
+            if (!png) return sendJson(res, 404, { error: 'no icon' });
+            res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Content-Security-Policy': 'sandbox', 'Cache-Control': 'private, max-age=604800' });
+            return res.end(png);
+        }
+        // the approvals of a wallet's chains (ids: comma-separated)
+        case '/api/crypto/approvals':
+            return sendJson(res, 200, await require('./crypto').walletApprovals(url.searchParams.get('ids')));
         case '/api/crypto/movements': {
             const found = await require('./crypto').walletMovements(url.searchParams.get('wallet'), url.searchParams.get('days'), url.searchParams.get('direction'));
             return found ? sendJson(res, 200, found) : sendJson(res, 404, { error: 'no wallet' });
