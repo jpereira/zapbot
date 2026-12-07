@@ -277,7 +277,7 @@ module.exports = {
 
     // /uptime
     'uptime.notConnected': 'not connected',
-    'uptime.text': '🤖 *ZapBot {version}*\n━━━━━━━━━━━━━━━━━━\n⚡ Online: *{online}*\n🔐 Connected: *{connected}*',
+    'uptime.text': '🤖 *ZapBot {version}*\n━━━━━━━━━━━━━━\n⚡ Online: *{online}*\n🔐 Connected: *{connected}*',
 
     // /kernel
     'kernel.failed': "❌ I couldn't query kernel.org right now.",
