@@ -351,6 +351,7 @@ module.exports = {
     'adm.settings.ownerOnlyCmd': 'o {cmd} é só do dono, não dá para liberar',
     'adm.settings.adminOnlyCmd': 'o {cmd} é só do dono e dos admins, não dá para liberar',
     'adm.settings.badUrl': 'URL inválida: {v}',
+    'adm.settings.labelTooLong': 'o rótulo tem no máximo 40 caracteres',
     'adm.settings.oneChar': 'precisa ser um único caractere',
     'adm.settings.trueMixed': 'o true (todos) não se mistura com pessoas e grupos: para liberar só alguns, /set bot.users false antes',
     'adm.settings.cmdsFormat': 'use item=/cmd,/cmd (ou item=!/cmd para todos menos esse): {v}',

@@ -351,6 +351,7 @@ module.exports = {
     'adm.settings.ownerOnlyCmd': '{cmd} is for the owner only, it can\'t be delegated',
     'adm.settings.adminOnlyCmd': '{cmd} is for the owner and admins only, it can\'t be delegated',
     'adm.settings.badUrl': 'invalid URL: {v}',
+    'adm.settings.labelTooLong': 'the label has at most 40 characters',
     'adm.settings.oneChar': 'must be a single character',
     'adm.settings.trueMixed': 'true (all) can\'t be mixed with people and groups: to allow only a few, /set bot.users false first',
     'adm.settings.cmdsFormat': 'use item=/cmd,/cmd (or item=!/cmd for all but that one): {v}',

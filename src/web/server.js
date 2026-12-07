@@ -57,7 +57,17 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 32 * 1024; // the login is tiny; what is saved (a shortcut, a setting, the ids to export) is not
 const MAX_ERRORS = 5;
 const BLOCK_MS = 15 * 60 * 1000;
-const COOKIE = 'zb_session';
+/*
+ * The session cookie: one name per instance. A browser keeps cookies by host, not by port, so two bots on the same
+ * host (3200, 3201) with one name would log each other out. The default instance keeps zb_session; another Docker
+ * instance adds its name (ZAPBOT_INSTANCE); out of Docker, the port when it is not 3200.
+ */
+function cookieName() {
+    const instance = String(process.env.ZAPBOT_INSTANCE ?? '').trim();
+    if (instance && instance !== 'zapbot') return `zb_session_${instance.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+    const port = String(process.env.ZAPBOT_WEB_TLS_PORT || envOuSetting('ZAPBOT_WEB_PORT', 'zapbot.web.port') || '3200');
+    return !instance && port !== '3200' ? `zb_session_${port.replace(/\D/g, '')}` : 'zb_session';
+}
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -140,7 +150,7 @@ function destroySessions(id) {
 }
 
 function sessionOf(req) {
-    const token = cookies(req)[COOKIE];
+    const token = cookies(req)[cookieName()];
     const session = sessions.get(token);
     if (!session) return null;
     if (sessionDeadline(session, getSetting('zapbot.web.sessionTimeout')) <= Date.now()) {
@@ -257,7 +267,7 @@ function openSession(req, res) {
     if (sessions.size >= 256) forgetSession(sessions.keys().next().value);
     const now = Date.now();
     sessions.set(token, { id: crypto.randomUUID(), until: now + hours * 3600_000, lastActivity: now });
-    res.setHeader('Set-Cookie', `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${hours * 3600}${isSecure(req) ? '; Secure' : ''}`);
+    res.setHeader('Set-Cookie', `${cookieName()}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${hours * 3600}${isSecure(req) ? '; Secure' : ''}`);
     return token;
 }
 
@@ -432,7 +442,7 @@ const toSeconds = (value) => {
 async function api(req, res, url) {
     const route = url.pathname;
     if (route === '/api/session') {
-        return sendJson(res, 200, { setup: webSetup.needsSetup(), authenticated: Boolean(sessionOf(req)), lang: getSetting('zapbot.lang'), pageSize: getSetting('zapbot.web.pageSize'), refreshSeconds: getSetting('zapbot.web.refreshSeconds'), needsCode: Boolean(getSetting('zapbot.web.totp')), version: versionWithCommit() });
+        return sendJson(res, 200, { setup: webSetup.needsSetup(), authenticated: Boolean(sessionOf(req)), lang: getSetting('zapbot.lang'), pageSize: getSetting('zapbot.web.pageSize'), refreshSeconds: getSetting('zapbot.web.refreshSeconds'), needsCode: Boolean(getSetting('zapbot.web.totp')), version: versionWithCommit(), label: webLabel() });
     }
     if (route === '/api/login' && req.method === 'POST') {
         if (webSetup.needsSetup()) return sendJson(res, 409, { error: 'setup' });
@@ -445,7 +455,7 @@ async function api(req, res, url) {
             sessions.delete(token);
             webNotes.forget(token);
         }
-        res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
+        res.setHeader('Set-Cookie', `${cookieName()}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
         return sendJson(res, 200, { ok: true });
     }
 
@@ -856,6 +866,14 @@ function createServer() {
 let server = null;
 let listening = false;
 
+/*
+ * The label of this instance (zapbot.web.label, else ZAPBOT_WEB_LABEL): on the login, the tab and the side menu. None:
+ * the name of the Docker instance (ZAPBOT_INSTANCE, from docker-compose.yml), unless it is the default one (zapbot)
+ */
+function webLabel() {
+    return require('../util/label').instanceLabel();
+}
+
 /**
  * The address to open the interface at: zapbot.web.url (or ZAPBOT_WEB_URL, which the docker/default.env sets), else the first
  * address of the machine with the port (inside Docker, set the url: the container does not know the server's IP).
@@ -903,7 +921,8 @@ async function startWeb() {
     server.listen(port, host, () => {
         listening = true;
         const behind = process.env.ZAPBOT_WEB_TLS_PORT ? `, behind the HTTPS of nginx on ${process.env.ZAPBOT_WEB_TLS_PORT}` : '';
-        printInfo(`Web: listening on http://${host}:${port}${behind} (open it at ${webUrl()})`);
+        const label = webLabel();
+        printInfo(`Web${label ? ` [${label}]` : ''}: listening on http://${host}:${port}${behind} (open it at ${webUrl()})`);
         // The first boot (no login nor password yet): the single-use link to choose them, in the log and by email
         if (webSetup.needsSetup()) announceSetup('first boot');
         if (host !== '127.0.0.1' && host !== 'localhost') {

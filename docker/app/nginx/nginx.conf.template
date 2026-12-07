@@ -1,6 +1,7 @@
 # HTTPS in front of the web interface (docker/app/nginx/nginx.sh renders it to /etc/nginx/nginx.conf on each boot):
 # nginx answers on 0.0.0.0:@PORT@ with TLS and passes to Node, which only listens on 127.0.0.1:@BACKEND@.
-# The certificate is in /app/cache/nginx/certs (self-signed on the first boot; put yours there to replace it).
+# The certificate is in /app/cache/nginx/certs (self-signed on the first boot; put yours there to replace it). Each
+# other <name>.crt + <name>.key there answers for that name (SNI; names.sh): Tailscale's, by scripts/tailscale-cert.sh.
 # headers-more (libnginx-mod-http-headers-more-filter): the Server header below
 load_module /usr/lib/nginx/modules/ngx_http_headers_more_filter_module.so;
 user www-data;
@@ -24,27 +25,20 @@ http {
     # the largest upload of the web (a sound: 25 MB) and some room
     client_max_body_size 32m;
 
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:1m;
+
+    # any name or address without a certificate of its own (the IP of the LAN): the self-signed one
     server {
-        listen @PORT@ ssl;
+        listen @PORT@ ssl default_server;
         http2 on;
 
         ssl_certificate /app/cache/nginx/certs/zapbot.crt;
         ssl_certificate_key /app/cache/nginx/certs/zapbot.key;
-        ssl_protocols TLSv1.2 TLSv1.3;
-        ssl_session_cache shared:SSL:1m;
 
-        # http:// typed on the HTTPS port: sent to https:// (the same host and port)
-        error_page 497 =301 https://$host:$server_port$request_uri;
-
-        location / {
-            proxy_pass http://127.0.0.1:@BACKEND@;
-            proxy_http_version 1.1;
-            proxy_set_header Host $host;
-            # set, not appended: whoever connects cannot pass another address as theirs
-            proxy_set_header X-Forwarded-For $remote_addr;
-            proxy_set_header X-Forwarded-Proto https;
-            proxy_buffering off;
-            proxy_read_timeout 1h;
-        }
+        include /etc/nginx/zapbot-proxy.conf;
     }
+
+    # the names with a certificate of their own (names.sh renders it)
+    include /etc/nginx/zapbot-names.conf;
 }

@@ -310,6 +310,9 @@ const WALLET = {
         const wallets = (await W.listWallets()).map(w => ({ id: w.id, chain: w.chain, address: w.address, name: W.label(w), symbol: W.CHAINS[w.chain]?.symbol ?? null, balance: w.balance, historyDone: w.history_done }));
         return { ok: true, ...(await require('../crypto/portfolio').rereadHistories(wallets, body.days)) };
     },
+    async rehistoryCancel() {
+        return { ok: true, ...require('../crypto/portfolio').cancelReread() };
+    },
     // the wallet of an address on every chain
     async deleteAddress(body) {
         return { ok: await W.removeAddress(Number(body.id)) };

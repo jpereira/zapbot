@@ -388,6 +388,7 @@ function cryptoDefiForms(data, refresh) {
 async function cryptoDefi(body, refresh) {
     const C = CT();
     const data = await (await api('/api/crypto/defi')).json();
+    if (barCancelled(body)) return;
     const protocolName = (k) => data.protocols.find(p => p.key === k)?.name ?? k;
     const describe = (p) => `#${p.n} ${protocolName(p.protocol)} · ${p.name || cryptoShort(p.wallet || p.address)}`;
     const run = async (b) => { const r = await manage(b); if (r.error) messageBox(r.error); return r; };
@@ -488,6 +489,7 @@ function cryptoSpamToggle(body) {
 async function cryptoWallets(body, refresh) {
     const C = CT();
     const data = await (await api('/api/crypto/wallets')).json();
+    if (barCancelled(body)) return;
     cryptoUi.chains = Object.fromEntries(data.chains.map(c => [c.key, c.name]));
     const add = () => openForm({
         title: `＋ ${C.addWallet}`,
@@ -971,6 +973,7 @@ async function cryptoPortfolio(box, refresh = () => cryptoPortfolio(box)) {
     const P = C.pf;
     fill(box, loadBar(P.loading));
     const response = await api(`/api/crypto/portfolio?days=${cryptoUi.period}`);
+    if (barCancelled(box)) return;
     if (!response.ok) { box.replaceChildren(); return; }
     const d = await response.json();
     const periods = el('div', { class: 'toolbar-inline' }, d.periods.map(n => el('button', {
@@ -1005,7 +1008,8 @@ async function cryptoPortfolio(box, refresh = () => cryptoPortfolio(box)) {
     const rereadBox = el('div', { class: 'crypto-reread' });
     const showReread = (s) => {
         if (s?.running) {
-            rereadBox.replaceChildren(el('span', {}, `↻ ${P.rereading(s.done, s.total)}`), bar(s.pct), el('b', {}, `${s.pct}%`));
+            rereadBox.replaceChildren(el('span', {}, `↻ ${P.rereading(s.done, s.total)}`), bar(s.pct), el('b', {}, `${s.pct}%`),
+                cancelButton(async () => { await manage({ section: 'wallet', op: 'rehistoryCancel' }); }));
             setTimeout(async () => {
                 if (!box.isConnected) return;
                 const next = await (await api('/api/crypto/reread')).json().catch(() => null);
@@ -1259,6 +1263,7 @@ async function cryptoReport(body, refresh) {
     const P = C.rep;
     fill(body, loadBar(P.loading));
     const response = await api(`/api/crypto/report?days=${cryptoUi.period}`);
+    if (barCancelled(body)) return;
     if (!response.ok) { body.replaceChildren(el('div', { class: 'empty' }, C.error)); return; }
     const d = await response.json();
     const periods = el('div', { class: 'toolbar-inline' },

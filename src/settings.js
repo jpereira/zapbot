@@ -1134,6 +1134,15 @@ const SETTINGS_SCHEMA = {
         default: '127.0.0.1',
         type: 'string',
     },
+    'zapbot.web.label': {
+        default: '',
+        type: 'string',
+        allowEmpty: true,
+        validate: (v) => {
+            if (String(v).trim().length > 40) throw new Error(t('adm.settings.labelTooLong'));
+            return String(v).trim();
+        },
+    },
     'zapbot.web.login': {
         default: '',
         type: 'string',

@@ -54,6 +54,8 @@ a { color: #53bdeb; }
 .login form { background: var(--panel); padding: 28px; border-radius: 10px; width: min(360px, 92vw); display: grid; gap: 14px; }
 .login .brand { text-align: center; display: grid; gap: 2px; margin-bottom: 6px; }
 .login h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
+.login .instance-label { justify-self: center; margin: 4px 0 2px; padding: 3px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .3px; }
+.rail-label { margin: 0 2px 6px; padding: 4px 2px; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 700; font-size: 10px; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .login .version { color: var(--muted); font-size: 12px; word-break: break-word; }
 .login input { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--header); }
 .login button { padding: 10px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; }
@@ -238,6 +240,7 @@ button.link:hover { text-decoration: underline; }
 .seg-backups { background: #f15c6d; }
 .seg-temporary { background: #8696a0; }
 .seg-models { background: #c084fc; }
+.storage-models { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--muted); font-size: 12.5px; }
 .legend b { color: var(--text); font-weight: 500; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
@@ -497,7 +500,13 @@ button.rank:hover { background: var(--hover); }
 
 /* the progress bar in the middle of the screen */
 .progress-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 20; }
-.progress-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; width: min(380px, 88vw); text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.progress-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; width: min(380px, 88vw); text-align: center; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+/* the ✕ of every progress bar (it cancels) */
+.bar-cancel { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 4px; border-radius: 6px; }
+.bar-cancel:hover { color: var(--text); background: var(--hover); }
+.progress-box .bar-cancel { position: absolute; top: 8px; right: 10px; }
+.loadbar-right { display: inline-flex; align-items: center; gap: 8px; }
+.crypto-reread .bar-cancel { margin-left: 2px; }
 .progress-label { color: var(--muted); margin-bottom: 14px; min-height: 1.2em; }
 .progress-track { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; }
 .progress-fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 6px; transition: width .12s linear; }

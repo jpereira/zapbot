@@ -23,7 +23,7 @@ const TEXTS = {
         unknownStatusAuthor: 'Unknown author',
         showing: (a, b) => `Showing ${a} → ${b}`, more: 'Load more', end: 'No more messages.', back: 'Back', messages: 'messages',
         newestFirst: 'Newest first', select: 'Select', exportSelected: (n) => `Export selected (${n})`, theme: 'Theme', language: 'Language', themeAuto: 'Theme: automatic', themeLight: 'Theme: light', themeDark: 'Theme: dark',
-        add: 'Add', edit: 'Edit', duplicate: 'Duplicate', remove: 'Delete', reset: 'Reset to default', save: 'Save', cancel: 'Cancel', confirmDelete: 'Delete it?', confirmReset: 'Back to the default value?', saved: 'Saved.', actions: 'Actions', protectedSetting: 'change it with /set in WhatsApp', secretHint: 'secret: the current value is never shown',
+        add: 'Add', edit: 'Edit', duplicate: 'Duplicate', remove: 'Delete', reset: 'Reset to default', save: 'Save', cancel: 'Cancel', cancelled: 'Cancelled', confirmDelete: 'Delete it?', confirmReset: 'Back to the default value?', saved: 'Saved.', actions: 'Actions', protectedSetting: 'change it with /set in WhatsApp', secretHint: 'secret: the current value is never shown',
         statsTitle: 'Statistics', kMessages: 'Messages', kMedia: 'With media', kDeleted: 'Deleted', kEdited: 'Edits', kActive: 'Active days', kAverage: 'Average per day', kBusiest: 'Busiest day', kPeak: 'Peak hour',
         vsPrevious: 'vs the previous period', noData: 'No data in this period yet.', cPerDay: 'Messages per day', cDeletedEdited: 'Deleted and edited per day', cHours: 'Messages by hour of the day',
         cHeat: 'When the chat is busy (weekday x hour)', cTypes: 'What the messages are', cChats: 'Chats with the most messages', cPeople: 'People who talk the most',
@@ -56,7 +56,7 @@ const TEXTS = {
         sec: { price: 'Price alerts (/stocks, /crypto)', watch: 'Watch rules (/watch)', monitor: 'Monitored contacts (/monitor)', aliases: 'Shortcuts (/alias)', schedule: 'Scheduled (/cron)', days: 'Messages per day', hours: 'Messages per hour', chats: 'Chats with the most messages', people: 'People who talk the most', settings: 'Settings (/set)' },
         sortHint: 'Click to sort (again: the other way; a third time: the original order)',
         col: { when: 'when', chat: 'chat', who: 'who', 'read at': 'read at', source: 'source', name: 'name', contact: 'contact' }, refresh: 'Refresh', working: 'Working… wait until it finishes',
-        storage: 'Storage', total: 'Total', database: 'Database', media: 'Media', notesFiles: 'Notes', contacts: 'Contact photos', backups: 'Backups', temporary: 'Temporary', models: 'STT/TTS models',
+        storage: 'Storage', total: 'Total', database: 'Database', media: 'Media', notesFiles: 'Notes', contacts: 'Contact photos', backups: 'Backups', temporary: 'Temporary', models: 'STT/TTS models', modelsApart: (size, all) => `STT/TTS models: ${size}, out of the bar and of the total (fixed files, they do not grow with use) · ${all} on disk in all ·`, modelsSee: 'see in Health',
         files: (n) => `${n} file${n === 1 ? '' : 's'}`, backupsCount: (n) => `${n} backup${n === 1 ? '' : 's'}`,
         counts2: 'What the bot keeps', chatsCount: 'Chats', messagesCount: 'Messages', deletedCount: 'Deleted', editedCount: 'Edits', reactionsCount: 'Reaction changes', withMedia: 'With media', notesCount: 'Notes', tagsCount: 'Tags', protectedCount: 'Protected tags',
         span: 'History span', retention: 'Retention', retText: 'Text of common messages', retMedia: 'Media of common messages', retDeleted: 'Deleted', retEdited: 'Edited', retReactions: 'Reactions',
@@ -87,7 +87,7 @@ const TEXTS = {
         unknownStatusAuthor: 'Autor desconhecido',
         showing: (a, b) => `Mostrando ${a} → ${b}`, more: 'Carregar mais', end: 'Não há mais mensagens.', back: 'Voltar', messages: 'mensagens',
         newestFirst: 'Mais nova primeiro', select: 'Selecionar', exportSelected: (n) => `Exportar selecionadas (${n})`, theme: 'Tema', language: 'Idioma', themeAuto: 'Tema: automático', themeLight: 'Tema: claro', themeDark: 'Tema: escuro',
-        add: 'Adicionar', edit: 'Editar', duplicate: 'Duplicar', remove: 'Apagar', reset: 'Voltar ao padrão', save: 'Salvar', cancel: 'Cancelar', confirmDelete: 'Apagar?', confirmReset: 'Voltar ao valor padrão?', saved: 'Salvo.', actions: 'Ações', protectedSetting: 'mude pelo /set no WhatsApp', secretHint: 'secreto: o valor atual nunca é mostrado',
+        add: 'Adicionar', edit: 'Editar', duplicate: 'Duplicar', remove: 'Apagar', reset: 'Voltar ao padrão', save: 'Salvar', cancelled: 'Cancelado', cancel: 'Cancelar', confirmDelete: 'Apagar?', confirmReset: 'Voltar ao valor padrão?', saved: 'Salvo.', actions: 'Ações', protectedSetting: 'mude pelo /set no WhatsApp', secretHint: 'secreto: o valor atual nunca é mostrado',
         statsTitle: 'Estatísticas', kMessages: 'Mensagens', kMedia: 'Com mídia', kDeleted: 'Apagadas', kEdited: 'Edições', kActive: 'Dias com conversa', kAverage: 'Média por dia', kBusiest: 'Dia mais movimentado', kPeak: 'Hora de pico',
         vsPrevious: 'em relação ao período anterior', noData: 'Ainda não há dados neste período.', cPerDay: 'Mensagens por dia', cDeletedEdited: 'Apagadas e editadas por dia', cHours: 'Mensagens por hora do dia',
         cHeat: 'Quando o movimento é maior (dia da semana x hora)', cTypes: 'O que são as mensagens', cChats: 'Conversas com mais mensagens', cPeople: 'Quem mais fala',
@@ -120,7 +120,7 @@ const TEXTS = {
         sec: { price: 'Alertas de preço (/stocks, /crypto)', watch: 'Regras do /watch', monitor: 'Contatos monitorados (/monitor)', aliases: 'Atalhos (/alias)', schedule: 'Agendados (/cron)', days: 'Mensagens por dia', hours: 'Mensagens por hora', chats: 'Conversas com mais mensagens', people: 'Quem mais fala', settings: 'Settings (/set)' },
         sortHint: 'Clique para ordenar (de novo: ao contrário; na terceira: a ordem original)',
         col: { who: 'quem', 'read at': 'lido em', source: 'origem', name: 'nome', '🔔 alert when it comes online': '🔔 avisar quando ficar online', kind: 'tipo', symbol: 'símbolo', rule: 'regra', progress: 'progresso', 'rearm %': 'rearmar %', created: 'criado', notifies: 'avisa', message: 'mensagem', hits: 'ocorrências', 'last hit': 'última', contact: 'contato', status: 'situação', 'last seen': 'visto por último', 'last checked': 'última checagem', alert: 'alerta', error: 'erro', shortcut: 'atalho', command: 'comando', description: 'descrição', flags: 'marcas', when: 'quando', repeat: 'repete', chat: 'conversa', text: 'texto', state: 'estado', 'alert at': 'alerta', day: 'dia', messages: 'mensagens', media: 'mídia', deleted: 'apagadas', edited: 'editadas', hour: 'hora', person: 'pessoa', setting: 'setting', value: 'valor', default: 'padrão', 'what it does': 'o que faz' }, refresh: 'Atualizar', working: 'Processando… aguarde terminar',
-        storage: 'Armazenamento', total: 'Total', database: 'Banco de dados', media: 'Mídias', notesFiles: 'Notas', contacts: 'Fotos de contatos', backups: 'Backups', temporary: 'Temporários', models: 'Modelos de STT/TTS',
+        storage: 'Armazenamento', total: 'Total', database: 'Banco de dados', media: 'Mídias', notesFiles: 'Notas', contacts: 'Fotos de contatos', backups: 'Backups', temporary: 'Temporários', models: 'Modelos de STT/TTS', modelsApart: (size, all) => `Modelos de STT/TTS: ${size}, fora da barra e do total (arquivos fixos, não crescem com o uso) · ${all} no disco ao todo ·`, modelsSee: 'ver na Saúde',
         files: (n) => `${n} arquivo${n === 1 ? '' : 's'}`, backupsCount: (n) => `${n} backup${n === 1 ? '' : 's'}`,
         counts2: 'O que o bot guarda', chatsCount: 'Conversas', messagesCount: 'Mensagens', deletedCount: 'Apagadas', editedCount: 'Edições', reactionsCount: 'Mudanças de reação', withMedia: 'Com mídia', notesCount: 'Notas', tagsCount: 'Tags', protectedCount: 'Tags protegidas',
         span: 'Período do histórico', retention: 'Retenção', retText: 'Texto das mensagens comuns', retMedia: 'Mídia das mensagens comuns', retDeleted: 'Apagadas', retEdited: 'Editadas', retReactions: 'Reações',
@@ -231,20 +231,34 @@ function avatar(chat, onClick = () => showContact(chat)) {
 /* a centered progress bar (0 to 100%) while a screen loads */
 // One bar at a time: a screen that loads and the requests it makes share the same one
 let activeBar = null;
-function progressBar(label) {
+// The ✕ of a bar: it goes away at once (onCancel says what else stops); what it waited for is let go
+const cancelButton = (onclick) => el('button', { type: 'button', class: 'bar-cancel', title: T.cancel, 'aria-label': T.cancel, onclick: (event) => { event.stopPropagation(); onclick(); } }, '✕');
+function progressBar(label, onCancel = null) {
     if (activeBar) {
         const shared = activeBar;
         shared.refs++;
-        return { set: shared.set, creep() {}, done: () => shared.release() };
+        if (onCancel) shared.onCancel.push(onCancel);
+        return { set: shared.set, creep() {}, done: () => shared.release(), get cancelled() { return shared.cancelled; } };
     }
     const fill = el('span', { class: 'progress-fill' });
     const percent = el('div', { class: 'progress-percent' }, '0%');
-    const overlay = el('div', { class: 'progress-overlay' }, el('div', { class: 'progress-box' }, el('div', { class: 'progress-label' }, label), el('div', { class: 'progress-track' }, fill), percent));
+    const overlay = el('div', { class: 'progress-overlay' }, el('div', { class: 'progress-box' }, cancelButton(() => bar.cancel()),
+        el('div', { class: 'progress-label' }, label), el('div', { class: 'progress-track' }, fill), percent));
     document.body.append(overlay);
     let timer = null;
     let current = 0;
     const bar = {
         refs: 1,
+        cancelled: false,
+        onCancel: onCancel ? [onCancel] : [],
+        cancel() {
+            if (bar.cancelled) return;
+            bar.cancelled = true;
+            clearInterval(timer);
+            if (activeBar === bar) activeBar = null;
+            overlay.remove();
+            for (const f of bar.onCancel) f();
+        },
         // it only goes forward
         set(value) {
             current = Math.max(current, Math.min(100, Math.round(value)));
@@ -252,7 +266,7 @@ function progressBar(label) {
             percent.textContent = `${current}%`;
         },
         release() {
-            if (--bar.refs > 0) return;
+            if (--bar.refs > 0 || bar.cancelled) return;
             clearInterval(timer);
             if (activeBar === bar) activeBar = null;
             bar.set(100);
@@ -266,7 +280,8 @@ function progressBar(label) {
         set: bar.set,
         // without a size to measure, it creeps up to 90%
         creep() { let n = 5; timer = setInterval(() => bar.set(n += (90 - n) * 0.12), 120); },
-        done: () => bar.release()
+        done: () => bar.release(),
+        get cancelled() { return bar.cancelled; }
     };
 }
 
@@ -330,11 +345,12 @@ function showLogin(message = '') {
         const body = JSON.stringify({ login: userInput.value, password: input.value, code: codeInput.value });
         lock(true);
         error.textContent = '';
-        const bar = progressBar(T.signingIn);
+        const bar = progressBar(T.signingIn, () => { lock(false); error.textContent = T.cancelled; });
         bar.creep();
         let ok = false;
         try {
             const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+            if (bar.cancelled) { ok = true; return; }
             if (response.ok) {
                 await start();
                 ok = true;
@@ -352,7 +368,8 @@ function showLogin(message = '') {
                 input.select();
             }
         }
-    } }, el('div', { class: 'brand' }, el('h1', {}, 'ZapBot'), state.version ? el('div', { class: 'version' }, state.version) : null), userInput, input, codeInput, submit, error);
+    } }, el('div', { class: 'brand' }, el('h1', {}, 'ZapBot'), state.label ? el('div', { class: 'instance-label' }, state.label) : null,
+        state.version ? el('div', { class: 'version' }, state.version) : null), userInput, input, codeInput, submit, error);
     root.replaceChildren(el('div', { class: 'login' }, form));
     userInput.focus();
 }
@@ -838,6 +855,9 @@ async function start() {
     state.refreshSeconds = session.refreshSeconds ?? 15;
     state.needsCode = Boolean(session.needsCode);
     state.version = session.version ?? '';
+    // the label of this instance (zapbot.web.label; another Docker instance: its name), to tell the bots apart
+    state.label = session.label ?? '';
+    document.title = state.label ? `${state.label} · ZapBot` : 'ZapBot';
     // The first setup (or a recovery): the single-use link of the log brings its token after the #
     const setupToken = location.pathname === '/setup' ? location.hash.slice(1) : '';
     if (setupToken) return showSetup(setupToken);
@@ -847,6 +867,7 @@ async function start() {
     startRefresh();
 
     const rail = el('nav', { class: 'rail' },
+        state.label ? el('div', { class: 'rail-label', title: state.label }, state.label) : null,
         ...[['home', '🏠', T.home], ['history', '💬', T.navHistory], ['notes', '📝', T.notes], ['alerts', '🔔', T.alerts], ['monitor', '👀', T.mon.nav], ['flows', '🤖', T.flowsNav], ['crypto', '🪙', T.cryptoNav], ['aliases', '⚡', T.aliases], ['schedule', '⏰', T.schedule], ['stats', '📊', T.stats], ['show', '🏴‍☠️', T.spy.nav], ['gallery', '🖼️', T.gal.nav], ['health', '🩺', T.health.nav], ['settings', '⚙️', T.settings]].map(([name, icon, label]) =>
             el('button', { class: `rail-btn${state.view === name ? ' active' : ''}`, 'data-view': name, title: label, 'aria-label': label, onclick: () => show(name) },
                 el('span', { class: 'icon' }, icon), el('span', { class: 'cap' }, label))),
@@ -881,7 +902,10 @@ async function show(view) {
     const content = el('div', { class: 'pane' });
     document.getElementById('content').replaceChildren(content);
     // A screen is never "Loading...": the bar in the middle goes from 0 to 100% while it loads
-    const bar = progressBar(T.loading);
+    // cancelled: an empty pane in its place (the screen still loading ends in the one no longer on the page)
+    const bar = progressBar(T.loading, () => {
+        if (content.isConnected) document.getElementById('content').replaceChildren(el('div', { class: 'pane' }, el('div', { class: 'empty' }, T.cancelled)));
+    });
     bar.creep();
     try {
         if (view === 'home') await showHome(content);
@@ -956,10 +980,11 @@ async function showHome(content) {
         ['notes', T.notesFiles, storage.notes.bytes, `${humanSize(storage.notes.bytes)} · ${T.files(storage.notes.files)}`],
         ['contacts', T.contacts, storage.contacts.bytes, `${humanSize(storage.contacts.bytes)} · ${T.files(storage.contacts.files)}`],
         ['backups', T.backups, storage.backups.bytes, `${humanSize(storage.backups.bytes)} · ${T.backupsCount(storage.backups.count)}`],
-        ['temporary', T.temporary, storage.temporary.bytes, `${humanSize(storage.temporary.bytes)} · ${T.files(storage.temporary.files)}`],
-        // the /stt and /tts models downloaded after the image (STT_MODELS, TTS_VOICES): only when there are some
-        ...(storage.models?.bytes ? [['models', T.models, storage.models.bytes, humanSize(storage.models.bytes)]] : [])
+        ['temporary', T.temporary, storage.temporary.bytes, `${humanSize(storage.temporary.bytes)} · ${T.files(storage.temporary.files)}`]
     ];
+    // the /stt and /tts models downloaded after the image (STT_MODELS, TTS_VOICES): out of the bar and of the total
+    // (fixed files, many times what the bot keeps, they would make the rest a sliver); a line of their own
+    const models = storage.models?.bytes || 0;
     const sum = parts.reduce((n, p) => n + p[2], 0) || 1;
     const card = (label, value) => el('div', { class: 'card' }, el('div', { class: 'card-value' }, String(value)), el('div', { class: 'card-label' }, label));
     // Like the storage screen of a phone: the total, one segmented bar and, below, each kind with its color
@@ -968,7 +993,9 @@ async function showHome(content) {
             el('button', { class: 'btn', title: T.cacheClean, onclick: () => cleanCache(storage) }, `🧹 ${T.cacheBtn}`)),
         el('div', { class: 'stack' }, parts.filter(([, , bytes]) => bytes > 0).map(([key, label, bytes]) => el('span', { class: `seg seg-${key}`, style: `width:${bytes / sum * 100}%`, title: `${label}: ${humanSize(bytes)}` }))),
         el('div', { class: 'storage-legend' }, parts.map(([key, label, bytes, text]) => el('div', { class: 'storage-item' },
-            el('span', { class: `dot seg-${key}` }), el('div', {}, el('div', { class: 'storage-name' }, label), el('div', { class: 'muted' }, `${text} · ${Math.round(bytes / sum * 100)}%`))))));
+            el('span', { class: `dot seg-${key}` }), el('div', {}, el('div', { class: 'storage-name' }, label), el('div', { class: 'muted' }, `${text} · ${Math.round(bytes / sum * 100)}%`))))),
+        models ? el('div', { class: 'storage-models muted' }, `🧠 ${T.modelsApart(humanSize(models), humanSize(storage.total + models))} `,
+            el('a', { href: '#', class: 'link', onclick: (e) => { e.preventDefault(); show('health'); } }, T.modelsSee)) : null);
     // The first steps (after the first setup), on top until they are done or hidden
     const firstSteps = await onboardingCard();
     content.replaceChildren(el('div', { class: 'page' },
@@ -1343,10 +1370,17 @@ async function showMonitor(content, data = null) {
 
 // A bar that runs while something is being done inside a window (the page's progress bar stays behind a <dialog>),
 // with the seconds it has taken; it stops by itself when it leaves the page
-function loadBar(label) {
+// The ✕: the bar gives way to "Cancelled", its box is marked (barCancelled: what comes later is not drawn there) and
+// onCancel runs. Each fill of the box starts it over.
+function loadBar(label, onCancel = null) {
     const seconds = el('span', { class: 'loadbar-time' }, '0 s');
     const node = el('div', { class: 'loadbar', role: 'progressbar', 'aria-label': label },
-        el('div', { class: 'loadbar-label' }, el('span', {}, label), seconds), el('div', { class: 'loadbar-track' }, el('span', { class: 'loadbar-fill' })));
+        el('div', { class: 'loadbar-label' }, el('span', {}, label), el('span', { class: 'loadbar-right' }, seconds, cancelButton(() => {
+            const box = node.parentElement;
+            if (box) box.dataset.cancelled = '1';
+            node.replaceWith(el('div', { class: 'muted loadbar-cancelled' }, T.cancelled));
+            onCancel?.();
+        }))), el('div', { class: 'loadbar-track' }, el('span', { class: 'loadbar-fill' })));
     const started = Date.now();
     const timer = setInterval(() => {
         if (!node.isConnected && Date.now() - started > 1000) { clearInterval(timer); return; }
@@ -1356,7 +1390,9 @@ function loadBar(label) {
 }
 
 // replaceChildren with the empty parts left out (a null child would show as the text "null")
-const fill = (node, ...children) => node.replaceChildren(...children.flat(Infinity).filter(child => child != null && child !== false));
+const fill = (node, ...children) => { delete node.dataset.cancelled; node.replaceChildren(...children.flat(Infinity).filter(child => child != null && child !== false)); };
+// Whether the ✕ of the bar in a box was clicked (what was being loaded for it is not drawn)
+const barCancelled = (box) => box?.dataset?.cancelled === '1';
 
 /* the WhatsApp marks of a bot reply (*bold*, _italic_, ~struck~, `code`, ```block```) as nodes, never as HTML */
 function waText(text) {
@@ -1570,8 +1606,9 @@ function commandTester(input) {
     input.addEventListener('input', check);
     runButton.addEventListener('click', async () => {
         runButton.disabled = true;
-        fill(out, loadBar(C.running));
+        fill(out, loadBar(C.running, () => { runButton.disabled = false; }));
         const result = await manage({ section: 'try', op: 'command', command: input.value });
+        if (barCancelled(out)) return;
         runButton.disabled = false;
         if (result.error) { fill(out, el('div', { class: 'error' }, result.error === 'not runnable' ? C.notRunnable : result.error)); return; }
         fill(out, el('div', { class: 'muted' }, C.result(result.ms)),
@@ -1714,8 +1751,9 @@ function openScheduleTest(body, label) {
     const again = el('button', { type: 'button', class: 'btn' }, S.again);
     const run = async () => {
         again.disabled = true;
-        fill(out, loadBar(S.running));
+        fill(out, loadBar(S.running, () => { again.disabled = false; }));
         const r = await manage({ section: 'try', op: 'schedule', ...body });
+        if (barCancelled(out)) return;
         again.disabled = false;
         fill(out, r.error ? el('div', { class: 'error' }, r.error) : scheduleResult(r));
     };
@@ -1734,9 +1772,10 @@ function scheduleTester(inputs) {
     const out = el('div', { class: 'try-out' });
     const button = el('button', { type: 'button', class: 'btn', onclick: async () => {
         button.disabled = true;
-        fill(out, loadBar(S.running));
+        fill(out, loadBar(S.running, () => { button.disabled = false; }));
         const r = await manage({ section: 'try', op: 'schedule', kind: inputs.kind.value, text: inputs.text.value,
             recipients: inputs.recipients.pickerValue(), dueAt: inputToMs(inputs.dueAt.value), repeat: inputs.repeat?.value || null });
+        if (barCancelled(out)) return;
         button.disabled = false;
         fill(out, r.error ? el('div', { class: 'error' }, r.error) : scheduleResult(r));
     } }, S.formTest);
@@ -2727,7 +2766,7 @@ async function showStats(content, days = 30) {
 const WEB_GROUPS = [
     ['🔌', 'webAccess', ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port', 'zapbot.web.url', 'zapbot.web.trustProxy']],
     ['🔐', 'webLogin', ['zapbot.web.login', 'zapbot.web.password', 'zapbot.web.totp', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout']],
-    ['🖥️', 'webScreen', ['zapbot.web.pageSize', 'zapbot.web.refreshSeconds']],
+    ['🖥️', 'webScreen', ['zapbot.web.label', 'zapbot.web.pageSize', 'zapbot.web.refreshSeconds']],
     ['🔔', 'webAlerts', ['zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone', 'zapbot.web.alertsLogOnly']]
 ];
 
@@ -3325,19 +3364,25 @@ function openForm({ title, fields, values = {}, onSubmit, submitLabel = null, ca
             body[field.name] = field.type === 'checkbox' ? input.checked : field.type === 'datetime' ? inputToMs(input.value) : field.type === 'people' ? input.pickerValue() : input.value;
         }
         error.textContent = '';
-        busy = el('div', { class: 'modal-busy' }, loadBar(T.working));
-        form.append(busy);
+        // ✕: the form free again (the answer, when it comes, is let go)
+        const mine = el('div', { class: 'modal-busy' }, loadBar(T.working, () => {
+            mine.remove();
+            busy = null;
+            form.classList.remove('is-busy');
+        }));
+        busy = mine;
+        form.append(mine);
         form.classList.add('is-busy');
         let result;
         try {
             result = await onSubmit(body);
         } catch (err) {
             result = { error: String(err?.message ?? err) };
-        } finally {
-            busy.remove();
-            busy = null;
-            form.classList.remove('is-busy');
         }
+        if (busy !== mine) return;
+        mine.remove();
+        busy = null;
+        form.classList.remove('is-busy');
         if (result?.error) { error.textContent = result.error; return; }
         close();
     } },
@@ -3356,10 +3401,13 @@ function openForm({ title, fields, values = {}, onSubmit, submitLabel = null, ca
  * clickable, so a second click does not run it again. Gives back what the action gives. (Used by crypto.js.)
  */
 async function busyWhile(label, action) {
-    const overlay = el('div', { class: 'overlay busy-overlay' }, el('div', { class: 'modal busy-modal' }, loadBar(label ?? T.working)));
+    // ✕: the page free at once; the action goes on on the server, and what it gives is let go (nothing after it runs)
+    let cancelled = false;
+    const overlay = el('div', { class: 'overlay busy-overlay' }, el('div', { class: 'modal busy-modal' }, loadBar(label ?? T.working, () => { cancelled = true; overlay.remove(); })));
     document.body.append(overlay);
     try {
-        return await action();
+        const result = await action();
+        return cancelled ? new Promise(() => {}) : result;
     } finally {
         overlay.remove();
     }

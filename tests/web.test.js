@@ -60,7 +60,21 @@ describe('password and session', () => {
         for (const route of ['/api/chats', '/api/messages?chat=x', '/api/media?id=x', '/api/photo?chat=x', '/api/chat?chat=x']) {
             assert.equal((await get(route)).status, 401, route);
         }
-        assert.deepEqual(await (await get('/api/session')).json(), { setup: false, authenticated: false, lang: bot.getSetting('zapbot.lang'), pageSize: 100, refreshSeconds: 15, needsCode: false, version: bot.src('version').versionWithCommit() });
+        assert.deepEqual(await (await get('/api/session')).json(), { setup: false, authenticated: false, lang: bot.getSetting('zapbot.lang'), pageSize: 100, refreshSeconds: 15, needsCode: false, version: bot.src('version').versionWithCommit(), label: '' });
+        // the label of the instance: another Docker instance shows its name; the setting (or ZAPBOT_WEB_LABEL) wins
+        const saved = process.env.ZAPBOT_INSTANCE;
+        try {
+            process.env.ZAPBOT_INSTANCE = 'zapbot';
+            assert.equal((await (await get('/api/session')).json()).label, '');
+            process.env.ZAPBOT_INSTANCE = 'zapbot-admin';
+            assert.equal((await (await get('/api/session')).json()).label, 'zapbot-admin');
+            await bot.setSetting('zapbot.web.label', 'Admin');
+            assert.equal((await (await get('/api/session')).json()).label, 'Admin');
+            await assert.rejects(bot.setSetting('zapbot.web.label', 'x'.repeat(41)), /no máximo 40/);
+        } finally {
+            if (saved == null) delete process.env.ZAPBOT_INSTANCE; else process.env.ZAPBOT_INSTANCE = saved;
+            await bot.setSetting('zapbot.web.label', '');
+        }
         assert.equal((await get('/')).status, 200);
         assert.equal((await get('/app.js')).status, 200);
         assert.equal((await get('/etc/passwd')).status, 404);
@@ -89,6 +103,22 @@ describe('password and session', () => {
 
         await fetch(`${base}/api/logout`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: '{}' });
         assert.equal((await get('/api/chats', cookie)).status, 401);
+    });
+
+    test('the session cookie is one per instance: two bots on the same host (other ports) do not log each other out', async () => {
+        const saved = process.env.ZAPBOT_INSTANCE;
+        try {
+            process.env.ZAPBOT_INSTANCE = 'zapbot';
+            assert.match((await login()).r.headers.get('set-cookie'), /^zb_session=/);
+            process.env.ZAPBOT_INSTANCE = 'zapbot-admin';
+            const { r, cookie } = await login();
+            assert.match(r.headers.get('set-cookie'), /^zb_session_zapbot-admin=/);
+            assert.equal((await get('/api/chats', cookie)).status, 200);
+            // the cookie of the other instance does not open this one
+            assert.equal((await get('/api/chats', cookie.replace('zb_session_zapbot-admin=', 'zb_session='))).status, 401);
+        } finally {
+            if (saved == null) delete process.env.ZAPBOT_INSTANCE; else process.env.ZAPBOT_INSTANCE = saved;
+        }
     });
 
     test('5 wrong passwords block the address, even for the right one', async () => {
@@ -2093,7 +2123,7 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
         assert.deepEqual(data.web.restartKeys, ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port']);
         assert.ok('url' in data.web);
         const keys = data.sections[0].ids.filter(k => k.startsWith('zapbot.web.'));
-        assert.deepEqual(keys, ['zapbot.web.alertsLogOnly', 'zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.login', 'zapbot.web.pageSize', 'zapbot.web.password', 'zapbot.web.port', 'zapbot.web.refreshSeconds', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout', 'zapbot.web.totp', 'zapbot.web.trustProxy', 'zapbot.web.url', 'zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone']);
+        assert.deepEqual(keys, ['zapbot.web.alertsLogOnly', 'zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.label', 'zapbot.web.login', 'zapbot.web.pageSize', 'zapbot.web.password', 'zapbot.web.port', 'zapbot.web.refreshSeconds', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout', 'zapbot.web.totp', 'zapbot.web.trustProxy', 'zapbot.web.url', 'zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone']);
         // (the panel groups them, in app.js: all of them are in one of the groups)
         const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'web', 'public', 'app.js'), 'utf8');
         for (const key of keys) assert.ok(source.includes(`'${key}'`), `${key} is in the panel`);
