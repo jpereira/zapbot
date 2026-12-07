@@ -27,7 +27,7 @@ const { dbReady } = require('../db');
 const { printError, printInfo } = require('../log');
 const { attemptFor } = require('../util/attempts');
 const { envOuSetting, getSetting, setSetting } = require('../settings');
-const { t } = require('../i18n');
+const { t, withLanguageScope } = require('../i18n');
 const { checkPassword } = require('../util/password');
 // The login is compared in constant time: both sides as an HMAC of the same length (a key of this process, never stored)
 const COMPARE_KEY = crypto.randomBytes(32);
@@ -809,7 +809,9 @@ async function api(req, res, url) {
 async function handle(req, res) {
     securityHeaders(res);
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname.startsWith('/api/')) return api(req, res, url);
+    // the texts the server writes (setting descriptions, errors...) in the language picked on the page (PT/EN)
+    const pageLang = { pt: 'pt_BR', en: 'en_US' }[String(req.headers['x-zapbot-lang'] ?? '')] ?? null;
+    if (url.pathname.startsWith('/api/')) return withLanguageScope(() => api(req, res, url), pageLang);
 
     // <web>/qr: the direct address the terminal and the email give for the WhatsApp QR Code (Health, after the login)
     if (url.pathname === '/qr' && ['GET', 'HEAD'].includes(req.method)) {

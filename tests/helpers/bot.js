@@ -58,6 +58,7 @@ async function restart() {
     await setSetting('bot.users', ['all']);
     await setSetting('bot.denied.enabled', false); // the default is on; the tests that count replies expect silence
     await setSetting('zapbot.lang', 'pt_BR'); // the test assertions are in Portuguese; en_US has separate tests
+    await setSetting('zapbot.lang.byCountry', false); // the language of the setting for everyone; tests/language.test.js has the rule
     await setSetting('bot.flood.maxCommandRepeated', 0);
     src('crypto/chains').setBlockscoutPace(0, 0); // Blockscout's pace (5 requests a second): none in the tests
     src('crypto/chains').setEtherscanPace(0);

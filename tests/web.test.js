@@ -2294,3 +2294,16 @@ describe('2FA by the chat: /set zapbot.web.totp new, the code, qr', () => {
         assert.equal(bot.getSetting('zapbot.web.totp'), '');
     });
 });
+
+test('the server answers in the language picked on the page (X-Zapbot-Lang), not only the bot one', async () => {
+    const { cookie } = await login();
+    const desc = async (lang) => {
+        const r = await fetch(`${base}/api/lists/settings`, { headers: { cookie, ...(lang ? { 'x-zapbot-lang': lang } : {}) } });
+        const [section] = (await r.json()).sections;
+        return section.rows[section.ids.indexOf('zapbot.web.label')][3];
+    };
+    await bot.setSetting('zapbot.lang', 'pt_BR');
+    assert.match(await desc('en'), /^A label of this instance/);
+    assert.match(await desc('pt'), /^Um rótulo desta instância/);
+    assert.match(await desc(null), /^Um rótulo desta instância/, 'no header: the bot language');
+});

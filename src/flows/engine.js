@@ -17,7 +17,7 @@ const { MessageMedia, Poll } = require('whatsapp-web.js');
 
 const { client, wasBotText } = require('../client');
 const store = require('./store');
-const { t } = require('../i18n');
+const { language, t } = require('../i18n');
 const { printError, printInfo } = require('../log');
 const { getSetting } = require('../settings');
 const { loopGuard } = require('../util/loopGuard');
@@ -69,7 +69,7 @@ function normalize(def = {}) {
             shortcuts: {
                 menu: settings.shortcuts?.menu ?? '0',
                 human: settings.shortcuts?.human ?? '#',
-                exit: settings.shortcuts?.exit ?? (getSetting('zapbot.lang') === 'pt_BR' ? 'sair' : 'exit')
+                exit: settings.shortcuts?.exit ?? (language() === 'pt_BR' ? 'sair' : 'exit')
             },
             includeAdmins: Boolean(settings.includeAdmins),
             groupsOptIn: Boolean(settings.groupsOptIn)
