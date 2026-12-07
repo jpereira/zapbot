@@ -28,7 +28,7 @@ const { ROLES, answer } = require('../roles');
 const { botConfig } = require('../botConfig');
 const { printCall, printCommandUnknown, printDebug, printError, printInfo } = require('../log');
 const { logCommand } = require('../commandLog');
-const { t } = require('../i18n');
+const { t, setSenderLanguage, withLanguageScope } = require('../i18n');
 const { getSetting, isDebugMode, SETTINGS_SCHEMA } = require('../settings');
 const { countStats, myIdStats } = require('../stats');
 const { mediaIsPath, nameSafe, getFolderMedia } = require('../util/files');
@@ -72,7 +72,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
     command: isWebCredential(msg.body) ? '/web ***' : (visibleBody(msg.body).trim().startsWith('/') ? msg.body : null),
     depth: 0,
     maskPhones: false
-}, async () => {
+}, () => withLanguageScope(async () => {
     instrumentObject(msg, 'WhatsApp.Message', 2,
         ['reply', 'downloadMedia', 'getChat', 'getContact', 'getQuotedMessage', 'getMentions']);
     const sensitiveWeb = isWebCredential(msg.body);
@@ -147,6 +147,8 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         // Prioritizes the real phone; if it does not resolve, keeps the LID (does not invent a number)
         const senderJid = resolvedSenderJid || originalSenderJid || 'UNKNOWN';
         const senderNumber = senderJid.endsWith('@c.us') ? senderJid.split('@')[0] : null;
+        // the language of the replies: of whoever wrote (the bot's own account: its number), by the country code
+        setSenderLanguage(msg?.fromMe ? client.info?.wid?.user : senderNumber);
 
         // Contact found by only one of the ids (phone or @lid) with no name in the address book: the other may have
         let scheduleContact = contact;
@@ -634,4 +636,4 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
     } finally {
         printDebugLevel(1, 'message_create end');
     }
-}));
+})));

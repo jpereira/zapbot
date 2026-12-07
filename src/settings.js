@@ -1118,6 +1118,10 @@ const SETTINGS_SCHEMA = {
         options: ['en_US', 'pt_BR'],
         normalize: (v) => ({ en: 'en_US', en_us: 'en_US', pt: 'pt_BR', pt_br: 'pt_BR' })[v.toLowerCase().replace('-', '_')] ?? v,
     },
+    'zapbot.lang.byCountry': {
+        default: true,
+        type: 'boolean',
+    },
     'zapbot.mcp.enabled': {
         default: false,
         type: 'boolean',

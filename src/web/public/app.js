@@ -176,7 +176,9 @@ const el = (tag, props = {}, ...children) => {
 
 async function api(path, options = {}) {
     // A request that hangs (the browser holds only 6 connections per server) must not freeze the page
-    const response = await fetch(path, { credentials: 'same-origin', signal: AbortSignal.timeout(60_000), ...options });
+    // the server answers in the language of the page (the PT/EN button), not only the bot's
+    const headers = { ...(options.headers ?? {}), 'X-Zapbot-Lang': state.lang ?? 'en' };
+    const response = await fetch(path, { credentials: 'same-origin', signal: AbortSignal.timeout(60_000), ...options, headers });
     if (response.status === 401 && !path.startsWith('/api/login')) {
         showLogin();
         throw new Error('login');
