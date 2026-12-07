@@ -400,7 +400,7 @@ function periodStart(period, now = Date.now()) {
  * The histories read again (asked in the web: ↻ Re-read the histories): the ones kept are dropped and each coin and
  * token is read in its turn, one at a time, so the page shows how far it got (0 to 100%). The next summary uses them.
  */
-const reread = { running: false, done: 0, total: 0, failed: 0, startedAt: 0, finishedAt: 0 };
+const reread = { running: false, done: 0, total: 0, failed: 0, startedAt: 0, finishedAt: 0, cancelled: false };
 const rereadStatus = () => ({ ...reread, pct: reread.total ? Math.round((reread.done / reread.total) * 100) : 100 });
 
 async function rereadHistories(wallets, days = 30) {
@@ -415,9 +415,11 @@ async function rereadHistories(wallets, days = 30) {
         ...tokens.map(t => () => tokenHistoryOf(byId.get(t.wallet_id), t, since))
     ];
     histories.clear();
-    Object.assign(reread, { running: true, done: 0, total: jobs.length, failed: 0, startedAt: Date.now(), finishedAt: 0 });
+    Object.assign(reread, { running: true, done: 0, total: jobs.length, failed: 0, startedAt: Date.now(), finishedAt: 0, cancelled: false });
     (async () => {
         for (const job of jobs) {
+            // cancelled in the web (the ✕ of its bar): what was read stays, the rest is not
+            if (reread.cancelled) break;
             try {
                 await job();
             } catch {
@@ -426,7 +428,7 @@ async function rereadHistories(wallets, days = 30) {
             reread.done++;
         }
         Object.assign(reread, { running: false, finishedAt: Date.now() });
-        printInfo(`/wallet: histories read again (${reread.done - reread.failed} of ${reread.total}; ${reread.failed} failed)`);
+        printInfo(`/wallet: histories read again (${reread.done - reread.failed} of ${reread.total}; ${reread.failed} failed${reread.cancelled ? '; cancelled' : ''})`);
     })();
     return rereadStatus();
 }
@@ -438,4 +440,7 @@ const resetPortfolio = () => {
     Object.assign(reread, { running: false, done: 0, total: 0, failed: 0, startedAt: 0, finishedAt: 0 });
 };
 
-module.exports = { PERIODS, backfillSolana, balanceAt, createTables, portfolio, recordDaily, rereadHistories, rereadStatus, resetPortfolio };
+// Stops the re-read of the histories after the one being read
+const cancelReread = () => { if (reread.running) reread.cancelled = true; return rereadStatus(); };
+
+module.exports = { PERIODS, backfillSolana, cancelReread, balanceAt, createTables, portfolio, recordDaily, rereadHistories, rereadStatus, resetPortfolio };

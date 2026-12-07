@@ -4,7 +4,8 @@
 #
 # ZAPBOT_WEB_TLS (on by default; false turns it off): nginx answers on 0.0.0.0:$ZAPBOT_WEB_PORT (3200) with TLS
 # and passes to Node, moved to 127.0.0.1:$ZAPBOT_WEB_BACKEND_PORT (3000), out of reach from outside. The certificate
-# is self-signed (the browser warns once; for a valid one, put cert and key in cache/nginx/certs). The logs go to
+# is self-signed (the browser warns once; for a valid one, put cert and key in cache/nginx/certs; a name with a
+# certificate of its own, such as Tailscale's by scripts/tailscale-cert.sh: <name>.crt + .key, names.sh). The logs go to
 # cache/nginx/logs (info, error, access), rotated by cron (docker/app/cron/crontab).
 #
 # If nginx cannot start, it only warns: the web stays as before, plain HTTP on 0.0.0.0.
@@ -44,6 +45,13 @@ fi
 VERSION=$(cd /app && node -e "process.stdout.write(require('./src/version').versionWithCommit())" 2>/dev/null | tr -d '"|\\')
 sed -e "s/@PORT@/$PUBLIC_PORT/g" -e "s/@BACKEND@/$BACKEND_PORT/g" -e "s|@VERSION@|${VERSION:-unknown}|g" \
     /app/docker/app/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+sed -e "s/@BACKEND@/$BACKEND_PORT/g" /app/docker/app/nginx/proxy.conf.template > /etc/nginx/zapbot-proxy.conf
+ZAPBOT_WEB_TLS_PORT=$PUBLIC_PORT bash /app/docker/app/nginx/names.sh
+# a broken certificate of its own: without them (the self-signed one answers), rather than no HTTPS at all
+if ! nginx -t -q 2>/dev/null; then
+    echo "⚠️  web-tls: a certificate of its own was refused; only the self-signed one" >&2
+    : > /etc/nginx/zapbot-names.conf
+fi
 
 if ! nginx -t -q || ! nginx; then
     echo "⚠️  web-tls: nginx did not start; the web answers plain HTTP" >&2

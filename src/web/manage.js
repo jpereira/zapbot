@@ -553,7 +553,7 @@ const HANDLERS = {
     sound: Object.fromEntries(['save', 'edit', 'restore', 'duplicate', 'delete', 'send'].map(op => [op, async (body) => noteResult(await require('./sounds').manageSound(op, body))])),
     // Crypto: the /defi registrations (status, alerts) and the /wallet wallets (src/web/crypto.js)
     defi: Object.fromEntries(['refresh', 'add', 'edit', 'delete'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('defi', op, body))])),
-    wallet: Object.fromEntries(['add', 'edit', 'delete', 'deleteAddress', 'check', 'spam', 'evm', 'evmAll', 'rehistory', 'approvals'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('wallet', op, body))])),
+    wallet: Object.fromEntries(['add', 'edit', 'delete', 'deleteAddress', 'check', 'spam', 'evm', 'evmAll', 'rehistory', 'rehistoryCancel', 'approvals'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('wallet', op, body))])),
     // Flows: the automatic service (src/web/flows.js): make, save, turn on/off, copy, import, the simulator, the queue
     flow: Object.fromEntries(['add', 'save', 'toggle', 'delete', 'duplicate', 'import', 'simulate', 'check', 'close', 'closeBridge', 'deleteMedia']
         .map(op => [op, async (body) => noteResult(await require('./flows').manageFlow(op, body))])),

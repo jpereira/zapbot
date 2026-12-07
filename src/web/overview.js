@@ -59,7 +59,8 @@ async function overview() {
         },
         span: { firstAt: messages.firstAt, lastAt: messages.lastAt },
         storage: {
-            total: all.bytes,
+            // the models out of it (shown apart) also when their folder is in the cache (ZAPBOT_MODELS_DIR not set)
+            total: all.bytes - (path.resolve(MODELS_DIR).startsWith(`${path.resolve(CACHE_DIR)}${path.sep}`) ? models.bytes : 0),
             database: db,
             media: { ...media },
             notes: { ...notesDir },

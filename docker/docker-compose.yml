@@ -31,6 +31,8 @@ services:
       # the access to the internal network and closes yt-dlp's SSRF (/get). Needs the
       # cap_add NET_ADMIN below. Change to 0 to turn off.
       - ZAPBOT_EGRESS_FIREWALL=1
+      # the name of the instance (make INSTANCE=x): the label of the web when zapbot.web.label is empty
+      - ZAPBOT_INSTANCE=${INSTANCE:-zapbot}
 
     # The web interface (zapbot.web.enabled + zapbot.web.password): port 3200. By default only the host itself
     # reaches it (127.0.0.1); to open it to the network, ZAPBOT_WEB_BIND=0.0.0.0 (and prefer an HTTPS proxy in front).
@@ -46,6 +48,9 @@ services:
       - wwebjs_auth:/app/.wwebjs_auth
       # the /stt and /tts models downloaded after the image: one volume for every instance (zapbot_models)
       - models:/app/models
+      # the certificates of the host for every instance (scripts/tailscale-cert.sh: Tailscale's), read only; a
+      # host without them: an empty folder (docker/app/nginx/names.sh)
+      - ${ZAPBOT_HOST_CERTS:-/var/lib/zapbot-tailscale-cert}:/app/host-certs:ro
 
     working_dir: /app
     restart: unless-stopped

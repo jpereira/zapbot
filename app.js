@@ -88,7 +88,9 @@ const banner = String.raw`
   Um bot do bem. Quase sempre.
 `;
 console.log(colors.rainbow(banner));
-printInfo(`🤖 Starting ZapBot ${versionWithCommit()}...`);
+// The label of the instance (ZAPBOT_WEB_LABEL or the Docker instance's name): which bot is starting, in the log
+const bootLabel = require('./src/util/label').instanceLabel({ withSetting: false });
+printInfo(`🤖 Starting ZapBot ${versionWithCommit()}${bootLabel ? ` [${bootLabel}]` : ''}...`);
 
 // Creates the WhatsApp client; the event modules register their handlers on it when loaded
 const { marksStartCleanup } = require('./src/client');
