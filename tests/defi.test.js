@@ -1023,7 +1023,7 @@ describe('/defi morpho', () => {
 
     test('uma posição: líquido, Health Rate, colateral, dívida e risco', async () => {
         const [r] = await bot.reply('/defi morpho');
-        const SEP = '\n\n━━━━━━━━━━━━━━━━━━\n\n';
+        const SEP = '\n\n━━━━━━━━━━━━━━\n\n';
         assert.equal(r.split(SEP).slice(0, -1).join(SEP), [
             '🦋 *MORPHO* · cbBTC/USDC · Base\n\n💰 *Posição líquida*\n`$11,236,161.74`\n\n❤️ *Health Rate*\n`2.73`',
             '📥 *SUPPLIED / COLLATERAL*\n\n₿ *cbBTC*\nQuantidade: `193.24183428 cbBTC`\nValor: `$16,407,882.93`',
@@ -1419,7 +1419,7 @@ describe('/defi aave', () => {
 
     test('duas redes: o total global e cada rede com o seu Health Factor', async () => {
         const [r] = await bot.reply('/defi aave');
-        const SEP = '\n\n━━━━━━━━━━━━━━━━━━\n\n';
+        const SEP = '\n\n━━━━━━━━━━━━━━\n\n';
         const [global, eth, base, footer] = r.split(SEP);
 
         assert.equal(global, '🟣 *AAVE V3*\n\n💰 *TOTAL GLOBAL*\nNet: `$301,000.00`');

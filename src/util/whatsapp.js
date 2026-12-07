@@ -84,6 +84,10 @@ function toWhatsapp(text) {
         .trim();
 }
 
+// The line between the sections of a message (/defi, /uptime): 14 wide, the most that fits a phone's balloon in one line
+const SEPARATOR = '━'.repeat(14);
+
 module.exports = {
+    SEPARATOR,
     toWhatsapp
 };

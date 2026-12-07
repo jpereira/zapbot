@@ -675,7 +675,7 @@ async function showPositions(msg, positions, end, { full = false, m = SHOW } = {
 /*
  * Morpho: the query text (the data comes from src/defi/morpho.js)
  */
-const SEPARATOR = '━━━━━━━━━━━━━━━━━━';
+const { SEPARATOR } = require('../util/whatsapp');
 const STABLE = /USD|DAI|EUR|GHO|FRAX|LUSD/i;
 
 // $1,234.56 (and -$1,234.56 when the debt exceeds the collateral)
