@@ -1225,3 +1225,32 @@ tr:hover .crypto-hide, .crypto-hide:focus-visible, .crypto-show { opacity: 1; }
 .crypto-subtable .tok-sm-img { width: 18px; height: 18px; }
 .crypto-receipts th:nth-child(n+2):not(:last-child) { text-align: left; }
 .crypto-receipts th:nth-child(4) { text-align: right; }
+
+/* Settings in tabs (⚙️ General · 🌐 Web · ✉️ Email · 👥 Users) */
+.settings-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.settings-tab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.settings-tab:hover { color: var(--text); }
+.settings-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+.settings-tab-icon { font-size: 18px; }
+.settings-tab .badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; }
+.settings-elsewhere { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.chip-link { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip-link:hover { border-color: var(--accent); }
+/* 👥 Users and permissions */
+.acc-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.acc-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.acc-add { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; margin-top: 8px; }
+.acc-add .people { flex: 1; min-width: 240px; }
+.acc-everyone { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 10px; cursor: pointer; }
+.acc-level { margin: 6px 0; }
+.acc-level summary { cursor: pointer; font-weight: 600; }
+.acc-cmds { margin: 6px 0 0 22px; line-height: 1.6; }
+.link-btn { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+.acc-dialog { width: min(640px, 94vw); }
+.acc-dialog form { display: grid; gap: 12px; }
+.acc-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 10px; max-height: 240px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+.acc-check { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
+.acc-delegable { color: var(--warning, #e5a50a); }
+.acc-limits { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.acc-limit { display: flex; gap: 6px; align-items: center; }
+.acc-limit-max { width: 90px; }

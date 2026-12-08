@@ -551,6 +551,8 @@ const HANDLERS = {
     // Health → Commands: clear the log (everything, the filter on the screen, or older than some days; preview counts)
     commandLog: { clear: async (body) => noteResult(await require('../commandLog').clearCommandLog({ all: body.all === true, olderThanDays: body.olderThanDays, filter: body.filter ?? null, preview: body.preview === true })) },
     sound: Object.fromEntries(['save', 'edit', 'restore', 'duplicate', 'delete', 'send'].map(op => [op, async (body) => noteResult(await require('./sounds').manageSound(op, body))])),
+    // Settings › Users and permissions: what /bot manages (src/web/access.js)
+    access: Object.fromEntries(require('./access').ACCESS_OPS.map(op => [op, async (body) => noteResult(await require('./access').manageAccess(op, body))])),
     // Crypto: the /defi registrations (status, alerts) and the /wallet wallets (src/web/crypto.js)
     defi: Object.fromEntries(['refresh', 'add', 'edit', 'delete'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('defi', op, body))])),
     wallet: Object.fromEntries(['add', 'edit', 'delete', 'deleteAddress', 'check', 'spam', 'evm', 'evmAll', 'rehistory', 'rehistoryCancel', 'approvals'].map(op => [op, async (body) => noteResult(await require('./crypto').manageCrypto('wallet', op, body))])),

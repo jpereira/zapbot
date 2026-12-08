@@ -33,6 +33,18 @@ const TEXTS = {
         reactionChanged: 'Changed reaction', reactionRemoved: 'Removed reaction', autoRefresh: 'New messages',
         setup: { title: 'Welcome to ZapBot', intro: 'Choose the login and the password of this web page. It takes a minute, and the rest is in First steps.', steps: ['Your access', 'Email', 'WhatsApp', 'The rest'], login: 'Login', password: 'Password', passwordHint: 'at least 12 characters', repeat: 'Repeat the password', show: 'Show the password', create: 'Create my access', mismatch: 'The two passwords are different.', linkExpired: 'This link was already used or expired. Ask for a new one: /web -setup in your private chat, or restart the bot.', note: 'The link of the log works once: after this, it is gone. The password is kept only as a hash.', missing: 'This ZapBot has no login yet. Open the link the bot showed in the log at startup: it works once, for 24 h.', missingWhatsApp: 'Already paired? /web -setup in your private chat on WhatsApp sends a new link.', strength: ['too short', 'weak', 'fair', 'good', 'strong'] },
         onboarding: { title: 'First steps', progress: (done, total) => `${done} of ${total} done`, hide: 'Hide (it comes back after a new setup)', addressNow: (url) => `Now it shows ${url}: in Docker, set ZAPBOT_WEB_URL (or zapbot.web.url) so the links (the QR Code included) open from other devices.`, steps: { login: ['Your access', 'Login and password created.', ''], whatsapp: ['Pair WhatsApp', 'Read the QR Code with the phone of the bot number, right here in Health.', 'Open the QR Code'], address: ['The address of the web', 'The address the links point to.', 'Check'], email: ['Email (optional)', 'The QR Code, the alerts and the backups by email: SMTP and IMAP, saved here (no file to edit).', 'Set up the email'], twoFactor: ['Two-step verification', 'A 6-digit code of an authenticator app at the login.', 'Turn it on'], push: ['Notices on this device', 'An online contact, a /watch match, a price alert, WhatsApp asking to be paired: even with the page closed.', 'Turn them on'], users: ['Who can use the bot', 'For now, only you: add people or groups (bot.users).', 'Choose'] } },
+        stabs: { general: 'General', web: 'Web', email: 'Email', users: 'Users and permissions', elsewhere: 'The settings of the web interface, of the email and of who uses the bot are in the tabs above:', matches: (n) => `${n} found` },
+        accBot: 'The bot', accDenied: 'Denied notice', accFlood: 'Flood protection',
+        acc: { botTitle: 'The bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'They use every command, except the ones only for you (the owner).', noAdmins: 'No extra admin: only you.', addAdmin: 'Add admin', removeAdmin: 'Remove admin', removeAdminAsk: 'Remove the admin', pickPerson: 'Pick a person (not a group).',
+            users: 'Users (/bot +u)', usersHint: 'Who uses the common commands, in any chat, a whole group or a person only in a group; each with its own rule of commands (+cmd) and usage limits (+limit).', everyone: 'Everyone uses the common commands (no list)', everyoneTitle: 'Who uses the bot', everyoneOnAsk: 'Everyone (in any chat) will use the common commands. Turn it on?', everyoneOffAsk: 'Only the list below will use the common commands (it starts empty). Turn it off?', everyoneOn: '🌍 Everyone uses the common commands: the list, the rules and the limits only apply with this off.',
+            yes: 'Yes', no: 'No', addUser: 'Add user', editUser: 'Edit user', removeUser: 'Remove user', removeUserAsk: 'Remove the user', noUsers: 'No user: only you and the admins use the commands.', unknownGroup: 'group',
+            reset: 'Reset', resetAsk: (n) => `Remove the ${n} user(s) and their limits (/bot -reset)? The admins and the on/off stay.`,
+            colWho: 'Who', colWhere: 'Where', colRule: 'Commands', colLimits: 'Limits', colCan: 'Can use', anyChat: 'any chat', wholeGroup: 'the whole group', onlyIn: 'only in',
+            ruleAll: 'All the common ones', ruleOnly: 'Only these', ruleExcept: 'All except these', nCommands: (n) => `${n} command(s)`, canUseTitle: (who) => `✅ What ${who} can use`,
+            per: { day: 'per day', week: 'per week', month: 'per month' }, periods: { total: 'in total', day: 'per day', week: 'per week', month: 'per month' },
+            who: 'Person or group', onlyInGroup: 'Only in this group (optional, a person)', onlyInHint: 'Empty: the person uses it in any chat.', pickWho: 'Pick a person or a group.', pickGroup: 'Pick a group here.',
+            onlyHint: 'Only the ones checked. 🔓 are admin commands you can delegate (only with "Only these").', exceptHint: 'Every common command except the ones checked.', delegableHint: 'An admin command you can give to a user', addLimit: 'Add limit',
+            levels: 'Commands by level (/bot -lc)', levelUser: 'User: the common ones, for whoever is in +u', levelDelegable: 'Admin, delegable: only admins, or a user with "Only these"', levelAdmin: 'Admin', levelOwner: 'Owner (you)' },
         access: { title: 'Access', password: 'Password', passwordNow: (login) => `Login ${login || '—'}`, change: 'Change the password', current: 'Current password', newPassword: 'New password', changeNote: 'The other sessions are closed, and your private chat and email are told.', wrongCurrent: 'The current password is not right.', changed: '✅ Password changed. The other sessions were closed.', totpTitle: 'Two-step verification', totpIsOn: 'On: the login asks for the 6-digit code of the app.', totpIsOff: 'Off: only the password. /web -2fa off in WhatsApp turns it off.', totpTurnOn: 'Turn it on', totpSteps: ['Open an authenticator app (Google Authenticator, Authy, 1Password...)', 'Add an account by reading this QR Code (or typing the key)', 'Type the 6 digits it shows'], totpSecret: 'Key:', totpCode: 'Code of the app', totpConfirm: 'Turn on', wrongCode: 'That code is not right (or it expired): try the next one.', totpOn: '✅ Two-step verification is on: the next login asks for the code.' },
         mail: { title: 'Email', intro: 'The SMTP that sends the QR Code, the alerts and the backups, and the IMAP of /bot -flush-email. Saved here, in the database: no file to edit. Use an app password; port 465 (SSL) or 587 (STARTTLS).', presets: 'Fill in:', test: '🔌 Test the connection', send: '✉️ Send a test email', testing: 'Testing…', works: '✅ The SMTP accepted the login (nothing was sent).', sent: '✅ Sent: check the inbox of the recipient.', envNote: 'A QRCODE_EMAIL_* in config/default.env wins over these (🔧): the boot says which.' },
         mailSmtp: 'SMTP', mailWho: 'Sender, recipient and IMAP', mailUse: 'What goes by email',
@@ -97,6 +109,18 @@ const TEXTS = {
         reactionChanged: 'Alterou a reação', reactionRemoved: 'Removeu a reação', autoRefresh: 'Mensagens novas',
         setup: { title: 'Bem-vindo ao ZapBot', intro: 'Escolha o login e a senha desta página. Leva um minuto, e o resto está nos Primeiros passos.', steps: ['Seu acesso', 'E-mail', 'WhatsApp', 'O resto'], login: 'Login', password: 'Senha', passwordHint: 'mínimo 12 caracteres', repeat: 'Repita a senha', show: 'Mostrar a senha', create: 'Criar meu acesso', mismatch: 'As duas senhas estão diferentes.', linkExpired: 'Este link já foi usado ou expirou. Peça um novo: /web -setup no seu privado, ou reinicie o bot.', note: 'O link do log vale uma vez: depois disto, ele não existe mais. A senha fica guardada só como hash.', missing: 'Este ZapBot ainda não tem login. Abra o link que o bot mostrou no log ao iniciar: ele vale uma vez, por 24 h.', missingWhatsApp: 'Já pareado? /web -setup no seu privado do WhatsApp manda um link novo.', strength: ['curta demais', 'fraca', 'razoável', 'boa', 'forte'] },
         onboarding: { title: 'Primeiros passos', progress: (done, total) => `${done} de ${total} feitos`, hide: 'Esconder (volta depois de uma nova configuração)', addressNow: (url) => `Agora aparece ${url}: no Docker, preencha o ZAPBOT_WEB_URL (ou o zapbot.web.url) para os links (o do QR Code também) abrirem de outros aparelhos.`, steps: { login: ['Seu acesso', 'Login e senha criados.', ''], whatsapp: ['Parear o WhatsApp', 'Leia o QR Code com o celular do número do bot, aqui mesmo na Saúde.', 'Abrir o QR Code'], address: ['O endereço da web', 'O endereço para onde os links apontam.', 'Conferir'], email: ['E-mail (opcional)', 'O QR Code, os alertas e os backups por e-mail: SMTP e IMAP, salvos aqui (sem arquivo para editar).', 'Configurar o e-mail'], twoFactor: ['Verificação em duas etapas', 'Um código de 6 dígitos de um app autenticador no login.', 'Ligar'], push: ['Avisos neste aparelho', 'Um contato online, uma ocorrência do /watch, um alerta de preço, o WhatsApp pedindo pareamento: mesmo com a página fechada.', 'Ligar'], users: ['Quem pode usar o bot', 'Por enquanto, só você: libere pessoas ou grupos (bot.users).', 'Escolher'] } },
+        stabs: { general: 'Geral', web: 'Web', email: 'E-mail', users: 'Usuários e permissões', elsewhere: 'As configurações da interface web, do e-mail e de quem usa o bot ficam nas abas acima:', matches: (n) => `${n} encontrado(s)` },
+        accBot: 'O bot', accDenied: 'Aviso de negado', accFlood: 'Proteção contra flood',
+        acc: { botTitle: 'O bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'Usam todos os comandos, menos os que são só seus (o dono).', noAdmins: 'Nenhum admin extra: só você.', addAdmin: 'Adicionar admin', removeAdmin: 'Tirar admin', removeAdminAsk: 'Tirar o admin', pickPerson: 'Escolha uma pessoa (não um grupo).',
+            users: 'Usuários (/bot +u)', usersHint: 'Quem usa os comandos comuns, em qualquer chat, um grupo inteiro ou uma pessoa só num grupo; cada um com a sua regra de comandos (+cmd) e limites de uso (+limit).', everyone: 'Todos usam os comandos comuns (sem lista)', everyoneTitle: 'Quem usa o bot', everyoneOnAsk: 'Todo mundo (em qualquer chat) vai usar os comandos comuns. Ligar?', everyoneOffAsk: 'Só a lista abaixo vai usar os comandos comuns (ela começa vazia). Desligar?', everyoneOn: '🌍 Todos usam os comandos comuns: a lista, as regras e os limites só valem com isto desligado.',
+            yes: 'Sim', no: 'Não', addUser: 'Adicionar usuário', editUser: 'Editar usuário', removeUser: 'Tirar usuário', removeUserAsk: 'Tirar o usuário', noUsers: 'Nenhum usuário: só você e os admins usam os comandos.', unknownGroup: 'grupo',
+            reset: 'Zerar', resetAsk: (n) => `Tirar os ${n} usuário(s) e os limites deles (/bot -reset)? Os admins e o liga/desliga ficam.`,
+            colWho: 'Quem', colWhere: 'Onde', colRule: 'Comandos', colLimits: 'Limites', colCan: 'Pode usar', anyChat: 'qualquer chat', wholeGroup: 'o grupo inteiro', onlyIn: 'só em',
+            ruleAll: 'Todos os comuns', ruleOnly: 'Apenas estes', ruleExcept: 'Todos, menos estes', nCommands: (n) => `${n} comando(s)`, canUseTitle: (who) => `✅ O que ${who} pode usar`,
+            per: { day: 'por dia', week: 'por semana', month: 'por mês' }, periods: { total: 'no total', day: 'por dia', week: 'por semana', month: 'por mês' },
+            who: 'Pessoa ou grupo', onlyInGroup: 'Só neste grupo (opcional, para uma pessoa)', onlyInHint: 'Vazio: a pessoa usa em qualquer chat.', pickWho: 'Escolha uma pessoa ou um grupo.', pickGroup: 'Escolha um grupo aqui.',
+            onlyHint: 'Só os marcados. 🔓 são comandos de admin que você pode delegar (só com "Apenas estes").', exceptHint: 'Todos os comandos comuns, menos os marcados.', delegableHint: 'Um comando de admin que você pode dar a um usuário', addLimit: 'Adicionar limite',
+            levels: 'Comandos por nível (/bot -lc)', levelUser: 'Usuário: os comuns, para quem está em +u', levelDelegable: 'Admin, delegáveis: só admins, ou um usuário com "Apenas estes"', levelAdmin: 'Admin', levelOwner: 'Dono (você)' },
         access: { title: 'Acesso', password: 'Senha', passwordNow: (login) => `Login ${login || '—'}`, change: 'Trocar a senha', current: 'Senha atual', newPassword: 'Nova senha', changeNote: 'As outras sessões são encerradas, e o seu privado e o e-mail são avisados.', wrongCurrent: 'A senha atual não confere.', changed: '✅ Senha trocada. As outras sessões foram encerradas.', totpTitle: 'Verificação em duas etapas', totpIsOn: 'Ligada: o login pede o código de 6 dígitos do app.', totpIsOff: 'Desligada: só a senha. /web -2fa off no WhatsApp desliga.', totpTurnOn: 'Ligar', totpSteps: ['Abra um app autenticador (Google Authenticator, Authy, 1Password...)', 'Adicione uma conta lendo este QR Code (ou digitando a chave)', 'Digite os 6 dígitos que ele mostrar'], totpSecret: 'Chave:', totpCode: 'Código do app', totpConfirm: 'Ligar', wrongCode: 'Esse código não confere (ou expirou): tente o próximo.', totpOn: '✅ Verificação em duas etapas ligada: o próximo login pede o código.' },
         mail: { title: 'E-mail', intro: 'O SMTP que manda o QR Code, os alertas e os backups, e o IMAP do /bot -flush-email. Salvos aqui, no banco: sem arquivo para editar. Use uma senha de app; porta 465 (SSL) ou 587 (STARTTLS).', presets: 'Preencher:', test: '🔌 Testar a conexão', send: '✉️ Mandar um e-mail de teste', testing: 'Testando…', works: '✅ O SMTP aceitou o login (nada foi enviado).', sent: '✅ Enviado: confira a caixa de entrada do destinatário.', envNote: 'Um QRCODE_EMAIL_* no config/default.env tem prioridade sobre estes (🔧): o início do bot diz quais.' },
         mailSmtp: 'SMTP', mailWho: 'Remetente, destinatário e IMAP', mailUse: 'O que vai por e-mail',
@@ -2808,10 +2832,206 @@ function settingRow(data, refresh, key, prefix) {
 const settingGroups = (data, refresh, groups, prefix) => el('div', { class: 'wp-groups' }, groups.map(([icon, name, keys]) =>
     el('div', { class: 'wp-group' }, el('h4', {}, `${icon} ${T[name]}`), keys.map(key => settingRow(data, refresh, key, prefix)))));
 
+/*
+ * Settings in tabs, with icons: ⚙️ General (the rest of the settings), 🌐 Web (the device, the access and the web
+ * interface), ✉️ Email, 👥 Users and permissions (src/web/access.js). The filter searches the general table and says
+ * how many it finds in the other tabs (a click opens it).
+ */
+const SETTINGS_TABS = [['general', '⚙️'], ['web', '🌐'], ['email', '✉️'], ['users', '👥']];
+function settingsTabOf(key) {
+    if (key.startsWith('zapbot.web.')) return 'web';
+    if (key.startsWith('zapbot.email.')) return 'email';
+    if (ACCESS_KEYS.includes(key)) return 'users';
+    return 'general';
+}
+function settingsTabs(sections, data, q, again) {
+    const S = T.stabs;
+    const tab = q ? 'general' : (state.settingsTab ?? 'general'); // filtering: the general table, with counts for the others
+    const go = (name) => { state.settingsTab = name; again(); };
+    // what the filter finds in each tab (the settings table has every key)
+    const found = { general: 0, web: 0, email: 0, users: 0 };
+    if (q) {
+        for (const section of data.sections) {
+            section.rows.forEach((row, i) => { if (row.some(cell => cellText(cell).includes(q))) found[settingsTabOf(String(section.ids[i]))]++; });
+        }
+    }
+    const bar = el('div', { class: 'settings-tabs', role: 'tablist' }, SETTINGS_TABS.map(([name, icon]) =>
+        el('button', { class: `settings-tab${tab === name ? ' on' : ''}`, role: 'tab', 'aria-selected': String(tab === name), onclick: () => go(name) },
+            el('span', { class: 'settings-tab-icon' }, icon), el('span', {}, S[name]), q && found[name] ? el('span', { class: 'badge' }, String(found[name])) : null)));
+    if (tab === 'general') {
+        const elsewhere = el('div', { class: 'settings-elsewhere muted' }, `💡 ${S.elsewhere} `,
+            SETTINGS_TABS.filter(([name]) => name !== 'general').map(([name, icon]) => el('button', { class: 'chip-link', onclick: () => go(name) },
+                `${icon} ${S[name]}${q && found[name] ? ` · ${S.matches(found[name])}` : ''}`)));
+        sections.prepend(bar, elsewhere);
+        return;
+    }
+    if (tab === 'web') {
+        const device = el('div');
+        sections.replaceChildren(bar, device, accessPanel(data), webSettingsPanel(data, again));
+        devicePanel().then(node => device.replaceWith(node)).catch(() => device.remove());
+        return;
+    }
+    if (tab === 'email') {
+        sections.replaceChildren(bar, mailPanel(data, again));
+        return;
+    }
+    const box = el('div');
+    sections.replaceChildren(bar, box);
+    accessTab(box, data, again);
+}
+
 function webSettingsPanel(data, refresh) {
     return el('div', { class: 'section webpanel', id: 'webpanel' },
         el('div', { class: 'section-head' }, el('h3', {}, `🌐 ${T.webPanel}`), data.web?.url ? el('span', { class: 'muted' }, `${T.webAt} `, el('a', { class: 'link', href: data.web.url, target: '_blank', rel: 'noopener' }, data.web.url)) : null),
         settingGroups(data, refresh, WEB_GROUPS, 'zapbot.web.'));
+}
+
+/*
+ * Settings › 👥 Users and permissions: what /bot manages (+a/-a, +u/-u, +cmd/-cmd, +limit, -lc, -reset), saved in the
+ * same settings with the same checks (src/web/access.js). The bot on/off, the denied notice and the flood protection
+ * are the settings rows themselves.
+ */
+const ACCESS_SETTINGS = [
+    ['⏯️', 'accBot', ['bot.paused']],
+    ['🚫', 'accDenied', ['bot.denied.enabled', 'bot.denied.interval', 'bot.denied.message']],
+    ['🌊', 'accFlood', ['bot.flood.maxCommandRepeated', 'bot.flood.intervalCommand']]
+];
+const ACCESS_KEYS = ['bot.admins', 'bot.users', 'bot.users.cmds', 'bot.users.limits', ...ACCESS_SETTINGS.flatMap(g => g[2])];
+
+async function accessTab(box, data, refreshAll) {
+    const A = T.acc;
+    fill(box, loadBar(T.loading));
+    const response = await api('/api/access');
+    if (barCancelled(box)) return;
+    if (!response.ok) { box.replaceChildren(el('div', { class: 'empty' }, T.noData)); return; }
+    const o = await response.json();
+    const redraw = () => accessTab(box, data, refreshAll);
+    const run = async (body) => {
+        const r = await manage({ section: 'access', ...body });
+        if (r.error) { messageBox(r.error); return r; }
+        redraw();
+        return r;
+    };
+    const who = (name, id, icon) => el('span', { class: 'acc-who' }, `${icon} `, el('b', {}, name || (id.endsWith('@g.us') ? A.unknownGroup : `+${id}`)),
+        name && !id.endsWith('@g.us') ? el('span', { class: 'muted' }, ` · +${id}`) : null);
+
+    // 👑 the admins
+    const adminPick = peoplePicker({ single: true }, []);
+    const admins = el('div', { class: 'section' },
+        el('div', { class: 'section-head' }, el('h3', {}, `👑 ${A.admins} · ${o.admins.length}`)),
+        el('p', { class: 'muted' }, A.adminsHint),
+        o.admins.length ? el('div', { class: 'acc-list' }, o.admins.map(a => el('div', { class: 'acc-row' }, who(a.name, a.phone, '👤'), el('span', { class: 'grow' }),
+            el('button', { class: 'icon-btn', title: T.remove, onclick: () => confirmBox({ title: A.removeAdmin, text: `${A.removeAdminAsk} ${a.name ?? `+${a.phone}`}`, action: () => run({ op: 'removeAdmin', phone: a.phone }) }) }, '🗑️'))))
+            : el('div', { class: 'muted' }, A.noAdmins),
+        el('div', { class: 'acc-add' }, adminPick, el('button', { class: 'btn on', onclick: () => {
+            const p = adminPick.pickerValue();
+            if (!p || p.group) { messageBox(A.pickPerson); return; }
+            run({ op: 'addAdmin', target: p.number ?? p.id });
+        } }, `+ ${A.addAdmin}`)));
+
+    // 🗣️ the users
+    const limitText = (l) => `${l.cmd} ${l.used}/${l.max}${l.period === 'total' ? '' : ` ${A.per[l.period]}`}`;
+    const ruleText = (u) => (u.rule.mode === 'all' ? A.ruleAll : `${u.rule.mode === 'only' ? A.ruleOnly : A.ruleExcept}: ${u.rule.commands.join(', ')}`);
+    const where = (u) => (u.kind === 'group' ? A.wholeGroup : u.kind === 'personInGroup' ? `${A.onlyIn} 👥 ${u.groupName ?? A.unknownGroup}` : A.anyChat);
+    const rows = o.users.map(u => el('tr', {},
+        el('td', { 'data-sort': u.name ?? u.item }, who(u.name, u.phone ?? u.group, u.kind === 'group' ? '👥' : '👤')),
+        el('td', {}, where(u)),
+        el('td', {}, ruleText(u)),
+        el('td', {}, u.limits.length ? u.limits.map(l => el('div', { class: l.used >= l.max ? 'warning-text' : '' }, limitText(l))) : el('span', { class: 'muted' }, '—')),
+        el('td', { 'data-sort': u.canUse.length }, el('button', { class: 'link-btn', title: u.canUse.join(', '), onclick: () => messageBox(`${A.canUseTitle(u.name ?? u.item)}\n\n${u.canUse.join(', ') || '—'}${u.limits.length ? `\n\n⏱️ ${u.limits.map(limitText).join(' · ')}` : ''}`) }, A.nCommands(u.canUse.length))),
+        el('td', { class: 'row-actions' },
+            el('button', { class: 'icon-btn', title: T.edit, onclick: () => userDialog(o, u, redraw) }, '✏️'),
+            el('button', { class: 'icon-btn', title: T.remove, onclick: () => confirmBox({ title: A.removeUser, text: `${A.removeUserAsk} ${u.name ?? u.item}`, action: () => run({ op: 'removeUser', item: u.item }) }) }, '🗑️'))));
+    const everyone = el('label', { class: 'acc-everyone' }, el('input', { type: 'checkbox', class: 'switch', checked: o.everyone,
+        // the switch goes back at once: only the "Yes" changes it (the page is drawn again with the new state)
+        onchange: (e) => {
+            const on = e.target.checked;
+            e.target.checked = !on;
+            confirmBox({ title: A.everyoneTitle, text: on ? A.everyoneOnAsk : A.everyoneOffAsk, submitLabel: A.yes, cancelLabel: A.no,
+                action: () => run({ op: 'everyone', on }) });
+        } }), ` ${A.everyone}`);
+    const users = el('div', { class: 'section' },
+        el('div', { class: 'section-head' }, el('h3', {}, `🗣️ ${A.users} · ${o.users.length}`),
+            el('span', { class: 'toolbar-inline' },
+                el('button', { class: 'btn on', disabled: o.everyone, onclick: () => userDialog(o, null, redraw) }, `+ ${A.addUser}`),
+                el('button', { class: 'btn', disabled: !o.users.length, onclick: () => confirmBox({ title: A.reset, text: A.resetAsk(o.users.length), submitLabel: `↺ ${A.reset}`, cancelLabel: A.no,
+                    action: () => run({ op: 'reset' }) }) }, `↺ ${A.reset}`))),
+        el('p', { class: 'muted' }, A.usersHint), everyone,
+        o.everyone ? el('div', { class: 'warning-text' }, A.everyoneOn)
+            : rows.length ? el('div', { class: 'tablewrap' }, sortableTable(el('table', {},
+                el('thead', {}, el('tr', {}, [A.colWho, A.colWhere, A.colRule, A.colLimits, A.colCan].map(h => el('th', {}, h)), el('th', { 'data-nosort': '' }, T.actions))),
+                el('tbody', {}, rows)), 'access-users'))
+                : el('div', { class: 'empty' }, A.noUsers));
+
+    // 📚 the commands by level (/bot -lc)
+    const level = (icon, title, list) => el('details', { class: 'acc-level' }, el('summary', {}, `${icon} ${title} · ${list.length}`), el('div', { class: 'muted acc-cmds' }, list.join(', ') || '—'));
+    const levels = el('div', { class: 'section' }, el('div', { class: 'section-head' }, el('h3', {}, `📚 ${A.levels}`)),
+        level('🗣️', A.levelUser, o.levels.user), level('🔓', A.levelDelegable, o.levels.delegable), level('👑', A.levelAdmin, o.levels.admin), level('🤖', A.levelOwner, o.levels.owner));
+
+    box.replaceChildren(
+        el('div', { class: 'section webpanel' }, el('div', { class: 'section-head' }, el('h3', {}, `🤖 ${A.botTitle}`)), settingGroups(data, refreshAll, ACCESS_SETTINGS, 'bot.')),
+        admins, users, levels);
+}
+
+// Adding or editing a user: who (a person, a group, or a person only in a group), the rule of commands and the limits
+function userDialog(o, user, done) {
+    const A = T.acc;
+    const error = el('div', { class: 'error' });
+    const target = peoplePicker({ single: true }, user ? [{ id: user.kind === 'group' ? user.group : `${user.phone}@c.us`, name: user.name ?? (user.phone ? `+${user.phone}` : user.group), group: user.kind === 'group' }] : []);
+    const onlyIn = peoplePicker({ single: true }, user?.kind === 'personInGroup' ? [{ id: user.group, name: user.groupName ?? user.group, group: true }] : []);
+    const mode = el('select', {}, [['all', A.ruleAll], ['only', A.ruleOnly], ['except', A.ruleExcept]].map(([v, l]) => el('option', { value: v, selected: (user?.rule.mode ?? 'all') === v }, l)));
+    const chosen = new Set(user?.rule.commands ?? []);
+    const check = (cmd, delegable) => el('label', { class: `acc-check${delegable ? ' acc-delegable' : ''}`, title: delegable ? A.delegableHint : '' },
+        el('input', { type: 'checkbox', checked: chosen.has(cmd), onchange: (e) => { if (e.target.checked) chosen.add(cmd); else chosen.delete(cmd); } }), ` ${cmd}${delegable ? ' 🔓' : ''}`);
+    const commandsBox = el('div', { class: 'acc-commands' });
+    const drawCommands = () => {
+        const m = mode.value;
+        commandsBox.hidden = m === 'all';
+        commandsBox.replaceChildren(
+            el('div', { class: 'muted' }, m === 'only' ? A.onlyHint : A.exceptHint),
+            el('div', { class: 'acc-checks' }, o.levels.user.map(c => check(c, false)), m === 'only' ? o.levels.delegable.map(c => check(c, true)) : null));
+    };
+    mode.addEventListener('change', drawCommands);
+    drawCommands();
+    // the limits: a row per command (N per period)
+    const limitable = [...o.levels.user, ...o.levels.delegable].sort();
+    const limits = el('div', { class: 'acc-limits' });
+    const limitRow = (l = {}) => {
+        const row = el('div', { class: 'acc-limit' },
+            el('select', { class: 'acc-limit-cmd' }, limitable.map(c => el('option', { value: c, selected: l.cmd === c }, c))),
+            el('input', { type: 'number', min: 1, max: 100000, value: l.max ?? 5, class: 'acc-limit-max' }),
+            el('select', { class: 'acc-limit-period' }, o.periods.map(p => el('option', { value: p, selected: (l.period ?? 'day') === p }, A.periods[p]))),
+            el('button', { type: 'button', class: 'icon-btn', title: T.remove, onclick: () => row.remove() }, '×'));
+        limits.append(row);
+    };
+    for (const l of user?.limits ?? []) limitRow(l);
+    const close = () => dialog.close();
+    const dialog = el('dialog', { class: 'modal acc-dialog' }, el('form', { onsubmit: async (event) => {
+        event.preventDefault();
+        const t = target.pickerValue();
+        if (!t) { error.textContent = A.pickWho; return; }
+        const group = onlyIn.pickerValue();
+        if (group && !group.group) { error.textContent = A.pickGroup; return; }
+        const body = {
+            op: 'saveUser', previous: user?.item ?? null, target: t.group ? t.id : (t.number ?? t.id), onlyIn: !t.group && group ? group.id : null, mode: mode.value,
+            commands: mode.value === 'all' ? [] : [...chosen].filter(c => mode.value === 'only' || o.levels.user.includes(c)),
+            limits: [...limits.querySelectorAll('.acc-limit')].map(r => ({ cmd: r.querySelector('.acc-limit-cmd').value, max: Number(r.querySelector('.acc-limit-max').value), period: r.querySelector('.acc-limit-period').value }))
+        };
+        const r = await manage({ section: 'access', ...body });
+        if (r.error) { error.textContent = r.error; return; }
+        close();
+        done();
+    } },
+    el('h3', {}, user ? `✏️ ${A.editUser}` : `+ ${A.addUser}`),
+    el('div', { class: 'field' }, el('span', {}, A.who), target),
+    el('div', { class: 'field' }, el('span', {}, A.onlyInGroup), onlyIn, el('div', { class: 'muted' }, A.onlyInHint)),
+    el('label', { class: 'field' }, el('span', {}, A.colRule), mode), commandsBox,
+    el('div', { class: 'field' }, el('span', {}, A.colLimits), limits, el('button', { type: 'button', class: 'btn', onclick: () => limitRow() }, `+ ${A.addLimit}`)),
+    error,
+    el('div', { class: 'modal-actions' }, el('button', { type: 'button', class: 'btn', onclick: close }, T.cancel), el('button', { type: 'submit', class: 'btn on' }, T.save))));
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
 }
 
 /* the first setup: the single-use link of the log opens this page; the login and the password are chosen here */
@@ -3439,7 +3659,7 @@ async function showList(content, view, days = 30) {
     const draw = () => {
         const q = filter.value.trim().toLowerCase();
         sections.replaceChildren(...data.sections.map(section => {
-            const rest = (i) => view !== 'settings' || !/^zapbot\.(web|email)\./.test(String(section.ids[i])); // the web and email ones are in the panels above
+            const rest = (i) => view !== 'settings' || settingsTabOf(String(section.ids[i])) === 'general'; // the others are in their tabs
             const indexes = section.rows.map((row, i) => i).filter(i => rest(i) && (!q || section.rows[i].some(cell => cellText(cell).includes(q))));
             const m = section.manage;
             const refresh = () => showList(content, view, days);
@@ -3477,16 +3697,7 @@ async function showList(content, view, days = 30) {
             const merge = m.merge && section.rows.length > 1 ? el('button', { class: 'btn', onclick: () => mergePriceAlerts(refresh) }, `🧩 ${T.ptest.merge}`) : null;
             return el('div', { class: 'section' }, el('div', { class: 'section-head' }, el('h3', {}, `${view === 'settings' ? T.restSettings : (T.sec[section.title] ?? section.title)} · ${T.rows(indexes.length)}`), el('span', { class: 'toolbar-inline' }, merge, add)), el('div', { class: 'tablewrap' }, table));
         }));
-        if (view === 'settings') {
-            const again = () => showList(content, view, days);
-            const web = webSettingsPanel(data, again);
-            sections.prepend(accessPanel(data), web);
-            web.after(mailPanel(data, again));
-            // The device first (async: the service worker and the browser's push state)
-            const device = el('div');
-            sections.prepend(device);
-            devicePanel().then(node => device.replaceWith(node)).catch(() => device.remove());
-        }
+        if (view === 'settings') settingsTabs(sections, data, q, () => showList(content, view, days));
     };
     filter.addEventListener('input', debounce(draw, 150));
     draw();
