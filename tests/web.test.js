@@ -735,8 +735,11 @@ describe('alerts, shortcuts, schedule, stats and settings', () => {
         await bot.setSetting('watch.rules', ['boleto', '/pix/i']);
         await bot.dbRun("INSERT INTO watch_hits (rule, message_id, timestamp) VALUES ('boleto', 'm1', 1700000000), ('boleto', 'm2', 1700000500)");
         const sections = await list('alerts');
-        assert.deepEqual(sections.map(x => x.title), ['price', 'watch']);
-        const [price, watch] = sections;
+        assert.deepEqual(sections.map(x => x.title), ['price'], 'the /watch rules are on their own page');
+        const [price] = sections;
+        const watchPage = await list('watch');
+        assert.deepEqual(watchPage.map(x => x.title), ['watch', 'watchRecent']);
+        const [watch] = watchPage;
         assert.deepEqual(price.rows[0].slice(1, 3), ['crypto', 'BTC']);
         assert.equal(price.rows[0][3].text, '> 96000');
         assert.equal(price.rows[0][4], '', 'one value: no progress');
@@ -1603,7 +1606,7 @@ describe('alerts: contacts to notify, the history of /watch and of /monitor', ()
     test('a /watch rule notifies the people picked; renaming it carries the destinations and the hits', async () => {
         const people = [{ id: bot.OTHER.jid, name: 'Fulano' }, { email: 'eu@exemplo.com' }];
         assert.equal((await manage({ section: 'watch', op: 'add', rule: 'boleto', recipients: people })).status, 200);
-        let section = (await json('/api/lists/alerts')).sections[1];
+        let section = (await json('/api/lists/watch')).sections[0];
         assert.deepEqual(section.columns, ['rule', 'notifies', 'alert', 'hits', 'last hit']);
         assert.deepEqual(section.values[0].recipients, [{ id: bot.OTHER.jid, name: 'Fulano', group: false }, { email: 'eu@exemplo.com' }]);
         assert.equal(section.rows[0][1], 'Fulano, eu@exemplo.com');
@@ -1613,6 +1616,11 @@ describe('alerts: contacts to notify, the history of /watch and of /monitor', ()
         const hits = await json(`/api/history/watch?rule=${encodeURIComponent('fatura')}`);
         assert.equal(hits.total, 1);
         const link = { chat: 'c@g.us', id: 'm1', at: 1700000000000 };
+        // the 🔎 Watch page: below the rules, the latest hits of every rule (read-only, with the rule)
+        const recent = (await json('/api/lists/watch')).sections[1];
+        assert.deepEqual([recent.title, recent.columns, recent.manage.canAdd], ['watchRecent', ['when', 'rule', 'chat', 'who', 'message'], undefined]);
+        assert.deepEqual(recent.rows[0].slice(1), ['fatura', { text: 'Condomínio', link }, 'Maria', { text: 'o boleto venceu', link }]);
+        assert.equal((await json('/api/lists/alerts')).sections.length, 1, 'Finance › Alerts: only the price alerts');
         assert.deepEqual(hits.rows[0].slice(1), [{ text: 'Condomínio', link }, 'Maria', { text: 'o boleto venceu', link }], 'the chat and the text open the history at the message');
         assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM watch_destinations WHERE rule = ?', ['boleto'])).n, 0);
 
@@ -1930,7 +1938,7 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
     test('/watch: the toggle turns the notice off and on; the table says it; a rename and a delete take the flag along', async () => {
         await manage({ section: 'watch', op: 'add', rule: 'boleto', recipients: [{ id: bot.OTHER.jid, name: 'Fulano' }] });
         assert.equal((await manage({ section: 'watch', op: 'toggle', id: 'boleto' })).body.muted, true);
-        let watch = (await json('/api/lists/alerts')).sections[1];
+        let watch = (await json('/api/lists/watch')).sections[0];
         assert.equal(watch.values[0].muted, true);
         assert.equal(watch.rows[0][1], 'Fulano');
         assert.deepEqual(watch.rows[0][2], { bell: false, text: 'off', icon: '🔕', play: false }, 'the same cell of every row that turns on and off');
@@ -1939,7 +1947,7 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
         assert.equal((await manage({ section: 'watch', op: 'edit', oldRule: 'boleto', rule: 'fatura', recipients: [{ id: bot.OTHER.jid, name: 'Fulano' }] })).status, 200);
         assert.deepEqual((await bot.dbAll('SELECT rule FROM watch_muted')).map(r => r.rule), ['fatura']);
         assert.equal((await manage({ section: 'watch', op: 'toggle', id: 'fatura' })).body.muted, false);
-        watch = (await json('/api/lists/alerts')).sections[1];
+        watch = (await json('/api/lists/watch')).sections[0];
         assert.equal(watch.rows[0][1], 'Fulano');
         assert.equal(watch.rows[0][2].bell, true);
 
