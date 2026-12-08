@@ -59,11 +59,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # cria venv
 RUN python3 -m venv /venv
 
-# yt-dlp via pip, needed by "/download"
-RUN /venv/bin/pip install --no-cache-dir yt-dlp
-
-# dependencies
-RUN /venv/bin/python -m pip install -U yt-dlp
+# yt-dlp via pip, used by /get: the version pinned, so a new one changes this layer and a plain build installs it
+# (without it, the build cache kept the old one); bump it with each "yt-dlp ... disponível" issue
+ARG YT_DLP_VERSION=2026.12.6
+RUN /venv/bin/pip install --no-cache-dir "yt-dlp==${YT_DLP_VERSION}"
 
 # faster-whisper (local transcription, CPU), used by "/get -stt". The av stays below 17:
 # 19 does not open audio with the current faster-whisper (error "metadata_errors"). The default model, large-v3
