@@ -944,6 +944,6 @@ describe('Crypto in the web', () => {
     test('the page loads crypto.js', async () => {
         const html = await (await fetch(`${base}/`)).text();
         assert.ok(html.indexOf('/flows.js') < html.indexOf('/crypto.js'));
-        assert.match(await (await fetch(`${base}/crypto.js`)).text(), /async function showCrypto\(content\)/);
+        assert.match(await (await fetch(`${base}/crypto.js`)).text(), /async function showCrypto\(content, tab = null\)/);
     });
 });

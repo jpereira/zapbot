@@ -87,13 +87,9 @@ function progressCell(a) {
     return { bar: n / steps.length, text: `${n}/${steps.length}` };
 }
 
-/** The price alerts (/stocks, /crypto -alert) and the /watch rules with how many hits each has (/monitor: ./monitor.js) */
+/** The price alerts (/stocks, /crypto -alert): Finance › Alerts */
 async function alerts() {
     const price = await dbAll('SELECT * FROM price_alerts ORDER BY id');
-    const hits = new Map((await dbAll('SELECT rule, COUNT(*) AS n, MAX(timestamp) AS lastAt FROM watch_hits GROUP BY rule')).map(r => [r.rule, r]));
-    const rules = getSetting('watch.rules');
-    const watchMuted = new Set((await dbAll('SELECT rule FROM watch_muted')).map(r => r.rule));
-    const watchPeople = new Map((await dbAll('SELECT * FROM watch_destinations')).map(r => [r.rule, peopleOf(r)]));
     return {
         sections: [
             {
@@ -111,7 +107,23 @@ async function alerts() {
                     fields: [select('kind', 'kind', [['crypto', '/crypto'], ['stocks', '/stocks']]), text('rule', 'rule', { placeholder: 'BTC < 30000, 28000, 26000', required: true }),
                         text('rearm', 'rearm %', { placeholder: '2' }), text('message', 'message', { placeholder: '$COIN $RULE $VALUE ($STEP)' }), people('recipients', 'notifies')]
                 }
-            },
+            }
+        ]
+    };
+}
+
+// The latest messages that matched any /watch rule, below the rules
+const WATCH_RECENT = 50;
+
+/** The /watch rules with how many hits each has, and the latest hits of all of them (the 🔎 Watch page) */
+async function watch() {
+    const hits = new Map((await dbAll('SELECT rule, COUNT(*) AS n, MAX(timestamp) AS lastAt FROM watch_hits GROUP BY rule')).map(r => [r.rule, r]));
+    const rules = getSetting('watch.rules');
+    const watchMuted = new Set((await dbAll('SELECT rule FROM watch_muted')).map(r => r.rule));
+    const watchPeople = new Map((await dbAll('SELECT * FROM watch_destinations')).map(r => [r.rule, peopleOf(r)]));
+    const recent = await dbAll('SELECT id, rule, message_id, chat_id, chat_name, sender_name, sender_number, body, timestamp FROM watch_hits ORDER BY timestamp DESC, id DESC LIMIT ?', [WATCH_RECENT]);
+    return {
+        sections: [
             {
                 title: 'watch', columns: ['rule', 'notifies', 'alert', 'hits', 'last hit'],
                 rows: rules.map(rule => [rule, peopleText(watchPeople.get(rule) ?? []), bell(!watchMuted.has(rule)), hits.get(rule)?.n ?? 0, hits.get(rule)?.lastAt ? { date: hits.get(rule).lastAt } : '—']),
@@ -120,6 +132,18 @@ async function alerts() {
                     kind: 'watch', canAdd: true, canEdit: true, canDelete: true, idField: 'oldRule', history: 'watch',
                     fields: [text('rule', 'rule', { placeholder: 'text  or  /regex/i', required: true }), people('recipients', 'notifies')]
                 }
+            },
+            {
+                // read-only: the chat and the text open the chat in the history, at the message
+                title: 'watchRecent', columns: ['when', 'rule', 'chat', 'who', 'message'],
+                rows: recent.map((r) => {
+                    const link = r.chat_id && r.message_id ? { chat: r.chat_id, id: r.message_id, at: r.timestamp } : null;
+                    const body = String(r.body ?? '').slice(0, 400);
+                    return [{ date: r.timestamp }, r.rule, link ? { text: r.chat_name || r.chat_id, link } : (r.chat_name || '—'),
+                        r.sender_name || (r.sender_number ? `+${r.sender_number}` : '—'), link ? { text: body, link } : body];
+                }),
+                ids: recent.map(r => r.id), values: recent.map(() => ({})),
+                manage: { kind: 'watchHits' }
             }
         ]
     };
@@ -235,4 +259,4 @@ async function monitorHistory(id) {
     };
 }
 
-module.exports = { MASK, alerts, aliases, monitorHistory, schedule, settings, watchHits };
+module.exports = { MASK, alerts, aliases, monitorHistory, schedule, settings, watch, watchHits };

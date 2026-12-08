@@ -608,6 +608,8 @@ async function api(req, res, url) {
             return sendJson(res, 200, await overview());
         case '/api/lists/alerts':
             return sendJson(res, 200, await lists.alerts());
+        case '/api/lists/watch':
+            return sendJson(res, 200, await lists.watch());
         case '/api/history/watch':
             return sendJson(res, 200, await lists.watchHits(url.searchParams.get('rule')));
         case '/api/health':
