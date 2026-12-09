@@ -1260,7 +1260,7 @@ tr:hover .crypto-hide, .crypto-hide:focus-visible, .crypto-show { opacity: 1; }
 .crypto-body > .page > .page-head > h2 { display: none; }
 .crypto-dust { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 /* the short description of a two-column page (History, Notes), under the title of its list */
-.side-hint { margin: 0; padding: 0 14px 8px; font-size: 12px; line-height: 1.35; }
+.side-hint { margin: 0; padding: 10px 14px 8px; font-size: 12px; line-height: 1.35; }
 /* Notes: select many and delete them */
 .notes-bulk { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .notes-bulk label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
@@ -1335,3 +1335,5 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 /* login: "I'm not a robot" */
 .not-robot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--grid); border-radius: 8px; cursor: pointer; font-size: 14px; }
 .not-robot input { width: 18px; height: 18px; margin: 0; }
+.note.selectable { cursor: pointer; }
+.note.selectable:has(.note-select:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }

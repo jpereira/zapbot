@@ -4034,6 +4034,7 @@ async function renderNotes(main, tags, content) {
             });
         } }, '🗑️') : null,
         el('a', { class: 'btn', href: `/api/notes/pdf?tag=${encodeURIComponent(state.notesTag)}` }, `⬇ ${T.exportPdf}`),
+        el('button', { class: 'btn', title: T.refresh, onclick: () => showNotes(content) }, `↻ ${T.refresh}`),
         current?.protected && current.unlocked ? el('button', { class: 'btn', onclick: async () => { await postJson('/api/notes/lock', { tag }); showNotes(content); } }, `🔒 ${T.lockNow}`) : null);
 
     const body = el('div', { class: 'messages notes' });
@@ -4141,7 +4142,15 @@ function noteCard(note, showTag, content, tags = [], onSelect = null) {
             return result;
         }
     });
-    return el('div', { class: `note${note.protected ? ' protected' : ''}` },
+    // a click anywhere on the note (not on a button, a link, a field or a text being selected) ticks its box
+    const pick = (event) => {
+        if (!onSelect || event.target.closest('button, a, input, textarea, select, label, img, video, audio, .tagchip')) return;
+        if (String(window.getSelection?.() ?? '').length) return;
+        const box = event.currentTarget.querySelector('.note-select');
+        box.checked = !box.checked;
+        box.dispatchEvent(new Event('change'));
+    };
+    return el('div', { class: `note${note.protected ? ' protected' : ''}${onSelect ? ' selectable' : ''}`, onclick: pick },
         el('div', { class: 'note-head' },
             onSelect ? el('input', { type: 'checkbox', class: 'note-select', title: T.selectNote, checked: state.notesSelected?.has(note.id) ?? false,
                 onchange: (e) => { if (e.target.checked) state.notesSelected.add(note.id); else state.notesSelected.delete(note.id); onSelect(); } }) : null,
