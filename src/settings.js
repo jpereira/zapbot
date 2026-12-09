@@ -1138,6 +1138,10 @@ const SETTINGS_SCHEMA = {
         default: '127.0.0.1',
         type: 'string',
     },
+    'zapbot.web.humanCheck': {
+        default: true,
+        type: 'boolean',
+    },
     'zapbot.web.label': {
         default: '',
         type: 'string',
