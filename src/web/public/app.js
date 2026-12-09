@@ -66,6 +66,7 @@ const TEXTS = {
         home: 'Home', flowsNav: 'Flows', cryptoNav: 'Crypto', financeNav: 'Finance', watchNav: 'Watch', watch: 'Watch',
         hl: { unknownCommand: 'unknown command', unknownOption: 'this command has no such option', unclosedQuote: 'quote not closed', unclosedBrace: '{ not closed', unopened: '} without {', shortcut: 'a shortcut (/alias)', disabled: 'command turned off' },
         docsOf: (cmd) => `${cmd} in the documentation`,
+        chatsFailed: 'The chats could not be loaded.',
         pageHint: {
             history: '💬 Every conversation the bot saw, like WhatsApp Web, with the deleted and edited messages marked. Search a chat on the left, or every chat at once.',
             notes: '📝 The notes saved with /notes, by #tag, for any chat; a tag can have a password, and a note can have a reminder (-alert).',
@@ -151,6 +152,7 @@ const TEXTS = {
         home: 'Início', flowsNav: 'Fluxos', cryptoNav: 'Cripto', financeNav: 'Finanças', watchNav: 'Watch', watch: 'Watch',
         hl: { unknownCommand: 'comando desconhecido', unknownOption: 'este comando não tem esta opção', unclosedQuote: 'aspas sem fechar', unclosedBrace: '{ sem fechar', unopened: '} sem {', shortcut: 'um atalho (/alias)', disabled: 'comando desligado' },
         docsOf: (cmd) => `${cmd} na documentação`,
+        chatsFailed: 'Não foi possível carregar as conversas.',
         pageHint: {
             history: '💬 Todas as conversas que o bot viu, como no WhatsApp Web, com as mensagens apagadas e editadas em destaque. Busque um chat à esquerda, ou em todos de uma vez.',
             notes: '📝 As anotações salvas com /notes, por #tag, para qualquer chat; uma tag pode ter senha, e uma nota pode ter lembrete (-alert).',
@@ -622,9 +624,27 @@ function messageNodeUnsafe(message) {
 
 /* the list of chats */
 // The whole list once; the search box filters it here (it used to ask the server again on every key)
+// The chats of History: "loading" while they come; a first ask that fails (the bot still starting, a request that hung)
+// is asked again once, then an error with "Try again" in place of an empty list
 async function loadChats() {
-    const response = await api('/api/chats');
-    state.chats = (await response.json()).chats;
+    const list = document.getElementById('chats');
+    if (list && !state.chats?.length) list.replaceChildren(el('div', { class: 'empty' }, T.loading));
+    let chats = null;
+    for (let attempt = 0; attempt < 2 && !chats; attempt++) {
+        if (attempt) await new Promise(r => setTimeout(r, 1500));
+        try {
+            const response = await api('/api/chats');
+            if (response.ok) chats = (await response.json()).chats ?? null;
+        } catch (error) {
+            if (error.message === 'login') throw error;
+        }
+    }
+    if (!chats) {
+        document.getElementById('chats')?.replaceChildren(el('div', { class: 'empty' }, el('p', {}, T.chatsFailed),
+            el('button', { class: 'btn', onclick: () => loadChats() }, `↻ ${T.retry ?? T.refresh}`)));
+        return;
+    }
+    state.chats = chats;
     renderChats();
 }
 
