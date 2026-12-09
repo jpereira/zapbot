@@ -150,6 +150,18 @@ const SETTINGS_SCHEMA = {
         default: 3,
         type: 'number', min: 0, max: 100,
     },
+    'bot.ignore': {
+        default: [],
+        type: 'list',
+        // a group or chat id (@g.us, @c.us, @lid) or a phone (a person anywhere), ~until for a while: src/botIgnore.js
+        item: (v) => {
+            const entry = require('./botIgnore').entryOf(v);
+            if (!entry) throw new Error(t('adm.bot.ignoreBad', { v }));
+            // "~until" (/bot +i 2h) stays
+            const until = String(v).split('~')[1];
+            return /^\d+$/.test(until ?? '') ? `${entry}~${until}` : entry;
+        }
+    },
     'bot.login': {
         default: '',
         type: 'string',

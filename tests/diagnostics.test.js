@@ -52,8 +52,8 @@ test('/bot -test: o que falha vira ❌ com o motivo e entra na contagem', async 
 });
 
 test('/bot -test não combina com as outras opções', async () => {
-    assert.match((await bot.reply('/bot -t -i'))[0], /não combina/);
-    assert.match((await bot.reply('/bot -i -t'))[0], /não combina/);
+    assert.match((await bot.reply('/bot -t -info'))[0], /não combina/);
+    assert.match((await bot.reply('/bot -info -t'))[0], /não combina/);
     assert.match((await bot.reply('/bot -t -on'))[0], /O -test não combina/);
 });
 

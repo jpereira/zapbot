@@ -122,7 +122,7 @@ const SO_O_OWNER = ['bot.admins', 'bot.users'];
 const PEOPLE = ['bot.admins', 'bot.users'];
 
 // Lists that accept groups (the @g.us id) and the words true/false (these go straight to validation)
-const WITH_GROUPS = ['bot.users'];
+const WITH_GROUPS = ['bot.users', 'bot.ignore'];
 const WORDS = /^(all|todos|true|on|sim|yes|false|off|n[aã]o|no|ningu[eé]m)$/i;
 
 // The text after the key, without removing anything (quotes and slashes separate the names)

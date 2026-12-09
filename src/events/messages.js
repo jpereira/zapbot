@@ -67,6 +67,22 @@ const SYSTEM_TYPES = new Set([
 ]);
 
 // The bot's own debug log copy is skipped before anything traced runs (it would log itself)
+// "@bot @other /cmd": the mentions before a command
+const MENTION_LEAD = /^((?:@\S+\s+)+)(?=!?\/)/;
+
+/** Whether the mentions (ids, or the @digits typed when the ids are missing) include this bot's number. */
+async function mentionsMe(ids, typed = '') {
+    const me = client.info?.wid?.user;
+    if (!me) return false;
+    const list = (ids ?? []).map(id => String(id?._serialized ?? id));
+    if (!list.length) list.push(...[...typed.matchAll(/@(\d{8,})/g)].map(m => m[1]));
+    for (const id of list) {
+        const phone = id.endsWith('@lid') ? await resolveLidToPhone(id).catch(() => null) : id;
+        if (String(phone ?? '').split('@')[0] === me) return true;
+    }
+    return false;
+}
+
 client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undefined : withContextDebug({
     chatId: channelId(msg?.from, msg?.id?.remote, msg?.to) || msg?.id?.remote || msg?.from || msg?.to,
     command: isWebCredential(msg.body) ? '/web ***' : (visibleBody(msg.body).trim().startsWith('/') ? msg.body : null),
@@ -296,7 +312,16 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         ).catch(err => printError('Error saving message:', err.message));
 
         // The location body contains the base64 thumbnail, not text or a command.
-        const body = msgType === 'location' ? '' : joinContinuedLines(withoutInvisible(messageBody).trim());
+        const written = msgType === 'location' ? '' : joinContinuedLines(withoutInvisible(messageBody).trim());
+        // @bot /command (several bots in the group): addressed to this one, it runs, even where the bot does not
+        // listen (bot.ignore); to another bot, it is not a command here
+        const lead = written.match(MENTION_LEAD);
+        const addressed = Boolean(lead) && await mentionsMe(msg.mentionedIds, lead[1]);
+        const typed = addressed ? written.slice(lead[0].length) : written;
+        // !/command: yours, always run, even where the bot does not listen (bot.ignore); the other bots of the chat
+        // do not take it as a command (it does not start with /)
+        const forced = Boolean(msg.fromMe) && /^!\//.test(typed);
+        const body = forced ? typed.slice(1) : typed;
 
         // Only the no., replying to a command's list (e.g.: several contacts with the name): does not go through /watch
         if (await replyChoice(msg, chatId, body)) return;
@@ -381,6 +406,16 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         }
         if (webCredential) {
             msg.reply = (content, _, options) => client.sendMessage(chatId, content, options);
+        }
+
+        // bot.ignore (/bot +i): a chat where other bots answer, or another bot's number; yours too, there (no ping-pong),
+        // except /bot +i and -i. A private chat by its LID: its phone, to match an ignored person
+        const ignoreList = caller ? require('../botIgnore').entries() : [];
+        const chatPhone = ignoreList.length && !isGroup && String(chatId).endsWith('@lid')
+            ? String(await resolveLidToPhone(chatId).catch(() => '') ?? '').split('@')[0] : null;
+        if (ignoreList.length && !forced && require('../botIgnore').isIgnored({ chatId, chatPhone, number: senderNumber, fromMe: msg.fromMe, body, addressed })) {
+            printDebug(`Command '${caller}' from ${senderName} ignored: bot.ignore (${chatName ?? chatId})`);
+            return;
         }
 
         if (!command) {

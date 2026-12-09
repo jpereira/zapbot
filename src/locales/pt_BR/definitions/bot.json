@@ -1,6 +1,6 @@
 {
   "summary": "Liga/desliga o bot e diz quem usa os comandos",
-  "usage": "/bot [-on|-off]  ou  /bot +a|-a|+u|-u [+cmd|-cmd <comandos>] [+limit <N[/período]>] [pessoa...]  ou  /bot -status|-info|-test|-reset  ou  /bot -denied|-d [on|off|reset|<texto>]  ou  /bot -flood|-f [off|on|<N>[/<segundos>]]  ou  /bot -passwd|-login <senha>",
+  "usage": "/bot [-on|-off]  ou  /bot +a|-a|+u|-u [+cmd|-cmd <comandos>] [+limit <N[/período]>] [pessoa...]  ou  /bot -status|-info|-test|-reset  ou  /bot -denied|-d [on|off|reset|<texto>]  ou  /bot +i|-i [quem...]  ou  /bot -flood|-f [off|on|<N>[/<segundos>]]  ou  /bot -passwd|-login <senha>",
   "help": "Liga/desliga o bot e diz quem usa os comandos: você e os admins usam tudo; os usuários, os comandos comuns. Sem opção, mostra o status (o mesmo do -status). O -info mostra as versões do que ele usa.",
   "cmd_opts": [
     {
@@ -159,8 +159,7 @@
     },
     {
       "opts": [
-        "info",
-        "i"
+        "info"
       ],
       "values": [],
       "desc": "Versões do bot e do que ele usa (Node.js, whatsapp-web.js, WhatsApp Web, SQLite, Chromium, yt-dlp, ffmpeg), com aviso de versão nova, e o sistema (host, CPU, memória e há quanto tempo estão no ar). Aceita -mask; as outras opções são recusadas."
@@ -187,6 +186,24 @@
         "/bot -denied on",
         "/bot -d off",
         "/bot -denied Você não pode usar o $cmd aqui. Fale com $admin!"
+      ]
+    },
+    {
+      "opts": [
+        "i"
+      ],
+      "values": [
+        "[quem...]"
+      ],
+      "desc": "Ignora (+i) e volta a escutar (-i) um grupo ou chat em que outros bots já respondem, ou uma pessoa (outro bot) em qualquer chat: /grupo/, /nome/, @menção ou +número; sem ninguém, este chat. +i list mostra (setting bot.ignore). Os comandos ali são ignorados em silêncio, os seus também (sem ping-pong entre dois bots); uma pessoa, os comandos dela em qualquer chat e os seus no privado com ela; só o /bot +i e -i passam (o seu e o dos admins). +i 2h (30m, 1d): só por esse tempo. Um admin no privado com o bot confirma antes (-y pula), e o !/comando (seu, sempre executa; os outros bots não veem um comando); @bot /comando (de qualquer um, mencionando este bot) também executa.",
+      "ex": [
+        "/bot +i",
+        "/bot -i",
+        "/bot +i /ZapBot Grupo Dev/",
+        "/bot -i /ZapBot Grupo Dev/",
+        "/bot +i +5521999990000",
+        "/bot +i list",
+        "/bot +i 2h"
       ]
     },
     {
