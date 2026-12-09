@@ -147,6 +147,7 @@ function build(lang) {
     ];
 }
 
-const templates = () => build(getSetting('zapbot.lang'));
+// the ready ones, then the examples of real businesses, from small to complex (examples.js)
+const templates = () => [...build(getSetting('zapbot.lang')), ...require('./examples').examples(getSetting('zapbot.lang'))];
 
 module.exports = { templates };

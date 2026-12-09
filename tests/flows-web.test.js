@@ -52,7 +52,7 @@ describe('/api/flows', () => {
         const list = await json('/api/flows');
         assert.deepEqual(list.flows.map(f => [f.name, f.enabled, f.mode, f.problems]), [['Vendas', false, 'conversation', []]]);
         assert.deepEqual(list.flows[0].counters, { today: 0, active: 0, human: 0, total: 0 });
-        assert.deepEqual(list.templates.map(t => t.key), ['sales', 'support', 'faq', 'afterHours', 'forward', 'mirror']);
+        assert.deepEqual(list.templates.map(t => t.key), ['sales', 'support', 'faq', 'afterHours', 'forward', 'mirror', 'pizzeria', 'salon', 'clinic', 'realEstate', 'store']);
         assert.deepEqual(list.queue, []);
         const item = await json(`/api/flows/item?id=${added.id}`);
         assert.equal(item.definition.start, 'welcome');
