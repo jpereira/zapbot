@@ -36,7 +36,8 @@ async function cmdEverybody({ msg, senderContact }) {
     try {
         await client.sendMessage(groupChat.id._serialized, text, {
             mentions,
-            quotedMessageId: msg.id._serialized
+            // typed in private (/g.mention-all /Group/): the call is not in the group to quote
+            quotedMessageId: msg.id?.remote === groupChat.id._serialized ? msg.id._serialized : undefined
         });
         printSuccess('/everybody responded OK');
     } catch (replyError) {

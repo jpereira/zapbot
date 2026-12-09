@@ -38,11 +38,12 @@ anything, **your account has to be an admin of the group**. The invite link is i
 | `-admins`, `-a` | | Lists the admins (👑 creator, ⭐ admin) |
 | `-name` | `<text>` | Changes the group name. It runs to the end of the command (may have spaces) |
 | `-desc` | `[text]` | Changes the description. With no text, clears it |
-| `-pic` | | Sets the group photo from the image you reply to (or the one sent with `/group -pic` as the caption) |
+| `-pic` | `[url]` | Sets the group photo from the image you reply to, the one sent with `/group -pic` as the caption, or an image URL (jpg, png or webp, up to 5 MB) |
 | `-rmpic`, `-rp` | | Removes the group photo |
 | `-send` | `<admins\|all>` | Who can send messages: `admins` closes the group for the others |
 | `-edit` | `<admins\|all>` | Who can change the name, description and photo |
-| `-add` | `<admins\|all>` | Who can add people to the group |
+| `-add` | `<admins\|all\|people...>` | admins or all: who can add people to the group. Anything else: the people to add; whoever does not allow it gets the invite |
+| `-kick` | `<people...>` | Removes people from the group (replying: whoever wrote it); the creator and the bot stay |
 | `-for` | `<time>` | With `-send admins`: closes only for that time (`30m`, `2h`, `1d`, `1h30m`) |
 
 ```text

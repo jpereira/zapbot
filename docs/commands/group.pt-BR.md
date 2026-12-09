@@ -40,11 +40,12 @@ mudar qualquer coisa, **a sua conta precisa ser admin do grupo**. O link de conv
 | `-admins`, `-a` | | Lista os admins (👑 criador, ⭐ admin) |
 | `-name` | `<texto>` | Muda o nome do grupo. Vai até o fim do comando (pode ter espaços) |
 | `-desc` | `[texto]` | Muda a descrição. Sem texto, apaga |
-| `-pic` | | Define a foto do grupo com a imagem que você respondeu (ou a enviada com `/group -pic` na legenda) |
+| `-pic` | `[url]` | Define a foto do grupo com a imagem que você respondeu, a enviada com `/group -pic` na legenda, ou a URL de uma imagem (jpg, png ou webp, até 5 MB) |
 | `-rmpic`, `-rp` | | Tira a foto do grupo |
 | `-send` | `<admins\|all>` | Quem pode mandar mensagem: `admins` fecha o grupo para os outros |
 | `-edit` | `<admins\|all>` | Quem pode mudar o nome, a descrição e a foto |
-| `-add` | `<admins\|all>` | Quem pode adicionar pessoas ao grupo |
+| `-add` | `<admins\|all\|pessoas...>` | admins ou all: quem pode adicionar pessoas ao grupo. Outra coisa: as pessoas a adicionar; quem não permite recebe o convite |
+| `-kick` | `<pessoas...>` | Remove pessoas do grupo (respondendo: quem escreveu); o criador e o bot ficam |
 | `-for` | `<tempo>` | Com `-send admins`: fecha só por esse tempo (`30m`, `2h`, `1d`, `1h30m`) |
 
 ```text

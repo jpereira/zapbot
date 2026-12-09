@@ -8,6 +8,9 @@
  * /group -send admins|all [-for 30m]  → who can send messages (with -for, reopens by itself)
  * /group -edit admins|all             → who can change name, description and photo
  * /group -add admins|all              → who can add people
+ * /group -add <people...>             → adds them (who does not allow it gets the invite)
+ * /group -kick <people...>            → removes them (replying: whoever wrote it)
+ * /group -pic <url>                   → the photo from an image URL
  * Changing the group requires the bot account to be an admin of it. The invite link stays in /invite.
  */
 
@@ -19,6 +22,12 @@ const { contactName, removeDeviceSuffix, resolveLidToPhone } = require('../conta
 const { t } = require('../i18n');
 const { printError } = require('../log');
 const { fmtWhen, readDuration } = require('../util/when');
+const { httpGetSafe } = require('../util/url');
+
+// The photo by URL: an image, small and quick
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_TIMEOUT_MS = 15_000;
+const PHOTO_TYPES = /^image\/(?:jpeg|png|webp)$/;
 
 const isAdmin = (p) => Boolean(p?.isAdmin || p?.isSuperAdmin);
 const TEXT_NAMES = ['name', 'desc'];
@@ -43,6 +52,9 @@ async function participantName(p) {
     return `${number} - ${name}`;
 }
 
+// "1 member" / "2 members"
+const plural = (key, count) => t(key, { n: count === 1 ? 1 : 2, count });
+
 const who = (soAdmins) => t(soAdmins ? 'grp.group.admins' : 'grp.group.all');
 
 async function showInfo(msg, group) {
@@ -51,8 +63,8 @@ async function showInfo(msg, group) {
     const owner = group.participants.find((p) => p.isSuperAdmin);
     await msg.reply(t('grp.group.info', {
         name: group.name,
-        members: group.participants.length,
-        admins: group.participants.filter(isAdmin).length,
+        members: plural('grp.group.membersN', group.participants.length),
+        admins: plural('grp.group.adminsN', group.participants.filter(isAdmin).length),
         owner: owner ? await participantName(owner) : t('grp.unknown'),
         created: group.createdAt ? fmtWhen(group.createdAt.getTime()) : t('grp.unknown'),
         desc: group.description || t('grp.group.noDesc'),
@@ -68,6 +80,78 @@ async function showAdmins(msg, group) {
     const lines = [];
     for (const p of admins) lines.push(`${p.isSuperAdmin ? '👑' : '⭐'} ${await participantName(p)}`);
     await msg.reply(t('grp.group.adminList', { name: group.name, n: admins.length, list: lines.join('\n') }));
+}
+
+// The photo from a URL: { mimetype, data } or { error }
+async function photoFromUrl(url) {
+    try {
+        const { data, headers } = await httpGetSafe(url, { responseType: 'arraybuffer', timeout: PHOTO_TIMEOUT_MS, maxContentLength: PHOTO_MAX_BYTES });
+        const mimetype = String(headers?.['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+        if (!PHOTO_TYPES.test(mimetype)) return { error: t('grp.group.urlNotImage', { type: mimetype || '?' }) };
+        return { mimetype, data: Buffer.from(data).toString('base64') };
+    } catch (err) {
+        return { error: t('grp.group.urlFailed', { error: err.message }) };
+    }
+}
+
+// The people of -add and -kick: each one resolved (several that match: you choose); replying, whoever wrote it
+async function readPeople(msg, peopleText, quotedMsg, cmd) {
+    const { readPerson, textPeople, withoutDelimiters } = require('./block');
+    const items = peopleText ? textPeople(peopleText) : quotedMsg ? [''] : [];
+    const people = [];
+    for (const item of items) {
+        const person = await readPerson(msg, withoutDelimiters(item), item ? null : quotedMsg, cmd);
+        if (person && !people.some(p => p.id === person.id)) people.push(person);
+    }
+    return people;
+}
+
+// -add <people>: 200 added; 403 does not allow it (WhatsApp's invite, or the link in their private chat)
+async function addPeople(group, people) {
+    const lines = [];
+    for (const person of people) {
+        const phone = person.id.endsWith('@lid') ? await resolveLidToPhone(person.id).catch(() => person.id) : person.id;
+        const r = await group.addParticipants([phone], { autoSendInviteV4: true }).catch(err => err.message);
+        const result = typeof r === 'string' ? { code: 0, message: r } : r?.[phone] ?? Object.values(r ?? {})[0] ?? { code: 0, message: '?' };
+        const name = person.name;
+        if (result.code === 200) lines.push(t('grp.add.added', { name }));
+        else if (result.code === 409) lines.push(t('grp.add.already', { name }));
+        else if (result.code === 403 && result.isInviteV4Sent) lines.push(t('grp.add.invited', { name }));
+        else if (result.code === 403) {
+            const sent = await group.getInviteCode()
+                .then(code => client.sendMessage(phone, t('grp.add.inviteText', { group: group.name, link: `https://chat.whatsapp.com/${code}` })))
+                .then(() => true, () => false);
+            lines.push(t(sent ? 'grp.add.linkSent' : 'grp.add.privacy', { name }));
+        } else if (result.code === 408) lines.push(t('grp.add.recentlyLeft', { name }));
+        else if (result.code === 404) lines.push(t('grp.add.notOnWhatsApp', { name }));
+        else if (result.code === 419) lines.push(t('grp.add.full', { name }));
+        else lines.push(t('grp.add.failed', { name, error: result.message }));
+    }
+    return lines;
+}
+
+// -kick <people>: the creator and the bot itself stay
+async function kickPeople(group, people) {
+    const { participant } = require('./admins');
+    const lines = [];
+    for (const person of people) {
+        const name = person.name;
+        const target = await participant(group, person.id);
+        if (!target) lines.push(t('grp.admin.notMember', { name }));
+        else if (target.id.user === client.info.wid.user) lines.push(t('grp.kick.notMe'));
+        else if (target.isSuperAdmin) lines.push(t('grp.kick.creator', { name }));
+        else {
+            try {
+                const r = await group.removeParticipants([target.id._serialized]);
+                if (r?.status && r.status !== 200) throw new Error(`status ${r.status}`);
+                lines.push(t('grp.kick.done', { name }));
+            } catch (err) {
+                printError('/group -kick:', err.message);
+                lines.push(t('grp.kick.failed', { name, error: err.message }));
+            }
+        }
+    }
+    return lines;
 }
 
 // The photo image: the replied one or the message's own (command in the caption)
@@ -93,8 +177,14 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
 
     // The values of -send, -edit and -add (admins|all) and of -for
     const actions = [];
+    // -add with people (not admins|all): adds them
+    const adding = opts.given.has('add') && readWho(opts.opt.add) === null ? text(opts, 'add') : null;
+    if (opts.given.has('add') && adding === '') {
+        await msg.reply(t('grp.group.badWho', { name: 'add', value: '' }));
+        return;
+    }
     for (const name of ['send', 'edit', 'add']) {
-        if (!opts.given.has(name)) continue;
+        if (!opts.given.has(name) || (name === 'add' && adding !== null)) continue;
         const soAdmins = readWho(opts.opt[name]);
         if (soAdmins === null) {
             await msg.reply(t('grp.group.badWho', { name, value: opts.opt[name] ?? '' }));
@@ -115,7 +205,8 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
         }
     }
 
-    const changes = actions.length > 0 || opts.given.has('pic') || opts.given.has('rmpic') || texts.length > 0;
+    const kicking = opts.given.has('kick');
+    const changes = actions.length > 0 || opts.given.has('pic') || opts.given.has('rmpic') || texts.length > 0 || adding !== null || kicking;
     if (!changes && !opts.given.has('admins')) {
         await showInfo(msg, group);
         return;
@@ -158,8 +249,12 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
         if (await attempt('desc', () => group.setDescription(desc))) replies.push(t(desc ? 'grp.group.descDone' : 'grp.group.descCleared'));
     }
     if (opts.given.has('pic')) {
-        const image = await photoImage(msg, quotedMsg);
-        if (!image) {
+        const url = [typeof opts.opt.pic === 'string' ? opts.opt.pic : null, ...opts.argv].find(v => /^https?:\/\//i.test(v ?? ''));
+        const fromUrl = url ? await photoFromUrl(url) : null;
+        const image = fromUrl ?? await photoImage(msg, quotedMsg);
+        if (image?.error) {
+            replies.push(image.error);
+        } else if (!image) {
             replies.push(t('grp.group.needImage'));
         } else {
             if (await attempt('pic', () => group.setPicture(new MessageMedia(image.mimetype, image.data)))) replies.push(t('grp.group.picDone'));
@@ -180,7 +275,19 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
         }
     }
 
-    await msg.reply(replies.filter(Boolean).join('\n'));
+    if (adding !== null) {
+        const people = await readPeople(msg, adding, null, '/g.add');
+        replies.push(...await addPeople(group, people));
+    }
+    if (kicking) {
+        const people = await readPeople(msg, text(opts, 'kick'), quotedMsg, '/g.kick');
+        if (!people.length && !text(opts, 'kick') && !quotedMsg) replies.push(t('grp.kick.needPeople'));
+        replies.push(...await kickPeople(group, people));
+    }
+
+    // (a name that did not resolve was already answered)
+    const answer = replies.filter(Boolean).join('\n');
+    if (answer) await msg.reply(answer);
 }
 
 module.exports = { cmdGroup };

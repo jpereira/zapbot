@@ -13,8 +13,9 @@ const { ttsRewrite } = require('../ttsOption');
 const { handlePassword: handlePasswordNotes } = require('../notesLock');
 const { extractPassword, maskSecret } = require('../util/lockPassword');
 const { handlerFor } = require('../commands/index');
+const { groupTarget, hashInGroup } = require('../groupTarget');
 const {
-    scheduleName, contactName, namesForCommand, removeDeviceSuffix, resolveLidToPhone, resolveGroupName, resolvePrivateName
+    scheduleName, contactName, namesForCommand, removeDeviceSuffix, resolveLidToPhone, resolveGroupName, resolvePrivateName, memberIdIn
 } = require('../contacts');
 const { dbGet, dbReady, dbRun } = require('../db');
 const { checkAntilink } = require('../antilink');
@@ -467,7 +468,18 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
          * rude doorman, just deaf). The exception: whoever only has permission in
          * groups and tries in private learns where they can.
          */
-        const permission = permissionHere({ number: senderNumber, chatId, isGroup });
+        // A group command in private with the group first (/g.promote /Group/ +number): acts there, with the
+        // permissions of there. Only for whoever the bot answers in private (no group search for outsiders). In a group,
+        // a #N (of /g.list) picks nothing: said so
+        const levelHere = levelOf({ fromMe: msg.fromMe, number: senderNumber, permission: permissionHere({ number: senderNumber, chatId, isGroup }) });
+        if (isGroup && levelHere && await hashInGroup(msg, command, command.cmd, args)) return;
+        const target = !isGroup && levelHere ? await groupTarget(msg, command, args) : null;
+        if (target === false) return;
+        if (target) args = target.rest;
+        const here = target ? { chatId: target.id, chatName: target.name, isGroup: 1 } : { chatId, chatName, isGroup };
+        const commandMsg = target ? Object.create(msg, { getChat: { value: () => client.getChatById(target.id) } }) : msg;
+
+        const permission = permissionHere({ number: senderNumber, chatId: here.chatId, isGroup: here.isGroup });
 
         // The typist's level: owner (you, the bot account), admin (bot.admins, by phone), user or none
         const level = levelOf({ fromMe: msg.fromMe, number: senderNumber, permission });
@@ -475,7 +487,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         // The log of the commands (the web: Health → Commands): each outcome below records itself
         const startedAt = Date.now();
         const record = (status, { reason = null, ms = null } = {}) => logCommand({
-            at: startedAt, cmd: command.cmd, text: logBody, chatId, chatName, isGroup, sender: senderNumber || senderJid,
+            at: startedAt, cmd: command.cmd, text: logBody, ...here, sender: senderNumber || senderJid,
             senderName: msg.fromMe ? (client.info?.pushname || t('core.you')) : senderName, fromMe: msg.fromMe, level, status, reason, ms
         });
         if (!level) {
@@ -496,6 +508,13 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
          * chat and only warns in your private chat. Avoids that, with several zapbots in the same group, one person's command
          * of one person be executed by everyone.
          */
+        // In a group from private: a non-admin must be a member of it
+        if (target && !admin && !(await memberIdIn(target.id, [senderJid], senderNumber).catch(() => null))) {
+            record('denied', { reason: 'not a member of the group' });
+            await msg.reply(t('grp.targetNotMember', { name: target.name }));
+            return;
+        }
+
         if (!answer(level, command.role) && !(command.targets ?? [command.cmd]).every(cmd => permission.can(cmd))) {
             if (isDebugMode()) {
                 messageToSelf(t('messages.triedToRun', { name: senderName, cmd: command.cmd, chat: chatName }));
@@ -604,7 +623,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         // /gpt, /tldr, /draw...: the @mentions of the text (typed and replied) as names, never the WhatsApp id
         ({ args, quotedMsg } = await namesForCommand(command, { msg, args, quotedMsg }));
         const who = { level, admin, canUse: admin ? () => true : permission.can, senderContact, senderName, senderNumber };
-        const chat = { chatId, chatName, isGroup };
+        const chat = here;
 
         // Each command before the last one of a pipe: the same checks as typed (help, options, role), its replies kept
         const runStage = async (stage, capture, quoted) => {
@@ -629,7 +648,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
                 // what the pipe fed (/profile @x | /tts) has its @mentions as names too
                 quotedMsg = (await namesForCommand(command, { msg, args: '', quotedMsg: fed.quoted })).quotedMsg;
             }
-            return handler(assembleContext({ msg, args, opts, quotedMsg, chat, who }));
+            return handler(assembleContext({ msg: commandMsg, args, opts, quotedMsg, chat, who }));
         });
 
         /*
@@ -650,7 +669,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             } else {
                 // The usageCounts of the definition tells whether this call spends (/tts: only the ChatGPT one)
                 const free = (command.usageFree ?? []).some(o => opts.given.has(o)) || command.usageCounts?.(opts) === false;
-                ran = await withLimit({ msg, who: { number: senderNumber, chatId, isGroup }, cmds: command.targets ?? [command.cmd], free, params: args }, run);
+                ran = await withLimit({ msg, who: { number: senderNumber, chatId: here.chatId, isGroup: here.isGroup }, cmds: command.targets ?? [command.cmd], free, params: args }, run);
             }
             const failed = ran !== false && lastReply && require('../usageLimit').isFailure(lastReply);
             record(ran === false ? 'limit' : failed ? 'error' : 'ok', { reason: failed ? lastReply.split('\n')[0] : null, ms: Date.now() - startedAt });

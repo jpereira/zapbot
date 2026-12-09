@@ -104,6 +104,16 @@ test('/goodbye: {name} é o nome da agenda (sem menção) de quem saiu', async (
 });
 
 test('fora de grupo', async () => {
-    assert.deepEqual(await bot.reply('/welcome Oi', { chat: OTHER.jid }), ['Apenas utilizado dentro de grupos.']);
-    assert.deepEqual(await bot.reply('/goodbye -on', { chat: OTHER.jid }), ['Apenas utilizado dentro de grupos.']);
+    assert.deepEqual(await bot.reply('/welcome Oi', { chat: OTHER.jid }), ['Apenas utilizado dentro de grupos. No privado, o grupo primeiro: /comando /Nome do grupo/ ...']);
+    assert.deepEqual(await bot.reply('/goodbye -on', { chat: OTHER.jid }), ['Apenas utilizado dentro de grupos. No privado, o grupo primeiro: /comando /Nome do grupo/ ...']);
+});
+
+test('/g.welcome #1 -t no privado: a mensagem final, com quem digitou no {name}', async () => {
+    await bot.setSetting('bot.admins', [OTHER.user]);
+    await bot.reply('/welcome Oi {name}, bem-vindo ao {group}!');
+    const [e] = await bot.execute('/g.welcome #1 -t', { chat: OTHER.jid, de: OTHER.jid });
+    assert.equal(e.content, `Oi @${OTHER.user}, bem-vindo ao Família!`);
+    assert.deepEqual(e.options.mentions, [OTHER.jid]);
+    const [g] = await bot.execute('/g.goodbye #1 -test Tchau {name} do {group}', { chat: OTHER.jid, de: OTHER.jid });
+    assert.equal(g.content, 'Tchau Fulano do Família');
 });

@@ -14,7 +14,7 @@ module.exports = {
     'help.and': ' and ',
 
     // /help (src/commands/help.js)
-    'help.groupActionTip': 'Use /g action or /g.action. For details: /g action -h.',
+    'help.groupActionTip': 'Use /g action or /g.action. For details: /g action -h. In private, the group first: /command /Group name/ ....',
     'help.category.groups': 'Groups',
     'help.category.media': 'Media',
     'help.category.ai': 'AI',

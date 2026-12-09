@@ -84,4 +84,4 @@ async function changeAdmin(promote, { msg, opts, quotedMsg, isGroup }) {
 const cmdPromote = (ctx) => changeAdmin(true, ctx);
 const cmdDemote = (ctx) => changeAdmin(false, ctx);
 
-module.exports = { cmdDemote, cmdPromote };
+module.exports = { cmdDemote, cmdPromote, participant };

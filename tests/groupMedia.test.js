@@ -23,6 +23,7 @@ beforeEach(async () => {
 });
 
 const onlyGroup = 'Apenas utilizado dentro de grupos.';
+const onlyGroups = `${onlyGroup} No privado, o grupo primeiro: /comando /Nome do grupo/ ...`;
 
 describe('/everybody', () => {
     test('marca todos menos quem chamou, respondendo a mensagem', async () => {
@@ -34,7 +35,7 @@ describe('/everybody', () => {
     });
 
     test('fora de grupo', async () => {
-        assert.deepEqual(await bot.reply('/everybody', { chat: OTHER.jid }), [onlyGroup]);
+        assert.deepEqual(await bot.reply('/everybody', { chat: OTHER.jid }), [onlyGroups]);
     });
 
     test('o alias /everybody', async () => {
@@ -104,7 +105,7 @@ describe('/members', () => {
     });
 
     test('fora de grupo', async () => {
-        assert.deepEqual(await bot.reply('/members', { chat: OTHER.jid }), [onlyGroup]);
+        assert.deepEqual(await bot.reply('/members', { chat: OTHER.jid }), [onlyGroups]);
     });
 });
 
