@@ -76,6 +76,7 @@ const STATIC = {
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
     '/flows.js': ['flows.js', 'text/javascript; charset=utf-8'],
     '/crypto.js': ['crypto.js', 'text/javascript; charset=utf-8'],
+    '/settings.js': ['settings.js', 'text/javascript; charset=utf-8'],
     '/style.css': ['style.css', 'text/css; charset=utf-8'],
     // the link of the first setup (/setup#token): the page itself, which reads the token
     '/setup': ['index.html', 'text/html; charset=utf-8'],
@@ -177,7 +178,7 @@ function sendJson(res, status, body) {
     res.end(text);
 }
 
-function readJson(req) {
+function readJson(req, max = MAX_BODY) {
     return new Promise((resolve, reject) => {
         if (!/^application\/json\b/i.test(String(req.headers['content-type'] ?? ''))) {
             reject(Object.assign(new Error('JSON only'), { status: 415 }));
@@ -187,7 +188,7 @@ function readJson(req) {
         const chunks = [];
         req.on('data', (chunk) => {
             size += chunk.length;
-            if (size > MAX_BODY) {
+            if (size > max) {
                 reject(Object.assign(new Error('too big'), { status: 413 }));
                 req.destroy();
                 return;
@@ -520,6 +521,16 @@ async function api(req, res, url) {
     if (req.method === 'POST' && route === '/api/password') return changePassword(req, res);
     if (req.method === 'POST' && route === '/api/totp/new') return totpNew(req, res, token);
     if (req.method === 'POST' && route === '/api/totp/confirm') return totpConfirm(req, res, token);
+    // Settings › 🎙️ Voice: a recording of the browser transcribed (bigger than what /api/manage takes)
+    if (req.method === 'POST' && route === '/api/settings/stt') {
+        const { tools, ToolError } = require('./settingsTools');
+        try {
+            return sendJson(res, 200, await tools.stt(await readJson(req, 12 * 1024 * 1024)));
+        } catch (err) {
+            if (err.status === 413) return sendJson(res, 413, { error: 'too big' });
+            return sendJson(res, err instanceof ToolError ? 400 : 500, { ok: false, error: err.message });
+        }
+    }
     if (req.method === 'POST' && route === '/api/manage') {
         try {
             return sendJson(res, 200, await manage(await readJson(req), clientAddress(req), token, String(req.headers['user-agent'] ?? '').replace(/[^\P{C}]/gu, '').slice(0, 120)));

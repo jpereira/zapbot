@@ -1339,3 +1339,27 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .note.selectable:has(.note-select:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 /* Health › Commands: the most used (its line has the counts and the times) wider than the others */
 @media (min-width: 1300px) { .cmd-grid { grid-template-columns: 1.7fr 1fr 1fr 1fr 1.2fr; } }
+/* Settings: the tools of each tab (src/web/public/settings.js) */
+.stool { margin-bottom: 16px; }
+.stool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.stool-row input[type=text] { flex: 1 1 240px; min-width: 0; }
+.stool-out:empty { display: none; }
+.stool-out { margin-top: 8px; }
+.stool-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 8px 0; }
+.stool-big { font-size: 17px; font-weight: 600; margin: 2px 0; overflow-wrap: anywhere; }
+.stool-meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.stool-meter span { display: block; height: 100%; background: var(--accent); }
+.stool-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; margin: 8px 0; }
+.stool-slider { display: grid; grid-template-columns: 90px 1fr 44px; align-items: center; gap: 8px; }
+.stool-slider b { text-align: right; font-variant-numeric: tabular-nums; }
+.stool textarea { width: 100%; box-sizing: border-box; }
+.stool-url { font-size: 12px; overflow-wrap: anywhere; }
+.stool-days { width: 80px; }
+.stool-goes { font-weight: 600; }
+.stool-code pre { background: var(--header); border: 1.5px solid var(--grid); border-radius: 8px; padding: 10px; overflow-x: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+.stool-key { padding: 6px 8px; background: var(--header); border-radius: 6px; word-break: break-all; }
+.stool-lines { max-height: 420px; overflow-y: auto; border: 1.5px solid var(--grid); border-radius: 8px; margin-top: 6px; }
+.stool-line { padding: 4px 10px; font-size: 13px; border-bottom: 1px solid var(--line); opacity: .55; }
+.stool-line.on { opacity: 1; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.page-gear { font-size: .55em; vertical-align: middle; }
+.page-settings .wp-groups { max-height: 65vh; overflow-y: auto; }

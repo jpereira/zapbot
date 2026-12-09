@@ -223,7 +223,8 @@ function settings() {
         },
         sections: [{
             title: 'settings', columns: ['setting', 'value', 'default', 'what it does'], rows, ids: keys,
-            values: keys.map(key => ({ value: raw(key), type: SETTINGS_SCHEMA[key].type, secret: Boolean(SETTINGS_SCHEMA[key].secret), protected: PROTECTED_SETTINGS.has(key) })),
+            values: keys.map(key => ({ value: raw(key), type: SETTINGS_SCHEMA[key].type, secret: Boolean(SETTINGS_SCHEMA[key].secret), protected: PROTECTED_SETTINGS.has(key),
+                ...(Array.isArray(SETTINGS_SCHEMA[key].options) ? { options: SETTINGS_SCHEMA[key].options } : {}), ...(SETTINGS_SCHEMA[key].min != null ? { min: SETTINGS_SCHEMA[key].min, max: SETTINGS_SCHEMA[key].max } : {}) })),
             manage: { kind: 'setting', canAdd: false, canEdit: true, canDelete: true, deleteLabel: 'reset', fields: [area('value', 'value')], protected: [...PROTECTED_SETTINGS] }
         }]
     };

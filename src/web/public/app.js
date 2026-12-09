@@ -33,7 +33,8 @@ const TEXTS = {
         reactionChanged: 'Changed reaction', reactionRemoved: 'Removed reaction', autoRefresh: 'New messages',
         setup: { title: 'Welcome to ZapBot', intro: 'Choose the login and the password of this web page. It takes a minute, and the rest is in First steps.', steps: ['Your access', 'Email', 'WhatsApp', 'The rest'], login: 'Login', password: 'Password', passwordHint: 'at least 12 characters', repeat: 'Repeat the password', show: 'Show the password', create: 'Create my access', mismatch: 'The two passwords are different.', linkExpired: 'This link was already used or expired. Ask for a new one: /web -setup in your private chat, or restart the bot.', note: 'The link of the log works once: after this, it is gone. The password is kept only as a hash.', missing: 'This ZapBot has no login yet. Open the link the bot showed in the log at startup: it works once, for 24 h.', missingWhatsApp: 'Already paired? /web -setup in your private chat on WhatsApp sends a new link.', strength: ['too short', 'weak', 'fair', 'good', 'strong'] },
         onboarding: { title: 'First steps', progress: (done, total) => `${done} of ${total} done`, hide: 'Hide (it comes back after a new setup)', addressNow: (url) => `Now it shows ${url}: in Docker, set ZAPBOT_WEB_URL (or zapbot.web.url) so the links (the QR Code included) open from other devices.`, steps: { login: ['Your access', 'Login and password created.', ''], whatsapp: ['Pair WhatsApp', 'Read the QR Code with the phone of the bot number, right here in Health.', 'Open the QR Code'], address: ['The address of the web', 'The address the links point to.', 'Check'], email: ['Email (optional)', 'The QR Code, the alerts and the backups by email: SMTP and IMAP, saved here (no file to edit).', 'Set up the email'], twoFactor: ['Two-step verification', 'A 6-digit code of an authenticator app at the login.', 'Turn it on'], push: ['Notices on this device', 'An online contact, a /watch match, a price alert, WhatsApp asking to be paired: even with the page closed.', 'Turn them on'], users: ['Who can use the bot', 'For now, only you: add people or groups (bot.users).', 'Choose'] } },
-        stabs: { general: 'General', web: 'Web', email: 'Email', users: 'Users and permissions', elsewhere: 'The settings of the web interface, of the email and of who uses the bot are in the tabs above:', matches: (n) => `${n} found` },
+        stabs: { general: 'General', ai: 'AI', voice: 'Voice', finance: 'Finance', data: 'Data', web: 'Web', email: 'Email', integrations: 'Integrations', users: 'Users and permissions', debug: 'Debug', changed: 'Changed',
+            elsewhere: 'Each subject has its tab above, with its tools (try the AI key, hear the voice, test the RPCs, what a retention frees...):', matches: (n) => `${n} found` },
         accBot: 'The bot', accDenied: 'Denied notice', accFlood: 'Flood protection',
         acc: { botTitle: 'The bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'They use every command, except the ones only for you (the owner).', noAdmins: 'No extra admin: only you.', addAdmin: 'Add admin', removeAdmin: 'Remove admin', removeAdminAsk: 'Remove the admin', pickPerson: 'Pick a person (not a group).',
             users: 'Users (/bot +u)', usersHint: 'Who uses the common commands, in any chat, a whole group or a person only in a group; each with its own rule of commands (+cmd) and usage limits (+limit).', everyone: 'Everyone uses the common commands (no list)', everyoneTitle: 'Who uses the bot', everyoneOnAsk: 'Everyone (in any chat) will use the common commands. Turn it on?', everyoneOffAsk: 'Only the list below will use the common commands (it starts empty). Turn it off?', everyoneOn: '🌍 Everyone uses the common commands: the list, the rules and the limits only apply with this off.',
@@ -120,7 +121,8 @@ const TEXTS = {
         reactionChanged: 'Alterou a reação', reactionRemoved: 'Removeu a reação', autoRefresh: 'Mensagens novas',
         setup: { title: 'Bem-vindo ao ZapBot', intro: 'Escolha o login e a senha desta página. Leva um minuto, e o resto está nos Primeiros passos.', steps: ['Seu acesso', 'E-mail', 'WhatsApp', 'O resto'], login: 'Login', password: 'Senha', passwordHint: 'mínimo 12 caracteres', repeat: 'Repita a senha', show: 'Mostrar a senha', create: 'Criar meu acesso', mismatch: 'As duas senhas estão diferentes.', linkExpired: 'Este link já foi usado ou expirou. Peça um novo: /web -setup no seu privado, ou reinicie o bot.', note: 'O link do log vale uma vez: depois disto, ele não existe mais. A senha fica guardada só como hash.', missing: 'Este ZapBot ainda não tem login. Abra o link que o bot mostrou no log ao iniciar: ele vale uma vez, por 24 h.', missingWhatsApp: 'Já pareado? /web -setup no seu privado do WhatsApp manda um link novo.', strength: ['curta demais', 'fraca', 'razoável', 'boa', 'forte'] },
         onboarding: { title: 'Primeiros passos', progress: (done, total) => `${done} de ${total} feitos`, hide: 'Esconder (volta depois de uma nova configuração)', addressNow: (url) => `Agora aparece ${url}: no Docker, preencha o ZAPBOT_WEB_URL (ou o zapbot.web.url) para os links (o do QR Code também) abrirem de outros aparelhos.`, steps: { login: ['Seu acesso', 'Login e senha criados.', ''], whatsapp: ['Parear o WhatsApp', 'Leia o QR Code com o celular do número do bot, aqui mesmo na Saúde.', 'Abrir o QR Code'], address: ['O endereço da web', 'O endereço para onde os links apontam.', 'Conferir'], email: ['E-mail (opcional)', 'O QR Code, os alertas e os backups por e-mail: SMTP e IMAP, salvos aqui (sem arquivo para editar).', 'Configurar o e-mail'], twoFactor: ['Verificação em duas etapas', 'Um código de 6 dígitos de um app autenticador no login.', 'Ligar'], push: ['Avisos neste aparelho', 'Um contato online, uma ocorrência do /watch, um alerta de preço, o WhatsApp pedindo pareamento: mesmo com a página fechada.', 'Ligar'], users: ['Quem pode usar o bot', 'Por enquanto, só você: libere pessoas ou grupos (bot.users).', 'Escolher'] } },
-        stabs: { general: 'Geral', web: 'Web', email: 'E-mail', users: 'Usuários e permissões', elsewhere: 'As configurações da interface web, do e-mail e de quem usa o bot ficam nas abas acima:', matches: (n) => `${n} encontrado(s)` },
+        stabs: { general: 'Geral', ai: 'IA', voice: 'Voz', finance: 'Finanças', data: 'Dados', web: 'Web', email: 'E-mail', integrations: 'Integrações', users: 'Usuários e permissões', debug: 'Debug', changed: 'Alterados',
+            elsewhere: 'Cada assunto tem sua aba acima, com ferramentas (testar a chave da IA, ouvir a voz, testar os RPCs, quanto uma retenção libera...):', matches: (n) => `${n} encontrado(s)` },
         accBot: 'O bot', accDenied: 'Aviso de negado', accFlood: 'Proteção contra flood',
         acc: { botTitle: 'O bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'Usam todos os comandos, menos os que são só seus (o dono).', noAdmins: 'Nenhum admin extra: só você.', addAdmin: 'Adicionar admin', removeAdmin: 'Tirar admin', removeAdminAsk: 'Tirar o admin', pickPerson: 'Escolha uma pessoa (não um grupo).',
             users: 'Usuários (/bot +u)', usersHint: 'Quem usa os comandos comuns, em qualquer chat, um grupo inteiro ou uma pessoa só num grupo; cada um com a sua regra de comandos (+cmd) e limites de uso (+limit).', everyone: 'Todos usam os comandos comuns (sem lista)', everyoneTitle: 'Quem usa o bot', everyoneOnAsk: 'Todo mundo (em qualquer chat) vai usar os comandos comuns. Ligar?', everyoneOffAsk: 'Só a lista abaixo vai usar os comandos comuns (ela começa vazia). Desligar?', everyoneOn: '🌍 Todos usam os comandos comuns: a lista, as regras e os limites só valem com isto desligado.',
@@ -225,9 +227,15 @@ new MutationObserver(() => {
     if (!title) return;
     const cmd = pageCommand();
     title.dataset.cmd = cmd ?? '';
-    if (!cmd) return;
+    if (!cmd) {
+        const gear = pageGear(state.view);
+        if (gear) title.append(' ', gear);
+        return;
+    }
     const href = `${DOCS_URL}${state.lang === 'pt' ? 'pt-BR/' : ''}commands/${cmd}/`;
     title.append(' ', el('a', { class: 'page-cmd', href, target: '_blank', rel: 'noopener', title: T.docsOf(`/${cmd}`) }, `(/${cmd})`));
+    const gear = pageGear(state.view); // src/web/public/settings.js: the settings of this page
+    if (gear) title.append(' ', gear);
 }).observe(document.body, { childList: true, subtree: true });
 
 const root = document.getElementById('root');
@@ -2993,7 +3001,10 @@ function settingRow(data, refresh, key, prefix) {
     if (env) control = el('span', { class: 'muted', title: T.envForced(env) }, `🔧 ${forced.value} · ${env}`);
     else if (meta.protected) control = el('span', { class: 'muted', title: T.protectedHere }, `🔒 ${meta.secret ? (current ? '••••••••' : T.notSet) : (current || T.notSet)}`);
     else if (meta.type === 'boolean') control = el('input', { type: 'checkbox', class: 'switch', checked: meta.value === 'true', onchange: (event) => save(event.target.checked) });
-    else if (meta.type === 'number') control = el('input', { type: 'number', value: meta.value, onchange: (event) => save(event.target.value) });
+    else if (Array.isArray(meta.options)) {
+        control = el('select', { onchange: (event) => save(event.target.value) },
+            meta.options.map(o => el('option', { value: o, selected: String(meta.value) === String(o) }, String(o))));
+    } else if (meta.type === 'number') control = el('input', { type: 'number', value: meta.value, min: meta.min, max: meta.max, onchange: (event) => save(event.target.value) });
     else if (meta.secret) control = el('input', { type: 'password', autocomplete: 'new-password', placeholder: current ? '••••••••' : T.notSet, onchange: (event) => { if (event.target.value) save(event.target.value); } });
     else control = el('input', { type: 'text', value: meta.value, onchange: (event) => save(event.target.value) });
     const changed = !meta.protected && (meta.secret ? Boolean(current) : String(meta.value) !== String(fallback));
@@ -3011,19 +3022,20 @@ const settingGroups = (data, refresh, groups, prefix) => el('div', { class: 'wp-
  * interface), ✉️ Email, 👥 Users and permissions (src/web/access.js). The filter searches the general table and says
  * how many it finds in the other tabs (a click opens it).
  */
-const SETTINGS_TABS = [['general', '⚙️'], ['web', '🌐'], ['email', '✉️'], ['users', '👥']];
+const SETTINGS_TABS = [['general', '⚙️'], ['ai', '🧠'], ['voice', '🎙️'], ['finance', '💰'], ['data', '🗄️'], ['web', '🌐'], ['email', '✉️'],
+    ['integrations', '🔌'], ['users', '👥'], ['debug', '🐞'], ['changed', '✏️']];
 function settingsTabOf(key) {
     if (key.startsWith('zapbot.web.')) return 'web';
     if (key.startsWith('zapbot.email.')) return 'email';
     if (ACCESS_KEYS.includes(key)) return 'users';
-    return 'general';
+    return extraTabOf(key) ?? 'general'; // src/web/public/settings.js
 }
 function settingsTabs(sections, data, q, again) {
     const S = T.stabs;
     const tab = q ? 'general' : (state.settingsTab ?? 'general'); // filtering: the general table, with counts for the others
     const go = (name) => { state.settingsTab = name; again(); };
     // what the filter finds in each tab (the settings table has every key)
-    const found = { general: 0, web: 0, email: 0, users: 0 };
+    const found = Object.fromEntries(SETTINGS_TABS.map(([name]) => [name, 0]));
     if (q) {
         for (const section of data.sections) {
             section.rows.forEach((row, i) => { if (row.some(cell => cellText(cell).includes(q))) found[settingsTabOf(String(section.ids[i]))]++; });
@@ -3031,10 +3043,11 @@ function settingsTabs(sections, data, q, again) {
     }
     const bar = el('div', { class: 'settings-tabs', role: 'tablist' }, SETTINGS_TABS.map(([name, icon]) =>
         el('button', { class: `settings-tab${tab === name ? ' on' : ''}`, role: 'tab', 'aria-selected': String(tab === name), onclick: () => go(name) },
-            el('span', { class: 'settings-tab-icon' }, icon), el('span', {}, S[name]), q && found[name] ? el('span', { class: 'badge' }, String(found[name])) : null)));
+            el('span', { class: 'settings-tab-icon' }, icon), el('span', {}, S[name]), q && found[name] ? el('span', { class: 'badge' }, String(found[name]))
+                : name === 'changed' && changedKeys(data).length ? el('span', { class: 'badge' }, String(changedKeys(data).length)) : null)));
     if (tab === 'general') {
         const elsewhere = el('div', { class: 'settings-elsewhere muted' }, `💡 ${S.elsewhere} `,
-            SETTINGS_TABS.filter(([name]) => name !== 'general').map(([name, icon]) => el('button', { class: 'chip-link', onclick: () => go(name) },
+            SETTINGS_TABS.filter(([name]) => name !== 'general' && (!q || found[name])).map(([name, icon]) => el('button', { class: 'chip-link', onclick: () => go(name) },
                 `${icon} ${S[name]}${q && found[name] ? ` · ${S.matches(found[name])}` : ''}`)));
         sections.prepend(bar, elsewhere);
         return;
@@ -3049,6 +3062,7 @@ function settingsTabs(sections, data, q, again) {
         sections.replaceChildren(bar, mailPanel(data, again));
         return;
     }
+    if (settingsExtraTab(tab, sections, bar, data, again)) return; // src/web/public/settings.js
     const box = el('div');
     sections.replaceChildren(bar, box);
     accessTab(box, data, again);
