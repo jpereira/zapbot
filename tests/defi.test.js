@@ -1055,6 +1055,19 @@ describe('/defi morpho', () => {
         assert.ok(bot.logs.some(l => l.includes('[MORPHO] Total borrowed: $5,171,721.19')));
     });
 
+    test('-mask: os juros (o custo do empréstimo) continuam visíveis; os saldos viram *', async () => {
+        const market = { ...MARKET_BTC, market: { ...MARKET_BTC.market, state: { ...MARKET_BTC.market.state, borrowApy: 0.05 } } };
+        byNetwork[8453] = user({ marketPositions: [market] });
+        const cost = (MARKET_BTC.state.borrowAssetsUsd * 0.05).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        for (const command of ['/defi morpho', '/defi morpho -m']) {
+            const [r] = await bot.reply(command);
+            assert.match(r, /💸 \*JUROS\* _\(por ano, nas taxas de hoje\)_/, command);
+            assert.ok(r.includes(`Custa: \`$${cost}\` _(APY 5.00%)_`), `${command}: ${r}`);
+            assert.match(r, /Líquido: `-\$[\d,.]+` \/ ano · `-\$[\d,.]+` \/ mês/, command);
+        }
+        assert.match((await bot.reply('/defi morpho -m'))[0], /Posição líquida\*\n`\$[*,.]+`/, 'the balance stays masked');
+    });
+
     test('as taxas: Rate do mercado (custo), APY do vault (líquido da taxa dele), recompensas à parte; taxa absurda descartada', async () => {
         const { readRegistration } = bot.src('commands/defi');
         const market = { ...MARKET_BTC, market: { ...MARKET_BTC.market, state: { ...MARKET_BTC.market.state, borrowApy: 0.05, netBorrowApy: 0.04, supplyApy: 0.045 } } };
