@@ -1329,3 +1329,6 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
     .print-report th { position: static; }
     @page { size: A4; margin: 12mm; }
 }
+/* the command of a page beside its title, a link to its documentation */
+.page-cmd { font-size: .6em; font-weight: 500; color: var(--muted, #8696a0); text-decoration: none; font-family: ui-monospace, Menlo, monospace; vertical-align: middle; }
+.page-cmd:hover { text-decoration: underline; color: var(--accent, #00a884); }
