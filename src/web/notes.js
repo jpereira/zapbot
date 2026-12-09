@@ -433,6 +433,21 @@ async function deleteNote(token, id) {
     return { ok: true };
 }
 
+// Many at once (the web's "Delete selected"): each with the same checks; nothing is deleted if one is refused
+async function deleteNotes(token, ids) {
+    const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter(Number.isInteger))];
+    if (!list.length) return { ok: false, error: 'ids: required' };
+    if (list.length > 1000) return { ok: false, error: 'ids: at most 1000' };
+    const locked = await protectedTags();
+    for (const id of list) {
+        const row = await dbGet('SELECT id, tag FROM notes WHERE id = ?', [id]);
+        if (!row) return { ok: false, error: `note #${id}: not found` };
+        if (locked.has(row.tag) && !keyOf(token, row.tag)) return { ok: false, error: `note #${id}: locked, unlock the tag first` };
+    }
+    for (const id of list) await deleteNote(token, id);
+    return { ok: true, deleted: list.length };
+}
+
 const reset = () => { keys.clear(); attempts.clear(); };
 
-module.exports = { NONE, addNote, addTag, copyNote, copyTag, deleteNote, deleteTag, editTag, moveNote, moveTag, forget, listNotes, listTags, lockTag, noteMedia, notesPdf, reset, unlockTag, updateNote };
+module.exports = { NONE, addNote, addTag, copyNote, copyTag, deleteNote, deleteNotes, deleteTag, editTag, moveNote, moveTag, forget, listNotes, listTags, lockTag, noteMedia, notesPdf, reset, unlockTag, updateNote };

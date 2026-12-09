@@ -417,16 +417,20 @@ async function contactProfile(id) {
 const noPhotos = new Map();     // key → when it had no photo
 const NO_PHOTO_TTL_MS = 30 * 60 * 1000;
 
-async function chatPhoto(chatId) {
-    const id = String(chatId ?? '');
-    if (!/^[\w.+-]+@(?:c\.us|lid|g\.us)$/.test(id)) return null;
+async function chatPhoto(chatId, { fresh = false } = {}) {
+    const asked = String(chatId ?? '');
+    if (!/^[\w.+-]+@(?:c\.us|lid|g\.us)$/.test(asked)) return null;
+    // a LID (WhatsApp's own id) by its phone when it is known: the photo and its cache are the phone's
+    const id = asked.endsWith('@lid') ? (await withTimeout(resolveLidToPhone(asked).catch(() => null), NAME_TIMEOUT_MS)) ?? asked : asked;
     const key = id.endsWith('@g.us') ? id.split('@')[0] : digits(id);
     if (!key) return null;
     const cached = path.join(CONTACTS_DIR, `${key}.jpg`);
     if (await fs.pathExists(cached)) return fs.readFile(cached);
     if (!client.pupPage) return null;
-    // Without a photo (or private): not asked again for a while, each ask is a round trip to WhatsApp of up to 15 s
-    if (Date.now() - (noPhotos.get(key) ?? 0) < NO_PHOTO_TTL_MS) return null;
+    // Without a photo (or private): not asked again for a while, each ask is a round trip to WhatsApp of up to 15 s;
+    // fresh (a contact just added to the monitor): asked again now
+    if (fresh) noPhotos.delete(key);
+    else if (Date.now() - (noPhotos.get(key) ?? 0) < NO_PHOTO_TTL_MS) return null;
 
     const source = { getProfilePicUrl: () => client.getProfilePicUrl(id) };
     const { photo } = await withTimeout(contactPhoto(source, key), 15000) ?? {};

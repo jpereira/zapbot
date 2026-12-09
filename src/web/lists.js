@@ -156,7 +156,7 @@ async function aliases() {
         sections: [{
             title: 'aliases', columns: ['shortcut', 'command', 'description', 'flags'],
             // Each flag is a button in the list (🔇/🔊 quiet, 🔒/🔓 only you), the same as -q and -p in the edit form
-            rows: rows.map(a => [a.name, a.command, a.description, {
+            rows: rows.map(a => [a.name, { text: a.command, code: true }, a.description, {
                 text: `${a.quiet ? '🔇' : ''}${a.owner_only ? '🔒' : ''}`,
                 flags: [{ name: 'quiet', on: Boolean(a.quiet), icons: ['🔇', '🔊'] }, { name: 'ownerOnly', on: Boolean(a.owner_only), icons: ['🔒', '🔓'] }]
             }]),

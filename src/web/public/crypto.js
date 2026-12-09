@@ -10,7 +10,7 @@ const CRYPTO_TEXT = {
     en: {
         mask: 'Hide values', unmask: 'Show values', maskHint: 'Hides amounts, balances, values and addresses (to share the screen); HF, LTV, oracle and liquidation prices, the range and the fees stay',
         title: 'Finance', subtitle: 'DeFi positions with their alerts, the wallets watched with what comes in and goes out, and the price alerts of crypto and stocks. /defi, /wallet, /crypto and /stocks in WhatsApp.',
-        tabs: { defi: 'DeFi', wallets: 'Wallets', report: '📊 Report', alerts: '🔔 Alerts' },
+        tabs: { report: '📊 Report', wallets: 'Wallets', defi: 'DeFi', alerts: '🔔 Alerts' },
         credits: (n, min) => `Blockscout: ${n} credits left today · each EVM wallet read every ${min} min`, etherscanBy: (chains) => ` · ${chains} by Etherscan`, creditsUnknown: (min) => `Blockscout: each EVM wallet read every ${min} min`,
         creditsHint: 'The key\'s credits of the day (the free plan: 100 thousand, back at midnight UTC). An EVM wallet without changes costs one request; the reads space out so the credits last the day.',
         tx: { send: 'Send', receive: 'Receive', self: 'Self', gas: 'Gas fee', hideScam: 'Hide fraudulent transactions', noMore: (d) => `No more transactions in the last ${d} days.`,
@@ -87,7 +87,7 @@ const CRYPTO_TEXT = {
     pt: {
         mask: 'Ocultar valores', unmask: 'Mostrar valores', maskHint: 'Esconde quantidades, saldos, valores e endereços (para compartilhar a tela); HF, LTV, preços do oráculo e de liquidação, a faixa e as taxas ficam',
         title: 'Finanças', subtitle: 'As posições DeFi com os alertas, as carteiras acompanhadas com o que entra e sai, e os alertas de preço de cripto e ações. /defi, /wallet, /crypto e /stocks no WhatsApp.',
-        tabs: { defi: 'DeFi', wallets: 'Carteiras', report: '📊 Relatório', alerts: '🔔 Alertas' },
+        tabs: { report: '📊 Relatório', wallets: 'Carteiras', defi: 'DeFi', alerts: '🔔 Alertas' },
         credits: (n, min) => `Blockscout: ${n} créditos restantes hoje · cada carteira EVM lida a cada ${min} min`, etherscanBy: (chains) => ` · ${chains} pelo Etherscan`, creditsUnknown: (min) => `Blockscout: cada carteira EVM lida a cada ${min} min`,
         creditsHint: 'Os créditos do dia da chave (no plano grátis, 100 mil, renovados à meia-noite UTC). Uma carteira EVM sem mudança custa uma consulta; as leituras se espaçam para os créditos durarem o dia.',
         tx: { send: 'Envio', receive: 'Recebimento', self: 'Para si mesmo', gas: 'Taxa de gás', hideScam: 'Ocultar transações fraudulentas', noMore: (d) => `Não há mais transações nos últimos ${d} dias.`,
@@ -164,7 +164,7 @@ const CRYPTO_TEXT = {
 };
 
 const CT = () => (state.lang === 'pt' ? CRYPTO_TEXT.pt : CRYPTO_TEXT.en);
-const cryptoUi = { tab: 'defi', wallet: null, days: 30, direction: '', mask: true, period: 30, hideSpam: true, hideDust: true, group: null, chain: '', q: '', walletTab: 'tokens' };
+const cryptoUi = { tab: 'report', wallet: null, days: 30, direction: '', mask: true, period: 30, hideSpam: true, hideDust: true, group: null, chain: '', q: '', walletTab: 'tokens' };
 // Masked (like /defi -mask): amounts, balances, values and addresses become *, keeping the format; the HF, LTV,
 // oracle and liquidation prices, the range and the fees to collect stay
 const cryptoMask = (text) => (cryptoUi.mask ? String(text).replace(/[0-9]/g, '*') : text);
