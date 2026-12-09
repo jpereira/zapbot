@@ -156,13 +156,14 @@
         "w"
       ],
       "values": [
-        "<0x...>"
+        "<0x...|#carteira>"
       ],
-      "desc": "Cadastra a carteira (EVM: 0x e 40 caracteres hexadecimais; Aptos, na Liquidswap: 0x e até 64): o bot lê todas as posições abertas dela.",
+      "desc": "Cadastra a carteira (EVM: 0x e 40 caracteres hexadecimais; Aptos, na Liquidswap: 0x e até 64): o bot lê todas as posições abertas dela. No lugar do endereço, uma carteira do /wallet: #2, o nome dela, /regex/ ou L1* (cada endereço EVM, com o nome dela).",
       "ex": [
         "/defi prjx -w <0x...>",
         "/defi liquidswap -w <0x...>",
-        "/defi morpho -w <0x...>"
+        "/defi morpho -w <0x...>",
+        "/defi aave -w #2"
       ]
     },
     {

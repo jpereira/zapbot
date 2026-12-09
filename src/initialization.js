@@ -469,6 +469,10 @@ async function initializeDb() {
     await migrateDefiForAddressAndWallet();
     await dbRun(CREATE_DEFI_POSITIONS);
     await addColumns('defi_positions', { name: 'TEXT', ...ALERT_DEFI_COLUMNS });
+    // the /wallet wallet of a registration (src/defi/linked.js) and whether the bot made it or you did
+    await addColumns('defi_positions', { wallet_id: 'INTEGER', auto: 'INTEGER NOT NULL DEFAULT 0' });
+    // a registration the bot made and you removed (/defi -rm): not made again
+    await dbRun('CREATE TABLE IF NOT EXISTS defi_link_skips (protocol TEXT NOT NULL, address TEXT NOT NULL, PRIMARY KEY (protocol, address))');
     // the value of each DeFi registration at the last read of each day (the history of Crypto > Report of the web)
     await dbRun(`
         CREATE TABLE IF NOT EXISTS defi_daily (

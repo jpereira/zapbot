@@ -59,7 +59,6 @@ shows are in Portuguese; the ones here are in English).
 | `debug.filter` | text (can be empty) | *(empty)* | `/regex/flags` filter for the logs during debug. Empty: no filter; `/debug -off` clears it. The filter applies after startup; matches are highlighted in the console with colors |
 | `debug.level` | 0–3 | `0` | Debug level: 0 basic, 1 what the bot is calling (commands, database, requests, processes, email, WhatsApp), one line each, 2 the same calls with their arguments and every function of the modules, 3 results and Chromium. See [`/debug`](commands/debug.md) |
 | `defi.aave.chains` | list | `1 8453` | Networks (chain id) where [`/defi aave`](commands/defi.md#aave-v3) looks for positions: `1` (Ethereum), `8453` (Base) |
-| `defi.aave.wallet` | text (can be empty) | *(empty)* | Wallet for [`/defi aave`](commands/defi.md#aave-v3) when no wallet is registered, used when `AAVE_WALLET_ADDRESS` is not in `config/default.env` |
 | `defi.alert.intervalMin` | 1–1440 | `10` | Interval (minutes) between [`/defi -alert`](commands/defi.md#out-of-range-alert) checks; it queries the positions on Solana and HyperEVM, depending on the protocol |
 | `defi.aptos.apikey` | text (can be empty) | *(empty)* | Aptos API key ([Geomi](https://geomi.dev/docs/start)) used by [`/defi liquidswap`](commands/defi.md#liquidswap), when `APTOS_API_KEY` is not in `config/default.env`. Optional: without it, the anonymous per-IP limit applies, which is enough for the bot. Shown masked |
 | `defi.aptos.indexer` | URL | `https://api.mainnet.aptoslabs.com/v1/graphql` | Aptos GraphQL indexer used by [`/defi liquidswap`](commands/defi.md#liquidswap) to find the wallet's positions |
@@ -69,7 +68,6 @@ shows are in Portuguese; the ones here are in English).
 | `defi.hyperevm.rpc` | URL | `https://rpc.hyperliquid.xyz/evm` | HyperEVM RPC used by [`/defi`](commands/defi.md) on Project X. The public one limits queries; a private RPC usually has the key in the URL. Shown masked |
 | `defi.morpho.api` | URL | `https://api.morpho.org/graphql` | Official Morpho GraphQL API, used by [`/defi morpho`](commands/defi.md#morpho) |
 | `defi.morpho.chains` | list | `8453` | Networks (chain id) where [`/defi morpho`](commands/defi.md#morpho) looks for positions: `8453` (Base), `1` (Ethereum)... |
-| `defi.morpho.wallet` | text (can be empty) | *(empty)* | Wallet for [`/defi morpho`](commands/defi.md#morpho) when no wallet is registered, used when `MORPHO_WALLET_ADDRESS` is not in `config/default.env` |
 | `defi.solana.rpc` | URL | `https://api.mainnet-beta.solana.com` | Solana RPC used by [`/defi`](commands/defi.md#solana-rpc). Shown masked (the URL usually carries the key) |
 | `draw.footer` | on/off | `on` | Adds the tip "💡 Drawn by ChatGPT" to the "image generated below" notice of /draw and /gpt -img and -gif. -quiet (-q) hides it on the call. |
 | `flows.enabled` | on/off | `on` | The [automatic service](flows.md) ([`/flow`](commands/flow.md)): off, no flow starts nor answers (the open conversations wait) |

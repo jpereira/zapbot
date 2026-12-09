@@ -13,6 +13,7 @@ carteira; a primeira leitura só registra o passado. A web tem o mesmo, com filt
 | `-list`, `-l` | As carteiras: o saldo (e em US$), o que entrou e saiu em 30 dias, o último movimento e o alerta |
 | `-add`, `-a` | Adiciona uma carteira: a rede (`btc`, `eth`, `base`, `arbitrum`, `optimism`, `polygon`, `sol`, ou `evm` para todas essas EVM; sem ela, deduzida pelo endereço: um `0x` vai para toda rede EVM em que ele é usado), o endereço e um nome (opcional) |
 | `-history`, `-hi` | Os movimentos de uma carteira nos últimos dias (padrão 7), com os totais |
+| `-defi` | O `/defi` lê toda carteira EVM e Solana; `off` tira uma (ou `all`), `on` coloca de volta |
 | `-alert`, `-al` | Liga (`on`) ou desliga (`off`) o aviso de movimentos novos de uma carteira (ou `all`) |
 | `-min` | Só avisa movimentos de pelo menos tantos US$ (`0`: todos); com um mínimo, um token sem preço conhecido não avisa |
 | `-name`, `-n` | Renomeia uma carteira |

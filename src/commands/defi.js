@@ -18,15 +18,15 @@ const { describeDestinations, destinationsSaved, extractDestinations, recipients
 const { language, t } = require('../i18n');
 const { printError } = require('../log');
 const { GetOptFromCommand } = require('../options');
-const { envOuSetting, getSetting } = require('../settings');
+const { getSetting } = require('../settings');
 const { formatData, plural } = require('../util/format');
+const linked = require('../defi/linked');
 
 /*
  * /defi: registered positions from Orca (Solana), Project X (HyperEVM), the
  * Liquidswap (Aptos) and Morpho (loans, on Base and the defi.morpho.chains networks).
  * /defi                      → the "Position Details" of all of them
- * /defi orca|prjx|liquidswap|morpho  → only those of that protocol (morpho with no registration:
- * the MORPHO_WALLET_ADDRESS wallet or defi.morpho.wallet)
+ * /defi orca|prjx|liquidswap|morpho  → only those of that protocol
  * /defi -l                   → lists the registrations
  *   /defi -rm <nº...|all>      → remove
  * /defi orca -address <address> [-pool <address>] [-nft <mint>]  → registers a position
@@ -488,7 +488,8 @@ async function limitOrRepeated(msg, protocol, address, end) {
         await msg.reply(t('defi.alreadyRegistered', { addr: end(address), cmd: protocol, ...protocolInfo(protocol) }));
         return true;
     }
-    if ((await dbGet('SELECT COUNT(*) AS n FROM defi_positions')).n >= MAX_POSITIONS) {
+    // the ones the bot made from /wallet do not count
+    if ((await dbGet('SELECT COUNT(*) AS n FROM defi_positions WHERE auto = 0')).n >= MAX_POSITIONS) {
         await msg.reply(t('defi.limit', { max: MAX_POSITIONS }));
         return true;
     }
@@ -555,6 +556,15 @@ async function registerWallet(msg, o, protocol, end) {
         await msg.reply(t('defi.walletMissing', { proto: protocol, example: type.example }));
         return;
     }
+    // Not an address: a /wallet wallet (#2, its name, /regex/, L1*), each EVM address of it registered
+    if (!type.validate(typed) && type === WALLETS.evm) {
+        const picked = (await require('./wallet').pick(typed) ?? []).filter(w => /^0x[0-9a-f]{40}$/i.test(w.address));
+        const addresses = [...new Map(picked.map(w => [w.address.toLowerCase(), w])).values()];
+        if (addresses.length) {
+            for (const w of addresses) await registerWallet(msg, { ...o, wallet: w.address, name: o.name || w.name || null }, protocol, end);
+            return;
+        }
+    }
     if (!type.validate(typed)) {
         await msg.reply(type.error(typed));
         return;
@@ -565,6 +575,12 @@ async function registerWallet(msg, o, protocol, end) {
 
     // Already registered, with -name: changes the name
     const existing = await dbGet('SELECT * FROM defi_positions WHERE protocol = ? AND wallet = ?', [protocol, wallet]);
+    // one the bot made from /wallet: now yours (it stays with /wallet -defi off)
+    if (existing?.auto) {
+        await dbRun('UPDATE defi_positions SET auto = 0, name = COALESCE(?, name) WHERE id = ?', [nickname, existing.id]);
+        await msg.reply(t('defi.adopted', { desc: describe({ ...existing, name: nickname ?? existing.name }, end) }));
+        return;
+    }
     if (existing && nickname) {
         await dbRun('UPDATE defi_positions SET name = ? WHERE id = ?', [nickname, existing.id]);
         await msg.reply(t('defi.renamed', { desc: describe({ ...existing, name: nickname }, end) }));
@@ -657,11 +673,32 @@ const TIP_RPC = {
 };
 
 async function showPositions(msg, positions, end, { full = false, m = SHOW } = {}) {
+    // several /wallet wallets: grouped by wallet, a 👛 line on top of each one's first message
+    const wallets = new Map((await dbAll('SELECT id, address, name FROM crypto_wallets')).map(w => [w.id, w]));
+    const owner = (p) => (p.wallet_id != null && wallets.has(p.wallet_id) ? p.wallet_id : null);
+    const owners = [...new Set(positions.map(owner))];
+    const grouped = owners.filter(id => id != null).length > 1 || (owners.length > 1 && owners.includes(null));
+    if (grouped) positions = owners.flatMap(id => positions.filter(p => owner(p) === id));
+    let headed = null;
+    const header = (p) => {
+        const id = owner(p);
+        if (!grouped || id === headed || id == null) return '';
+        headed = id;
+        const w = wallets.get(id);
+        return `👛 *${w.name || end(w.address)}* · ${end(w.address)}\n\n`;
+    };
+    // the ones the bot made with nothing open: one line at the end, not a message each
+    const empty = [];
+    const { saveStatus } = require('../defi/alerts');
     for (const p of positions) {
+        if (!full && linked.emptyFresh(p)) { empty.push(p); continue; }
         try {
-            const { texts } = await readRegistration(p, end, { full, m });
-            if (!texts.length) await msg.reply(t('defi.noOpen', { desc: describe(p, end) }));
-            for (const text of texts) await msg.reply(text);
+            const wasRead = await readRegistration(p, end, { full, m });
+            const { texts } = wasRead;
+            if (p.auto) await saveStatus(p, wasRead).catch(() => {});
+            if (!texts.length && p.auto) { empty.push(p); continue; }
+            if (!texts.length) await msg.reply(header(p) + t('defi.noOpen', { desc: describe(p, end) }));
+            for (const [k, text] of texts.entries()) await msg.reply((k ? '' : header(p)) + text);
         } catch (err) {
             printError(`/defi ${walletAddress(p)}:`, err.response?.status ?? '', err.message);
             // Morpho and Aave already bring the readable reason (and the details stayed in the log)
@@ -669,6 +706,11 @@ async function showPositions(msg, positions, end, { full = false, m = SHOW } = {
                 ? t('defi.readFailed', { desc: describe(p, end), reason: err.reason, tip: tip(WALLET_TIP, p.protocol) })
                 : t('defi.readFailed', { desc: describe(p, end), reason: `${err.message}.`, tip: tip(TIP_RPC, p.protocol) }));
         }
+    }
+    if (empty.length) {
+        const count = {};
+        for (const p of empty) count[PROTOCOLS[p.protocol]] = (count[PROTOCOLS[p.protocol]] ?? 0) + 1;
+        await msg.reply(t('defi.linkedEmpty', { list: Object.entries(count).map(([name, n]) => `${name} (${n})`).join(', ') }));
     }
 }
 
@@ -911,45 +953,6 @@ function textAave(r, end = short, name = null, { full = false, m = SHOW } = {}) 
     sections.push(walletFooter(r, end, name, networks.map(x => x.network).join(', ') || '-', networks.length > 1));
 
     return sections.join(`\n\n${SEPARATOR}\n\n`);
-}
-
-/*
- * /defi morpho or /defi aave with nothing registered: the wallet from .env
- * (MORPHO_WALLET_ADDRESS, AAVE_WALLET_ADDRESS) or from the setting, queried on the spot.
- */
-const DO_ENV = {
-    morpho: {
-        name: 'Morpho', env: 'MORPHO_WALLET_ADDRESS', setting: 'defi.morpho.wallet', read: positionsMorpho,
-        empty: (r) => !r.positions.length,
-        noPosition: (end, wallet) => t('defi.noPosition', { head: '🦋 *MORPHO*', wallet: end(wallet), chains: getSetting('defi.morpho.chains').join(', ') }),
-        text: (r, end, { m }) => textMorpho(r, end, null, m)
-    },
-    aave: {
-        name: 'Aave', env: 'AAVE_WALLET_ADDRESS', setting: 'defi.aave.wallet', read: positionsAave,
-        empty: (r) => !r.networks.length && !r.failures.length,
-        noPosition: (end, wallet) => t('defi.noPosition', { head: '🟣 *AAVE V3*', wallet: end(wallet), chains: getSetting('defi.aave.chains').join(', ') }),
-        text: (r, end, options) => textAave(r, end, null, options)
-    }
-};
-
-async function envShow(msg, protocol, end, options) {
-    const d = DO_ENV[protocol];
-    const wallet = envOuSetting(d.env, d.setting);
-    if (!wallet) {
-        await msg.reply(t('defi.walletNotConfigured', { name: d.name, env: d.env, setting: d.setting, proto: protocol }));
-        return;
-    }
-
-    let r;
-    try {
-        r = await d.read(wallet);
-    } catch (err) {
-        if (!err.reason) printError(`[${d.name.toUpperCase()}] Unexpected error:`, err.message);
-        await msg.reply(t('defi.queryError', { name: d.name, reason: err.reason ?? t('defi.noData') }));
-        return;
-    }
-
-    await msg.reply(d.empty(r) ? d.noPosition(end, wallet) : d.text(r, end, options));
 }
 
 /*
@@ -1253,6 +1256,7 @@ async function removePosition(msg, o, argv, positions, end) {
     const parts = [o.rm, ...argv].join(' ').toLowerCase().split(/[\s,]+/).filter(Boolean);
 
     if (parts.includes('all')) {
+        for (const p of positions) await linked.skip(p);
         await dbRun('DELETE FROM defi_positions');
         await msg.reply(`🗑️ ${plural(positions.length, t('defi.registryRemoved'), t('defi.registriesRemoved'))}.`);
         return;
@@ -1267,7 +1271,10 @@ async function removePosition(msg, o, argv, positions, end) {
     }
 
     const removed = numbers.map(n => positions[n - 1]);
-    for (const p of removed) await dbRun('DELETE FROM defi_positions WHERE id = ?', [p.id]);
+    for (const p of removed) {
+        await linked.skip(p);
+        await dbRun('DELETE FROM defi_positions WHERE id = ?', [p.id]);
+    }
     await msg.reply(removed.length === 1
         ? t('defi.removedOne', { desc: describe(removed[0], end) })
         : `${t('defi.removedMany', { n: removed.length })}\n${removed.map(p => `• ${describe(p, end)}`).join('\n')}`);
@@ -1280,7 +1287,9 @@ const alertBell = (p) => (p.alert ? ` 🔔${p.alert_fees ? ` ≥ ${fmtUsd(p.aler
 function listText(positions, end, endPool = end) {
     const line = (p, i) => `${i + 1}. ${PROTOCOLS[p.protocol] ?? p.protocol} · ` +
         (WALLET.includes(p.protocol) ? walletWithName(p, end) : `${positionWithName(p, end)} · pool ${endPool(p.pool)}`) +
-        ` ${t('defi.since', { date: formatData(p.created_at).split(',')[0] })}${alertBell(p)}`;
+        ` ${t('defi.since', { date: formatData(p.created_at).split(',')[0] })}${alertBell(p)}` +
+        // 🔗 made from /wallet; empty: read not long ago with nothing open
+        `${p.auto ? ' 🔗' : ''}${linked.emptyFresh(p) ? ` · ${t('defi.emptyMark')}` : ''}`;
 
     return `${t('defi.listTitle', { n: positions.length })}\n\n${positions.map(line).join('\n')}\n\n` +
         t('defi.listFooter');
@@ -1308,6 +1317,9 @@ async function handleHf(msg, which, argv, positions) {
 
 async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
     await dbReady;
+    // the /wallet wallets: their registrations, before anything reads them
+    await linked.syncLinked();
+    await linked.discoverOrca().catch(err => printError('/defi: discovering the wallets positions:', err.message));
 
     // In your private chat, addresses and wallets come in full; outside it, abbreviated
     const inPrivate = (await chatCurrentIds(chatId)).includes(client.info?.wid?._serialized);
@@ -1407,12 +1419,6 @@ async function cmdDefi({ msg, opts: commandOpts, args, chatId }) {
 
     // /defi: the Position Details of all; /defi orca, prjx, liquidswap or morpho: only that one
     const chosen = positions.filter(x => !protocol || x.protocol === protocol);
-
-    // Morpho and Aave with no registration: the .env wallet (or the setting's), queried on the spot
-    if (DO_ENV[protocol] && !chosen.length) {
-        await envShow(msg, protocol, end, show);
-        return;
-    }
 
     if (!chosen.length) {
         await msg.reply(protocol ? t('defi.nothingRegistered', { ...protocolInfo(protocol), examples: examples() }) : empty);

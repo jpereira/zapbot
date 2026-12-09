@@ -410,15 +410,6 @@ const SETTINGS_SCHEMA = {
             return v;
         }
     },
-    'defi.aave.wallet': {
-        default: '',
-        type: 'string',
-        allowEmpty: true,
-        validate: (v) => {
-            if (!/^0x[0-9a-fA-F]{40}$/.test(v)) throw new Error(t('adm.settings.badWallet', { v }));
-            return v;
-        },
-    },
     'defi.alert.intervalMin': {
         default: 10,
         type: 'number', min: 1, max: 1440,
@@ -470,15 +461,6 @@ const SETTINGS_SCHEMA = {
             if (!/^\d+$/.test(v)) throw new Error(t('adm.settings.badChainId', { v }));
             return v;
         }
-    },
-    'defi.morpho.wallet': {
-        default: '',
-        type: 'string',
-        allowEmpty: true,
-        validate: (v) => {
-            if (!/^0x[0-9a-fA-F]{40}$/.test(v)) throw new Error(t('adm.settings.badWallet', { v }));
-            return v;
-        },
     },
     'defi.solana.rpc': {
         default: 'https://api.mainnet-beta.solana.com',

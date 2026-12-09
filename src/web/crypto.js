@@ -31,11 +31,18 @@ function recipientsOf(p) {
 }
 
 async function defiList() {
+    const linked = require('../defi/linked');
+    await linked.syncLinked();
     const rows = await dbAll('SELECT * FROM defi_positions ORDER BY id');
+    const wallets = new Map((await dbAll('SELECT id, address, name FROM crypto_wallets')).map(w => [w.id, w]));
+    // the ones made from /wallet with nothing open: counted, not a card each
+    const empty = rows.filter(p => linked.emptyFresh(p));
     return {
         protocols: Object.entries(PROTOCOLS).map(([key, v]) => ({ key, ...v })),
-        positions: rows.map((p, i) => ({
-            n: i + 1, id: p.id, protocol: p.protocol, name: p.name, wallet: p.wallet, address: p.address,
+        emptyLinked: empty.map(p => ({ protocol: p.protocol, name: p.name, wallet: p.wallet ?? p.address })),
+        positions: rows.map((p, i) => ({ p, i })).filter(({ p }) => !empty.includes(p)).map(({ p, i }) => ({
+            n: i + 1, id: p.id, protocol: p.protocol, name: p.name, wallet: p.wallet, address: p.address, auto: Boolean(p.auto),
+            owner: wallets.has(p.wallet_id) ? { id: p.wallet_id, name: wallets.get(p.wallet_id).name, address: wallets.get(p.wallet_id).address } : null,
             kind: PROTOCOLS[p.protocol]?.kind ?? 'liquidity',
             alert: Boolean(p.alert), alertHf: p.alert_hf, alertFees: p.alert_fees, inRange: p.in_range, hfNotified: Boolean(p.hf_notified),
             recipients: recipientsOf(p), status: parse(p.last_status), readAt: p.last_read_at
@@ -70,7 +77,7 @@ const DEFI = {
         const info = PROTOCOLS[protocol];
         if (!info) throw new CryptoError('protocol: one of orca, prjx, liquidswap, morpho, aave');
         const name = String(body.name ?? '').trim().slice(0, 40) || null;
-        if ((await dbGet('SELECT COUNT(*) AS n FROM defi_positions')).n >= MAX_POSITIONS) throw new CryptoError(`at most ${MAX_POSITIONS} registrations`);
+        if ((await dbGet('SELECT COUNT(*) AS n FROM defi_positions WHERE auto = 0')).n >= MAX_POSITIONS) throw new CryptoError(`at most ${MAX_POSITIONS} registrations`);
         if (info.by === 'wallet') {
             const typed = String(body.wallet ?? '').trim();
             const ok = protocol === 'liquidswap' ? isAddressAptos(typed) : isAddressEvm(typed);
@@ -115,6 +122,7 @@ const DEFI = {
     },
     async delete(body) {
         const p = await positionOf(body.id);
+        await require('../defi/linked').skip(p);
         await dbRun('DELETE FROM defi_positions WHERE id = ?', [p.id]);
         return { ok: true };
     }
@@ -139,7 +147,7 @@ async function walletsList() {
             tokens, tokensUsd: priced.length ? priced.reduce((n, x) => n + x.usd, 0) : null, tokensCount: priced.length,
             n: i + 1, id: w.id, chain: w.chain, chainName: W.CHAINS[w.chain]?.name ?? w.chain, icon: W.CHAINS[w.chain]?.icon ?? '🪙',
             symbol: W.CHAINS[w.chain]?.symbol ?? '', address: w.address, name: w.name, url: W.addressUrl(w.chain, w.address),
-            balance: w.balance, balanceUsd: price != null ? w.balance * price : w.balance_usd, price, alert: w.alert, minUsd: w.min_usd, recipients: w.recipients,
+            balance: w.balance, balanceUsd: price != null ? w.balance * price : w.balance_usd, price, alert: w.alert, defi: w.defi !== 0, defiChain: W.isEvmOrSol(w.chain), minUsd: w.min_usd, recipients: w.recipients,
             checkedAt: w.last_check_at, error: w.last_error, in30: s.inUsd, out30: s.outUsd, count30: s.count, last: s.last
         });
     }
@@ -163,7 +171,7 @@ function walletGroups(wallets) {
         let g = groups.get(w.address);
         if (!g) {
             g = { key: w.address, n: groups.size + 1, address: w.address, name: w.name, evm: W.isEvm(w.chain), url: w.url, ids: [], chains: [], assets: [],
-                alert: w.alert, minUsd: w.minUsd, recipients: w.recipients, totalUsd: 0, in30: 0, out30: 0, count30: 0, last: null };
+                alert: w.alert, defi: w.defi, defiChain: w.defiChain, minUsd: w.minUsd, recipients: w.recipients, totalUsd: 0, in30: 0, out30: 0, count30: 0, last: null };
             groups.set(w.address, g);
         }
         g.name ??= w.name;
@@ -284,7 +292,7 @@ const WALLET = {
         return { ok: true };
     },
     async edit(body) {
-        const r = await W.editWallet(Number(body.id), { name: body.name, alert: body.alert, minUsd: body.minUsd, recipients: body.recipients });
+        const r = await W.editWallet(Number(body.id), { name: body.name, alert: body.alert, minUsd: body.minUsd, recipients: body.recipients, defi: body.defi });
         if (!r.ok) throw new CryptoError(r.error);
         // asked in the form: also on every other EVM chain the address is used on (with the settings just saved)
         return body.everyEvm ? WALLET.evm({ id: body.id }) : { ok: true };

@@ -6,7 +6,7 @@ const { OWNER } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/wallet',
-    usage: '/wallet [-list | -add [chain] <address> [name] | -history <#> [days] | -alert <#|all> <on|off> | -min <#> <US$> | -name <#> <name> | -check [#] | -rm <#|all>]',
+    usage: '/wallet [-list | -add [chain] <address> [name] | -history <#> [days] | -alert <#|all> <on|off> | -defi <#|all> <on|off> | -min <#> <US$> | -name <#> <name> | -check [#] | -rm <#|all>]',
     summary: 'Watches crypto wallets: what comes in and goes out',
     help: '🪙 Like the watch list of an explorer: each wallet is read every wallets.intervalMin minutes and each movement is kept (wallets.retentionDays): received or sent, from where or to where, how much, of what coin or token, in US$, the fee, pending or confirmed. A new movement notifies (in your private chat, or where the web says), from the least in US$ of the wallet up; the first read only records. Chains: btc, eth, base, arbitrum, optimism, polygon, sol. In the web: Crypto → Wallets.',
     ex: ['/wallet', '/wallet -add eth 0x12b2C3d4E5f60718293A4b5C6d7E8f9012345678 Cold', '/wallet -history 1 7', '/wallet -min 1 100'],
@@ -34,6 +34,12 @@ module.exports = {
             values: [],
             desc: 'Turns the notice of new movements of a wallet (or all) on or off.',
             ex: ['/wallet -alert 1 off', '/wallet -alert all on']
+        },
+        {
+            opts: ['defi'],
+            values: [],
+            desc: 'Every EVM and Solana wallet is read by /defi (Aave, Morpho, Project X, Orca); off takes one (or all) out of it, on brings it back.',
+            ex: ['/wallet -defi 2 off', '/wallet -defi all on']
         },
         {
             opts: ['min'],

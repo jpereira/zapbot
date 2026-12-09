@@ -85,6 +85,8 @@ async function createTables() {
     if (!walletColumns.includes('full_at')) await dbRun('ALTER TABLE crypto_wallets ADD COLUMN full_at INTEGER');
     // the block the last read by Etherscan got to (null: read by Blockscout; the next by Etherscan starts over)
     if (!walletColumns.includes('cursor_block')) await dbRun('ALTER TABLE crypto_wallets ADD COLUMN cursor_block INTEGER');
+    // in /defi: its positions are read with the others (src/defi/linked.js)
+    if (!walletColumns.includes('defi')) await dbRun('ALTER TABLE crypto_wallets ADD COLUMN defi INTEGER NOT NULL DEFAULT 1');
     // the tokens marked as spam (by chain and contract, for all the wallets): out of every total, hidden, no notice;
     // symbol: the one it had when marked (the old movements, recorded before the contract was kept, go by it)
     await dbRun(`CREATE TABLE IF NOT EXISTS crypto_token_flags (
@@ -241,6 +243,8 @@ async function watchAllEveryEvm() {
 }
 
 const isEvm = (chain) => Boolean(EVM[chain]);
+// the chains /defi reads from a wallet: the EVM ones and Solana (Orca)
+const isEvmOrSol = (chain) => isEvm(chain) || chain === 'sol';
 
 /*
  * The EVM chains each watched address started to be used on (every 6 h, or now with force): added with the settings
@@ -273,9 +277,14 @@ async function searchEvmChains({ force = false, now = Date.now() } = {}) {
 }
 
 // The settings are of the address: the same on every chain it is watched on
-async function editWallet(id, { name, alert, minUsd, recipients } = {}) {
+async function editWallet(id, { name, alert, minUsd, recipients, defi } = {}) {
     const w = await getWallet(id);
     if (!w) return { ok: false, error: t('wallet.notFound', { n: id }) };
+    if (defi !== undefined) {
+        await dbRun('UPDATE crypto_wallets SET defi = ? WHERE address = ?', [defi ? 1 : 0, w.address]);
+        // on again: what you removed from /defi comes back too
+        if (defi) await dbRun('DELETE FROM defi_link_skips WHERE lower(address) = lower(?)', [w.address]).catch(() => {});
+    }
     await dbRun('UPDATE crypto_wallets SET name = ?, alert = ?, min_usd = ?, recipients = ? WHERE address = ?', [
         name === undefined ? w.name : (String(name ?? '').trim().slice(0, 40) || null),
         (alert === undefined ? w.alert : alert) ? 1 : 0,
@@ -650,7 +659,7 @@ module.exports = {
     searchEvmChains,
     watchEveryEvm,
     watchAllEveryEvm,
-    isEvm,
+    isEvm, isEvmOrSol,
     revalueMovements,
     selfId,
     short,

@@ -112,12 +112,13 @@ module.exports = {
         },
         {
             opts: ['wallet', 'w'],
-            values: ['<0x...>'],
-            desc: 'Registers the wallet (EVM: 0x and 40 hexadecimal characters; Aptos, on Liquidswap: 0x and up to 64): the bot reads all its open positions.',
+            values: ['<0x...|#wallet>'],
+            desc: 'Registers the wallet (EVM: 0x and 40 hexadecimal characters; Aptos, on Liquidswap: 0x and up to 64): the bot reads all its open positions. Instead of the address, a /wallet wallet: #2, its name, /regex/ or L1* (each EVM address, with its name).',
             ex: [
                 '/defi prjx -w <0x...>',
                 '/defi liquidswap -w <0x...>',
-                '/defi morpho -w <0x...>'
+                '/defi morpho -w <0x...>',
+                '/defi aave -w #2'
             ],
             protocols: ['prjx', 'liquidswap', 'morpho', 'aave'],
             cron: false

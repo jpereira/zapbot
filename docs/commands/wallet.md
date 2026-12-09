@@ -13,6 +13,7 @@ of the wallet up; the first read only records the past. The web has the same, wi
 | `-list`, `-l` | The wallets: the balance (and in US$), what came in and went out in 30 days, the last movement and the alert |
 | `-add`, `-a` | Adds a wallet: the chain (`btc`, `eth`, `base`, `arbitrum`, `optimism`, `polygon`, `sol`, or `evm` for all of these EVM ones; without it, guessed by the address: an `0x` goes on every EVM chain it is used on), the address and a name (optional) |
 | `-history`, `-hi` | The movements of a wallet in the last days (default 7), with the totals |
+| `-defi` | `/defi` reads every EVM and Solana wallet; `off` takes one (or `all`) out, `on` brings it back |
 | `-alert`, `-al` | Turns the notice of new movements of a wallet (or `all`) `on` or `off` |
 | `-min` | Only notifies movements of at least this many US$ (`0`: all); with a minimum, a token without a known price does not notify |
 | `-name`, `-n` | Renames a wallet |

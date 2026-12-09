@@ -104,7 +104,6 @@ The page of Settings of the interface shows, as read-only, the settings that one
 
 | Variable | Example | Description |
 |---|---|---|
-| `AAVE_WALLET_ADDRESS` | `0x1234...abcd` | Wallet (public address, `0x` plus 40 hexadecimal characters) queried by [`/defi aave`](commands/defi.md#aave-v3) when no wallet is registered (`/defi aave -wallet`). If empty, the bot uses the `defi.aave.wallet` setting. Never put a private key or seed here: the query is read-only. |
 | `ETHEREUM_RPC_URL` | `https://eth-mainnet.g.alchemy.com/v2/<key>` | Ethereum RPC for `/defi aave`. If empty, the `defi.ethereum.rpc` setting is used (the public one, which rate limits queries). |
 | `BASE_RPC_URL` | `https://base-mainnet.g.alchemy.com/v2/<key>` | Base RPC for `/defi aave`. If empty, the `defi.base.rpc` setting is used (the public one, which rate limits queries). |
 
@@ -118,7 +117,6 @@ The page of Settings of the interface shows, as read-only, the settings that one
 
 | Variable | Example | Description |
 |---|---|---|
-| `MORPHO_WALLET_ADDRESS` | `0x1234...abcd` | Wallet (public address, `0x` plus 40 hexadecimal characters) queried by [`/defi morpho`](commands/defi.md#morpho) when no wallet is registered (`/defi morpho -wallet`). If empty, the bot uses the `defi.morpho.wallet` setting. Never put a private key or seed here: the query is read-only. |
 
 ## GIPHY (optional)
 

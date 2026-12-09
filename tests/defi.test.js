@@ -983,9 +983,10 @@ describe('/defi morpho', () => {
     const replyApi = (reply) => network.responder('post', 'api.morpho.org/graphql', reply);
     const user = (x = {}) => ({ address: WALLET, marketPositions: [], vaultPositions: [], vaultV2Positions: [], ...x });
 
-    beforeEach(() => {
+    beforeEach(async () => {
         morpho.cleanCacheMorpho();
-        process.env.MORPHO_WALLET_ADDRESS = WALLET;   // without a registration, the .env one applies
+        // the wallet registered (as /defi morpho -w would, without reading it)
+        await bot.dbRun("INSERT INTO defi_positions (protocol, wallet, created_at) VALUES ('morpho', ?, 1)", [WALLET]);
         byNetwork = { 8453: user({ marketPositions: [MARKET_BTC] }) };
         replyApi((url, cfg) => ({
             data: Object.fromEntries(Object.entries(byNetwork)
@@ -1180,24 +1181,8 @@ describe('/defi morpho', () => {
         assert.match(r, /Preço de liquidação: `153\.42 eUSD`/);
     });
 
-    test('sem cadastro: o MORPHO_WALLET_ADDRESS, o setting ou o aviso de não configurado', async () => {
-        delete process.env.MORPHO_WALLET_ADDRESS;
-        assert.deepEqual(await bot.reply('/defi morpho'), [
-            '❌ Endereço da carteira Morpho não configurado.\n\n' +
-            'Configure MORPHO_WALLET_ADDRESS no arquivo .env (ou /set defi.morpho.wallet <0x...>), ou cadastre a carteira: /defi morpho -w <0x...>']);
-
-        await bot.setSetting('defi.morpho.wallet', OTHER);
-        await bot.reply('/defi morpho');
-        assert.equal(network.calls.at(-1).cfg.body.variables.wallet, OTHER);
-
-        process.env.MORPHO_WALLET_ADDRESS = WALLET;   // the .env has priority
-        await bot.reply('/defi morpho');
-        assert.equal(network.calls.at(-1).cfg.body.variables.wallet, WALLET);
-        await assert.rejects(bot.setSetting('defi.morpho.wallet', 'xyz'), /0x e 40 caracteres/);
-    });
-
     test('-wallet cadastra: /defi e /defi morpho mostram, -l e -rm valem, o -alert não', async () => {
-        delete process.env.MORPHO_WALLET_ADDRESS;
+        await bot.dbRun('DELETE FROM defi_positions');
         assert.equal((await bot.reply(`/defi morpho -w ${WALLET}`))[0],
             '✅ *Carteira do Morpho cadastrada:* 0x74…97C4\n📍 1 posição aberta.\n💡 _Veja com /defi morpho_');
         assert.match((await bot.reply(`/defi morpho -w ${WALLET}`))[0], /ℹ️ 0x74…97C4 já está cadastrada no Morpho/);
@@ -1225,6 +1210,7 @@ describe('/defi morpho', () => {
     });
 
     test('cadastrada com a API fora do ar: não cadastra; depois, o /defi avisa', async () => {
+        await bot.dbRun('DELETE FROM defi_positions');
         network.clear();
         replyApi(errorHttp(503));
         assert.equal((await bot.reply(`/defi morpho -w ${WALLET}`, { expectedError: true }))[0],
@@ -1238,8 +1224,7 @@ describe('/defi morpho', () => {
 
     test('nenhuma posição aberta (as zeradas não contam)', async () => {
         byNetwork[8453] = user({ vaultPositions: [{ ...VAULT, state: { assets: 0, assetsUsd: 0 } }] });
-        assert.deepEqual(await bot.reply('/defi morpho'),
-            ['🦋 *MORPHO*\n\nNenhuma posição aberta na carteira `0x74…97C4` (chain 8453).']);
+        assert.deepEqual(await bot.reply('/defi morpho'), ['🌊 Morpho · carteira 0x74…97C4: nenhuma posição aberta.']);
     });
 
     test('erros: fora do ar, timeout, rate limit, rede não suportada e resposta inesperada', async () => {
@@ -1248,8 +1233,8 @@ describe('/defi morpho', () => {
             network.clear();
             replyApi(reply);
             const [r] = await bot.reply('/defi morpho', { expectedError: true });
-            assert.match(r, /^❌ \*Erro ao consultar Morpho\*\n\n.*\n\nTente novamente em alguns instantes\.$/);
-            return r.split('\n')[2];
+            assert.match(r, /^⚠️ Não consegui ler Morpho · carteira 0x74…97C4 agora: .*\n💡 /);
+            return r.split('\n')[0].replace(/^.* agora: /, '');
         };
 
         assert.equal(await error(errorHttp(503)), 'A API do Morpho está fora do ar.');
@@ -1414,9 +1399,10 @@ describe('/defi aave', () => {
         });
     }
 
-    beforeEach(() => {
+    beforeEach(async () => {
         aave.cleanCacheAave();
-        process.env.AAVE_WALLET_ADDRESS = WALLET;   // without a registration, the .env one applies
+        // the wallet registered (as /defi aave -w would, without reading it)
+        await bot.dbRun("INSERT INTO defi_positions (protocol, wallet, created_at) VALUES ('aave', ?, 1)", [WALLET]);
         chain = newChain();
         simulateRpc(1);
         simulateRpc(8453);
@@ -1527,7 +1513,7 @@ describe('/defi aave', () => {
 
         aave.cleanCacheAave();
         chain = { 1: { ...newChain()[1], balances: {} }, 8453: { ...newChain()[8453], balances: {} } };
-        assert.deepEqual(await bot.reply('/defi aave'), ['🟣 *AAVE V3*\n\nNenhuma posição aberta na carteira `0x12…5678` (chain 1, 8453).']);
+        assert.deepEqual(await bot.reply('/defi aave'), ['🌊 Aave · carteira 0x12…5678: nenhuma posição aberta.']);
     });
 
     test('RPC: fora do ar, timeout, rate limit e contrato inexistente; uma rede que falha não derruba a outra', async () => {
@@ -1548,18 +1534,17 @@ describe('/defi aave', () => {
         assert.match(await error({ jsonrpc: '2.0', id: 1, result: '0x' }), /⚠️ \*Ethereum\*: Contrato não encontrado na rede\./);
         assert.ok(bot.logs.some(l => l.includes('[AAVE] Timeout Ethereum')));
 
-        // Both out: the Aave error, with each network's reason
+        // Both out: the wallet not read, with each network's reason
         aave.cleanCacheAave();
         network.clear();
         network.responder('post', /./, errorHttp(503));
-        assert.deepEqual(await bot.reply('/defi aave', { expectedError: true }), ['❌ *Erro ao consultar Aave*\n\n' +
-            'Ethereum: O RPC da Ethereum está fora do ar.\nBase: O RPC da Base está fora do ar.\n\nTente novamente em alguns instantes.']);
+        assert.match((await bot.reply('/defi aave', { expectedError: true }))[0],
+            /^⚠️ Não consegui ler Aave · carteira 0x12…5678 agora: Ethereum: O RPC da Ethereum está fora do ar\.\nBase: O RPC da Base está fora do ar\./);
     });
 
-    test('-wallet cadastra (com nome) e já mostra; sem cadastro, o .env; o -alert não vale', async () => {
-        delete process.env.AAVE_WALLET_ADDRESS;
-        assert.deepEqual(await bot.reply('/defi aave'), ['❌ Endereço da carteira Aave não configurado.\n\n' +
-            'Configure AAVE_WALLET_ADDRESS no arquivo .env (ou /set defi.aave.wallet <0x...>), ou cadastre a carteira: /defi aave -w <0x...>']);
+    test('-wallet cadastra (com nome) e já mostra; o -alert não vale', async () => {
+        await bot.dbRun('DELETE FROM defi_positions');
+        assert.match((await bot.reply('/defi aave'))[0], /Nada cadastrado do Aave/);
 
         const r = await bot.reply(`/defi aave -w ${WALLET} -n CarteiraX -full`);
         assert.equal(r[0], '✅ *Carteira do Aave cadastrada:* CarteiraX (0x12…5678)\n📍 4 posições abertas.\n💡 _Veja com /defi aave_');

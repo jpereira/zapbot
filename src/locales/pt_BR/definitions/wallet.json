@@ -1,6 +1,6 @@
 {
   "summary": "Acompanha carteiras cripto: o que entra e o que sai",
-  "usage": "/wallet [-list | -add [rede] <endereço> [nome] | -history <#> [dias] | -alert <#|all> <on|off> | -min <#> <US$> | -name <#> <nome> | -check [#] | -rm <#|all>]",
+  "usage": "/wallet [-list | -add [rede] <endereço> [nome] | -history <#> [dias] | -alert <#|all> <on|off> | -defi <#|all> <on|off> | -min <#> <US$> | -name <#> <nome> | -check [#] | -rm <#|all>]",
   "help": "🪙 Como a lista de acompanhamento de um explorer: cada carteira é lida a cada wallets.intervalMin minutos e cada movimento fica guardado (wallets.retentionDays): recebido ou enviado, de onde ou para onde, quanto, de qual moeda ou token, em US$, a taxa, pendente ou confirmado. Um movimento novo avisa (no seu privado, ou onde a web disser), a partir do mínimo em US$ da carteira; a primeira leitura só registra. Redes: btc, eth, base, arbitrum, optimism, polygon, sol. Na web: Cripto → Carteiras.",
   "ex": [
     "/wallet",
@@ -54,6 +54,17 @@
       "ex": [
         "/wallet -alert 1 off",
         "/wallet -alert all on"
+      ]
+    },
+    {
+      "opts": [
+        "defi"
+      ],
+      "values": [],
+      "desc": "Toda carteira EVM e Solana é lida pelo /defi (Aave, Morpho, Project X, Orca); off tira uma (ou todas) dele, on coloca de volta.",
+      "ex": [
+        "/wallet -defi 2 off",
+        "/wallet -defi all on"
       ]
     },
     {
