@@ -171,6 +171,44 @@ async function aliases() {
     };
 }
 
+/*
+ * What a setting can be, for a select in the web: its own options, or the known ones (the Piper voices, the Whisper
+ * models); the value saved stays in the list even when it is not one of them (a voice or a model typed by /set)
+ */
+function choicesOf(key, current) {
+    const own = SETTINGS_SCHEMA[key]?.options;
+    const known = KNOWN_CHOICES[key]?.();
+    const list = Array.isArray(own) ? own : known;
+    if (!list) return null;
+    // a list setting (several at once): every value saved stays among the choices
+    const saved = SETTINGS_SCHEMA[key]?.type === 'list' ? String(current ?? '').split(/[,\s]+/).filter(Boolean) : current ? [String(current)] : [];
+    return [...new Set([...list.map(String), ...saved])];
+}
+
+// the OpenAI models the bot knows (the prices of gpt.pricing, the defaults) that match a kind
+const openAiModels = (test) => [...new Set([
+    ...getSetting('gpt.pricing').map(line => String(line).split('=')[0].trim()),
+    ...['gpt.image.model', 'gpt.image.gifModel', 'gpt.tts.model', 'gpt.transcribe.model'].map(k => String(SETTINGS_SCHEMA[k].default))
+].filter(name => name && test.test(name)))].sort();
+const KNOWN_CHOICES = {
+    'tts.voice.pt': () => require('../ttsVoices').PIPER_VOICES_PT,
+    'tts.voice.en': () => require('../ttsVoices').PIPER_VOICES_EN,
+    'stt.model': () => require('../constants').STT_MODEL_NAMES,
+    'stt.language': () => ['auto', 'pt', 'en', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk', 'tr', 'ar', 'he', 'hi', 'ja', 'ko', 'zh'],
+    'gpt.image.quality': () => require('../imageOptions').QUALITIES,
+    'gpt.image.size': () => ['auto', ...Object.values(require('../imageOptions').SIZE_NAMES)],
+    'gpt.image.model': () => openAiModels(/image|dall-e/i),
+    'gpt.image.gifModel': () => openAiModels(/image/i),
+    'gpt.tts.model': () => openAiModels(/tts/i),
+    'gpt.transcribe.model': () => openAiModels(/transcribe|whisper/i),
+    'calendar.timezone': () => Intl.supportedValuesOf('timeZone'),
+    'defi.aave.chains': () => ['1', '8453'],
+    'defi.morpho.chains': () => ['1', '8453', '42161', '10', '137', '130']
+};
+// the names of the values that are numbers (the chains)
+const CHOICE_LABELS = { 'defi.aave.chains': 'chains', 'defi.morpho.chains': 'chains' };
+const LABELS = { chains: { 1: 'Ethereum', 8453: 'Base', 42161: 'Arbitrum', 10: 'Optimism', 137: 'Polygon', 130: 'Unichain' } };
+
 /** The scheduled messages and reminders (/cron) */
 async function schedule() {
     const rows = await dbAll('SELECT * FROM schedules ORDER BY due_at');
@@ -224,7 +262,7 @@ function settings() {
         sections: [{
             title: 'settings', columns: ['setting', 'value', 'default', 'what it does'], rows, ids: keys,
             values: keys.map(key => ({ value: raw(key), type: SETTINGS_SCHEMA[key].type, secret: Boolean(SETTINGS_SCHEMA[key].secret), protected: PROTECTED_SETTINGS.has(key),
-                ...(Array.isArray(SETTINGS_SCHEMA[key].options) ? { options: SETTINGS_SCHEMA[key].options } : {}), ...(SETTINGS_SCHEMA[key].min != null ? { min: SETTINGS_SCHEMA[key].min, max: SETTINGS_SCHEMA[key].max } : {}) })),
+                ...(choicesOf(key, raw(key)) ? { options: choicesOf(key, raw(key)) } : {}), ...(CHOICE_LABELS[key] ? { labels: LABELS[CHOICE_LABELS[key]] } : {}), ...(SETTINGS_SCHEMA[key].min != null ? { min: SETTINGS_SCHEMA[key].min, max: SETTINGS_SCHEMA[key].max } : {}) })),
             manage: { kind: 'setting', canAdd: false, canEdit: true, canDelete: true, deleteLabel: 'reset', fields: [area('value', 'value')], protected: [...PROTECTED_SETTINGS] }
         }]
     };
