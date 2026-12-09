@@ -112,6 +112,20 @@ describe('/wallet: Bitcoin', () => {
         assert.match((await bot.reply('/wallet'))[0], /Nenhuma carteira acompanhada/);
     });
 
+    test('/wallet <which>: by #, name, L1* and /regex/', async () => {
+        await bot.reply(`/wallet -add btc ${BTC} L1 Pools`);
+        await bot.reply(`/wallet -add btc ${BTC_OTHER} Fria`);
+        const names = async (which) => [...(await bot.reply(`/wallet ${which}`))[0].matchAll(/\*#(\d+)\* \S+ \*([^*]+)\*/g)].map(m => `${m[1]} ${m[2]}`);
+        assert.deepEqual(await names('2'), ['2 Fria']);
+        assert.deepEqual(await names('fria'), ['2 Fria']);
+        assert.deepEqual(await names('L1*'), ['1 L1 Pools']);
+        assert.deepEqual(await names('L1.*'), ['1 L1 Pools']);
+        assert.deepEqual(await names('/L1.*Pools/'), ['1 L1 Pools']);
+        assert.deepEqual(await names('/^(l1|fria)/'), ['1 L1 Pools', '2 Fria']);
+        assert.match((await bot.reply('/wallet Quente'))[0], /Nenhuma carteira bate com \*Quente\*/);
+        assert.match((await bot.reply('/wallet -history fria'))[0], /Fria/);
+    });
+
     test('a wrong address or chain, a repeated wallet', async () => {
         assert.match((await bot.reply('/wallet -add btc 0x12'))[0], /não é um endereço Bitcoin/);
         assert.match((await bot.reply('/wallet -add xyz'))[0], /Qual rede\?/);
