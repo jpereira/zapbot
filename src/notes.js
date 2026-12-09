@@ -425,6 +425,13 @@ async function add(msg, textTyped, quotedMsg) {
     return 'added';
 }
 
+// The id of the note in a notice of the bot (📝 *#100* · #tag · ..., ✏️ *#100* · ...); null otherwise
+function noteOfNotice(quoted) {
+    if (!quoted?.fromMe) return null;
+    const m = String(quoted.body ?? '').match(/^(?:📝|✏️) \*#(\d+)\*(?: · |\n|$)/u);
+    return m ? Number(m[1]) : null;
+}
+
 async function update(msg, rest, quotedMsg) {
     const m = rest.match(/^#?(\d+)(?:\s+([\s\S]*))?$/);
     if (!m) {
@@ -1217,6 +1224,15 @@ async function cmdNoteRun({ msg, args, quotedMsg, chatId }) {
     // The -to of the lists/PDF: "/notes -to X", "/notes #casa -to X", "-l ... -to X", "-e ... -to X"
     const { given: withDestination, rest: withoutDestination } = extractDestinations(text);
     const textTags = soTags(removeCompact(withoutDestination).text);
+
+    // A reply to the bot's notice of a note (📝 #100 when it was saved, ✏️ #100 when changed): that note. A text (or
+    // -u <text>) changes it, like /notes -u 100 <text> (a #tag moves it); with nothing, it is shown
+    const replied = noteOfNotice(quotedMsg);
+    if (replied && !msg.hasMedia && (!name.startsWith('-') || name === '-update' || name === '-u')) {
+        const body = name === '-update' || name === '-u' ? rest : text;
+        if (!body) return seeNotes(msg, String(replied), { quiet });
+        if (!/^#?\d+(?:\s|$)/.test(body) || !(name === '-update' || name === '-u')) return update(msg, `${replied} ${body}`, null);
+    }
 
     // With nothing: the tags (in a reply or with media, it is a note with no tag: error)
     if (!text) return quotedMsg || msg.hasMedia ? add(msg, '', quotedMsg) : listTags(msg);

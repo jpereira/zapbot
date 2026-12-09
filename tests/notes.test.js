@@ -799,3 +799,24 @@ test('reply com texto digitado: o texto vem primeiro e a mensagem respondida (te
     assert.deepEqual(fs.readFileSync(rows[1].media_path), png);
     await bot.reply('/notes -rm all -yes');
 });
+
+test('a reply to the notice of a note (📝 #id) changes that note; with nothing, shows it', async () => {
+    await bot.restart();
+    const [saved] = await bot.reply('/notes #casa comprar leite');
+    const id = Number(saved.match(/#(\d+)/)[1]);
+    const notice = bot.createMessage({ text: saved });
+    const [changed] = await bot.reply('/notes comprar leite e pão', { quoted: notice });
+    assert.match(changed, new RegExp(`✏️ \\*#${id}\\* · #casa`));
+    assert.equal((await bot.dbGet('SELECT text FROM notes WHERE id = ?', [id])).text, 'comprar leite e pão');
+    assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM notes')).n, 1, 'no new note');
+
+    // a reply to the ✏️ notice too, and -u <text> the same
+    await bot.reply('/notes -u comprar só pão', { quoted: bot.createMessage({ text: changed }) });
+    assert.equal((await bot.dbGet('SELECT text FROM notes WHERE id = ?', [id])).text, 'comprar só pão');
+    assert.match((await bot.reply('/notes', { quoted: notice })).join('\n'), /comprar só pão/);
+
+    // a message of someone else that looks like it: a new note, as before
+    const other = bot.createMessage({ text: saved, de: bot.OTHER.jid });
+    await bot.reply('/notes #casa', { quoted: other });
+    assert.equal((await bot.dbGet('SELECT COUNT(*) AS n FROM notes')).n, 2);
+});
