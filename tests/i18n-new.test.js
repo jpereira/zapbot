@@ -37,7 +37,7 @@ test('/promote, /demote e /invite', async () => {
     assert.deepEqual(await bot.reply(`/promote +${OTHER.user}`), ['✅ Fulano is now a group admin.']);
     assert.deepEqual(await bot.reply('/promote'), ['*Usage*\n`/promote [/contact/|@mention|+number]...`\n💡 _/promote -h for help_']);
     assert.deepEqual(await bot.reply('/invite'), ['🔗 Group invite link:\nhttps://chat.whatsapp.com/ABC123']);
-    assert.deepEqual(await bot.reply('/welcome Hi', { chat: OTHER.jid }), ['Only usable inside groups.']);
+    assert.deepEqual(await bot.reply('/welcome Hi', { chat: OTHER.jid }), ['Only usable inside groups. In private, the group first: /command /Group name/ ...']);
 });
 
 test('/ocr, /tts, /qr, /carbon e /profile -set', async () => {

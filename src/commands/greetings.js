@@ -36,7 +36,8 @@ async function cmdGreeting(type, cmd, { msg, args, opts, chatId, isGroup, sender
     if (opts.given.has('test')) {
         const current = text ? { text } : (await readGreeting(chatId, type)) ?? { text: null };
         const group = (await resolveGroupName(chatId).catch(() => null)) ?? chatId.split('@')[0];
-        const who = msg.author || client.info.wid._serialized;
+        // you in place of whoever joins: in a group the author, in private (/g.welcome #1 -t) whoever typed
+        const who = msg.fromMe ? client.info.wid._serialized : (msg.author || msg.from);
         const name = type === 'welcome' ? `@${who.split('@')[0]}` : senderName;
         await msg.reply(assembleText(type, current, { name, group }), null, type === 'welcome' ? { mentions: [who] } : {});
         return;

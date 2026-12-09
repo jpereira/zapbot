@@ -21,10 +21,12 @@ const { textItems } = require('./set');
  */
 
 /*
- * The last list shown ({ id, name }): the "no. 2" of /leave 2 is the one from the list you saw,
- * even if you joined another group in the meantime.
+ * The last list each one saw ({ id, name }): the "no. 2" of /leave 2 and of /g.info #2 (in private) is the one from
+ * the list you saw, even if you joined another group in the meantime. Per person: one admin's list does not move
+ * the numbers of another's
  */
-let lastList = [];
+const lastLists = new Map();
+const { authorOf } = require('../choices');
 
 // "/Grupo L200/" or "'Grupo L200'" → "Grupo L200" (as in /mute)
 const withoutDelimiters = (text) => text.trim()
@@ -62,6 +64,8 @@ async function groupStates() {
                 readOnly: Boolean(c.isReadOnly),
                 // null: participants not loaded (it says nothing)
                 member: people.length ? people.some(p => mine.includes(p.id?.user)) : null,
+                // the bot is an admin there (what most of the /g.* actions need)
+                admin: people.some(p => mine.includes(p.id?.user) && (p.isAdmin || p.isSuperAdmin)),
                 participants: people.length,
                 ended,
                 parent: Boolean(metadata.isParentGroup)
@@ -73,21 +77,45 @@ async function groupStates() {
 
 const isLeft = (states, chat) => states.get(chat.id._serialized)?.left ?? false;
 
-async function listGroups(msg) {
+// The bot is an admin of the group: read in WhatsApp Web (its @lid too) or, without it, in the participants
+function botIsAdmin(states, chat) {
+    const known = states.get(chat.id._serialized)?.admin;
+    if (known !== undefined) return known;
+    const me = chat.participants?.find(p => p.id?.user === client.info?.wid?.user);
+    return Boolean(me?.isAdmin || me?.isSuperAdmin);
+}
+
+// The groups you are in, by name, with whether the bot is an admin there ({ id, name, admin, participants })
+async function currentGroups({ onlyAdmin = false } = {}) {
     const states = await groupStates();
     const chats = (await client.getChats()).filter(c => c.isGroup && c.name && !isLeft(states, c));
     chats.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
-    lastList = chats.map(c => ({ id: c.id._serialized, name: c.name }));
+    return chats.map(c => ({ id: c.id._serialized, name: c.name, admin: botIsAdmin(states, c), participants: c.participants?.length ?? 0 }))
+        .filter(g => !onlyAdmin || g.admin);
+}
 
-    if (!chats.length) {
-        await msg.reply(t('grp.join.noGroups'));
+async function listGroups(msg, { onlyAdmin = false } = {}) {
+    const groups = await currentGroups({ onlyAdmin });
+    lastLists.set(authorOf(msg), groups.map(({ id, name }) => ({ id, name })));
+
+    if (!groups.length) {
+        await msg.reply(t(onlyAdmin ? 'grp.join.noAdminGroups' : 'grp.join.noGroups'));
         return;
     }
-    const lines = chats.map((c, i) => {
-        const n = c.participants?.length;
-        return `${i + 1}. ${c.name}${n ? ` · ${t('grp.join.participants', { n: n === 1 ? 1 : 2, count: n })}` : ''}`;
+    const lines = groups.map((g, i) => {
+        const n = g.participants;
+        return `${i + 1}. ${g.admin ? '👑 ' : ''}${g.name}${n ? ` · ${t('grp.join.participants', { n: n === 1 ? 1 : 2, count: n })}` : ''}`;
     });
-    await msg.reply(t('grp.join.list', { n: chats.length, list: lines.join('\n') }));
+    await msg.reply(t('grp.join.list', { n: groups.length, list: lines.join('\n') }));
+}
+
+/**
+ * The group no. N of the last list you saw (/g.list); never saw one: the list as it is now.
+ * @returns {Promise<{ id: string, name: string } | null>}
+ */
+async function groupByNumber(msg, n) {
+    const list = lastLists.get(authorOf(msg)) ?? (await currentGroups()).map(({ id, name }) => ({ id, name }));
+    return list[Number(n) - 1] ?? null;
 }
 
 async function cmdJoin({ msg, opts }) {
@@ -147,6 +175,8 @@ async function leave(target) {
  * loose (no no., slashes or quotes) are a single name: /leave Grupo Família is one group, not two.
  */
 function leaveItems(text) {
+    // #3 (as in the other /g.* in private) is the no. 3 of the list
+    text = text.replace(/(^|\s)#(\d{1,4})(?=\s|$)/g, '$1$2');
     const loose = text.split(/\s+/);
     if (!/[/"',]/.test(text) && !loose.every(p => /^\d{1,4}$/.test(p))) return [withoutDelimiters(text)];
     return textItems(text);
@@ -199,10 +229,11 @@ async function deleteLeft(msg, yes, verbose) {
 async function cmdLeave({ msg, opts }) {
     const text = opts.argv.join(' ').trim();
     if (opts.opt.delete) return deleteLeft(msg, Boolean(opts.opt.yes), Boolean(opts.opt.verbose));
-    if (opts.opt.list || !text) return listGroups(msg);
+    // /g.list admin: only the groups where the bot is an admin
+    if (opts.opt.list || !text) return listGroups(msg, { onlyAdmin: /^admins?$/i.test(text) });
 
     // The nos. apply to the list you saw, even if it changes in the middle of the command
-    const list = lastList;
+    const list = lastLists.get(authorOf(msg)) ?? [];
     const targets = [];
     const errors = [];
     for (const item of leaveItems(text)) {
@@ -236,4 +267,4 @@ async function cmdLeave({ msg, opts }) {
     if (lines.length) await msg.reply(lines.join('\n\n')).catch(e => printInfo(`[LEAVE] no response: ${e.message}`));
 }
 
-module.exports = { cmdJoin, cmdLeave, inviteCode };
+module.exports = { cmdJoin, cmdLeave, groupByNumber, inviteCode };

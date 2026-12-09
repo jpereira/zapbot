@@ -352,6 +352,12 @@ async function resolveDestination(value, {
  * @returns {Promise<{ id: string, name: string, group: boolean } | null>}
  */
 async function resolveOrChoose(msg, value, o = {}) {
+    // "me" typed by someone else (a bot.users admin): themselves, not the bot account
+    if (o.type !== 'grupo' && isWordMe(value) && msg && !msg.fromMe) {
+        const id = msg.author || msg.from;
+        const phone = id?.endsWith('@lid') ? await resolveLidToPhone(id).catch(() => null) : id;
+        if (phone) return { id: phone, name: await contactName(phone, phone.split('@')[0]), group: false };
+    }
     const r = await resolveDestination(value, { mentions: msg.mentionedIds ?? [], ...o });
 
     if (r.error) {

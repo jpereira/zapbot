@@ -20,7 +20,7 @@ const CATEGORIES = {
 };
 const GROUP_SECTIONS = {
     configuration: 'info name desc photo remove-photo admins send edit add',
-    participants: 'members invite promote demote mention-all',
+    participants: 'members invite promote demote kick mention-all',
     moderation: 'warn antilink antibadword antitag',
     greetings: 'welcome goodbye',
     participation: 'join leave list'

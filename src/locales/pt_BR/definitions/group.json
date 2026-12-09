@@ -1,6 +1,6 @@
 {
   "summary": "Mostra e muda o grupo",
-  "usage": "/group [-info|-admins] [-name <texto>] [-desc [texto]] [-pic|-rmpic] [-send|-edit|-add <admins|all>] [-for <tempo>]",
+  "usage": "/group [-info|-admins] [-name <texto>] [-desc [texto]] [-pic [url]|-rmpic] [-send|-edit <admins|all>] [-add <admins|all|pessoas...>] [-kick <pessoas...>] [-for <tempo>]",
   "help": "Mostra e muda o grupo onde foi digitado. Sem opções, mostra as informações (membros, admins, criador, data de criação, descrição e quem pode enviar, editar e adicionar). As mudanças pedem que a sua conta seja admin do grupo. O link de convite está no /invite. Só funciona em grupos.",
   "ex": [
     "/group",
@@ -53,8 +53,13 @@
       "opts": [
         "pic"
       ],
-      "values": [],
-      "desc": "Define a foto do grupo com a imagem que você respondeu (ou a enviada com o comando na legenda)."
+      "values": [
+        "[url]"
+      ],
+      "desc": "Define a foto do grupo com a imagem que você respondeu, a enviada com o comando na legenda, ou a URL de uma imagem (jpg, png ou webp, até 5 MB).",
+      "ex": [
+        "/group -pic https://example.com/foto.jpg"
+      ]
     },
     {
       "opts": [
@@ -94,11 +99,25 @@
         "add"
       ],
       "values": [
-        "<admins|all>"
+        "<admins|all|pessoas...>"
       ],
-      "desc": "Quem pode adicionar pessoas ao grupo.",
+      "desc": "admins ou all: quem pode adicionar pessoas ao grupo. Outra coisa: as pessoas a adicionar (/contato/, @menção ou +número, várias de uma vez). Quem não permite ser adicionado recebe o convite (o do WhatsApp, ou o link no privado).",
       "ex": [
-        "/group -add admins"
+        "/group -add admins",
+        "/group -add @Fulano /Maria Lucia/ +5521999999999"
+      ]
+    },
+    {
+      "opts": [
+        "kick"
+      ],
+      "values": [
+        "<pessoas...>"
+      ],
+      "desc": "Remove pessoas do grupo: /contato/, @menção ou +número, várias de uma vez; respondendo uma mensagem, quem a escreveu. O criador do grupo e o próprio bot ficam.",
+      "ex": [
+        "/group -kick @Fulano",
+        "/group -kick /Maria Lucia/ +5521999999999"
       ]
     },
     {
