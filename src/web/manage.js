@@ -247,7 +247,9 @@ async function addMonitor(body) {
     if (result.existing) throw new ManageError(`contact: already monitored (#${result.existing.id})`);
     if (result.limit) throw new ManageError(`contact: the limit is ${getSetting('monitor.max')} (monitor.max)`);
     if (body.alert) await dbRun('UPDATE monitor_contacts SET alert_enabled = 1 WHERE id = ?', [result.contact.id]);
-    return { ok: true };
+    // its photo asked now (not the "no photo" of an earlier miss): the list shows it as soon as it is drawn again
+    require('./data').chatPhoto(id, { fresh: true }).catch(() => null);
+    return { ok: true, id };
 }
 
 async function editMonitor(body) {
@@ -504,7 +506,7 @@ const HANDLERS = {
         merge: async (body) => ({ ok: true, groups: await groupSimilarAlerts({ dry: body.dry === true }) })
     },
     tag: { add: async (body, token) => noteResult(await webNotes.addTag(token, body)), edit: async (body, token) => noteResult(await webNotes.editTag(token, body)), copy: async (body, token) => noteResult(await webNotes.copyTag(token, body)), move: async (body, token) => noteResult(await webNotes.moveTag(token, body)), delete: async (body, token) => noteResult(await webNotes.deleteTag(token, body)) },
-    note: { add: async (body, token) => noteResult(await webNotes.addNote(token, body)), edit: async (body, token) => noteResult(await webNotes.updateNote(token, body)), move: async (body, token) => noteResult(await webNotes.moveNote(token, body)), copy: async (body, token) => noteResult(await webNotes.copyNote(token, body)), delete: async (body, token) => noteResult(await webNotes.deleteNote(token, body.id)) },
+    note: { add: async (body, token) => noteResult(await webNotes.addNote(token, body)), edit: async (body, token) => noteResult(await webNotes.updateNote(token, body)), move: async (body, token) => noteResult(await webNotes.moveNote(token, body)), copy: async (body, token) => noteResult(await webNotes.copyNote(token, body)), delete: async (body, token) => noteResult(await webNotes.deleteNote(token, body.id)), deleteMany: async (body, token) => noteResult(await webNotes.deleteNotes(token, body.ids)) },
     watch: { add: saveWatch, edit: saveWatch, delete: deleteWatch, toggle: toggleWatch },
     chat: { preview: previewChat, clear: clearChat, previewAll, clearAll },
     cache: { clean: cleanCachePicked },

@@ -660,6 +660,8 @@ async function api(req, res, url) {
         // Crypto: DeFi and the wallets (src/web/crypto.js)
         case '/api/crypto/defi':
             return sendJson(res, 200, await require('./crypto').defiList());
+        case '/api/syntax':
+            return sendJson(res, 200, await require('./syntax').syntaxVocabulary());
         case '/api/access':
             return sendJson(res, 200, await require('./access').accessOverview());
         case '/api/crypto/wallets':

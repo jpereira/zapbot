@@ -756,7 +756,7 @@ describe('alerts, shortcuts, schedule, stats and settings', () => {
     test('shortcuts and schedule', async () => {
         await bot.dbRun("INSERT INTO command_aliases (name, description, command, quiet, owner_only) VALUES ('/dolar', 'cotação', '/stocks USD', 1, 1)");
         const [aliases] = await list('aliases');
-        assert.deepEqual(aliases.rows[0].slice(0, 3), ['/dolar', '/stocks USD', 'cotação']);
+        assert.deepEqual(aliases.rows[0].slice(0, 3), ['/dolar', { text: '/stocks USD', code: true }, 'cotação']);
         assert.equal(aliases.rows[0][3].text, '🔇🔒');
 
         await bot.dbRun("INSERT INTO schedules (kind, chat_id, chat_name, text, due_at, repeat, created_at, paused) VALUES ('agendar', 'x@c.us', 'Fulano', 'bom dia', 1900000000000, 'daily', 1, 1)");
