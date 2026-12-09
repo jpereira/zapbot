@@ -1332,3 +1332,6 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 /* the command of a page beside its title, a link to its documentation */
 .page-cmd { font-size: .6em; font-weight: 500; color: var(--muted, #8696a0); text-decoration: none; font-family: ui-monospace, Menlo, monospace; vertical-align: middle; }
 .page-cmd:hover { text-decoration: underline; color: var(--accent, #00a884); }
+/* login: "I'm not a robot" */
+.not-robot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--grid); border-radius: 8px; cursor: pointer; font-size: 14px; }
+.not-robot input { width: 18px; height: 18px; margin: 0; }

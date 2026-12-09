@@ -60,7 +60,7 @@ describe('password and session', () => {
         for (const route of ['/api/chats', '/api/messages?chat=x', '/api/media?id=x', '/api/photo?chat=x', '/api/chat?chat=x']) {
             assert.equal((await get(route)).status, 401, route);
         }
-        assert.deepEqual(await (await get('/api/session')).json(), { setup: false, authenticated: false, lang: bot.getSetting('zapbot.lang'), pageSize: 100, refreshSeconds: 15, needsCode: false, version: bot.src('version').versionWithCommit(), label: '' });
+        assert.deepEqual(await (await get('/api/session')).json(), { setup: false, authenticated: false, lang: bot.getSetting('zapbot.lang'), pageSize: 100, refreshSeconds: 15, needsCode: false, humanCheck: false, version: bot.src('version').versionWithCommit(), label: '' });
         // the label of the instance: another Docker instance shows its name; the setting (or ZAPBOT_WEB_LABEL) wins
         const saved = process.env.ZAPBOT_INSTANCE;
         try {
@@ -2131,7 +2131,7 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
         assert.deepEqual(data.web.restartKeys, ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port']);
         assert.ok('url' in data.web);
         const keys = data.sections[0].ids.filter(k => k.startsWith('zapbot.web.'));
-        assert.deepEqual(keys, ['zapbot.web.alertsLogOnly', 'zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.label', 'zapbot.web.login', 'zapbot.web.pageSize', 'zapbot.web.password', 'zapbot.web.port', 'zapbot.web.refreshSeconds', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout', 'zapbot.web.totp', 'zapbot.web.trustProxy', 'zapbot.web.url', 'zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone']);
+        assert.deepEqual(keys, ['zapbot.web.alertsLogOnly', 'zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.humanCheck', 'zapbot.web.label', 'zapbot.web.login', 'zapbot.web.pageSize', 'zapbot.web.password', 'zapbot.web.port', 'zapbot.web.refreshSeconds', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout', 'zapbot.web.totp', 'zapbot.web.trustProxy', 'zapbot.web.url', 'zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone']);
         // (the panel groups them, in app.js: all of them are in one of the groups)
         const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'web', 'public', 'app.js'), 'utf8');
         for (const key of keys) assert.ok(source.includes(`'${key}'`), `${key} is in the panel`);

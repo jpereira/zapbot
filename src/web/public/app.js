@@ -67,6 +67,7 @@ const TEXTS = {
         hl: { unknownCommand: 'unknown command', unknownOption: 'this command has no such option', unclosedQuote: 'quote not closed', unclosedBrace: '{ not closed', unopened: '} without {', shortcut: 'a shortcut (/alias)', disabled: 'command turned off' },
         docsOf: (cmd) => `${cmd} in the documentation`,
         chatsFailed: 'The chats could not be loaded.',
+        notRobot: "I'm not a robot", notRobotFirst: 'Check "I\'m not a robot".', notRobotFailed: 'The robot check failed: try again.',
         pageHint: {
             history: '💬 Every conversation the bot saw, like WhatsApp Web, with the deleted and edited messages marked. Search a chat on the left, or every chat at once.',
             notes: '📝 The notes saved with /notes, by #tag, for any chat; a tag can have a password, and a note can have a reminder (-alert).',
@@ -153,6 +154,7 @@ const TEXTS = {
         hl: { unknownCommand: 'comando desconhecido', unknownOption: 'este comando não tem esta opção', unclosedQuote: 'aspas sem fechar', unclosedBrace: '{ sem fechar', unopened: '} sem {', shortcut: 'um atalho (/alias)', disabled: 'comando desligado' },
         docsOf: (cmd) => `${cmd} na documentação`,
         chatsFailed: 'Não foi possível carregar as conversas.',
+        notRobot: 'Não sou um robô', notRobotFirst: 'Marque "Não sou um robô".', notRobotFailed: 'A verificação de robô falhou: tente de novo.',
         pageHint: {
             history: '💬 Todas as conversas que o bot viu, como no WhatsApp Web, com as mensagens apagadas e editadas em destaque. Busque um chat à esquerda, ou em todos de uma vez.',
             notes: '📝 As anotações salvas com /notes, por #tag, para qualquer chat; uma tag pode ter senha, e uma nota pode ter lembrete (-alert).',
@@ -393,6 +395,60 @@ async function apiProgress(path, label, shared = null) {
 }
 
 /* login */
+/*
+ * "I'm not a robot" (zapbot.web.humanCheck): a challenge of the server solved here, sha256(salt:nonce) with its first
+ * bits zero (about a second). A sha256 of its own: crypto.subtle only exists over https or localhost.
+ */
+function sha256Bytes(text) {
+    const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+        0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+        0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+        0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+    const bytes = new TextEncoder().encode(text);
+    const length = ((bytes.length + 9 + 63) >> 6) << 6;
+    const data = new Uint8Array(length);
+    data.set(bytes);
+    data[bytes.length] = 0x80;
+    new DataView(data.buffer).setUint32(length - 4, bytes.length * 8);
+    const h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const w = new Uint32Array(64);
+    const view = new DataView(data.buffer);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < length; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+        for (let i = 16; i < 64; i++) {
+            const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+            const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, hh] = h;
+        for (let i = 0; i < 64; i++) {
+            const t1 = (hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+            const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+            hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        [a, b, c, d, e, f, g, hh].forEach((x, i) => { h[i] = (h[i] + x) | 0; });
+    }
+    const out = new Uint8Array(32);
+    h.forEach((x, i) => new DataView(out.buffer).setUint32(i * 4, x >>> 0));
+    return out;
+}
+async function solveHuman() {
+    const challenge = await (await fetch('/api/challenge', { credentials: 'same-origin' })).json();
+    if (challenge.off) return null;
+    const full = Math.floor(challenge.bits / 8);
+    const rest = challenge.bits % 8;
+    for (let nonce = 0; ; nonce++) {
+        const hash = sha256Bytes(`${challenge.salt}:${nonce}`);
+        let ok = true;
+        for (let i = 0; i < full && ok; i++) ok = hash[i] === 0;
+        if (ok && (rest === 0 || (hash[full] >> (8 - rest)) === 0)) return { id: challenge.id, nonce: String(nonce) };
+        if (nonce % 5000 === 4999) await new Promise(r => setTimeout(r, 0)); // the page keeps answering
+    }
+}
+
 function showLogin(message = '') {
     forgetOffline();
     // a new session starts as the first: what a page keeps in memory (crypto.js: the values hidden) goes back
@@ -406,25 +462,31 @@ function showLogin(message = '') {
     const codeInput = el('input', { type: 'text', inputmode: 'numeric', maxlength: '7', placeholder: T.code, autocomplete: 'one-time-code', class: state.needsCode ? '' : 'hidden' });
     const error = el('div', { class: 'error' }, message);
     const submit = el('button', { type: 'submit' }, T.enter);
+    // "I'm not a robot": checked, the browser proves it (a small work) at each attempt
+    const robot = el('input', { type: 'checkbox' });
+    const robotBox = state.humanCheck ? el('label', { class: 'not-robot' }, robot, el('span', {}, `🤖 ${T.notRobot}`)) : null;
     // One attempt at a time (Enter or the button): the fields and the button locked, a progress bar until the bot
     // answers and the screen is loaded; a failure (wrong password, no connection) unlocks it with the reason
     let busy = false;
     const lock = (on) => {
         busy = on;
-        for (const x of [userInput, input, codeInput, submit]) x.disabled = on;
+        for (const x of [userInput, input, codeInput, submit, robot]) x.disabled = on;
         submit.classList.toggle('busy', on);
         submit.textContent = on ? T.signingIn : T.enter;
     };
     const form = el('form', { onsubmit: async (event) => {
         event.preventDefault();
         if (busy) return;
-        const body = JSON.stringify({ login: userInput.value, password: input.value, code: codeInput.value });
+        if (state.humanCheck && !robot.checked) { error.textContent = T.notRobotFirst; return; }
         lock(true);
         error.textContent = '';
         const bar = progressBar(T.signingIn, () => { lock(false); error.textContent = T.cancelled; });
         bar.creep();
         let ok = false;
         try {
+            // each attempt its own proof (a challenge works once)
+            const human = state.humanCheck ? await solveHuman() : null;
+            const body = JSON.stringify({ login: userInput.value, password: input.value, code: codeInput.value, human });
             const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
             if (bar.cancelled) { ok = true; return; }
             if (response.ok) {
@@ -433,7 +495,7 @@ function showLogin(message = '') {
                 return;
             }
             const answer = await response.json().catch(() => ({}));
-            error.textContent = response.status === 429 ? T.blocked(answer.minutes ?? 15) : T.wrong;
+            error.textContent = response.status === 429 ? T.blocked(answer.minutes ?? 15) : answer.error === 'human' ? T.notRobotFailed : T.wrong;
             if (answer.needsCode) { state.needsCode = true; codeInput.classList.remove('hidden'); }
         } catch {
             error.textContent = T.loginFailed;
@@ -445,7 +507,7 @@ function showLogin(message = '') {
             }
         }
     } }, el('div', { class: 'brand' }, el('h1', {}, 'ZapBot'), state.label ? el('div', { class: 'instance-label' }, state.label) : null,
-        state.version ? el('div', { class: 'version' }, state.version) : null), userInput, input, codeInput, submit, error);
+        state.version ? el('div', { class: 'version' }, state.version) : null), userInput, input, codeInput, robotBox, submit, error);
     root.replaceChildren(el('div', { class: 'login' }, form));
     userInput.focus();
 }
@@ -948,6 +1010,7 @@ async function start() {
     state.pageSize = session.pageSize ?? 100;
     state.refreshSeconds = session.refreshSeconds ?? 15;
     state.needsCode = Boolean(session.needsCode);
+    state.humanCheck = Boolean(session.humanCheck);
     state.version = session.version ?? '';
     // the label of this instance (zapbot.web.label; another Docker instance: its name), to tell the bots apart
     state.label = session.label ?? '';
@@ -2902,7 +2965,7 @@ async function showStats(content, days = 30) {
  */
 const WEB_GROUPS = [
     ['🔌', 'webAccess', ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port', 'zapbot.web.url', 'zapbot.web.trustProxy']],
-    ['🔐', 'webLogin', ['zapbot.web.login', 'zapbot.web.password', 'zapbot.web.totp', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout']],
+    ['🔐', 'webLogin', ['zapbot.web.login', 'zapbot.web.password', 'zapbot.web.totp', 'zapbot.web.humanCheck', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout']],
     ['🖥️', 'webScreen', ['zapbot.web.label', 'zapbot.web.pageSize', 'zapbot.web.refreshSeconds']],
     ['🔔', 'webAlerts', ['zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone', 'zapbot.web.alertsLogOnly']]
 ];

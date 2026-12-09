@@ -60,6 +60,7 @@ async function restart() {
     await setSetting('zapbot.lang', 'pt_BR'); // the test assertions are in Portuguese; en_US has separate tests
     await setSetting('zapbot.lang.byCountry', false); // the language of the setting for everyone; tests/language.test.js has the rule
     await setSetting('bot.flood.maxCommandRepeated', 0);
+    await setSetting('zapbot.web.humanCheck', false); // the logins of the tests; tests/web-human.test.js has the check
     src('crypto/chains').setBlockscoutPace(0, 0); // Blockscout's pace (5 requests a second): none in the tests
     src('crypto/chains').setEtherscanPace(0);
     src('crypto/chains').setArchivePace(0);
