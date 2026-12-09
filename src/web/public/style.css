@@ -1258,3 +1258,5 @@ tr:hover .crypto-hide, .crypto-hide:focus-visible, .crypto-show { opacity: 1; }
 /* Finance › Alerts: the alerts list inside the tab, without its own big title (the tab says it) */
 .crypto-body > .page > .page-head > h2 { display: none; }
 .crypto-dust { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+/* the short description of a two-column page (History, Notes), under the title of its list */
+.side-hint { margin: 0; padding: 0 14px 8px; font-size: 12px; line-height: 1.35; }
