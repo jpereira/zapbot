@@ -1114,3 +1114,9 @@ describe('/bot -r +u <pessoa>: zera só a pessoa', () => {
         assert.deepEqual(bot.getSetting('bot.users'), ['5521993709268']);
     });
 });
+
+test('a photo or video in HD arrives twice (SD and its HD copy): the command runs once', async () => {
+    assert.ok((await bot.reply('/ping', { extras: { _data: { pairedMediaType: 'SD_VIDEO_PARENT' } } })).length);
+    assert.deepEqual(await bot.reply('/ping', { extras: { _data: { associationType: 'HD_VIDEO_DUAL_UPLOAD', pairedMediaType: 'HD_VIDEO_CHILD' } } }), []);
+    assert.deepEqual(await bot.reply('/ping', { extras: { _data: { associationType: 'HD_IMAGE_DUAL_UPLOAD' } } }), []);
+});

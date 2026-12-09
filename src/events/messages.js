@@ -68,6 +68,9 @@ const SYSTEM_TYPES = new Set([
 ]);
 
 // The bot's own debug log copy is skipped before anything traced runs (it would log itself)
+// The HD copy of a photo or video (HD_IMAGE_DUAL_UPLOAD, HD_VIDEO_CHILD): its SD parent came first
+const isHdCopy = (msg) => /DUAL_UPLOAD$/.test(msg._data?.associationType ?? '') || /^HD_\w+_CHILD$/.test(msg._data?.pairedMediaType ?? '');
+
 // "@bot @other /cmd": the mentions before a command
 const MENTION_LEAD = /^((?:@\S+\s+)+)(?=!?\/)/;
 
@@ -311,6 +314,10 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
                 (msg.hasQuotedMsg && msg._data?.quotedStanzaID) || null
             ]
         ).catch(err => printError('Error saving message:', err.message));
+
+        // A photo or video sent in HD arrives twice, the SD one and its HD copy (the same caption): only the first
+        // one runs a command, goes to /watch and to the flows
+        if (isHdCopy(msg)) return;
 
         // The location body contains the base64 thumbnail, not text or a command.
         const written = msgType === 'location' ? '' : joinContinuedLines(withoutInvisible(messageBody).trim());
