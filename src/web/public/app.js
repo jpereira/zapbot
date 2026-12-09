@@ -216,24 +216,26 @@ HTMLDialogElement.prototype.showModal = function showModalWithClose(...args) {
  * "Notes (/notes)". Finance by its tab (DeFi: /defi). Any page drawn (or drawn again) gets it, whoever draws it.
  */
 const PAGE_COMMANDS = { show: 'show', monitor: 'monitor', watch: 'watch', aliases: 'alias', notes: 'notes', schedule: 'cron',
-    settings: 'set', flows: 'flow', stats: 'stats', finance: { report: 'crypto', wallets: 'wallet', defi: 'defi', alerts: 'crypto' } };
+    settings: 'set', flows: 'flow', stats: 'stats', finance: { report: ['wallet', 'defi'], wallets: 'wallet', defi: 'defi', alerts: ['crypto', 'stocks'] } };
 const DOCS_URL = 'https://jpereira.github.io/zapbot/';
 function pageCommand() {
     const entry = PAGE_COMMANDS[state.view];
-    return typeof entry === 'object' ? entry[typeof cryptoUi === 'undefined' ? 'report' : cryptoUi.tab] : entry;
+    // one command or a few (the price alerts are /crypto & /stocks)
+    const cmds = entry && !Array.isArray(entry) && typeof entry === 'object' ? entry[typeof cryptoUi === 'undefined' ? 'report' : cryptoUi.tab] : entry;
+    return cmds == null ? null : [cmds].flat();
 }
 new MutationObserver(() => {
     const title = document.querySelector('#content .page-head > h2:not([data-cmd])');
     if (!title) return;
-    const cmd = pageCommand();
-    title.dataset.cmd = cmd ?? '';
-    if (!cmd) {
+    const cmds = pageCommand();
+    title.dataset.cmd = cmds?.join(' ') ?? '';
+    if (!cmds) {
         const gear = pageGear(state.view);
         if (gear) title.append(' ', gear);
         return;
     }
-    const href = `${DOCS_URL}${state.lang === 'pt' ? 'pt-BR/' : ''}commands/${cmd}/`;
-    title.append(' ', el('a', { class: 'page-cmd', href, target: '_blank', rel: 'noopener', title: T.docsOf(`/${cmd}`) }, `(/${cmd})`));
+    const link = (cmd) => el('a', { href: `${DOCS_URL}${state.lang === 'pt' ? 'pt-BR/' : ''}commands/${cmd}/`, target: '_blank', rel: 'noopener', title: T.docsOf(`/${cmd}`) }, `/${cmd}`);
+    title.append(' ', el('span', { class: 'page-cmd' }, '(', cmds.flatMap((cmd, i) => (i ? [' & ', link(cmd)] : [link(cmd)])), ')'));
     const gear = pageGear(state.view); // src/web/public/settings.js: the settings of this page
     if (gear) title.append(' ', gear);
 }).observe(document.body, { childList: true, subtree: true });
