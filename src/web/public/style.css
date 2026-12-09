@@ -1308,3 +1308,24 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .hl-pipe, .hl-brace { color: var(--muted); font-weight: 700; }
 .hl-bad { color: #e53935; text-decoration: underline wavy #e53935; text-underline-offset: 3px; cursor: help; }
 :root:not([data-theme=light]) .hl-cmd { color: #4cd47f; } :root:not([data-theme=light]) .hl-opt { color: #6fb1ff; } :root:not([data-theme=light]) .hl-str { color: #f0a45a; }
+/* Finance › Report: the zoomable chart; the interest report apart from the tables around it */
+.crypto-zoom { cursor: zoom-in; user-select: none; }
+.crypto-zoom.dragging { cursor: grabbing; }
+.crypto-zoom-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; }
+.crypto-report-interest-block { margin-top: 28px; }
+.crypto-report-interest-block h4 { margin: 22px 0 8px; }
+.crypto-report-interest-block .tablewrap + h4, .crypto-report-interest-block .tablewrap + .tablewrap { margin-top: 22px; }
+/* Finance › PDF: a page made for printing, only while printing */
+.print-report { display: none; }
+@media print {
+    body.printing > *:not(.print-report) { display: none !important; }
+    body.printing .print-report { display: block; padding: 0 4mm; color: #111; background: #fff; }
+    body.printing { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .print-head h1 { margin: 0 0 4px; font-size: 20px; }
+    .print-title { margin: 18px 0 8px; font-size: 16px; border-bottom: 2px solid #ccc; padding-bottom: 4px; break-after: avoid; }
+    .print-part + .print-title { break-before: page; }
+    .print-report button, .print-report input, .print-report .crypto-zoom-bar, .print-report .toolbar-inline, .print-report .row-actions { display: none !important; }
+    .print-report tr, .print-report .crypto-stat, .print-report .crypto-chart { break-inside: avoid; }
+    .print-report th { position: static; }
+    @page { size: A4; margin: 12mm; }
+}

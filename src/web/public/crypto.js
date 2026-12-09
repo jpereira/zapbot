@@ -9,6 +9,7 @@
 const CRYPTO_TEXT = {
     en: {
         mask: 'Hide values', unmask: 'Show values', maskHint: 'Hides amounts, balances, values and addresses (to share the screen); HF, LTV, oracle and liquidation prices, the range and the fees stay',
+        pdf: { button: 'PDF', hint: 'The whole of Finance (Report, Wallets, DeFi and Alerts) in a PDF; with Show values off, the values hidden', title: 'ZapBot · Finance report', masked: 'values hidden', shown: 'values shown', making: 'Putting the report together…' },
         title: 'Finance', subtitle: 'DeFi positions with their alerts, the wallets watched with what comes in and goes out, and the price alerts of crypto and stocks. /defi, /wallet, /crypto and /stocks in WhatsApp.',
         tabs: { report: '📊 Report', wallets: 'Wallets', defi: 'DeFi', alerts: '🔔 Alerts' },
         credits: (n, min) => `Blockscout: ${n} credits left today · each EVM wallet read every ${min} min`, etherscanBy: (chains) => ` · ${chains} by Etherscan`, creditsUnknown: (min) => `Blockscout: each EVM wallet read every ${min} min`,
@@ -44,10 +45,11 @@ const CRYPTO_TEXT = {
             ecols: { asset: 'asset', symbols: 'as', qty: 'amount', long: 'held', short: 'owed', net: 'net', share: 'share' },
             walletKind: '👛 wallet', usd: 'US$ (stablecoins)', inRange: (n, out) => (out ? `⚠️ ${out} of ${n} out of range` : '✅ in range'), hf: (v) => `❤️ HF ${v}`, unread: 'not read yet', noValue: 'no value (a token without a price)',
             missing: 'Out of the totals (no value now):', gap: (v) => `${v} of the net worth is not detailed by asset (a DeFi registration read before the bot kept its tokens: it comes at its next read)`, unpricedAsset: 'part without a price',
+            zoomAll: 'See all', zoomHint: '🔍 The wheel zooms in and out, dragging moves the period, a double click shows it all', zoomRange: (n, total) => `🔍 ${n} of ${total} days · dragging moves it`,
             chartTitle: 'Net worth in the period', chartLabel: 'Net worth by platform in the period', walletsTitle: 'Wallets in the period', fromDefi: (d) => `The whole net worth is charted from ${d}, when the bot started keeping the DeFi each day; before it, only the wallets (the Wallets tab).`, defiTooNew: (d) => `The DeFi is kept each day since ${d}: the chart of the whole net worth comes from its second day on. Meanwhile, the wallets (exact from the chain).`, noDefiYet: 'The DeFi has no history yet: its value is kept each day from now on (the wallets have theirs from the chain).',
             total: 'Total', method: 'Wallets: their coins and the tokens with a price, exact from the chain. DeFi: the last read of each registration (what is supplied or in the pools, the fees to collect, minus the debts); its history is the value of each day kept by the bot. Exposure: a wrapped coin counts as its coin (WETH is ETH, cbBTC is BTC, WHYPE is HYPE), the stablecoins together as US$; what is owed is negative. Leverage: the debts / the net worth.',
             loading: 'Reading the wallets and the DeFi…', readDefi: 'Read the DeFi now',
-            dust: (n) => `Hide under $0.01${n ? ` (${n})` : ''}`, dustHint: 'Rows worth less than one cent (the value, the debt and the net), unless they have a warning' },
+            dust: (n) => `Hide under $1${n ? ` (${n})` : ''}`, dustHint: 'Rows worth less than one dollar (the value, the debt, the fees and the net), unless they have a warning' },
         addPosition: 'Add a position', readAll: 'Read all now', reading: 'Reading…', protocol: 'Protocol', wallet: 'Wallet (0x… or Aptos)', address: 'Position address (Orca)',
         nft: 'Position NFT (optional)', pool: 'Pool (optional)', name: 'Name (optional)', noPositions: 'No DeFi registration yet. ＋ Add a position (Orca, Project X, Liquidswap, Morpho, Aave) or /defi in WhatsApp.',
         lendingTitle: 'Loans', liquidityTitle: 'Liquidity', lowestHf: 'Lowest HF', owed: 'To repay', owedTotal: 'To repay', value: 'Value', feesShort: 'Fees', inUnit: (u) => `in ${u}`, now: 'now', min: 'min', max: 'max', valueTotal: 'Value', nativeTip: (v, unit, rate) => `${v} (Morpho's oracle, in ${unit}; 1 ${unit} = ${rate})`, joint: (d) => `liquidation: all the collaterals falling together ${(d * 100).toFixed(2)}%`,
@@ -86,6 +88,7 @@ const CRYPTO_TEXT = {
     },
     pt: {
         mask: 'Ocultar valores', unmask: 'Mostrar valores', maskHint: 'Esconde quantidades, saldos, valores e endereços (para compartilhar a tela); HF, LTV, preços do oráculo e de liquidação, a faixa e as taxas ficam',
+        pdf: { button: 'PDF', hint: 'Finanças inteira (Relatório, Carteiras, DeFi e Alertas) em PDF; com Mostrar valores desligado, os valores ocultos', title: 'ZapBot · Relatório de finanças', masked: 'valores ocultos', shown: 'valores visíveis', making: 'Montando o relatório…' },
         title: 'Finanças', subtitle: 'As posições DeFi com os alertas, as carteiras acompanhadas com o que entra e sai, e os alertas de preço de cripto e ações. /defi, /wallet, /crypto e /stocks no WhatsApp.',
         tabs: { report: '📊 Relatório', wallets: 'Carteiras', defi: 'DeFi', alerts: '🔔 Alertas' },
         credits: (n, min) => `Blockscout: ${n} créditos restantes hoje · cada carteira EVM lida a cada ${min} min`, etherscanBy: (chains) => ` · ${chains} pelo Etherscan`, creditsUnknown: (min) => `Blockscout: cada carteira EVM lida a cada ${min} min`,
@@ -121,10 +124,11 @@ const CRYPTO_TEXT = {
             ecols: { asset: 'ativo', symbols: 'como', qty: 'quantidade', long: 'tem', short: 'deve', net: 'líquido', share: 'fatia' },
             walletKind: '👛 carteira', usd: 'US$ (stablecoins)', inRange: (n, out) => (out ? `⚠️ ${out} de ${n} fora da faixa` : '✅ na faixa'), hf: (v) => `❤️ HF ${v}`, unread: 'ainda não lido', noValue: 'sem valor (um token sem preço)',
             missing: 'Fora dos totais (sem valor agora):', gap: (v) => `${v} do patrimônio não está detalhado por ativo (um cadastro DeFi lido antes de o bot guardar os tokens dele: vem na próxima leitura)`, unpricedAsset: 'parte sem preço',
+            zoomAll: 'Ver tudo', zoomHint: '🔍 A roda do mouse aproxima e afasta, arrastar move o período, duplo clique mostra tudo', zoomRange: (n, total) => `🔍 ${n} de ${total} dias · arrastar move`,
             chartTitle: 'Patrimônio no período', chartLabel: 'Patrimônio por plataforma no período', walletsTitle: 'Carteiras no período', fromDefi: (d) => `O patrimônio inteiro aparece a partir de ${d}, quando o bot começou a guardar a DeFi a cada dia; antes disso, só as carteiras (aba Carteiras).`, defiTooNew: (d) => `A DeFi é guardada a cada dia desde ${d}: o gráfico do patrimônio inteiro vem a partir do segundo dia. Enquanto isso, as carteiras (exatas pela blockchain).`, noDefiYet: 'A DeFi ainda não tem histórico: o valor dela é guardado a cada dia a partir de agora (as carteiras têm o delas pela blockchain).',
             total: 'Total', method: 'Carteiras: as moedas e os tokens com preço, exatos pela blockchain. DeFi: a última leitura de cada cadastro (o fornecido ou nas pools, as fees a coletar, menos as dívidas); o histórico dela é o valor de cada dia guardado pelo bot. Exposição: uma moeda embrulhada conta como a moeda (WETH é ETH, cbBTC é BTC, WHYPE é HYPE), as stablecoins juntas como US$; o que se deve fica negativo. Alavancagem: as dívidas / o patrimônio.',
             loading: 'Lendo as carteiras e a DeFi…', readDefi: 'Ler a DeFi agora',
-            dust: (n) => `Ocultar abaixo de $0,01${n ? ` (${n})` : ''}`, dustHint: 'Linhas que valem menos de um centavo (o valor, a dívida e o líquido), a não ser que tenham um aviso' },
+            dust: (n) => `Ocultar abaixo de $1${n ? ` (${n})` : ''}`, dustHint: 'Linhas que valem menos de um dólar (o valor, a dívida, as fees e o líquido), a não ser que tenham um aviso' },
         addPosition: 'Adicionar uma posição', readAll: 'Ler todas agora', reading: 'Lendo…', protocol: 'Protocolo', wallet: 'Carteira (0x… ou Aptos)', address: 'Endereço da posição (Orca)',
         nft: 'NFT da posição (opcional)', pool: 'Pool (opcional)', name: 'Nome (opcional)', noPositions: 'Nenhum cadastro DeFi ainda. ＋ Adicionar uma posição (Orca, Project X, Liquidswap, Morpho, Aave) ou /defi no WhatsApp.',
         lendingTitle: 'Empréstimos', liquidityTitle: 'Liquidez', lowestHf: 'Menor HF', owed: 'Para quitar', owedTotal: 'Para quitar', value: 'Valor', feesShort: 'Taxas', inUnit: (u) => `em ${u}`, now: 'atual', min: 'mín', max: 'máx', valueTotal: 'Valor', nativeTip: (v, unit, rate) => `${v} (oráculo do Morpho, em ${unit}; 1 ${unit} = ${rate})`, joint: (d) => `liquidação: todos os colaterais caindo juntos ${(d * 100).toFixed(2)}%`,
@@ -250,6 +254,43 @@ async function showCrypto(content, tab = null) {
     await cryptoPage(content);
 }
 
+/*
+ * The whole of Finance in a PDF: Report, Wallets, DeFi and Alerts drawn one after the other in a page made for
+ * printing, with a header (the instance, when, whether the values are hidden), and the browser's "Save as PDF" with the
+ * name ready: ZapBot_Web_FinanceReport-<label>-YYYYMMDD-HHMM-<id>.pdf. Show values counts: hidden, the PDF too.
+ */
+async function cryptoPdf() {
+    const C = CT();
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+    const id = Math.random().toString(16).slice(2, 6);
+    const label = String(state.label ?? '').normalize('NFD').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
+    const name = ['ZapBot_Web_FinanceReport', label, stamp, id].filter(Boolean).join('-');
+    const sheet = el('div', { class: 'print-report' });
+    const part = (title) => { const box = el('div', { class: 'print-part' }); sheet.append(el('h2', { class: 'print-title' }, title), box); return box; };
+    sheet.append(el('div', { class: 'print-head' },
+        el('h1', {}, `📈 ${C.pdf.title}`),
+        el('div', { class: 'muted' }, [state.label ? `🏷️ ${state.label}` : null, `🕐 ${now.toLocaleString(state.lang === 'pt' ? 'pt-BR' : 'en-US')}`, `#${id}`,
+            cryptoUi.mask ? `🙈 ${C.pdf.masked}` : `👁️ ${C.pdf.shown}`].filter(Boolean).join(' · '))));
+    document.body.append(sheet);
+    const noop = () => {};
+    const done = await busyWhile(C.pdf.making, async () => {
+        await cryptoReport(part(C.tabs.report), noop);
+        await cryptoWallets(part(C.tabs.wallets), noop);
+        await cryptoDefi(part(C.tabs.defi), noop);
+        await showList(part(C.tabs.alerts), 'alerts');
+        return true;
+    });
+    if (!done) { sheet.remove(); return; }
+    const title = document.title;
+    const restore = () => { document.title = title; document.body.classList.remove('printing'); sheet.remove(); };
+    window.addEventListener('afterprint', restore, { once: true });
+    document.title = name; // the browser suggests the PDF's name from it
+    document.body.classList.add('printing');
+    window.print();
+}
+
 async function cryptoPage(content) {
     const C = CT();
     const body = el('div', { class: 'crypto-body' });
@@ -261,6 +302,7 @@ async function cryptoPage(content) {
             // the price alerts show market prices, not your money: nothing to hide there
             alertsTab ? null : el('button', { class: `btn${cryptoUi.mask ? ' on' : ''}`, title: C.maskHint, onclick: () => { cryptoUi.mask = !cryptoUi.mask; cryptoPage(content); } },
                 cryptoUi.mask ? `👁️ ${C.unmask}` : `🙈 ${C.mask}`),
+            el('button', { class: 'btn', title: C.pdf.hint, onclick: cryptoPdf }, `⬇ ${C.pdf.button}`),
             el('button', { class: 'btn', onclick: () => cryptoPage(content) }, `↻ ${T.refresh}`))),
         el('p', { class: 'muted' }, C.subtitle), tabs, body));
     fill(body, loadBar(C.reading));
@@ -1277,7 +1319,7 @@ async function cryptoReport(body, refresh) {
     if (!response.ok) { body.replaceChildren(el('div', { class: 'empty' }, C.error)); return; }
     const d = await response.json();
     // under one cent (value, debt, fees and net): out by default, unless the row has something to say (a warning)
-    const dust = (...values) => values.every(v => Math.abs(Number(v) || 0) < 0.01);
+    const dust = (...values) => values.every(v => Math.abs(Number(v) || 0) < 1);
     const platformDust = (x) => (x.kind === 'wallet' || (!x.error && x.net != null)) && dust(x.value, x.debt, x.fees, x.net);
     const exposureDust = (e) => dust(e.long, e.short, e.net);
     const hidden = d.platforms.filter(platformDust).length + d.exposure.filter(exposureDust).length;
@@ -1314,7 +1356,9 @@ async function cryptoReport(body, refresh) {
         el('td', { 'data-sort': x.share ?? '' }, x.share == null ? '—' : el('span', { class: 'barcell' }, el('span', { class: 'fill', style: `width:${Math.round(Math.max(0, x.share) * 100)}%` }), el('span', { class: 'num' }, pct(x.share)))),
         el('td', { class: `nowrap ${cryptoHfClass(x.hf)}`, title: x.readAt ? date(x.readAt) : '' }, status(x))));
     const erow = exposure.map(e => el('tr', {},
-        el('td', { class: 'nowrap', 'data-sort': e.asset }, el('b', {}, e.asset === 'USD' ? P.usd : e.asset)),
+        el('td', { class: 'nowrap', 'data-sort': e.asset }, el('span', { class: 'tok-cell' },
+            el('span', { class: 'tok-icon tok-sm' }, cryptoImg(cryptoSymbolIcon({ assets: [] }, e.asset === 'USD' ? 'USDC' : e.asset), e.asset, 'tok-img')),
+            el('b', {}, e.asset === 'USD' ? P.usd : e.asset))),
         el('td', { class: 'muted' }, e.symbols.join(', ')),
         el('td', { class: 'nowrap', 'data-sort': e.qty }, cryptoAmount(e.qty)),
         el('td', { class: 'nowrap', 'data-sort': e.long }, cryptoUsd(e.long)),
@@ -1329,8 +1373,8 @@ async function cryptoReport(body, refresh) {
     const walletsOnly = d.series.filter(p => p.wallets != null).map(p => ({ at: p.at, usd: p.wallets }));
     const day = (at) => new Date(at).toLocaleDateString(state.lang === 'pt' ? 'pt-BR' : 'en-US');
     const chart = whole.length > 1
-        ? [el('h4', {}, P.chartTitle), cryptoStackChart(whole, d, P), whole[0].at > d.series[0].at ? el('div', { class: 'muted crypto-note' }, `ℹ️ ${P.fromDefi(day(whole[0].at))}`) : null]
-        : [el('h4', {}, P.walletsTitle), walletsOnly.length > 1 ? cryptoChart(walletsOnly, { ...C.pf, chartLabel: P.walletsTitle }) : el('div', { class: 'empty' }, C.pf.none),
+        ? [el('h4', {}, P.chartTitle), cryptoZoom(whole, (part) => cryptoStackChart(part, d, P), P), whole[0].at > d.series[0].at ? el('div', { class: 'muted crypto-note' }, `ℹ️ ${P.fromDefi(day(whole[0].at))}`) : null]
+        : [el('h4', {}, P.walletsTitle), walletsOnly.length > 1 ? cryptoZoom(walletsOnly, (part) => cryptoChart(part, { ...C.pf, chartLabel: P.walletsTitle }), P) : el('div', { class: 'empty' }, C.pf.none),
             el('div', { class: 'muted crypto-note' }, `ℹ️ ${d.defiSince ? P.defiTooNew(day(d.defiSince)) : d.protocols.length ? P.noDefiYet : ''}`)];
     fill(body, el('div', { class: 'section' },
         el('div', { class: 'section-head' }, el('h3', {}, `📊 ${C.tabs.report.replace(/^📊 /, '')}`), periods),
@@ -1366,7 +1410,7 @@ function cryptoInterestReport(r, tile, table) {
         el('td', { class: 'nowrap', 'data-sort': h.interestUsd }, el('span', { class: cls(h.interestUsd) }, cryptoInterestSigned(h.interestUsd))),
         el('td', { class: 'nowrap', 'data-sort': h.netApy ?? '' }, cryptoApy(h.netApy)),
         el('td', { class: `nowrap ${h.complete ? '' : 'flow-warn'}`, 'data-sort': h.positions }, `${h.positions}/${r.positions.length}`)));
-    return el('div', {},
+    return el('div', { class: 'crypto-report-interest-block' },
         el('h4', {}, I.title),
         el('div', { class: 'crypto-stats' },
             tile(I.yield, cryptoInterestUsd(r.yieldUsd), I.supplyApy(cryptoApy(r.supplyApy))),
@@ -1388,8 +1432,58 @@ function cryptoInterestReport(r, tile, table) {
  * where its value of the day is kept (a day without it: the DeFi is not drawn there, never a guess). A legend with the
  * value of each one; a crosshair with the date and the values under the mouse.
  */
+/*
+ * A chart you can zoom: the wheel over it narrows (or widens) the period around the mouse, dragging moves it, a double
+ * click (or "See all") goes back to the whole period. draw(part) draws the chart of the points in the window.
+ */
+function cryptoZoom(series, draw, P) {
+    const MIN = 3;
+    let [a, b] = [0, series.length - 1];
+    const holder = el('div', { class: 'crypto-zoom' });
+    const info = el('span', { class: 'muted' });
+    const reset = el('button', { class: 'btn', hidden: true, onclick: () => { [a, b] = [0, series.length - 1]; redraw(); } }, `⤢ ${P.zoomAll}`);
+    const redraw = () => {
+        holder.replaceChildren(draw(series.slice(a, b + 1)));
+        const whole = a === 0 && b === series.length - 1;
+        reset.hidden = whole;
+        info.textContent = whole ? P.zoomHint : P.zoomRange(b - a + 1, series.length);
+    };
+    const at = (event) => {
+        const box = holder.getBoundingClientRect();
+        return Math.min(1, Math.max(0, (event.clientX - box.left) / (box.width || 1)));
+    };
+    holder.addEventListener('wheel', (event) => {
+        if (series.length <= MIN) return;
+        event.preventDefault();
+        const f = at(event);
+        const span = b - a;
+        const next = Math.round(span * (event.deltaY < 0 ? 0.75 : 1.35));
+        const size = Math.min(series.length - 1, Math.max(MIN - 1, next === span ? span + (event.deltaY < 0 ? -1 : 1) : next));
+        const center = a + span * f;
+        a = Math.max(0, Math.round(center - size * f));
+        b = Math.min(series.length - 1, a + size);
+        a = Math.max(0, b - size);
+        redraw();
+    }, { passive: false });
+    let drag = null;
+    holder.addEventListener('mousedown', (event) => { drag = { x: event.clientX, a, b }; holder.classList.add('dragging'); });
+    window.addEventListener('mouseup', () => { drag = null; holder.classList.remove('dragging'); });
+    holder.addEventListener('mousemove', (event) => {
+        if (!drag || event.buttons !== 1) return;
+        const width = holder.getBoundingClientRect().width || 1;
+        const shift = Math.round(-(event.clientX - drag.x) / width * (drag.b - drag.a));
+        const size = drag.b - drag.a;
+        a = Math.min(Math.max(0, drag.a + shift), series.length - 1 - size);
+        b = a + size;
+        redraw();
+    });
+    holder.addEventListener('dblclick', () => { [a, b] = [0, series.length - 1]; redraw(); });
+    redraw();
+    return el('div', {}, holder, el('div', { class: 'crypto-zoom-bar' }, info, reset));
+}
+
 function cryptoStackChart(series, d, P) {
-    const W = cryptoChartWidth(), H = 240, PAD = { l: 8, r: 8, t: 12, b: 22 };
+    const W = cryptoChartWidth(), H = 340, PAD = { l: 8, r: 8, t: 12, b: 22 };
     const NS = 'http://www.w3.org/2000/svg';
     const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
     const names = [P.wallets, ...d.protocols];
