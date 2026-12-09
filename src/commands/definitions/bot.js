@@ -6,7 +6,7 @@ const { ADMIN } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/bot',
-    usage: '/bot [-on|-off]  or  /bot +a|-a|+u|-u [+cmd|-cmd <commands>] [+limit <N[/period]>] [person...]  or  /bot -status|-info|-test|-reset  or  /bot -denied|-d [on|off|reset|<text>]  or  /bot -flood|-f [off|on|<N>[/<seconds>]]  or  /bot -passwd|-login <password>',
+    usage: '/bot [-on|-off]  or  /bot +a|-a|+u|-u [+cmd|-cmd <commands>] [+limit <N[/period]>] [person...]  or  /bot -status|-info|-test|-reset  or  /bot -denied|-d [on|off|reset|<text>]  or  /bot +i|-i [who...]  or  /bot -flood|-f [off|on|<N>[/<seconds>]]  or  /bot -passwd|-login <password>',
     aliases: [],
     summary: 'Turns the bot on/off and sets who uses the commands',
     help: 'Turns the bot on/off and sets who uses the commands: you and the admins use everything; users, the common commands. Without an option, shows the status (same as -status). -info shows the versions of what it uses.',
@@ -101,7 +101,7 @@ module.exports = {
             cron: false
         },
         {
-            opts: ['info', 'i'],
+            opts: ['info'],
             values: [],
             desc: 'Versions of the bot and of what it uses (Node.js, whatsapp-web.js, WhatsApp Web, SQLite, Chromium, yt-dlp, ffmpeg), with a new-version notice, and the system (host, CPU, memory, and how long they have been up). Accepts -mask; the other options are refused.'
         },
@@ -116,6 +116,14 @@ module.exports = {
             values: ['[on|off|reset|<text>]'],
             desc: 'The notice for whoever types a command they cannot use (instead of silence). Without a value, shows it; on and off turn it on and off (setting bot.denied.enabled); reset brings back the default text; any other text becomes the message (setting bot.denied.message), where $cmd is the typed command and $admin, the bot owner.',
             ex: ['/bot -denied', '/bot -denied on', '/bot -d off', '/bot -denied You cannot use $cmd here. Talk to $admin!'],
+            cron: false
+        },
+        {
+            opts: ['i'],
+            signs: ['+', '-'],
+            values: ['[who...]'],
+            desc: 'Ignores (+i) and listens again to (-i) a group or a chat where other bots already answer, or a person (another bot) in any chat: /group/, /name/, @mention or +number; with nobody, this chat. +i list shows them (setting bot.ignore). The commands there are ignored in silence, yours too (no ping-pong between two bots); a person, their commands anywhere and yours in the private chat with them; only /bot +i and -i pass (yours and the ones of the admins). +i 2h (30m, 1d): only for that long. An admin in their private chat with the bot is asked first (-y skips it), and !/command (yours, always run; the other bots do not see a command); @bot /command (anyone, mentioning this bot) runs here too.',
+            ex: ['/bot +i', '/bot -i', '/bot +i /ZapBot Grupo Dev/', '/bot -i /ZapBot Grupo Dev/', '/bot +i +5521999990000', '/bot +i list', '/bot +i 2h'],
             cron: false
         },
         {

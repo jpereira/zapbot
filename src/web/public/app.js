@@ -36,7 +36,7 @@ const TEXTS = {
         stabs: { general: 'General', ai: 'AI', voice: 'Voice', finance: 'Finance', data: 'Data', web: 'Web', email: 'Email', integrations: 'Integrations', users: 'Users and permissions', debug: 'Debug', changed: 'Changed',
             elsewhere: 'Each subject has its tab above, with its tools (try the AI key, hear the voice, test the RPCs, what a retention frees...):', matches: (n) => `${n} found` },
         accBot: 'The bot', accDenied: 'Denied notice', accFlood: 'Flood protection',
-        acc: { botTitle: 'The bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'They use every command, except the ones only for you (the owner).', noAdmins: 'No extra admin: only you.', addAdmin: 'Add admin', removeAdmin: 'Remove admin', removeAdminAsk: 'Remove the admin', pickPerson: 'Pick a person (not a group).',
+        acc: { ignored: 'Ignored', ignoredHint: 'Groups where other bots already answer, or another bot\'s number: their commands get no answer at all (no reply, no "unknown command"). Yours neither, there (only /bot -i, and !/command or @bot /command force one).', ignoredUntil: 'until', ignoredKind: { group: 'the whole group', chat: 'this chat', person: 'in any chat' }, unignore: 'Listen again', unignoreAsk: 'Listen again to', noIgnored: 'Nothing ignored: the bot listens to every chat.', addIgnore: 'Ignore', pickIgnore: 'Pick a group or a person.',  botTitle: 'The bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'They use every command, except the ones only for you (the owner).', noAdmins: 'No extra admin: only you.', addAdmin: 'Add admin', removeAdmin: 'Remove admin', removeAdminAsk: 'Remove the admin', pickPerson: 'Pick a person (not a group).',
             users: 'Users (/bot +u)', usersHint: 'Who uses the common commands, in any chat, a whole group or a person only in a group; each with its own rule of commands (+cmd) and usage limits (+limit).', everyone: 'Everyone uses the common commands (no list)', everyoneTitle: 'Who uses the bot', everyoneOnAsk: 'Everyone (in any chat) will use the common commands. Turn it on?', everyoneOffAsk: 'Only the list below will use the common commands (it starts empty). Turn it off?', everyoneOn: '🌍 Everyone uses the common commands: the list, the rules and the limits only apply with this off.',
             yes: 'Yes', no: 'No', addUser: 'Add user', editUser: 'Edit user', removeUser: 'Remove user', removeUserAsk: 'Remove the user', noUsers: 'No user: only you and the admins use the commands.', unknownGroup: 'group',
             reset: 'Reset', resetAsk: (n) => `Remove the ${n} user(s) and their limits (/bot -reset)? The admins and the on/off stay.`,
@@ -124,7 +124,7 @@ const TEXTS = {
         stabs: { general: 'Geral', ai: 'IA', voice: 'Voz', finance: 'Finanças', data: 'Dados', web: 'Web', email: 'E-mail', integrations: 'Integrações', users: 'Usuários e permissões', debug: 'Debug', changed: 'Alterados',
             elsewhere: 'Cada assunto tem sua aba acima, com ferramentas (testar a chave da IA, ouvir a voz, testar os RPCs, quanto uma retenção libera...):', matches: (n) => `${n} encontrado(s)` },
         accBot: 'O bot', accDenied: 'Aviso de negado', accFlood: 'Proteção contra flood',
-        acc: { botTitle: 'O bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'Usam todos os comandos, menos os que são só seus (o dono).', noAdmins: 'Nenhum admin extra: só você.', addAdmin: 'Adicionar admin', removeAdmin: 'Tirar admin', removeAdminAsk: 'Tirar o admin', pickPerson: 'Escolha uma pessoa (não um grupo).',
+        acc: { ignored: 'Ignorados', ignoredHint: 'Grupos onde outros bots já respondem, ou o número de outro bot: os comandos deles ficam sem resposta nenhuma (nem "comando desconhecido"). Nem os seus, ali (só o /bot -i, e o !/comando ou @bot /comando força um).', ignoredUntil: 'até', ignoredKind: { group: 'o grupo inteiro', chat: 'este chat', person: 'em qualquer chat' }, unignore: 'Voltar a escutar', unignoreAsk: 'Voltar a escutar', noIgnored: 'Nada ignorado: o bot escuta todos os chats.', addIgnore: 'Ignorar', pickIgnore: 'Escolha um grupo ou uma pessoa.',  botTitle: 'O bot (/bot -on, -off, -denied, -flood)', admins: 'Admins (/bot +a)', adminsHint: 'Usam todos os comandos, menos os que são só seus (o dono).', noAdmins: 'Nenhum admin extra: só você.', addAdmin: 'Adicionar admin', removeAdmin: 'Tirar admin', removeAdminAsk: 'Tirar o admin', pickPerson: 'Escolha uma pessoa (não um grupo).',
             users: 'Usuários (/bot +u)', usersHint: 'Quem usa os comandos comuns, em qualquer chat, um grupo inteiro ou uma pessoa só num grupo; cada um com a sua regra de comandos (+cmd) e limites de uso (+limit).', everyone: 'Todos usam os comandos comuns (sem lista)', everyoneTitle: 'Quem usa o bot', everyoneOnAsk: 'Todo mundo (em qualquer chat) vai usar os comandos comuns. Ligar?', everyoneOffAsk: 'Só a lista abaixo vai usar os comandos comuns (ela começa vazia). Desligar?', everyoneOn: '🌍 Todos usam os comandos comuns: a lista, as regras e os limites só valem com isto desligado.',
             yes: 'Sim', no: 'Não', addUser: 'Adicionar usuário', editUser: 'Editar usuário', removeUser: 'Tirar usuário', removeUserAsk: 'Tirar o usuário', noUsers: 'Nenhum usuário: só você e os admins usam os comandos.', unknownGroup: 'grupo',
             reset: 'Zerar', resetAsk: (n) => `Tirar os ${n} usuário(s) e os limites deles (/bot -reset)? Os admins e o liga/desliga ficam.`,
@@ -3172,7 +3172,28 @@ async function accessTab(box, data, refreshAll) {
 
     box.replaceChildren(
         el('div', { class: 'section webpanel' }, el('div', { class: 'section-head' }, el('h3', {}, `🤖 ${A.botTitle}`)), settingGroups(data, refreshAll, ACCESS_SETTINGS, 'bot.')),
-        admins, users, levels);
+        admins, users, ignoredSection(o, run, who), levels);
+}
+
+// 🙉 where the bot does not listen (bot.ignore, /bot +i): a group or a person (another bot) in any chat
+function ignoredSection(o, run, who) {
+    const A = T.acc;
+    const pick = peoplePicker({ single: true }, []);
+    const list = o.ignored ?? [];
+    return el('div', { class: 'section' },
+        el('div', { class: 'section-head' }, el('h3', {}, `🙉 ${A.ignored} (/bot +i) · ${list.length}`)),
+        el('p', { class: 'muted' }, A.ignoredHint),
+        list.length ? el('div', { class: 'acc-list' }, list.map(x => el('div', { class: 'acc-row' },
+            who(x.name, x.entry.includes('@') ? x.entry : x.entry, x.kind === 'group' ? '👥' : x.kind === 'chat' ? '💬' : '👤'),
+            el('span', { class: 'muted' }, ` · ${A.ignoredKind[x.kind]}${x.until ? ` · ${A.ignoredUntil} ${new Date(x.until).toLocaleString()}` : ''}`), el('span', { class: 'grow' }),
+            el('button', { class: 'icon-btn', title: A.unignore, onclick: () => confirmBox({ title: A.unignore, text: `${A.unignoreAsk} ${x.name ?? x.entry}`, submitLabel: T.acc.yes ?? 'Sim', cancelLabel: T.acc.no,
+                action: () => run({ op: 'unignore', entry: x.entry }) }) }, '👂'))))
+            : el('div', { class: 'muted' }, A.noIgnored),
+        el('div', { class: 'acc-add' }, pick, el('button', { class: 'btn on', onclick: () => {
+            const p = pick.pickerValue();
+            if (!p) { messageBox(A.pickIgnore); return; }
+            run({ op: 'ignore', target: p.group ? p.id : (p.number ?? p.id), person: !p.group });
+        } }, `+ ${A.addIgnore}`)));
 }
 
 // Adding or editing a user: who (a person, a group, or a person only in a group), the rule of commands and the limits

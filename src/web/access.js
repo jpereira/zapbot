@@ -84,7 +84,11 @@ async function accessOverview() {
             rule, limits, canUse: canUse(rule, levels)
         };
     }));
-    return { paused: Boolean(getSetting('bot.paused')), everyone, admins, users: list, levels, periods: PERIODS };
+    // bot.ignore: the chats and the people whose commands get no answer (src/botIgnore.js)
+    const ignored = await Promise.all(require('../botIgnore').active().map(async ({ id: entry, until }) => ({
+        entry, until, kind: entry.endsWith('@g.us') ? 'group' : entry.includes('@') ? 'chat' : 'person', name: await nameOf(entry)
+    })));
+    return { paused: Boolean(getSetting('bot.paused')), everyone, admins, users: list, ignored, levels, periods: PERIODS };
 }
 
 /* the changes */
@@ -118,6 +122,19 @@ async function removeItem(item) {
 }
 
 const OPS = {
+    // a group or a chat (its id) or a person (the phone, a LID by its phone) the bot does not listen to
+    async ignore(body) {
+        const target = String(body.target?.id ?? body.target ?? '');
+        const value = body.target?.group || target.endsWith('@g.us') ? target : body.person ? await phoneOf(body.target) : target;
+        const r = await require('../botIgnore').ignore(value);
+        if (!r.ok) return fail(`not a group, a chat or a phone: ${value}`);
+        printInfo(`Web: access.ignore (${getSetting('bot.ignore').length} ignored)`);
+        return { ok: true };
+    },
+    async unignore(body) {
+        const r = await require('../botIgnore').unignore(String(body.entry ?? ''));
+        return r.ok ? { ok: true } : fail('not ignored');
+    },
     async addAdmin(body) {
         const phone = await phoneOf(body.target);
         validateSetting('bot.admins', [phone]);

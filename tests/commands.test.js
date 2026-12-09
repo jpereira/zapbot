@@ -220,7 +220,7 @@ describe('/bot', () => {
         const lines = r.split('\n').filter(l => /^`[+-]/.test(l)).map(l => l.match(/^`([^`]+)`/)[1]);
         assert.deepEqual(lines, ['-on', '-off', '+a, -a [pessoa...]', '+u, -u [pessoa|grupo...]', '+cmd, -cmd <comandos>',
             '+lim, -lim <N[/período]|comandos>', '-lu [all]', '-lc', '-r [force]', '-y', '-s [<hora>|off]', '-to <destino>',
-            '-i', '-t', '-d [on|off|reset|<texto>]', '-f [off|on|<N>[/<segundos>]]', '-pw <senha|off>', '-lo <senha>', '-fe', '-m']);
+            '-info', '-t', '-d [on|off|reset|<texto>]', '+i, -i [quem...]', '-f [off|on|<N>[/<segundos>]]', '-pw <senha|off>', '-lo <senha>', '-fe', '-m']);
         assert.match(r, /\n`-on` · liga o bot\n/);
         assert.match(r, /\n🔗 https:\/\/jpereira\.github\.io\/zapbot\/pt-BR\/commands\/bot\/$/);
         assert.doesNotMatch(r, /admin, -admin|Argumentos/);
@@ -272,12 +272,12 @@ describe('/bot', () => {
         // Down: no note (and no error)
         cleanNews();
         bot.network.clear();
-        assert.match((await bot.reply('/bot -i'))[0], /• whatsapp-web\.js: [\d.]+ \(commit [0-9a-f]{7}\)\n/);
+        assert.match((await bot.reply('/bot -info'))[0], /• whatsapp-web\.js: [\d.]+ \(commit [0-9a-f]{7}\)\n/);
         cleanNews();
     });
 
     test('-info (-i): versões do bot, dos programas e o sistema', async () => {
-        for (const line of ['/bot -info', '/bot -i']) {
+        for (const line of ['/bot -info']) {
             const [r] = await bot.reply(line);
             assert.match(r, new RegExp(`^ℹ️ \\*ZapBot ${escapeRegex(packageJson.version)}(?: \\(devel\\))?\\* · informações do sistema\n\n🤖 \\*Bot\\*\n`), line);
             assert.match(r, new RegExp(`• Node\\.js: ${escapeRegex(process.version)} \\(V8 `));
@@ -288,7 +288,7 @@ describe('/bot', () => {
             assert.match(r, /🧰 \*Programas\*\n• Chromium: .+\n• yt-dlp: .+\n• ffmpeg: .+\n• ffprobe: .+\n• Python: .+\n• faster-whisper: .+\n• Piper: .+\n• Tesseract: .+\n• pdftotext: .+\n/);
             assert.match(r, /🖥️ \*Sistema\*\n• .+\n• Host: .+\n• CPU: \d+× .+ · carga [\d.]+ · [\d.]+ · [\d.]+\n• Memória: .+ de .+ em uso · o bot usa .+\n• No ar: sistema há .+ · bot há .+ \(PID \d+\)$/);
         }
-        assert.match((await bot.reply('/bot -i -on'))[0], /❌ O -info não combina com as outras opções/);
+        assert.match((await bot.reply('/bot -info -on'))[0], /❌ O -info não combina com as outras opções/);
         assert.equal(bot.getSetting('bot.paused'), false);
     });
 

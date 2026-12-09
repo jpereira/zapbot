@@ -237,6 +237,7 @@ async function report(chat) {
 // +a/-a (bot.admins), +u/-u (bot.users) and +cmd/-cmd (each user's commands), in any
 // order
 const SHORTCUT = /(^|\s)[+-](a|u|cmd|limit)(?=\s|$)/;
+const IGNORE_OP = /(^|\s)([+-])i(?=\s|$)/;
 const OPTION_RESET = /(^|\s)-(?:reset|r)(?=\s|$)/;
 const OPTION_LIMIT = /(^|\s)([+-])limit(?:\s+([^\s+-]\S*))?(?=\s|$)/;
 const OPERATION = /(^|\s)([+-])([au])(?=\s|$)/;
@@ -870,6 +871,8 @@ const RESET_COMPLETE = [...DO_RESET, 'bot.admins', 'bot.paused'];
 
 // Quanto time o -reset wait o "sim"
 const CONFIRM_RESET_MS = 10_000;
+// And the /bot +i of an admin in their private chat with the bot
+const CONFIRM_IGNORE_MS = 30_000;
 
 /*
  * -reset: removes all users and their limits; the extra admins and the on/off stay.
@@ -944,6 +947,64 @@ async function handleNoticeDenied(value) {
 }
 
 /*
+ * /bot +i|-i: +i ignores, -i listens again; with nobody, this chat (a group or a private chat); with someone (/group/,
+ * /name/, @mention, +number, several at once), them. +i list (or -i list) shows what is ignored. The owner's commands
+ * always pass.
+ */
+async function handleIgnore(msg, value, { chatId, isGroup, off }) {
+    const I = require('../botIgnore');
+    const { fmtWhen, readDuration } = require('../util/when');
+    // -yes|-y: no question; 30m, 2h, 1d: only for that long (+i)
+    const yes = /(^|\s)-y(?:es)?(?=\s|$)/i.test(value);
+    const ms = off ? null : value.split(/\s+/).map(readDuration).find(Boolean) ?? null;
+    value = value.split(/\s+/).filter(w => !/^-y(?:es)?$/i.test(w) && !(ms && readDuration(w))).join(' ');
+    const words = value.split(/\s+/).filter(Boolean);
+    const until = (e) => (e.until ? t('adm.bot.ignoreUntil', { when: fmtWhen(e.until) }) : '');
+    const name = async (entry) => {
+        if (!entry.includes('@')) return `👤 +${entry}`;
+        const chat = await client.getChatById(entry).catch(() => null);
+        return `${entry.endsWith('@g.us') ? '👥' : '💬'} ${chat?.name || entry.split('@')[0]}`;
+    };
+    if (/^list$/i.test(words[0] ?? '')) {
+        const list = I.active();
+        return list.length ? t('adm.bot.ignoreList', { list: (await Promise.all(list.map(async e => `${await name(e.id)}${until(e)}`))).join('\n') }) : t('adm.bot.ignoreNone');
+    }
+    // who: /Group/, /Person/, "name", @mention or +number (several at once); nobody, this chat
+    const rest = value.trim();
+    let targets = [chatId];
+    if (rest) {
+        // a name with spaces and no / or quotes (/bot +i ZapBot Grupo Dev): one name, not one per word
+        const one = /\s/.test(rest) && !/[/"'@+]|^[\d\s().-]+$/.test(rest) ? `/${rest}/` : rest;
+        const items = await peopleItems(msg, 'bot.ignore', one);
+        if (items === null) return null;
+        // yourself ($me, your number): your commands here, so this chat (an entry of your number, -i removes it)
+        const me = client.info?.wid?.user;
+        targets = items.split(',').filter(Boolean).map(x => x === me && !(off && I.entries().includes(me)) ? chatId : x);
+    }
+    if (targets.includes(client.info?.wid?._serialized) && !isGroup) return t('adm.bot.ignoreSelf');
+    // an admin ignoring their own private chat with the bot: only /bot -i passes there after. Asks first
+    if (!off && !rest && !isGroup && !msg.fromMe && !yes) {
+        const seconds = CONFIRM_IGNORE_MS / 1000;
+        const question = await msg.reply(t('adm.bot.ignoreAskPrivate', { seconds }));
+        const confirmed = await waitConfirmation(chatId, {
+            ms: CONFIRM_IGNORE_MS,
+            author: author(msg),
+            onExpire: () => completeNotice(msg, question, t('adm.bot.ignoreExpired', { seconds }))
+        });
+        if (confirmed === false) await msg.reply(t('adm.bot.nothingChangedShort'));
+        if (!confirmed) return null;
+    }
+    const lines = [];
+    for (const target of targets) {
+        const r = off ? await I.unignore(target) : await I.ignore(target, { until: ms ? Date.now() + ms : null });
+        lines.push(!r.ok
+            ? (r.error === 'bad' ? t('adm.bot.ignoreBad', { v: target }) : t('adm.bot.ignoreMissing', { who: await name(I.entryOf(target) ?? target) }))
+            : t(off ? 'adm.bot.ignoreOff' : r.already ? 'adm.bot.ignoreAlready' : 'adm.bot.ignoreOn', { who: await name(r.entry) }) + (off ? '' : until(r)));
+    }
+    return lines.join('\n');
+}
+
+/*
  * /bot -flood: the flood protection (settings bot.flood.maxCommandRepeated and bot.flood.intervalCommand). With nothing,
  * shows; off turns off (0 repetitions); on goes back to the defaults; N[/seconds] changes the max (and the window).
  */
@@ -977,6 +1038,15 @@ async function handleFlood(value) {
 
 async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
     args = removeOptionMask(args);
+    // +i|-i [who...]: ignores or listens again (setting bot.ignore, src/botIgnore.js); before the parser, which
+    // splits /ZapBot Grupo Dev/ in words
+    const ignoreOp = String(args ?? '').match(IGNORE_OP);
+    if (ignoreOp) {
+        const rest = String(args).replace(IGNORE_OP, ' ').trim();
+        const text = await handleIgnore(msg, rest, { chatId, isGroup, off: ignoreOp[2] === '-' });
+        if (text) await msg.reply(text);
+        return;
+    }
     if (SHORTCUT.test(String(args ?? ''))) {
         await handleShortcut(msg, String(args).trim(), { chatId, isGroup });
         return;
@@ -1018,6 +1088,7 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
         await msg.reply(password ? await definePassword(password) : t('adm.bot.passwdUsage'));
         return;
     }
+
 
     // -flood [on|off|N[/seconds]]: the flood protection (settings flood.*)
     if (opts.given.has('flood')) {

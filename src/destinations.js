@@ -40,7 +40,8 @@ const LIMIT = 10;
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const isWordEmail = (s) => /^e-?mail$/i.test(s);
 // "me", "eu" (or "mim"): your own account (your private chat), to put it beside other destinations: -to me -to /Fulano/
-const isWordMe = (s) => /^(?:me|eu|mim)$/i.test(s);
+// me, eu, mim, $ME, @ME: whoever typed (you, the bot account; someone else, themselves)
+const isWordMe = (s) => /^[$@]?(?:me|eu|mim)$/i.test(String(s ?? '').trim());
 
 // The QRCODE_EMAIL_SMTP_TO addresses, which may come as "Me <me@example.com>, other@x.com"
 const emailsOfSmtpTo = () => String(process.env.QRCODE_EMAIL_SMTP_TO ?? '').split(',')
