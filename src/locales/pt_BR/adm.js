@@ -371,7 +371,6 @@ module.exports = {
     'adm.settings.unsupportedCoin': 'moeda não suportada: {sym}',
     'adm.settings.copyToHint': 'configure o destino pelo /debug -copy-to',
     'adm.settings.aaveNetwork': 'rede sem Aave V3 no bot: {v} (use 1 = Ethereum, 8453 = Base)',
-    'adm.settings.badWallet': 'carteira EVM é 0x e 40 caracteres hexadecimais: {v}',
     'adm.settings.badChainId': 'chain id é um número (8453 = Base, 1 = Ethereum): {v}',
     'adm.settings.dateFormat': 'use AAAA-MM-DD',
     'adm.settings.priceFormat': 'use modelo=entrada/saida (ex.: gpt-4o-mini=0.15/0.6): {v}',

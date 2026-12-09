@@ -33,11 +33,9 @@ const { t } = require('../i18n');
  * other chats, a notice in their place. The secret ones go masked.
  */
 const ENV_VARIABLES = [
-    { name: 'AAVE_WALLET_ADDRESS' },
     { name: 'BASE_RPC_URL', secret: true },
     { name: 'ETHEREUM_RPC_URL', secret: true },
     { name: 'GIPHY_API_KEY', secret: true },
-    { name: 'MORPHO_WALLET_ADDRESS' },
     { name: 'OPENAI_ADMIN_KEY', secret: true },
     { name: 'OPENAI_API_KEY', secret: true },
     { name: 'OPENAI_MODEL' },

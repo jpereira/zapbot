@@ -60,7 +60,7 @@ async function list(msg, which = '') {
         lines.push(t('wallet.line', {
             n: i + 1, icon: chain.icon, name: W.label(w), chain: chain.name, address: W.short(w.address), balance,
             in: W.fmtUsd(s.inUsd) || '$0.00', out: W.fmtUsd(s.outUsd) || '$0.00', count: s.count,
-            alert: w.alert ? (w.min_usd ? t('wallet.alertMin', { min: W.fmtUsd(w.min_usd) }) : '🔔') : '🔕',
+            alert: (w.alert ? (w.min_usd ? t('wallet.alertMin', { min: W.fmtUsd(w.min_usd) }) : '🔔') : '🔕') + (W.isEvmOrSol(w.chain) ? ` · ${w.defi ? '🔗 DeFi' : t('wallet.noDefi')}` : ''),
             last: s.last ? `${s.last.direction === 'in' ? '🟢' : s.last.direction === 'out' ? '🔴' : '⚪'} ${W.fmtAmount(s.last.amount)} ${s.last.asset} · ${fmtWhen(s.last.at)}` : '—',
             error: w.last_error ? `\n   ⚠️ ${w.last_error}` : ''
         }));
@@ -120,6 +120,15 @@ async function cmdWallet({ msg, opts }) {
         for (const w of ws) await W.editWallet(w.id, { alert: on });
         return msg.reply(t(on ? 'wallet.alertOn' : 'wallet.alertOff', { names: ws.map(W.label).join(', ') }));
     }
+    // -defi <#|all> <on|off>: in /defi or not
+    if (o.defi) {
+        const ws = await pick(words[0] ?? '');
+        const value = words[1] ?? 'on';
+        if (!ws || !/^(on|off)$/i.test(value)) return msg.reply(t('wallet.defiUsage'));
+        const yes = /^on$/i.test(value);
+        for (const w of ws) await W.editWallet(w.id, { defi: yes });
+        return msg.reply(t(yes ? 'wallet.defiOn' : 'wallet.defiOff', { names: ws.map(W.label).join(', ') }));
+    }
     if (o.min) {
         const ws = await pick(words[0] ?? '');
         const min = Number(String(words[1] ?? '').replace(',', '.'));
@@ -152,4 +161,4 @@ async function cmdWallet({ msg, opts }) {
     return list(msg, words.join(' '));
 }
 
-module.exports = { cmdWallet };
+module.exports = { cmdWallet, pick };

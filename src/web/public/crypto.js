@@ -63,7 +63,7 @@ const CRYPTO_TEXT = {
         },
         owedHint: 'What closes the loan: the debt with the interest up to the read. The interest keeps running: in the protocol app, repay with "max".', inRangeStat: 'In range', noRange: 'no range (AMM)', hf: 'Health factor', noDebt: 'no debt', oracle: 'oracle', liquidation: 'liquidation', failures: (n) => `⚠️ ${n} network(s) did not answer`, net: 'Net', supplied: 'Supplied', borrowed: 'Borrowed', inRange: '✅ in range', outRange: '🚨 out of range',
         positions: (n) => `${n} position${n === 1 ? '' : 's'}`, outOf: (n) => `${n} out of range`, fees: 'Fees to collect', notRead: 'Not read yet: ↻ reads it now.', readAt: 'read',
-        alertOn: '🔔 alert on', alertOff: '🔕 alert off', toggleAlert: 'Click to turn the alert on or off', hfBelow: (v) => `❤️ HF below ${v}`, range: '📏 the range', feesOver: (v) => `💸 fees ≥ $${v}`, to: 'to',
+        alertOn: '🔔 alert on', alertOff: '🔕 alert off', defiIn: 'In /defi (Aave, Morpho, Project X, Orca)', defiOut: 'Out of /defi', noDefi: 'no DeFi', fromWallet: 'From /wallet', emptyLinked: (list) => `🔎 Wallets with nothing open: ${list}`, toggleAlert: 'Click to turn the alert on or off', hfBelow: (v) => `❤️ HF below ${v}`, range: '📏 the range', feesOver: (v) => `💸 fees ≥ $${v}`, to: 'to',
         refresh: 'Read now', edit: 'Edit', remove: 'Delete', removeText: (d) => `The registration ${d} is deleted (its alerts too).`,
         editTitle: (d) => `Alerts · ${d}`, alert: '🔔 Alerts on (the range of a liquidity position, and the ones below)', alertHf: 'Notify when the health factor is below (1–10, empty: none)',
         alertFees: 'Notify when the fees to collect pass US$ (empty: none)', recipients: 'Notify', saved: 'Saved.',
@@ -142,7 +142,7 @@ const CRYPTO_TEXT = {
         },
         owedHint: 'O que encerra o empréstimo: a dívida com os juros até a leitura. Os juros continuam correndo: no app do protocolo, pague com "max".', inRangeStat: 'Na faixa', noRange: 'sem faixa (AMM)', hf: 'Health factor', noDebt: 'sem dívida', oracle: 'oráculo', liquidation: 'liquidação', failures: (n) => `⚠️ ${n} rede(s) não respondeu(ram)`, net: 'Líquido', supplied: 'Fornecido', borrowed: 'Emprestado', inRange: '✅ na faixa', outRange: '🚨 fora da faixa',
         positions: (n) => `${n} posiç${n === 1 ? 'ão' : 'ões'}`, outOf: (n) => `${n} fora da faixa`, fees: 'Taxas a coletar', notRead: 'Ainda não lido: ↻ lê agora.', readAt: 'lido',
-        alertOn: '🔔 alerta ligado', alertOff: '🔕 alerta desligado', toggleAlert: 'Clique para ligar ou desligar o alerta', hfBelow: (v) => `❤️ HF abaixo de ${v}`, range: '📏 a faixa', feesOver: (v) => `💸 taxas ≥ $${v}`, to: 'para',
+        alertOn: '🔔 alerta ligado', alertOff: '🔕 alerta desligado', defiIn: 'No /defi (Aave, Morpho, Project X, Orca)', defiOut: 'Fora do /defi', noDefi: 'sem DeFi', fromWallet: 'Do /wallet', emptyLinked: (list) => `🔎 Carteiras sem nada aberto: ${list}`, toggleAlert: 'Clique para ligar ou desligar o alerta', hfBelow: (v) => `❤️ HF abaixo de ${v}`, range: '📏 a faixa', feesOver: (v) => `💸 taxas ≥ $${v}`, to: 'para',
         refresh: 'Ler agora', edit: 'Editar', remove: 'Apagar', removeText: (d) => `O cadastro ${d} é apagado (os alertas dele também).`,
         editTitle: (d) => `Alertas · ${d}`, alert: '🔔 Alertas ligados (a faixa de uma posição de liquidez, e os de baixo)', alertHf: 'Avisar quando o health factor estiver abaixo de (1–10, vazio: nenhum)',
         alertFees: 'Avisar quando as taxas a coletar passarem de US$ (vazio: nenhum)', recipients: 'Avisar', saved: 'Salvo.',
@@ -461,6 +461,7 @@ async function cryptoDefi(body, refresh) {
                 el('div', { class: 'crypto-card-head' },
                     el('span', { class: 'crypto-proto' }, protocolName(p.protocol)),
                     el('strong', { class: 'crypto-card-name' }, p.name || cryptoShort(p.wallet || p.address)),
+                    p.auto ? el('span', { class: 'muted', title: C.fromWallet }, '🔗') : null,
                     el('span', { class: 'muted' }, `#${p.n}`)),
                 el('div', { class: 'muted crypto-addr', title: cryptoUi.mask ? '' : p.wallet || p.address }, cryptoShort(p.wallet || p.address)),
                 status), status.cardSum ?? el('div', { class: 'crypto-card-sum empty' })];
@@ -480,8 +481,11 @@ async function cryptoDefi(body, refresh) {
                 el('button', { class: 'icon-btn', title: C.remove, onclick: () => confirmBox({ title: C.remove, text: C.removeText(describe(p)), action: async () => { const r = await manage({ section: 'defi', op: 'delete', id: p.id }); if (!r.error) refresh(); return r; } }) }, '🗑️')))));
 
     // Two rows: the loans (Aave, Morpho) above, the liquidity (Orca, Project X, Liquidswap) below, each with its totals
-    const lending = data.positions.filter(p => p.kind === 'lending');
-    const liquidity = data.positions.filter(p => p.kind !== 'lending');
+    // with /wallet wallets: each wallet's cards together (the first one's order)
+    const owners = [...new Set(data.positions.map(p => p.owner?.id ?? null))];
+    const byOwner = (list) => owners.flatMap(id => list.filter(p => (p.owner?.id ?? null) === id));
+    const lending = byOwner(data.positions.filter(p => p.kind === 'lending'));
+    const liquidity = byOwner(data.positions.filter(p => p.kind !== 'lending'));
     const stat = (label, value, cls = '') => el('div', { class: 'crypto-stat' }, el('span', { class: 'muted' }, label), el('strong', { class: cls }, value));
     const total = (list, key) => list.reduce((s, p) => s + (Number(p.status?.[key] ?? (key === 'suppliedUsd' ? p.status?.providedUsd : null)) || 0), 0);
     const hfs = lending.map(p => p.status?.hf).filter(v => v != null);
@@ -496,6 +500,11 @@ async function cryptoDefi(body, refresh) {
     body.replaceChildren(...[
         el('div', { class: 'toolbar-inline' }, el('button', { class: 'btn on', onclick: add }, `＋ ${C.addPosition}`), data.positions.length ? readButton : null),
         data.positions.length ? null : el('div', { class: 'empty' }, C.noPositions),
+        data.emptyLinked?.length ? el('div', { class: 'muted crypto-linked-empty' }, C.emptyLinked(Object.entries(data.emptyLinked.reduce((n, p) => {
+            const name = protocolName(p.protocol);
+            n[name] = (n[name] ?? 0) + 1;
+            return n;
+        }, {})).map(([name, n]) => `${name} (${n})`).join(', '))) : null,
         lending.length ? section('🏦', C.lendingTitle, [
             stat(C.net, cryptoUsd(total(lending, 'netUsd'))),
             stat(C.supplied, cryptoUsd(total(lending, 'suppliedUsd'))),
@@ -576,8 +585,9 @@ async function cryptoWallets(body, refresh) {
         title: `${C.edit} · ${label(g)}`,
         fields: [{ name: 'name', label: C.name, type: 'text' }, { name: 'alert', label: C.walletAlert, type: 'checkbox' },
             { name: 'minUsd', label: C.minUsd, type: 'text' }, { name: 'recipients', label: C.recipients, type: 'people' },
-            ...(g.evm ? [{ name: 'everyEvm', label: C.everyEvm, type: 'checkbox' }] : [])],
-        values: { name: g.name ?? '', alert: g.alert, minUsd: String(g.minUsd ?? 0), recipients: g.recipients, everyEvm: false },
+            ...(g.evm ? [{ name: 'everyEvm', label: C.everyEvm, type: 'checkbox' }] : []),
+            ...(g.defiChain ? [{ name: 'defi', label: C.defiIn, type: 'checkbox' }] : [])],
+        values: { name: g.name ?? '', alert: g.alert, defi: g.defi, minUsd: String(g.minUsd ?? 0), recipients: g.recipients, everyEvm: false },
         onSubmit: async (b) => {
             const send = () => manage({ section: 'wallet', op: 'edit', id: g.ids[0], ...b });
             const r = await (b.everyEvm ? busyWhile(C.evmSearching, send) : send());
@@ -603,6 +613,11 @@ async function cryptoWallets(body, refresh) {
         const r = await busyWhile(null, () => manage({ section: 'wallet', op: 'edit', id: g.ids[0], alert: !g.alert }));
         if (r.error) messageBox(r.error); else refresh();
     } }, g.alert ? '🔔' : '🔕');
+    // in /defi or not: its Aave, Morpho, Project X and Orca read with no registration
+    const defiChip = (g) => el('button', { class: `chip chip-toggle${g.defi ? ' on' : ''}`, title: g.defi ? C.defiIn : C.defiOut, onclick: async () => {
+        const r = await busyWhile(null, () => manage({ section: 'wallet', op: 'edit', id: g.ids[0], defi: !g.defi }));
+        if (r.error) messageBox(r.error); else refresh();
+    } }, g.defi ? '🔗 DeFi' : C.noDefi);
 
     // the side: one card for each wallet (its chains, name, address and total)
     const list = el('aside', { class: 'wallet-list' }, groups.map(g => {
@@ -638,6 +653,7 @@ async function cryptoWallets(body, refresh) {
                 : '—'),
             el('span', { class: 'wallet-dot muted' }, '·'),
             bell(g),
+            g.defiChain ? defiChip(g) : null,
             errors.length ? el('span', { class: 'flow-warn', title: errors.map(c => `${c.name}: ${c.error}`).join('\n') }, '⚠️') : null,
             cryptoRowMenu(C.more, [
                 ['✏️', C.edit, () => edit(g)],

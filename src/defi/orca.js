@@ -246,8 +246,40 @@ async function positionDetails(address, addressPool, now = Date.now()) {
     return { address, position, pool, calculation, infoPool, tokenA, tokenB, rewardTokens: tokensReward };
 }
 
+/*
+ * The Orca positions of a Solana /wallet wallet: each position is an NFT (amount 1, no decimals) of the
+ * wallet, in the Token or the Token-2022 program; its account (the PDA of the mint) says the pool.
+ */
+const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+async function walletPositionsOrca(owner) {
+    const { getSetting } = require('../settings');
+    const mints = [];
+    for (const programId of TOKEN_PROGRAMS) {
+        const { data } = await axios.post(getSetting('defi.solana.rpc'), {
+            jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner', params: [owner, { programId }, { encoding: 'jsonParsed' }]
+        }, { timeout: API_TIMEOUT_MS });
+        if (data.error) throw new Error(t('defi.err.solana', { reason: data.error.message }));
+        for (const a of data.result?.value ?? []) {
+            const info = a.account?.data?.parsed?.info;
+            if (info?.tokenAmount?.decimals === 0 && info.tokenAmount.amount === '1') mints.push(info.mint);
+        }
+    }
+    const found = [];
+    for (let i = 0; i < mints.length; i += 100) {
+        const chunk = mints.slice(i, i + 100);
+        const addresses = chunk.map(positionAddress);
+        (await readAccounts(addresses)).forEach((account, k) => {
+            if (account?.owner === WHIRLPOOL_PROGRAM && typeIs(account.data, 'position')) {
+                found.push({ address: addresses[k], nft: chunk[k], pool: decodePosition(account.data).whirlpool });
+            }
+        });
+    }
+    return found;
+}
+
 module.exports = {
     WHIRLPOOL_PROGRAM,
+    walletPositionsOrca,
     calculatePosition,
     decodePool,
     decodePosition,

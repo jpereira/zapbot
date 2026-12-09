@@ -103,7 +103,6 @@ A página de Settings da interface mostra, só para leitura, os settings que uma
 
 | Variável | Exemplo | Descrição |
 |---|---|---|
-| `AAVE_WALLET_ADDRESS` | `0x1234...abcd` | Carteira (endereço público, `0x` e 40 caracteres hexadecimais) consultada pelo [`/defi aave`](commands/defi.md#aave-v3) quando não há carteira cadastrada (`/defi aave -wallet`). Se estiver vazia, o bot usa o setting `defi.aave.wallet`. Nunca coloque aqui chave privada nem seed: a consulta é só de leitura. |
 | `ETHEREUM_RPC_URL` | `https://eth-mainnet.g.alchemy.com/v2/<chave>` | RPC da Ethereum do `/defi aave`. Se estiver vazio, vale o setting `defi.ethereum.rpc` (o público, que limita as consultas). |
 | `BASE_RPC_URL` | `https://base-mainnet.g.alchemy.com/v2/<chave>` | RPC da Base do `/defi aave`. Se estiver vazio, vale o setting `defi.base.rpc` (o público, que limita as consultas). |
 
@@ -117,7 +116,6 @@ A página de Settings da interface mostra, só para leitura, os settings que uma
 
 | Variável | Exemplo | Descrição |
 |---|---|---|
-| `MORPHO_WALLET_ADDRESS` | `0x1234...abcd` | Carteira (endereço público, `0x` e 40 caracteres hexadecimais) consultada pelo [`/defi morpho`](commands/defi.md#morpho) quando não há carteira cadastrada (`/defi morpho -wallet`). Se estiver vazia, o bot usa o setting `defi.morpho.wallet`. Nunca coloque aqui chave privada nem seed: a consulta é só de leitura. |
 
 ## GIPHY (opcional)
 

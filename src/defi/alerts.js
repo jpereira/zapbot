@@ -10,6 +10,7 @@ const { dbAll, dbReady, dbRun } = require('../db');
 const { sendToDestinations } = require('../destinations');
 const { t } = require('../i18n');
 const { printError, printInfo } = require('../log');
+const linked = require('./linked');
 const { getSetting } = require('../settings');
 
 /*
@@ -71,7 +72,8 @@ async function checkHealth(p, n, wasRead) {
 
 // The last read of a position, for the status of the web (Crypto → DeFi), and its value of the day (Crypto → Report)
 async function saveStatus(p, wasRead, error = null) {
-    const status = error ? { error: String(error).slice(0, 200) } : { ...(wasRead.status ?? {}), hf: wasRead.hf ?? wasRead.status?.hf ?? null };
+    // open: something to show (false: an empty wallet, which /defi skips for a while: src/defi/linked.js)
+    const status = error ? { error: String(error).slice(0, 200) } : { ...(wasRead.status ?? {}), hf: wasRead.hf ?? wasRead.status?.hf ?? null, open: (wasRead.texts?.length ?? 0) > 0 };
     const now = Date.now();
     await dbRun('UPDATE defi_positions SET last_status = ?, last_read_at = ? WHERE id = ?', [JSON.stringify(status), now, p.id]);
     const v = error ? null : dailyValue(status);
@@ -109,11 +111,15 @@ async function checkAlertsDefi({ force = false } = {}) {
 
     try {
         await dbReady;
+        // the /wallet wallets: their registrations and the Orca positions of the Solana ones
+        await linked.syncLinked();
+        await linked.discoverOrca().catch(err => printError('/defi: discovering the wallets positions:', err.message));
         // Each position's no. is the one from the /defi list (all of them, by id)
         const positions = await dbAll('SELECT * FROM defi_positions ORDER BY id');
 
         for (const [i, p] of positions.entries()) {
-            if (!p.alert) continue;
+            // without an alert: only a registration the bot made, now and then (whether it has something open)
+            if (!p.alert && !linked.stale(p)) continue;
 
             let wasRead;
             try {
@@ -125,6 +131,7 @@ async function checkAlertsDefi({ force = false } = {}) {
             }
 
             await saveStatus(p, wasRead);
+            if (!p.alert) continue;
             await checkRange(p, i + 1, wasRead);
             await checkRates(p, i + 1, wasRead);
             await checkHealth(p, i + 1, wasRead);
