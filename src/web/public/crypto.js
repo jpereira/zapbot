@@ -176,7 +176,9 @@ const cryptoPrice = (v, unit) => (unit === 'USD' ? cryptoUsdPlain(v)
 const cryptoUsdPlain = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : `$${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const cryptoUsd = (v) => cryptoMask(cryptoUsdPlain(v));
 const cryptoApy = (v) => (v == null ? '—' : `${(v * 100).toLocaleString(state.lang === 'pt' ? 'pt-BR' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`);
-const cryptoSigned = (v) => (v == null ? '—' : `${v < 0 ? '−' : '+'}${cryptoUsd(Math.abs(v))}`);
+// The interest (what a loan earns and costs) stays visible with Show values off: it says the cost, not your balance
+const cryptoInterestUsd = (v) => cryptoUsdPlain(v);
+const cryptoInterestSigned = (v) => (v == null ? '—' : `${v < 0 ? '−' : '+'}${cryptoUsdPlain(Math.abs(v))}`);
 
 /*
  * The interest of a loan (a part or the whole registration): each asset with its rate and what it earns or costs by
@@ -191,7 +193,7 @@ function cryptoInterest(x, key, { withSum = true } = {}) {
         el('td', { class: 'nowrap', 'data-sort': a.usd ?? '' }, cryptoUsd(a.usd)),
         el('td', { class: `nowrap ${debt ? 'crypto-out' : ''}`, 'data-sort': a.apy ?? '', title: a.netApy != null && a.apy != null && Math.abs(a.netApy - a.apy) > 1e-6 ? T.withRewards(cryptoApy(a.netApy)) : '' }, cryptoApy(a.apy)),
         el('td', { class: 'nowrap', 'data-sort': a.apy != null && a.usd != null ? (debt ? -1 : 1) * a.usd * a.apy : '' },
-            a.apy != null && a.usd != null ? cryptoSigned((debt ? -1 : 1) * a.usd * a.apy) : '—'));
+            a.apy != null && a.usd != null ? cryptoInterestSigned((debt ? -1 : 1) * a.usd * a.apy) : '—'));
     const rows = [...(x.supplied ?? []).filter(a => a.usd > 0).map(a => row(a, false)), ...(x.owed ?? []).filter(a => a.usd > 0).map(a => row(a, true))];
     return el('div', { class: 'crypto-interest', title: T.hint },
         rows.length ? sortableTable(el('table', { class: 'crypto-prices crypto-rates' },
@@ -205,13 +207,13 @@ function cryptoInterestSum(x) {
     if (x.interestUsd == null) return null;
     const facts = [
         x.netApy != null ? T.netApy(cryptoApy(x.netApy)) : null,
-        T.month(cryptoSigned(x.interestUsd / 12)),
+        T.month(cryptoInterestSigned(x.interestUsd / 12)),
         x.carry != null ? T.carry(`${Math.round(x.carry * 100)}%`) : null
     ].filter(Boolean).join(' · ');
     return el('div', { class: 'crypto-interest', title: T.hint },
-        el('div', {}, el('strong', { class: x.interestUsd < 0 ? 'crypto-out' : 'crypto-in' }, T.line(cryptoUsd(x.yieldUsd), cryptoUsd(x.costUsd), cryptoSigned(x.interestUsd)))),
+        el('div', {}, el('strong', { class: x.interestUsd < 0 ? 'crypto-out' : 'crypto-in' }, T.line(cryptoInterestUsd(x.yieldUsd), cryptoInterestUsd(x.costUsd), cryptoInterestSigned(x.interestUsd)))),
         el('div', { class: 'muted' }, facts),
-        x.rewardsUsd ? el('div', { class: 'muted' }, T.rewards(cryptoUsd(x.rewardsUsd))) : null,
+        x.rewardsUsd ? el('div', { class: 'muted' }, T.rewards(cryptoInterestUsd(x.rewardsUsd))) : null,
         x.partial ? el('div', { class: 'warning-text' }, `⚠️ ${T.partial}`) : null);
 }
 // Morpho: the price as its oracle gives it (in the loan token), on hover over the US$
@@ -310,7 +312,7 @@ function cryptoStatus(p) {
             s.netUsd != null ? el('div', {}, `${C.net}: ${cryptoUsd(s.netUsd)}`) : null,
             supplied != null ? el('div', {}, `${C.supplied}: ${cryptoUsd(supplied)} · ${C.borrowed}: ${cryptoUsd(s.borrowedUsd)}`) : null,
             s.interestUsd != null && (s.parts ?? []).length > 1 ? el('div', { title: C.rates.hint },
-                `${C.rates.stat}: `, el('strong', { class: s.interestUsd < 0 ? 'crypto-out' : 'crypto-in' }, cryptoSigned(s.interestUsd)), s.netApy != null ? ` · ${C.rates.netApy(cryptoApy(s.netApy))}` : '') : null,
+                `${C.rates.stat}: `, el('strong', { class: s.interestUsd < 0 ? 'crypto-out' : 'crypto-in' }, cryptoInterestSigned(s.interestUsd)), s.netApy != null ? ` · ${C.rates.netApy(cryptoApy(s.netApy))}` : '') : null,
             ...(s.parts ?? []).map(part),
             s.failures ? el('div', { class: 'warning' }, C.failures(s.failures)) : null);
         const [only] = s.parts ?? [];
@@ -457,7 +459,7 @@ async function cryptoDefi(body, refresh) {
             stat(C.supplied, cryptoUsd(total(lending, 'suppliedUsd'))),
             stat(C.owedTotal, cryptoUsd(total(lending, 'borrowedUsd'))),
             stat(C.lowestHf, lowest == null ? '∞' : lowest.toFixed(2), cryptoHfClass(lowest)),
-            lending.some(p => p.status?.interestUsd != null) ? stat(C.rates.stat, cryptoSigned(total(lending, 'interestUsd')), total(lending, 'interestUsd') < 0 ? 'crypto-out' : 'crypto-in') : null
+            lending.some(p => p.status?.interestUsd != null) ? stat(C.rates.stat, cryptoInterestSigned(total(lending, 'interestUsd')), total(lending, 'interestUsd') < 0 ? 'crypto-out' : 'crypto-in') : null
         ].filter(Boolean), lending) : null,
         liquidity.length ? section('💧', C.liquidityTitle, [
             stat(C.inRangeStat, read.length ? `${inRange}/${read.length}` : '—', !read.length ? '' : inRange === read.length ? 'hf-ok' : 'hf-bad'),
@@ -1355,24 +1357,24 @@ function cryptoInterestReport(r, tile, table) {
         el('td', { class: 'nowrap', 'data-sort': x.supplyApy ?? '' }, cryptoApy(x.supplyApy)),
         el('td', { class: 'nowrap crypto-out', 'data-sort': x.debt ?? '' }, x.debt ? cryptoUsd(x.debt) : '—'),
         el('td', { class: 'nowrap crypto-out', 'data-sort': x.borrowApy ?? '' }, cryptoApy(x.borrowApy)),
-        el('td', { class: 'nowrap', 'data-sort': x.interestUsd ?? '' }, el('b', { class: cls(x.interestUsd) }, cryptoSigned(x.interestUsd)), x.partial ? el('span', { class: 'flow-warn', title: CT().rates.partial }, ' ⚠️') : null),
+        el('td', { class: 'nowrap', 'data-sort': x.interestUsd ?? '' }, el('b', { class: cls(x.interestUsd) }, cryptoInterestSigned(x.interestUsd)), x.partial ? el('span', { class: 'flow-warn', title: CT().rates.partial }, ' ⚠️') : null),
         el('td', { class: 'nowrap', 'data-sort': x.netApy ?? '' }, cryptoApy(x.netApy))));
     const hrows = [...r.history].reverse().map(h => el('tr', {},
         el('td', { class: 'nowrap', 'data-sort': h.day }, day(h.day)),
         el('td', { class: 'nowrap', 'data-sort': h.supplyApy ?? '' }, cryptoApy(h.supplyApy)),
         el('td', { class: 'nowrap crypto-out', 'data-sort': h.borrowApy ?? '' }, cryptoApy(h.borrowApy)),
-        el('td', { class: 'nowrap', 'data-sort': h.interestUsd }, el('span', { class: cls(h.interestUsd) }, cryptoSigned(h.interestUsd))),
+        el('td', { class: 'nowrap', 'data-sort': h.interestUsd }, el('span', { class: cls(h.interestUsd) }, cryptoInterestSigned(h.interestUsd))),
         el('td', { class: 'nowrap', 'data-sort': h.netApy ?? '' }, cryptoApy(h.netApy)),
         el('td', { class: `nowrap ${h.complete ? '' : 'flow-warn'}`, 'data-sort': h.positions }, `${h.positions}/${r.positions.length}`)));
     return el('div', {},
         el('h4', {}, I.title),
         el('div', { class: 'crypto-stats' },
-            tile(I.yield, cryptoUsd(r.yieldUsd), I.supplyApy(cryptoApy(r.supplyApy))),
-            tile(I.cost, cryptoUsd(r.costUsd), I.borrowApy(cryptoApy(r.borrowApy)), r.costUsd > 0 ? 'crypto-out' : ''),
-            tile(I.net, cryptoSigned(r.interestUsd), I.month(cryptoSigned(r.interestUsd / 12)), cls(r.interestUsd)),
+            tile(I.yield, cryptoInterestUsd(r.yieldUsd), I.supplyApy(cryptoApy(r.supplyApy))),
+            tile(I.cost, cryptoInterestUsd(r.costUsd), I.borrowApy(cryptoApy(r.borrowApy)), r.costUsd > 0 ? 'crypto-out' : ''),
+            tile(I.net, cryptoInterestSigned(r.interestUsd), I.month(cryptoInterestSigned(r.interestUsd / 12)), cls(r.interestUsd)),
             tile(I.netApy, cryptoApy(r.netApy), I.netApySub, cls(r.netApy ?? 0)),
-            r.period ? tile(I.period(r.period.days, day(r.period.from)), cryptoSigned(r.period.yieldUsd - r.period.costUsd), I.periodValue(cryptoUsd(r.period.yieldUsd), cryptoUsd(r.period.costUsd)), cls(r.period.yieldUsd - r.period.costUsd)) : null),
-        r.rewardsUsd ? el('div', { class: 'muted crypto-note' }, CT().rates.rewards(cryptoUsd(r.rewardsUsd))) : null,
+            r.period ? tile(I.period(r.period.days, day(r.period.from)), cryptoInterestSigned(r.period.yieldUsd - r.period.costUsd), I.periodValue(cryptoInterestUsd(r.period.yieldUsd), cryptoInterestUsd(r.period.costUsd)), cls(r.period.yieldUsd - r.period.costUsd)) : null),
+        r.rewardsUsd ? el('div', { class: 'muted crypto-note' }, CT().rates.rewards(cryptoInterestUsd(r.rewardsUsd))) : null,
         r.partial ? el('div', { class: 'warning-text crypto-note' }, `⚠️ ${CT().rates.partial}`) : null,
         table(I.cols, rows, 'crypto-report-interest'),
         el('h4', {}, I.history),

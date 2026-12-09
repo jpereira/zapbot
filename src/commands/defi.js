@@ -722,6 +722,8 @@ function positionMorphoText(p, { hfAtRisk: hfInRisk, m = SHOW }) {
 
     if (p.type === 'vault') {
         blocks.push(`📥 *SUPPLIED*\n\n${itemText(p.provided, ` _(vault ${p.name})_`, m)}`);
+        const interest = interestMorphoText(p);
+        if (interest) blocks.push(interest);
         return blocks;
     }
 
@@ -747,7 +749,27 @@ function positionMorphoText(p, { hfAtRisk: hfInRisk, m = SHOW }) {
         blocks.push(`${t('defi.riskTitle')}\n\n${lines.join('\n')}`);
     }
 
+    const interest = interestMorphoText(p);
+    if (interest) blocks.push(interest);
     return blocks;
+}
+
+/*
+ * The interest of a Morpho position, by year at the rates of the read: what is supplied earns and what the debt
+ * costs (with the APY), and the net by year and by month. Never masked (-mask): it is the cost of the loan, not the
+ * balance of the wallet.
+ */
+function interestMorphoText(p) {
+    const line = (x, key) => (x?.usd > 0 && x.apy != null
+        ? t(key, { apy: fmtPct(x.apy), value: fmtUsd(x.usd * x.apy) })
+        : null);
+    const earn = line(p.provided, 'defi.interestEarns');
+    const cost = line(p.borrowed, 'defi.interestCosts');
+    if (!earn && !cost) return null;
+    const net = (p.provided?.usd > 0 && p.provided.apy != null ? p.provided.usd * p.provided.apy : 0) -
+        (p.borrowed?.usd > 0 && p.borrowed.apy != null ? p.borrowed.usd * p.borrowed.apy : 0);
+    const lines = [earn, cost, t('defi.interestNet', { year: fmtUsdWithSignal(net), month: fmtUsdWithSignal(net / 12) })].filter(Boolean);
+    return `${t('defi.interestTitle')}\n\n${lines.join('\n')}`;
 }
 
 const positionTitle = (p) => (p.type === 'vault'
