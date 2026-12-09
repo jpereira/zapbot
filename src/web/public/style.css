@@ -1366,3 +1366,10 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .page-settings .wp-groups { max-height: 65vh; overflow-y: auto; }
 .flow-state { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .flow-on-word { color: var(--accent); font-weight: 600; }
+.wp-multi { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.wp-check { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
+.wp-control select { max-width: 100%; }
+.stool-cmd { margin-top: 10px; max-width: 760px; border: 1px solid var(--grid); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.stool-cmd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+.stool-cmd-head .btn { padding: 2px 10px; font-size: 12.5px; }
+.stool-cmd code.hl { display: block; padding: 10px 12px; color: var(--text); background: color-mix(in srgb, var(--panel) 92%, var(--text)); user-select: all; }

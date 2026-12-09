@@ -18,7 +18,7 @@ const SETTINGS_TEXT = {
         ai: { title: 'OpenAI', key: 'API key', admin: 'Admin key (spend)', model: 'Model', test: '🔌 Try the key and list the models', ok: (ms, n) => `✅ The key works (${ms} ms): ${n} models`,
             pick: 'Use as gpt.api.model', credit: 'Credit', used: 'spent', left: 'left', since: (d) => `since ${d}`, noCredit: 'Set gpt.credit.total (what you bought) and the admin key to see the balance.',
             hear: '▶ Hear ChatGPT\'s voice', yesNo: (b) => (b ? '✅ set' : '❌ not set') },
-        voice: { tts: '🔊 Hear a voice', text: 'Hi! This is the voice of ZapBot, with the settings below.', engine: 'Engine', speed: 'Speed', pitch: 'Pitch', volume: 'Volume', voiceName: 'Voice (empty: the one of the language)',
+        voice: { tts: '🔊 Hear a voice', text: 'Hi! This is the voice of ZapBot, with the settings below.', engine: 'Engine', speed: 'Speed', pitch: 'Pitch', volume: 'Volume', voiceName: 'Voice: the one of the language', pasteHint: 'Copy and paste it in WhatsApp!',
             hear: '▶ Hear', save: '💾 Save these values', saved: '✔ Saved', stt: '🎙️ Try the transcription', record: '⏺ Record', stop: '⏹ Stop and transcribe', recording: (s) => `Recording… ${s} s`,
             noMic: 'The browser only gives the microphone over https (or localhost).', heard: (engine, ms) => `${engine === 'gpt' ? 'ChatGPT' : 'Whisper (local)'} · ${ms} ms` },
         finance: { title: '🩺 RPCs and APIs', run: 'Test all', name: 'Service', status: 'Status', time: 'Time', detail: 'Answer', off: 'not set' },
@@ -37,7 +37,7 @@ const SETTINGS_TEXT = {
         ai: { title: 'OpenAI', key: 'Chave da API', admin: 'Chave admin (gastos)', model: 'Modelo', test: '🔌 Testar a chave e listar os modelos', ok: (ms, n) => `✅ A chave funciona (${ms} ms): ${n} modelos`,
             pick: 'Usar como gpt.api.model', credit: 'Crédito', used: 'gasto', left: 'sobra', since: (d) => `desde ${d}`, noCredit: 'Defina gpt.credit.total (o que você comprou) e a chave admin para ver o saldo.',
             hear: '▶ Ouvir a voz do ChatGPT', yesNo: (b) => (b ? '✅ definida' : '❌ não definida') },
-        voice: { tts: '🔊 Ouvir uma voz', text: 'Olá! Esta é a voz do ZapBot, com os ajustes abaixo.', engine: 'Motor', speed: 'Velocidade', pitch: 'Tom', volume: 'Volume', voiceName: 'Voz (vazio: a do idioma)',
+        voice: { tts: '🔊 Ouvir uma voz', text: 'Olá! Esta é a voz do ZapBot, com os ajustes abaixo.', engine: 'Motor', speed: 'Velocidade', pitch: 'Tom', volume: 'Volume', voiceName: 'Voz: a do idioma', pasteHint: 'Copie e cole no WhatsApp!',
             hear: '▶ Ouvir', save: '💾 Salvar estes valores', saved: '✔ Salvo', stt: '🎙️ Testar a transcrição', record: '⏺ Gravar', stop: '⏹ Parar e transcrever', recording: (s) => `Gravando… ${s} s`,
             noMic: 'O navegador só libera o microfone em https (ou localhost).', heard: (engine, ms) => `${engine === 'gpt' ? 'ChatGPT' : 'Whisper (local)'} · ${ms} ms` },
         finance: { title: '🩺 RPCs e APIs', run: 'Testar todos', name: 'Serviço', status: 'Estado', time: 'Tempo', detail: 'Resposta', off: 'não definido' },
@@ -86,6 +86,11 @@ function keyGroups(data, refresh, keys) {
         el('div', { class: 'wp-group' }, el('h4', {}, el('code', {}, name)), list.map(key => settingRow(data, refresh, key, `${name}.`)))));
 }
 const tabKeys = (data, tab) => (data.sections?.[0]?.ids ?? []).map(String).filter(key => extraTabOf(key) === tab);
+const settingOptions = (data, key) => {
+    const section = data.sections[0];
+    const i = section.ids.indexOf(key);
+    return i < 0 ? [] : (section.values[i].options ?? []).map(String);
+};
 const settingValue = (data, key) => {
     const section = data.sections[0];
     const i = section.ids.indexOf(key);
@@ -111,7 +116,11 @@ const copyButton = (text) => {
     } }, `📋 ${SXT().copy}`);
     return b;
 };
-const playAudio = (r) => el('audio', { controls: true, autoplay: true, src: `data:${r.mime};base64,${r.audio}` });
+// the voice as a blob: the page's CSP takes media from blob:, not from data:
+const playAudio = (r) => {
+    const bytes = Uint8Array.from(atob(r.audio), c => c.charCodeAt(0));
+    return el('audio', { controls: true, autoplay: true, src: URL.createObjectURL(new Blob([bytes], { type: r.mime })) });
+};
 const msText = (n) => SXT().ms(Math.round(n));
 
 /* 🧠 AI */
@@ -163,11 +172,26 @@ function voiceTools(data, refresh) {
     const speed = slider('speed', 50, 200, 'tts.speed');
     const pitch = slider('pitch', -12, 12, 'tts.pitch');
     const volume = slider('volume', 20, 300, 'tts.volume');
-    const voiceName = el('input', { type: 'text', placeholder: X.voiceName });
+    // every voice of the engine: Piper's (pt and en, the options of tts.voice.*) or ChatGPT's (gpt.tts.voice)
+    const voiceName = el('select', {});
+    const drawVoices = () => {
+        const groups = engine.value === 'gpt' ? [['ChatGPT', settingOptions(data, 'gpt.tts.voice')]]
+            : [['Português', settingOptions(data, 'tts.voice.pt')], ['English', settingOptions(data, 'tts.voice.en')]];
+        voiceName.replaceChildren(el('option', { value: '' }, X.voiceName),
+            ...groups.filter(([, list]) => list.length).map(([label, list]) => el('optgroup', { label }, list.map(v => el('option', { value: v }, v)))));
+    };
+    engine.addEventListener('change', drawVoices);
+    drawVoices();
     const ttsOut = el('div', { class: 'stool-out' });
     const hear = el('button', { class: 'btn on', onclick: async () => {
-        const r = await runTool('tts', { text: text.value, engine: engine.value, speed: speed.input.value, pitch: pitch.input.value, volume: volume.input.value, voice: voiceName.value.trim() || null }, ttsOut);
-        if (r) fill(ttsOut, playAudio(r), el('span', { class: 'muted' }, ` ${r.engine} · ${msText(r.ms)}`));
+        const r = await runTool('tts', { text: text.value, engine: engine.value, speed: speed.input.value, pitch: pitch.input.value, volume: volume.input.value, voice: voiceName.value || null }, ttsOut);
+        if (!r) return;
+        // the same voice note from WhatsApp: the /tts line with these values, to copy
+        const line = ['/tts', engine.value === 'gpt' ? '-gpt' : '-local', voiceName.value && `-voice ${voiceName.value}`,
+            `-speed ${speed.input.value}`, `-pitch ${pitch.input.value}`, `-volume ${volume.input.value}`, text.value.trim().replace(/\s+/g, ' ')].filter(Boolean).join(' ');
+        await loadSyntax();
+        fill(ttsOut, el('div', {}, playAudio(r), el('span', { class: 'muted' }, ` ${r.engine} · ${msText(r.ms)}`)),
+            el('div', { class: 'stool-cmd' }, el('div', { class: 'stool-cmd-head' }, el('span', {}, `💬 ${X.pasteHint}`), copyButton(line)), cmdHighlight(line)));
     } }, X.hear);
     const save = el('button', { class: 'btn', onclick: async () => {
         for (const [key, input] of [['tts.engine', engine], [engine.value === 'gpt' ? 'gpt.tts.speed' : 'tts.speed', speed.input], ['tts.pitch', pitch.input], ['tts.volume', volume.input]]) {

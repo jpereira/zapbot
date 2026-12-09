@@ -1035,8 +1035,8 @@ async function start() {
 
     const rail = el('nav', { class: 'rail' },
         state.label ? el('div', { class: 'rail-label', title: state.label }, state.label) : null,
-        ...[['home', '🏠', T.home], ['history', '💬', T.navHistory], ['show', '🏴‍☠️', T.spy.nav], ['gallery', '🖼️', T.gal.nav], ['monitor', '👀', T.mon.nav], ['watch', '🔎', T.watchNav], ['aliases', '⚡', T.aliases], ['notes', '📝', T.notes], ['schedule', '⏰', T.schedule], ['health', '🩺', T.health.nav], ['settings', '⚙️', T.settings],
-            ['finance', '📈', T.financeNav], ['flows', '🤖', T.flowsNav], ['stats', '📊', T.stats]].map(([name, icon, label]) =>
+        ...[['home', '🏠', T.home], ['history', '💬', T.navHistory], ['show', '🏴‍☠️', T.spy.nav], ['gallery', '🖼️', T.gal.nav], ['monitor', '👀', T.mon.nav], ['watch', '🔎', T.watchNav], ['aliases', '⚡', T.aliases], ['notes', '📝', T.notes], ['schedule', '⏰', T.schedule],
+            ['finance', '📈', T.financeNav], ['health', '🩺', T.health.nav], ['flows', '🤖', T.flowsNav], ['stats', '📊', T.stats], ['settings', '⚙️', T.settings]].map(([name, icon, label]) =>
             el('button', { class: `rail-btn${state.view === name ? ' active' : ''}`, 'data-view': name, title: label, 'aria-label': label, onclick: () => show(name) },
                 el('span', { class: 'icon' }, icon), el('span', { class: 'cap' }, label))),
         el('span', { class: 'grow' }),
@@ -3003,9 +3003,21 @@ function settingRow(data, refresh, key, prefix) {
     if (env) control = el('span', { class: 'muted', title: T.envForced(env) }, `🔧 ${forced.value} · ${env}`);
     else if (meta.protected) control = el('span', { class: 'muted', title: T.protectedHere }, `🔒 ${meta.secret ? (current ? '••••••••' : T.notSet) : (current || T.notSet)}`);
     else if (meta.type === 'boolean') control = el('input', { type: 'checkbox', class: 'switch', checked: meta.value === 'true', onchange: (event) => save(event.target.checked) });
-    else if (Array.isArray(meta.options)) {
+    else if (Array.isArray(meta.options) && meta.type === 'list') {
+        // several at once: a box per known value, saved as the list
+        const picked = new Set(String(meta.value ?? '').split(/[,\s]+/).filter(Boolean));
+        control = el('div', { class: 'wp-multi' }, meta.options.map(o => el('label', { class: 'wp-check' },
+            el('input', { type: 'checkbox', checked: picked.has(String(o)), onchange: (event) => {
+                if (event.target.checked) picked.add(String(o)); else picked.delete(String(o));
+                save([...picked].join(', '));
+            } }), ` ${meta.labels?.[o] ? `${meta.labels[o]} (${o})` : o}`)));
+    } else if (Array.isArray(meta.options)) {
         control = el('select', { onchange: (event) => save(event.target.value) },
-            meta.options.map(o => el('option', { value: o, selected: String(meta.value) === String(o) }, String(o))));
+            meta.options.map(o => el('option', { value: o, selected: String(meta.value) === String(o) }, meta.labels?.[o] ? `${meta.labels[o]} (${o})` : String(o))));
+    } else if (meta.type === 'number' && meta.min != null && meta.max - meta.min <= 24 && Number.isInteger(meta.min) && Number.isInteger(meta.max)) {
+        // a short range (debug.level 0-3, backup.hour 0-23): a select of each value
+        control = el('select', { onchange: (event) => save(event.target.value) },
+            Array.from({ length: meta.max - meta.min + 1 }, (_, i) => meta.min + i).map(v => el('option', { value: v, selected: Number(meta.value) === v }, String(v))));
     } else if (meta.type === 'number') control = el('input', { type: 'number', value: meta.value, min: meta.min, max: meta.max, onchange: (event) => save(event.target.value) });
     else if (meta.secret) control = el('input', { type: 'password', autocomplete: 'new-password', placeholder: current ? '••••••••' : T.notSet, onchange: (event) => { if (event.target.value) save(event.target.value); } });
     else control = el('input', { type: 'text', value: meta.value, onchange: (event) => save(event.target.value) });
