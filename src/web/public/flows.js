@@ -16,7 +16,7 @@ const FLOW_TEXT = {
         title: 'Flows', subtitle: 'The automatic service: menus, questions, a human, forward and mirror. Made and tested here; /flow in WhatsApp.',
         add: 'New flow', kind: 'Kind', triggerCol: 'Trigger', numbers: 'Conversations', fromModel: 'Start from', blank: 'Blank', name: 'Name', import: 'Import', importHint: 'A .json exported from Flows',
         empty: 'No flow yet. ＋ New flow starts from a ready model (Sales, Support, FAQ with AI, Out of hours) or blank.',
-        on: 'On: click to turn it off', off: 'Off: click to turn it on', rule: 'rule', conversation: 'conversation',
+        on: 'On: click to turn it off', off: 'Off: click to turn it on', state: 'Status', onWord: 'On', offWord: 'Off', rule: 'rule', conversation: 'conversation',
         today: 'today', open: 'open', withHuman: 'with a human', total: 'total', problems: (n) => `${n} problem${n === 1 ? '' : 's'}`,
         edit: 'Edit', stats: 'Statistics', test: 'Simulator', duplicate: 'Duplicate', export: 'Export (.json)', remove: 'Delete',
         removeText: (name) => `The flow "${name}" is deleted (its statistics stay in the database).`,
@@ -67,7 +67,7 @@ const FLOW_TEXT = {
         title: 'Fluxos', subtitle: 'O atendimento automático: menus, perguntas, um humano, encaminhar e espelhar. Montados e testados aqui; /flow no WhatsApp.',
         add: 'Novo fluxo', kind: 'Tipo', triggerCol: 'Gatilho', numbers: 'Conversas', fromModel: 'Começar de', blank: 'Em branco', name: 'Nome', import: 'Importar', importHint: 'Um .json exportado dos Fluxos',
         empty: 'Nenhum fluxo ainda. ＋ Novo fluxo começa de um modelo pronto (Vendas, Suporte, FAQ com IA, Fora do expediente) ou em branco.',
-        on: 'Ligado: clique para desligar', off: 'Desligado: clique para ligar', rule: 'regra', conversation: 'conversa',
+        on: 'Ligado: clique para desligar', off: 'Desligado: clique para ligar', state: 'Estado', onWord: 'Ligado', offWord: 'Desligado', rule: 'regra', conversation: 'conversa',
         today: 'hoje', open: 'abertas', withHuman: 'com humano', total: 'total', problems: (n) => `${n} problema${n === 1 ? '' : 's'}`,
         edit: 'Editar', stats: 'Estatísticas', test: 'Simulador', duplicate: 'Duplicar', export: 'Exportar (.json)', remove: 'Apagar',
         removeText: (name) => `O fluxo "${name}" é apagado (as estatísticas dele ficam no banco).`,
@@ -154,7 +154,10 @@ async function showFlows(content) {
 
     const run = async (body) => { const r = await manage({ section: 'flow', ...body }); if (r.error) messageBox(r.error); else refresh(); return r; };
     const rows = data.flows.map(f => el('tr', { class: f.enabled ? '' : 'flow-off' },
-        el('td', {}, el('button', { class: 'bell', title: f.enabled ? F.on : F.off, onclick: () => run({ op: 'toggle', id: f.id }) }, f.enabled ? '🟢' : '⚪')),
+        // on/off: a switch with its word (a dot alone said nothing)
+        el('td', { class: 'nowrap', 'data-sort': f.enabled ? 1 : 0 }, el('label', { class: 'flow-state', title: f.enabled ? F.on : F.off },
+            el('input', { type: 'checkbox', class: 'switch', checked: f.enabled, onchange: () => run({ op: 'toggle', id: f.id }) }),
+            el('span', { class: f.enabled ? 'flow-on-word' : 'muted' }, f.enabled ? F.onWord : F.offWord))),
         el('td', {}, el('a', { href: '#', class: 'link', onclick: (e) => { e.preventDefault(); flowUi.id = f.id; flowUi.tab = 'steps'; refresh(); } }, f.name),
             f.problems.length ? el('span', { class: 'flow-warn', title: f.problems.join('\n') }, ` ⚠️ ${F.problems(f.problems.length)}`) : null),
         el('td', { class: 'muted' }, f.mode === 'rule' ? `⚡ ${F.rule}` : `💬 ${F.conversation}`),
@@ -188,7 +191,7 @@ async function showFlows(content) {
         el('p', { class: 'muted' }, F.subtitle),
         data.flows.length
             ? el('div', { class: 'tablewrap' }, sortableTable(el('table', {},
-                el('thead', {}, el('tr', {}, ['', F.name, F.kind, F.triggerCol, F.numbers, F.priority, ''].map(h => el('th', {}, h)))),
+                el('thead', {}, el('tr', {}, [F.state, F.name, F.kind, F.triggerCol, F.numbers, F.priority, ''].map(h => el('th', {}, h)))),
                 el('tbody', {}, rows)), 'flows'))
             : el('div', { class: 'empty' }, F.empty),
         el('h3', {}, `🙋 ${F.queue}`), queue, ...bridges));
