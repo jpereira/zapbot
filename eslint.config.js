@@ -46,7 +46,7 @@ module.exports = [
     },
     {
         files: ['src/web/public/app.js'],
-        languageOptions: { globals: { ...globals.browser, showFlows: 'readonly', showCrypto: 'readonly' } }
+        languageOptions: { globals: { ...globals.browser, showFlows: 'readonly', showCrypto: 'readonly', cryptoUi: 'readonly' } }
     },
     {
         files: ['src/web/public/sw.js'],

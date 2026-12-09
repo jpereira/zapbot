@@ -65,6 +65,7 @@ const TEXTS = {
         mon: { nav: 'Monitor', subtitle: 'The contacts of /monitor: when each one was seen, and when they usually are', state: { active: '🟢 Checking', paused: '⏸️ Paused', waiting: '⏳ Waiting for WhatsApp', disabled: '🚫 /monitor is disabled' }, every: (t) => `each contact every ${t}`, count: (n, max) => `${n}/${max} contacts`, alerts: (n) => `${n} with 🔔`, pause: '⏸️ Pause', resume: '▶️ Resume', pauseTitle: 'Pause every check (monitor.enabled), keeping the contacts and the history', resumeTitle: 'Turn the checks back on (monitor.enabled)', add: 'Monitor a contact', contact: 'contact', name: 'name (optional)', alertField: '🔔 notify me when it comes online', filter: 'Filter by name or number', empty: 'Nobody monitored yet. ＋ Add picks a contact of your address book.', none: 'No contact matches.', onlineNow: 'online now', seen: (ago) => `seen ${ago}`, notSeen: 'last seen not known', checked: (ago) => `checked ${ago}`, notChecked: 'not checked yet', next: (when) => `next ${when}`, nextRound: 'next in the coming round', peak: (hours) => `usually seen around ${hours.join(' and ')}`, readings: (n) => `${n} reading${n === 1 ? '' : 's'}`, week: 'Last 7 days', habits: 'When it is seen (weekday × hour)', timesWord: 'times', checkNow: 'Check now (in the next round, ~10 s)', queued: 'Queued: it is checked in the next round.', openChat: 'Open the chat', alertOn: 'Notifies you when it comes online: click to turn off', alertOff: 'Does not notify: click to be told when it comes online', removeTitle: 'Stop monitoring', removeText: (name) => `${name} leaves the monitor, with the history of what was read.`, risk: '⚠️ More contacts and short intervals may contribute to a WhatsApp block; no interval guarantees safety.', presence: { 1: 'online', 0: 'offline', null: 'online hidden or not read yet' }, now: 'now', weekAgo: '7 days ago', online: '⏱️ Online (last 7 days)', onlineToday: (t) => `${t} today`, onlineWeek: (t) => `${t} in 7 days`, onlineAvg: (t) => `${t} per visit`, noSessions: 'No online time seen yet: it shows the contacts that do not hide it, from the checks of now on.', sessionTip: (from, to, open) => `${from} → ${open ? 'still online' : to}`, together: '🤝 Online together', togetherHint: 'Both online at the same time in the last 7 days (a coincidence of times, not proof that they talked)', togetherNone: 'No two monitored contacts were online at the same time in the last 7 days.', togetherNow: '🟢 together now', times: (n) => `${n} time${n === 1 ? '' : 's'}`, lastTogether: (ago) => `last ${ago}`, notifyHere: '📲 Notify on this device' },
         home: 'Home', flowsNav: 'Flows', cryptoNav: 'Crypto', financeNav: 'Finance', watchNav: 'Watch', watch: 'Watch',
         hl: { unknownCommand: 'unknown command', unknownOption: 'this command has no such option', unclosedQuote: 'quote not closed', unclosedBrace: '{ not closed', unopened: '} without {', shortcut: 'a shortcut (/alias)', disabled: 'command turned off' },
+        docsOf: (cmd) => `${cmd} in the documentation`,
         pageHint: {
             history: '💬 Every conversation the bot saw, like WhatsApp Web, with the deleted and edited messages marked. Search a chat on the left, or every chat at once.',
             notes: '📝 The notes saved with /notes, by #tag, for any chat; a tag can have a password, and a note can have a reminder (-alert).',
@@ -149,6 +150,7 @@ const TEXTS = {
         mon: { nav: 'Monitor', subtitle: 'Os contatos do /monitor: quando cada um foi visto e quando costuma aparecer', state: { active: '🟢 Verificando', paused: '⏸️ Pausado', waiting: '⏳ Esperando o WhatsApp', disabled: '🚫 /monitor desativado' }, every: (t) => `cada contato a cada ${t}`, count: (n, max) => `${n}/${max} contatos`, alerts: (n) => `${n} com 🔔`, pause: '⏸️ Pausar', resume: '▶️ Retomar', pauseTitle: 'Pausa todas as consultas (monitor.enabled), sem apagar contatos nem histórico', resumeTitle: 'Liga as consultas de novo (monitor.enabled)', add: 'Monitorar um contato', contact: 'contato', name: 'nome (opcional)', alertField: '🔔 me avisar quando ficar online', filter: 'Filtrar por nome ou número', empty: 'Ninguém monitorado ainda. ＋ Adicionar escolhe um contato da sua agenda.', none: 'Nenhum contato combina.', onlineNow: 'online agora', seen: (ago) => `visto ${ago}`, notSeen: 'visto por último desconhecido', checked: (ago) => `checado ${ago}`, notChecked: 'ainda não checado', next: (when) => `próxima ${when}`, nextRound: 'próxima na rodada que vem', peak: (hours) => `costuma aparecer por volta das ${hours.join(' e das ')}`, readings: (n) => `${n} leitura${n === 1 ? '' : 's'}`, week: 'Últimos 7 dias', habits: 'Quando aparece (dia × hora)', timesWord: 'vezes', checkNow: 'Checar agora (na próxima rodada, ~10 s)', queued: 'Na fila: é checado na próxima rodada.', openChat: 'Abrir a conversa', alertOn: 'Avisa quando ficar online: clique para desligar', alertOff: 'Não avisa: clique para ser avisado quando ficar online', removeTitle: 'Parar de monitorar', removeText: (name) => `${name} sai do monitor, com o histórico do que foi lido.`, risk: '⚠️ Mais contatos e intervalos curtos podem contribuir para um bloqueio do WhatsApp; nenhum intervalo garante segurança.', presence: { 1: 'online', 0: 'offline', null: 'online oculto ou ainda não lido' }, now: 'agora', weekAgo: 'há 7 dias', online: '⏱️ Online (últimos 7 dias)', onlineToday: (t) => `${t} hoje`, onlineWeek: (t) => `${t} em 7 dias`, onlineAvg: (t) => `${t} por visita`, noSessions: 'Nenhum tempo online visto ainda: aparece para os contatos que não escondem, das checagens de agora em diante.', sessionTip: (from, to, open) => `${from} → ${open ? 'ainda online' : to}`, together: '🤝 Online juntos', togetherHint: 'Os dois online ao mesmo tempo nos últimos 7 dias (uma coincidência de horários, não prova de que conversaram)', togetherNone: 'Nenhum par de contatos monitorados ficou online ao mesmo tempo nos últimos 7 dias.', togetherNow: '🟢 juntos agora', times: (n) => `${n} vez${n === 1 ? '' : 'es'}`, lastTogether: (ago) => `última ${ago}`, notifyHere: '📲 Avisar neste aparelho' },
         home: 'Início', flowsNav: 'Fluxos', cryptoNav: 'Cripto', financeNav: 'Finanças', watchNav: 'Watch', watch: 'Watch',
         hl: { unknownCommand: 'comando desconhecido', unknownOption: 'este comando não tem esta opção', unclosedQuote: 'aspas sem fechar', unclosedBrace: '{ sem fechar', unopened: '} sem {', shortcut: 'um atalho (/alias)', disabled: 'comando desligado' },
+        docsOf: (cmd) => `${cmd} na documentação`,
         pageHint: {
             history: '💬 Todas as conversas que o bot viu, como no WhatsApp Web, com as mensagens apagadas e editadas em destaque. Busque um chat à esquerda, ou em todos de uma vez.',
             notes: '📝 As anotações salvas com /notes, por #tag, para qualquer chat; uma tag pode ter senha, e uma nota pode ter lembrete (-alert).',
@@ -203,6 +205,27 @@ HTMLDialogElement.prototype.showModal = function showModalWithClose(...args) {
     }
     return showModalOf.apply(this, args);
 };
+/*
+ * The command of each page beside its title, a link to its page in the documentation (in the page's language):
+ * "Notes (/notes)". Finance by its tab (DeFi: /defi). Any page drawn (or drawn again) gets it, whoever draws it.
+ */
+const PAGE_COMMANDS = { show: 'show', monitor: 'monitor', watch: 'watch', aliases: 'alias', notes: 'notes', schedule: 'cron',
+    settings: 'set', flows: 'flow', stats: 'stats', finance: { report: 'crypto', wallets: 'wallet', defi: 'defi', alerts: 'crypto' } };
+const DOCS_URL = 'https://jpereira.github.io/zapbot/';
+function pageCommand() {
+    const entry = PAGE_COMMANDS[state.view];
+    return typeof entry === 'object' ? entry[typeof cryptoUi === 'undefined' ? 'report' : cryptoUi.tab] : entry;
+}
+new MutationObserver(() => {
+    const title = document.querySelector('#content .page-head > h2:not([data-cmd])');
+    if (!title) return;
+    const cmd = pageCommand();
+    title.dataset.cmd = cmd ?? '';
+    if (!cmd) return;
+    const href = `${DOCS_URL}${state.lang === 'pt' ? 'pt-BR/' : ''}commands/${cmd}/`;
+    title.append(' ', el('a', { class: 'page-cmd', href, target: '_blank', rel: 'noopener', title: T.docsOf(`/${cmd}`) }, `(/${cmd})`));
+}).observe(document.body, { childList: true, subtree: true });
+
 const root = document.getElementById('root');
 
 const el = (tag, props = {}, ...children) => {
