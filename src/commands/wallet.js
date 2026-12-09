@@ -6,21 +6,54 @@
 const W = require('../crypto/wallets');
 const { t } = require('../i18n');
 const { fmtWhen } = require('../util/when');
+const { regexDangerous } = require('../util/safeRegex');
 
 // "#2", "2" or "all" → the wallets it names (null: none matched)
-async function pick(text) {
-    const all = await W.listWallets();
-    if (/^all$/i.test(text)) return all;
-    const n = Number(String(text).replace('#', ''));
-    const w = Number.isInteger(n) ? all[n - 1] : null;
-    return w ? [w] : null;
+/*
+ * The wallets a text names: all; the # of /wallet (1, #1); a /regex/ (flags i by default) or a name with * and ? (L1.*,
+ * L1*: every one starting with L1) against the name (or the address); otherwise the name, case ignored (whole, or
+ * else the ones that start with it). null: none.
+ */
+function matcher(text) {
+    const s = String(text ?? '').trim();
+    const re = s.match(/^\/(.+)\/([a-z]*)$/i);
+    if (re) {
+        if (regexDangerous(re[1])) return null;
+        try { const r = new RegExp(re[1], re[2].replace(/[gy]/g, '') || 'i'); return (name) => r.test(name); } catch { return null; }
+    }
+    if (/[*?]/.test(s)) {
+        // L1.* is a prefix as typed (the dot of a regex habit), the same as L1*
+        const glob = s.replace(/\.\*/g, '*').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+        const r = new RegExp(`^${glob}$`, 'i');
+        return (name) => r.test(name);
+    }
+    return null;
 }
 
-async function list(msg) {
+async function pick(text) {
+    const all = await W.listWallets();
+    const s = String(text ?? '').trim();
+    if (!s) return null;
+    if (/^all$/i.test(s)) return all;
+    if (/^#?\d+$/.test(s)) { const w = all[Number(s.replace('#', '')) - 1]; return w ? [w] : null; }
+    const test = matcher(s);
+    if (test) { const found = all.filter(w => test(W.label(w)) || test(w.address)); return found.length ? found : null; }
+    const low = s.toLowerCase();
+    const exact = all.filter(w => (w.name ?? '').toLowerCase() === low || w.address.toLowerCase() === low);
+    if (exact.length) return exact;
+    const start = all.filter(w => (w.name ?? '').toLowerCase().startsWith(low));
+    return start.length ? start : null;
+}
+
+// all of them, or the ones a text names (/wallet 1, /wallet /L1.*Pools/, /wallet L1*), each with its # of the list
+async function list(msg, which = '') {
     const wallets = await W.listWallets();
     if (!wallets.length) return msg.reply(t('wallet.empty'));
+    const chosen = which ? await pick(which) : wallets;
+    if (!chosen) return msg.reply(t('wallet.noMatch', { which }));
     const lines = [];
     for (const [i, w] of wallets.entries()) {
+        if (!chosen.some(c => c.id === w.id)) continue;
         const s = await W.summary(w.id, 30);
         const chain = W.CHAINS[w.chain];
         const balance = w.balance == null ? t('wallet.notRead') : `${W.fmtAmount(w.balance)} ${chain.symbol}${w.balance_usd != null ? ` (${W.fmtUsd(w.balance_usd)})` : ''}`;
@@ -116,7 +149,7 @@ async function cmdWallet({ msg, opts }) {
             (found.length ? `\n${t('wallet.evmFound', { list: found.map(w => `${W.label(w)} · ${W.CHAINS[w.chain].name}`).join(', ') })}` : '') +
             (errors.length ? `\n⚠️ ${errors.join('\n⚠️ ')}` : ''));
     }
-    return list(msg);
+    return list(msg, words.join(' '));
 }
 
 module.exports = { cmdWallet };
