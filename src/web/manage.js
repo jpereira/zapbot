@@ -32,6 +32,8 @@ class ManageError extends Error {}
 const PROTECTED_SETTINGS = new Set(['zapbot.web.login', 'zapbot.web.password', 'zapbot.web.totp', 'bot.login']);
 const PRICE_KINDS = { crypto: 'crypto', stocks: 'acao' };
 const REPEATS = new Set(['daily', 'weekly', 'monthly']);
+// How far in the past a one-time schedule is still taken (it goes out at once)
+const SCHEDULE_PAST_MS = 5 * 60_000;
 
 const str = (value, name, { max = 4000, required = true } = {}) => {
     const text = String(value ?? '').trim();
@@ -367,7 +369,21 @@ function readSchedule(body) {
     if (!Number.isFinite(dueAt) || dueAt < 1e11) throw new ManageError('when: a date and time');
     const repeat = body.repeat ? String(body.repeat) : null;
     if (repeat && !REPEATS.has(repeat)) throw new ManageError('repeat: daily, weekly or monthly');
-    return { kind, text, dueAt: Math.floor(dueAt), repeat, dayOfMonth: repeat === 'monthly' ? new Date(dueAt).getDate() : null };
+    const dayOfMonth = repeat === 'monthly' ? new Date(dueAt).getDate() : null;
+    /*
+     * A time already past: the scheduler takes it as late and sends it at once (a "daily at 05:00" saved in the
+     * afternoon went out right then). Repeating: the next one still to come (today 05:00 → tomorrow 05:00). Once:
+     * refused, except within SCHEDULE_PAST_MS (the picker's "now").
+     */
+    let due = Math.floor(dueAt);
+    const now = Date.now();
+    if (repeat) {
+        const { nextRepetition } = require('../util/when');
+        while (due <= now) due = nextRepetition(due, repeat, dayOfMonth);
+    } else if (due < now - SCHEDULE_PAST_MS) {
+        throw new ManageError('when: that date and time has already passed');
+    }
+    return { kind, text, dueAt: due, repeat, dayOfMonth };
 }
 
 // Where a scheduled message goes: the first one is the chat, several are kept in recipients; none: your own chat
