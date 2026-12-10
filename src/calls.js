@@ -104,7 +104,7 @@ const EVENT_CALL = 'call';
 
 client.on(EVENT_CALL, (call) => {
     // Every call the library reports goes in the log, even those the bot lets ring
-    printInfo(`[Call] evento '${EVENT_CALL}': from ${call?.from}, ${call?.isVideo ? 'video' : 'voice'}${call?.isGroup ? ', group' : ''}`);
+    printInfo(`[Call] event '${EVENT_CALL}': from ${call?.from}, ${call?.isVideo ? 'video' : 'voice'}${call?.isGroup ? ', group' : ''}`);
     handleCall(call).catch((err) => printError('[Call] error:', err.message));
 });
 

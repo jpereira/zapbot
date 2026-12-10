@@ -46,7 +46,7 @@ module.exports = {
             ex: [
                 '/mute /L200 Group/',
                 '/mute /Jorge Pereira/',
-                '/m @John',
+                '/mute @John',
                 '/mute -s +5521999999999',
                 '/mute -r /L200 Group/'
             ]

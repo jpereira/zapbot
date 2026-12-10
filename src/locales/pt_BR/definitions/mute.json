@@ -81,7 +81,7 @@
       "ex": [
         "/mute /Grupo L200/",
         "/mute /Jorge Pereira/",
-        "/m @Fulano",
+        "/mute @Fulano",
         "/mute -s +5521999999999",
         "/mute -r /Grupo L200/"
       ]

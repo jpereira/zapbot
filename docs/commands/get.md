@@ -135,7 +135,7 @@ sending a file. It runs **inside the server**, with [faster-whisper](https://git
 
 ```text
 /get -t https://www.instagram.com/reel/XXXXXXXX/
-⏳ Transcribing the speech, this can take a while.   →   📝 Transcription · 🗣️ pt · 1:23
+⏳ Transcribing the speech with faster-whisper, please wait.   →   📝 Transcription · 🗣️ en · 1:23
 (the text)
 
 /get -t -ss 30 -es 90 https://youtu.be/XXXXXXXXXXX     → only from 0:30 to 1:30

@@ -119,7 +119,7 @@ Permissões
 🗣️ +u: usuário, usa os comandos comuns
 
 💡 Só quem é deste grupo; mais 1 fora daqui.
-⚠️ Para listar todos: /bot -list-users all ou /bot -lu all. Cuidado: mostra também quem não é deste grupo.
+⚠️ Para listar todos: /bot -lu all. Cuidado: mostra também quem não é deste grupo.
 ```
 
 Num grupo, o telefone de quem não participa dele sai escondido (o DDI, o DDD e os 4 últimos), também
@@ -620,7 +620,7 @@ Permissões
 
 ⏰ Status diário: todo dia às 06:00 → 📧 voce@exemplo.com, 👥 Grupo Familia
 📅 Próximo: sex 02/10 06:00
-💡 Mude com /bot -status <hora> ou desligue com /bot -status off.
+💡 Mude com /bot -s <hora> ou desligue com /bot -s off.
 
 ℹ️ Mais informações em /bot -h
 ```
@@ -696,10 +696,10 @@ quanto isso ocupa e limpa.
 ```text
 /bot -fe
 📧 *Caixa de e-mail:* 128 em Sent e 14 em Trash
-💡 /bot -flush-email -yes para apagar tudo
+💡 /bot -fe -yes para apagar tudo
 
 /bot -fe -yes
-⏳ Limpando a caixa de e-mail...        (editada ao concluir)
+⏳ Limpando a caixa de e-mail, aguarde.        (editada ao concluir)
 🧹 *E-mail limpo:* 128 em Sent e 14 em Trash (142 no total)
 ```
 

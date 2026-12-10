@@ -73,9 +73,9 @@ Without `-deny`, `-msg` is the general message, the one everybody gets when the 
 Every call WhatsApp reports to the bot goes to the log (`make logs`), even the ones that ring normally:
 
 ```text
-[Call] evento 'call': de 5521977777777@c.us, voz
-[Call] ligação de 5521977777777 (5521977777777@c.us), negado pelo /call -deny; call.reject desligado
-[Call] ligação de 5521977777777 recusada
+[Call] event 'call': from 5521977777777@c.us, voice
+[Call] call from 5521977777777 (5521977777777@c.us), denied by /call -deny; call.reject off
+[Call] call from 5521977777777 rejected
 ```
 
-No `evento 'call'` line when someone calls means WhatsApp Web did not tell the bot about the call.
+No `event 'call'` line when someone calls means WhatsApp Web did not tell the bot about the call.

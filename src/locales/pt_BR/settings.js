@@ -42,7 +42,7 @@ module.exports = {
     'setting.desc.bot.users.limits': 'O limite de uso de cada usuário por comando (o /bot +cmd /gpt +limit 5/day): item=/gpt:5/day,/tldr:3, com o item do bot.users; o período é day, week ou month (sem ele, 5 no total). Só conta o que deu certo. O dono e os admins não têm limite.',
     'setting.desc.cache.editedRetentionDays': 'Dias que as mensagens editadas ficam guardadas para o /show -e.',
     'setting.desc.cache.messageMediaRetentionDays': 'Dias que as mídias das mensagens comuns (fotos, vídeos, áudios, documentos) ficam no disco (3, o padrão; até 90). Nunca passam do cache.messageRetentionDays: a mídia sai junto com a mensagem. Ocupa espaço em cache/media; /cache -media libera só elas.',
-    'setting.desc.cache.messageRetentionDays': 'Dias que o texto das mensagens comuns fica no banco (3, o padrão, cobre a janela de apagar para todos; até 90): quanto mais, mais o /tldr alcança. As mídias têm o seu prazo, o cache.messageMediaRetentionDays.',
+    'setting.desc.cache.messageRetentionDays': 'Dias que o texto das mensagens comuns fica no banco (3, o padrão, abrange a janela de apagar para todos; até 90): quanto mais, mais o /tldr alcança. As mídias têm o seu prazo, o cache.messageMediaRetentionDays.',
     'setting.desc.cache.reactionRetentionDays': 'Dias que as reações removidas ou trocadas ficam guardadas para o /show -r.',
     'setting.desc.cache.revokedRetentionDays': 'Dias que as mensagens apagadas ficam guardadas para o /show.',
     'setting.desc.calendar.addEmoji': 'Começa o título do evento do /calendar com um emoji do tipo dele (🩺 Consulta, 🧗 Escalada, 🏋🏽‍♂️ Treino...). No motor gpt, o ChatGPT escolhe o emoji. Desligue com off.',

@@ -129,7 +129,7 @@ com `-q` no `/forward`, também sem cabeçalho nem status:
 /alias -q nopt /forward -q #nopt
 ```
 
-**3. Use.** Sempre que ver algo que valha mandar, **responda a mensagem com `/nopt`**. Dá para pôr um texto extra, que
+**3. Use.** Sempre que vir algo que valha mandar, **responda a mensagem com `/nopt`**. Dá para colocar um texto extra, que
 vai no começo, com a mensagem respondida embaixo:
 
 ```text
@@ -143,7 +143,7 @@ vai no começo, com a mensagem respondida embaixo:
   <a mensagem respondida>
 ```
 
-- Para ver quem está na lista: `/forward -l #nopt`. Para pôr ou tirar alguém: `/forward -a #nopt /Maria/` e
+- Para ver quem está na lista: `/forward -l #nopt`. Para adicionar ou tirar alguém: `/forward -a #nopt /Maria/` e
   `/forward -r #nopt /Maria/`. Mais em [Listas de destinatários](#listas-de-destinatários).
 - Quer o cabeçalho e a confirmação? Use `/alias -q nopt /forward -s #nopt` (o `-s` força os dois).
 - Vale para várias listas (`#família`, `#trabalho`): um alias para cada, ou misture numa só:

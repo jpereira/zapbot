@@ -23,11 +23,9 @@ Nenhum arquivo para editar, nenhum comando para digitar: **suba o bot e abra um 
    vale **uma vez, por 24 horas**:
 
    ```text
-   ╔══════════════════════════════════════════════════════════╗
-   ║ 🔐 ZapBot web: configure the access (login and password) in a few clicks:
-   ║    http://192.168.1.253:3200/setup#a8F3kQ…
-   ║    It works once, for 24 h. Lost it? /web -setup in your private chat makes a new one.
-   ╚══════════════════════════════════════════════════════════╝
+   🔐 ZapBot web: configure the access (login and password) in a few clicks:
+      http://192.168.1.253:3200/setup#a8F3kQ…
+      It works once, for 24 h. Lost it? /web -setup in your private chat makes a new one.
    ```
 
    (`docker logs zapbot | grep -A2 "configure the access"` encontra; com o SMTP configurado, ele vai por e-mail também.)
@@ -160,7 +158,7 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 
 Embaixo da barra, os botões trocam o **tema** (automático, claro, escuro) e o **idioma** (inglês ou português; ele
 segue o `zapbot.lang` do bot até você escolher outro), e o último sai. O navegador lembra o tema, o idioma e a ordem
-das mensagens. Toda lista tem uma caixa **Filtrar** (ela busca nas linhas da tela) e um botão **Atualizar**, com a hora
+das mensagens. Toda lista tem uma caixa **Filtrar** (ela busca nas linhas da tela) e um botão **↻ Atualizar**, com a hora
 da última atualização, que recarrega a lista com uma barra de progresso.
 
 ## Login e sessão
@@ -464,7 +462,11 @@ liga os avisos do bot neste navegador: um alerta de *online* chega como notifica
 espelhada, encaminhamentos e as estatísticas de cada fluxo. A lista, o editor (cartões ou canvas), o simulador e
 todo o resto estão em [Atendimento automático](flows.md).
 
+![Os fluxos: o switch, o tipo, o gatilho e as conversas de cada um](assets/web/pt-BR/flows.png)
+
 ![Um fluxo aberto nas etapas, com o simulador](assets/web/pt-BR/flows-editor.png)
+
+![O gatilho de um fluxo: palavras, tipo de mensagem, de quem, onde e quando](assets/web/pt-BR/flows-trigger.png)
 
 Cinco [exemplos](flows.md#exemplos) vêm prontos, **desligados**, com `🧪 Exemplo ·` no nome. Só um fluxo fica
 ligado por vez: o switch de outro desliga o atual, e avisa. No fim, os 📵 **contatos diretos**: pessoas que nenhum
@@ -505,7 +507,7 @@ ordena com um clique no título da coluna.
     de saldo do Blockscout (transações internas e taxas também), a Solana pelo saldo depois de cada transação
     (`postBalances`). O RPC público da Solana limita por IP, então o histórico dela é lido um pouco a cada minuto em
     segundo plano (15 transações, 1 s entre cada; num HTTP 429 espera de 5 min a 1 h) e guardado (`crypto_balance_points`); até chegar à primeira transação, a carteira fica fora dos períodos que
-    ainda não cobre. Os preços: o fechamento diário da Binance (POL antes de existir: MATIC); agora e há 24 h, as 24 h
+    ainda não abrange. Os preços: o fechamento diário da Binance (POL antes de existir: MATIC); agora e há 24 h, as 24 h
     móveis da Binance.
   - **Mercado** é o que o preço fez com as moedas que você tinha, sem o que entrou e saiu (entradas − saídas, taxas
     incluídas, cada uma pelo preço do dia dela), mostrado embaixo; o % é o retorno pelo método Modified Dietz.
@@ -587,6 +589,8 @@ enviado.
   (fica o mais antigo, com todos os degraus e o ✅ de cada um). Mostra o que vai fazer e pergunta Sim/Não antes.
 - Enquanto um formulário salva, ele escurece sob uma barra de progresso e nada pode ser clicado: um segundo clique
   não envia de novo. Vale para todos os formulários da página.
+
+![Os alertas de preço: a regra, quem é avisado, a mensagem e o pausado riscado](assets/web/pt-BR/alerts.png)
 
 ![Editando um alerta: a regra, a mensagem e quem é avisado, com a busca de contatos aberta](assets/web/pt-BR/alerts-edit.png)
 
@@ -796,17 +800,21 @@ puro o painel avisa.
 Todos os settings, em **abas** por assunto: ⚙️ Geral, 🧠 IA, 🎙️ Voz, 💰 Finanças, 🗄️ Dados, 🌐 Web, ✉️ E-mail,
 🔌 Integrações, 👥 Usuários e permissões, 🐞 Debug e ✏️ Alterados (só o que difere do padrão). O filtro procura em
 todas as abas e diz quantos acha em cada uma. Cada aba tem as suas **ferramentas**: testar uma chave e listar os
-modelos, o crédito, ouvir qualquer voz do motor com sliders (e copiar a linha do `/tts` que faz o mesmo áudio), gravar e transcrever, testar os RPCs, estimar a retenção, um backup
-agora, o `curl` pronto e a configuração do MCP, uma nova chave da API, testar o `debug.filter`. O ⚙️ ao lado do título
-de cada página abre a aba dela.
+modelos, o crédito, ouvir qualquer voz do motor com sliders (e copiar a linha do `/tts` que faz o mesmo áudio),
+gravar e transcrever, testar os RPCs, estimar a retenção, um backup agora, o `curl` pronto e a configuração do MCP,
+uma nova chave da API, testar o `debug.filter`. O ⚙️ ao lado do título de cada página abre a aba dela.
 
 ![A aba IA: as chaves, os modelos e os testes](assets/web/pt-BR/settings-ai.png)
 
+![A aba Voz: ouvir uma voz com os sliders, gravar e transcrever, e os settings de voz](assets/web/pt-BR/settings-voice.png)
+
 ### O painel da web
 
-A aba 🌐 **Web**: o aparelho, o **Acesso** e a interface web, em cartões: **Acesso** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login e sessão** (`login`, `password`,
-`totp`, `sessionHours`, `sessionTimeout`), **Tela** (`pageSize`, `refreshSeconds`) e **Avisos** (`warnAccess`, `warnChangedPhone`). Ao lado
-do título, o endereço para abrir a interface.
+A aba 🌐 **Web** tem 📲 **Este aparelho** ([o app e os avisos](#o-app-instalável-e-os-avisos-no-aparelho)),
+🔑 **Acesso** ([a senha e o 2FA](#trocar-a-senha-e-ligar-o-2fa-pela-página)) e os settings `zapbot.web.*` em cartões:
+**Acesso** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login e sessão** (`login`, `password`, `totp`,
+`humanCheck`, `sessionHours`, `sessionTimeout`), **Tela** (`label`, `pageSize`, `refreshSeconds`) e **Avisos**
+(`warnAccess`, `warnChangedPhone`, `alertsLogOnly`). Ao lado do título, o endereço para abrir a interface.
 
 - um **interruptor** para os settings liga/desliga e uma caixa para números e texto: ela salva quando você sai da
   caixa, com um `✔ salvo` (ou o erro das mesmas checagens do `/set`);

@@ -15,7 +15,7 @@ it also shows the forecast for the next days.
 /weather                         → default city (weather.city)
 /weather Rio de Janeiro          → Rio de Janeiro, RJ
 /weather Paris, Texas            → Paris in the US (not the one in France)
-/temp Lisboa                    → same, completed from the start of the name
+/wea Lisboa                      → same: /wea is completed to /weather
 /weather 7d Niteroi              → now + forecast for today and the next 6 days
 /weather 16d Niteroi             → today and the next 15 days
 /weather 3                       → default city, today and the next 2 days

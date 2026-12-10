@@ -181,7 +181,7 @@ num grupo. Junto com o `@me`, é o jeito de você e a pessoa com quem fala entra
 ```
 
 **Quem você está respondendo:** `@reply` (ou `$reply`) é quem escreveu a mensagem que você respondeu,
-num grupo ou num privado. Bom para pôr alguém do grupo na imagem com você:
+num grupo ou num privado. Bom para colocar alguém do grupo na imagem com você:
 
 ```text
 (num grupo, respondendo a uma mensagem da Maria)

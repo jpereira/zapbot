@@ -54,7 +54,7 @@ lines, it only warns. The wait is 120 s, changeable with `SMOKE_PRAZO=300`:
 ```text
 $ make DOCK_REMOTE=1 deploy
 ...
-smoke: ok, 65 comandos carregados
+smoke: ok, 80 comandos carregados
 
 $ make DOCK_REMOTE=1 smoke SMOKE_PRAZO=30
 smoke: FALHOU, o container zapbot não está rodando
@@ -214,10 +214,10 @@ and `sharp`. The database and media live in a temporary folder (`ZAPBOT_CACHE_DI
 
 Messages go through the real `message_create` (recording, `/stats`, `/watch`, permissions and the
 option parser), and the test fails if the bot logs an unexpected error. `tests/helpers/bot.js` has
-the shortcuts: `bot.responder('/show -2')` returns what the bot replied, `bot.apagar(msg)` and
-`bot.editar(msg, 'novo')` fire the events, `bot.reiniciar()` clears everything between cases.
+the shortcuts: `bot.reply('/show -2')` returns what the bot replied, `bot.erase(msg)` and
+`bot.edit(msg, 'novo')` fire the events, `bot.restart()` clears everything between cases.
 The messages the bot sends have whatsapp-web.js's `edit()`: it swaps the text in place (with
-`editada: true`) and fires `message_edit`; with `bot.client.recusarEdicao = true`, it returns
+`editada: true`) and fires `message_edit`; with `bot.client.refuseEdit = true`, it returns
 `null`, as when WhatsApp doesn't allow editing.
 
 | File | What it covers |
@@ -526,7 +526,7 @@ each setting shown by `/set`.
   `src/locales/<lang>/definitions/`, register the language in `IDIOMAS` and in the catalogs of
   `src/i18n.js`, and in `opcoes` and `normalizar` of `zapbot.lang` in `SETTINGS_SCHEMA`.
 
-The tests run in `pt_BR` (`bot.reiniciar()` sets it), because their assertions are in Portuguese.
+The tests run in `pt_BR` (`bot.restart()` sets it), because their assertions are in Portuguese.
 `tests/i18n.test.js` changes the language on purpose and checks both: the catalogs have the same
 keys and placeholders, every definition has its translation with the same structure, and the help comes
 out right in `en_US` and in `pt_BR`. The `tests/i18n-*.test.js` (one per subject) set `en_US` and check

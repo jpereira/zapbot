@@ -215,9 +215,9 @@ after it.
 ```
 
 ```text
-This message goes at the start!
+🔔 This message goes at the start!
 
-🔔 PRICE ALERT
+PRICE ALERT
 
 📈 ₿ BTC/USDT went above $90,000.00
 💰 Now: $90,512.30 (🟢 +0.57% since creation)
@@ -244,9 +244,9 @@ The text accepts variables, filled in when the alert fires:
 ```
 
 ```text
-ETH dropped to $2,800.00 (step 2/3, next $2,500.00)
+🔔 ETH dropped to $2,800.00 (step 2/3, next $2,500.00)
 
-🔔 PRICE ALERT
+PRICE ALERT
 ...
 ```
 

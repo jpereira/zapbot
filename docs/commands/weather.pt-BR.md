@@ -15,7 +15,7 @@ mostra também a previsão dos próximos dias.
 /weather                         → cidade padrão (weather.city)
 /weather Rio de Janeiro          → Rio de Janeiro, RJ
 /weather Paris, Texas            → Paris dos EUA (não a da França)
-/temp Lisboa                    → idem, completado pelo começo do nome
+/wea Lisboa                      → idem: /wea é completado para /weather
 /weather 7d Niteroi              → agora + previsão de hoje e dos próximos 6 dias
 /weather 16d Niteroi             → hoje e os próximos 15 dias
 /weather 3                       → cidade padrão, hoje e os próximos 2 dias
@@ -96,7 +96,7 @@ de outras fontes, para conferir:
 | `cptec` | CPTEC/INPE (pela [BrasilAPI](https://brasilapi.com.br/)): mín/máx e condição de hoje | Cidades do Brasil, sem chave |
 
 O setting `weather.sources` escolhe quais (`/set weather.sources met`; vazio deixa só a Open-Meteo). Uma
-fonte fora do ar, ou que não cobre o lugar, simplesmente não aparece, e o rodapé lista só as que
+fonte fora do ar, ou que não atende o lugar, simplesmente não aparece, e o rodapé lista só as que
 responderam. A CPTEC só é consultada para cidades do Brasil, e a cidade é casada pelo nome **e** pelo
 estado: ela nunca chuta outra. Todas as fontes usam `zapbot.client.userAgent`; adicione um contato nesse
 setting se necessário.

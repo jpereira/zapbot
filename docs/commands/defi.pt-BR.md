@@ -112,7 +112,9 @@ limite das taxas:
 1. Orca · ime1…VPcg · pool J7Hz…bHCh (desde 02/10/2026) 🔔 ≥ $2,000.00
 2. Project X · carteira 0x12…5678 (desde 02/10/2026) 🔔
 
-💡 /defi mostra os detalhes; /defi -rm <nº> remove; 🔔 = com alerta (/defi -alert), ≥ $ é o limite das taxas.
+💡 Dicas (🔔 = com alerta · ≥ $ = limite das taxas)
+-rm <nº> remove
+-a mostra os alertas
 ```
 
 No seu privado, os endereços saem inteiros.
@@ -221,7 +223,7 @@ LP, da maior para a menor em dólar:
   curva `x³y + xy³` no ponto atual.
 - **Dólar**: vem do lado estável do par (USDC, USDT...). Num par sem stablecoin, aparecem só as
   quantidades.
-- **Sem faixa e sem taxas a coletar**: num AMM clássico, a liquidez cobre todos os preços e as
+- **Sem faixa e sem taxas a coletar**: num AMM clássico, a liquidez vale para todos os preços e as
   taxas dos swaps entram nas reservas. Elas já estão no saldo, e por isso a Liquidswap não tem
   `-alert`.
 - O endereço da carteira aceita a forma curta da Aptos (`0x1` é o `0x000…001`) e é guardado por
@@ -385,7 +387,7 @@ De onde vem cada número:
   stablecoin, ou o mesmo ativo da dívida, fica), então a queda que liquida é (HF − 1) × dívida /
   Σ(valor × LT dos que se movem). Um colateral só: o preço atual / o Health Factor. Vários que se
   movem: o preço com todos caindo esse mesmo % (mostrado); um só caindo depende do que os outros
-  fizerem. Se as stablecoins cobrem a dívida sozinhas, não há preço de liquidação. Com e-mode, o LT
+  fizerem. Se as stablecoins sozinhas já bastam para a dívida, não há preço de liquidação. Com e-mode, o LT
   de cada ativo é ajustado ao da conta.
 
 ## Resumo das taxas
@@ -418,7 +420,7 @@ posições), como na verificação do alerta.
 💸 Taxas a coletar: $1,426.35
    • 6.2494 SOL ($738.04)
    • 0.008212 cbBTC ($688.31)
-🔕 Sem alerta (ligue com /defi -alert 1)
+🔕 Sem alerta (ligue com /defi -a 1)
 
 🌊 Project X · UBTC/USD₮0 · 📍 #7
 📏 Faixa: 81,213.4 – 91,567.3 USD₮0 por UBTC
@@ -493,7 +495,9 @@ posição fica `❔ ainda não lida`, e a primeira leitura fora da faixa já avi
 1. Orca · ime1…VPcg · ✅ na faixa
 
 📣 Aviso: 📧 voce@exemplo.com, quando a posição sair da faixa e quando voltar (verificada a cada 10 minutos).
-💡 Veja com /defi -alert; desligue com /defi -alert -rm <nº|all>.
+💡 Dicas
+-a mostra os alertas
+-a -rm <nº|all> desliga
 ```
 
 O aviso traz o "Position Details" da posição. Numa carteira do Project X, ela está "na faixa" quando
@@ -506,7 +510,7 @@ todas as posições abertas estão, e o aviso traz só as que saíram:
 📍 ime1…VPcg · ⚠️ fora da faixa (preço abaixo: a posição não rende taxas)
 ...
 
-💡 Desligue com /defi -alert -rm 1.
+💡 Desligue com /defi -a -rm 1.
 ```
 
 E os outros avisos, com o mesmo "Position Details":

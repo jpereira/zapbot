@@ -295,7 +295,7 @@ O que uma tag protegida protege, e o que não protege, nas situações que impor
 | Alguém com acesso ao bot rodando **enquanto a tag está liberada** | Consegue ler: a chave fica na memória até travar. Trave ao parar de usar (`-now`), ou deixe o `notes.lockMinutes` baixo |
 | Você esquece a senha | As notas se perdem. Não há recuperação, de propósito |
 
-O que **não** cobre: as mensagens originais que você respondeu ou enviou (ficam no chat do WhatsApp e, se tinham mídia, em
+O que **não** entra: as mensagens originais que você respondeu ou enviou (ficam no chat do WhatsApp e, se tinham mídia, em
 `cache/media`: o `/show -f` ou o `/cache` removem), os **backups feitos antes** de proteger a tag (guardam o texto em claro:
 apague com o `/backup`) e a senha digitada **no comando** (a pré-visualização da notificação no celular pode mostrá-la por
 um instante; a pergunta é mais segura).

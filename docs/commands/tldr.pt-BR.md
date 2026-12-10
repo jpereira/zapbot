@@ -68,7 +68,7 @@ Detalhes:
 
 - Precisa de pelo menos três mensagens elegíveis no período; sem elas, o bot avisa no chat.
 
-- O resumo usa o texto já gravado no banco. As mensagens comuns ficam 3 dias (cobre a janela em que o
+- O resumo usa o texto já gravado no banco. As mensagens comuns ficam 3 dias (abrange a janela em que o
   WhatsApp deixa apagar), então períodos maiores são cortados e o bot avisa. Para alcançar mais dias,
   aumente o `cache.messageRetentionDays` (até 90): `/set cache.messageRetentionDays 30` guarda
   30 dias de mensagens. As mídias têm o seu prazo, o `cache.messageMediaRetentionDays` (padrão 3 dias): um áudio

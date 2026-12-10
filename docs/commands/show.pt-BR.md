@@ -76,8 +76,10 @@ No seu privado, quando não há nada deste chat, o bot sugere os próximos passo
 ```text
 /show -e
 ✏️ Nenhuma mensagem editada neste chat.
-💡 Para ver as de outro chat: /show -l e depois /show -e -N <chat>
-💡 Para buscar em todos: /show -e -q <texto|/regex/>
+💡 Dicas
+-l mostra os chats
+-e -N <chat> abre um
+-e -q <texto|/regex/> busca em todos
 ```
 
 ## O chat
@@ -226,7 +228,7 @@ resposta termina com o comando do próximo nível.
 - **Busca:** o `-q` busca no texto (e nas transcrições de áudio já feitas) e dá o mesmo resumo por mês só do
   que casa: `/show -a -q boleto /Fulano/`, depois `… 2026-10`, e assim por diante.
 - **Sem chat:** num grupo, o histórico do grupo; no seu privado, lista os chats com histórico (`/show -a`) ou,
-  com um período, cobre todos (`/show -a ontem`).
+  com um período, pega todos (`/show -a ontem`).
 - **Apagar:** `/show -f -a /Fulano/ 2026-05 -yes` apaga as mensagens daquele período (e os arquivos de mídia
   delas). Sem o `-yes`, só diz quantas sairiam. Sem período, é o histórico inteiro do chat.
 - Os status não entram no histórico (veja o `-s`), e o `-a` não combina com `-d`, `-e`, `-s`, `-r` e `-l`.

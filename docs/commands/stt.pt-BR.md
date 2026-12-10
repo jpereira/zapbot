@@ -25,7 +25,7 @@ Roda **dentro do servidor**, com o [faster-whisper](https://github.com/SYSTRAN/f
 
 ```text
 /stt https://www.instagram.com/reel/XXXXXXXX/
-⏳ Transcrevendo a fala, pode levar um tempo.   →   📝 Transcrição · 🗣️ pt · 1:23
+⏳ Transcrevendo a fala com faster-whisper, aguarde.   →   📝 Transcrição · 🗣️ pt · 1:23
 (o texto)
 
 /stt -ss 30 -es 90 https://youtu.be/XXXXXXXXXXX     → só de 0:30 a 1:30

@@ -184,7 +184,7 @@ Don't count on it.
 📣 Posted on your Status.
 
 /cron 8h -r d -status Good morning! {/weather}
-🗓️ Scheduled for Tue 17/11 08:00 🔁 daily to 👤 WhatsApp Status.
+📅 Message scheduled for Tue 17/11 08:00 🔁 every day in 👤 WhatsApp Status.
 ```
 
 **Someone's About text, and yours:**
@@ -228,18 +228,19 @@ Don't count on it.
 
 ```text
 /stt https://www.instagram.com/reel/XXXXXXXX/
-⏳ Transcribing the speech, this can take a while.
-📝 Transcription · 🗣️ pt · 1:23
+⏳ Transcribing the speech with faster-whisper, please wait.
+📝 Transcription · 🗣️ en · 1:23
 
-oi gente, hoje eu vou mostrar como fazer um pão de queijo bem fofinho em casa...
+hey everyone, today I will show you how to make a really fluffy banana bread at home...
 (reply to a voice note)  /stt
 ```
 
 **Your contacts, with photos, in one file:**
 
 ```text
-/contacts
-📇 1,248 contacts exported, with photos. Sending the .vcf...
+/contacts -e -p
+⏳ Exporting 312 contacts, please wait. Photos are downloaded slowly, so this may take a while.
+📇 312 contacts · 🖼️ 241 with photo (0 from the cache) · 18.40 MB
 ```
 
 **Download a video or just the audio:**
@@ -268,9 +269,7 @@ WhatsApp group, and commands start with `/`.
 
 ## ℹ️ Good to know
 
-- ZapBot is **not affiliated with WhatsApp or Meta**. It uses an unofficial client (`whatsapp-web.js`), so WhatsApp
-  may block accounts that automate too aggressively: use it with care (see the notes on the
-  [`/monitor`](commands/monitor.md) risk).
+- ZapBot is **not affiliated with WhatsApp or Meta**. It uses an unofficial client (`whatsapp-web.js`).
 - **Local data:** the database, media and backups live in `cache/`. Depending on the feature you use,
   the bot can send content to WhatsApp, email recipients or services such as OpenAI.
 - The bot answers in **English by default**; `/set zapbot.lang pt_BR` switches its replies to Brazilian
@@ -310,6 +309,7 @@ Where to start:
 - [Installation](installation.md): requirements, installing from the latest release, and updating.
 - [Configuration](configuration.md): `config/default.env`, API keys and email.
 - [Commands](commands/index.md): all commands, with options and examples.
+- [Web interface](web.md) and [Automatic service](flows.md): the panel and the flows.
 - [Operation](operation.md): day-to-day use, container health and troubleshooting.
 
 ## How it works
