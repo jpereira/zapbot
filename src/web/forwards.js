@@ -76,8 +76,15 @@ async function forwardsHistory({ kind, dest, origin, type, q, days, page } = {})
     const total = (await dbGet(`SELECT COUNT(*) AS n FROM forward_log ${clause}`, params)).n;
     const rows = await dbAll(`SELECT id, at, kind, origin, origin_name, sender, sender_name, dest, type, preview, message_id, message_at, error
         FROM forward_log ${clause} ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`, [...params, PAGE, n * PAGE]);
+    // a destination by its contact name; a chat the contacts do not know (the origin of a reply sent back) by the
+    // name the history already has for it
+    const known = new Map((await dbAll('SELECT origin, MAX(origin_name) AS name FROM forward_log WHERE origin IN (SELECT DISTINCT dest FROM forward_log) GROUP BY origin'))
+        .filter(r => r.name).map(r => [r.origin, r.name]));
     const names = new Map();
-    for (const id of new Set(rows.map(r => r.dest))) names.set(id, await nameOf(id));
+    for (const id of new Set(rows.map(r => r.dest))) {
+        const name = await nameOf(id);
+        names.set(id, /^👤 \+\d+$/.test(name) && known.has(id) ? `👤 ${known.get(id)}` : name);
+    }
     return {
         total, page: n, pages: Math.max(1, Math.ceil(total / PAGE)),
         rows: rows.map(r => ({

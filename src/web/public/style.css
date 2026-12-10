@@ -874,7 +874,7 @@ dialog.modal { color: var(--text); }
 /* Flows (flows.js): the list, the editor (cards, canvas), the simulator, the statistics */
 .flow-warn { color: var(--edited); font-size: 12px; }
 .flow-page .page-head { flex-wrap: wrap; gap: 8px; }
-.flow-name { font-size: 18px; font-weight: 600; min-width: 220px; }
+.flow-name { font-size: 18px; font-weight: 600; min-width: 220px; width: min(52ch, 46vw); }
 .flow-priority { width: 72px; }
 .flow-dirty { font-size: 12px; }
 .flow-problems .warning { margin: 4px 0; }
@@ -1381,3 +1381,4 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .history-wrap > .app { flex: 1; min-height: 0; height: auto; }
 .history-forwards { flex: 1; min-height: 0; overflow: auto; }
 .fwd-filters { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.sim-text { white-space: pre-wrap; }
