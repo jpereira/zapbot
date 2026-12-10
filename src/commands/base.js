@@ -248,5 +248,6 @@ module.exports = {
     formatErrorCommand,
     getCommandSyntax,
     helpProtocol,
+    commandPage,
     commandUsage
 };

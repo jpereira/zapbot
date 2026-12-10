@@ -165,12 +165,30 @@ sending a file. It runs **inside the server**, with [faster-whisper](https://git
 
 X only serves videos marked as sensitive (NSFW) to logged-in users, and Facebook does the same
 with age-restricted videos; yt-dlp without a login fails on those links (the bot replies that the
-video only opens with a login). The way out is to give it the cookies of a logged-in account
-(preferably one just for this).
+video only opens with a login). On X it can also come as "no video in this post", because X says
+that to whoever is not logged in. The way out is to give it the cookies of a logged-in account
+(preferably one just for this). When a download fails, the bot's reply ends with a link to here:
+
+```text
+❌ I couldn't download or process this media. Check that the post is public and try again.
+💡 If the post needs a login (or the site blocked the bot), the cookies of the site solve it: https://...
+```
 
 ![Demo of /get](../assets/demo/06-get.gif)
 
-Step by step, on your computer (in the project folder):
+**From the web** (the simplest): get a `cookies.txt` (with the script of step 3 below, or with a
+browser extension that exports the Netscape format, such as *Get cookies.txt LOCALLY*) and send it
+in **Settings › 🔌 Integrations › 🍪 Cookies**. The card lists each site with how many cookies,
+🔐 when the login cookie is there (⚠️ when it is not) and the expired ones, never a value.
+
+- **⬆️ Send a cookies.txt**, or paste its text and **💾 Save**. With **Join** (on), the sites of the
+  new file replace the same sites of the bot's file and the others stay: a file with only x.com
+  does not erase Instagram. With it off, the new file replaces everything (it asks Yes/No first).
+- 🗑️ beside a site takes its cookies out; **🗑️ Delete the file** removes them all (Yes/No).
+- A text that is not a `cookies.txt` is refused with the line that is wrong; the file stays as it
+  was.
+
+**From the command line**, step by step, on your computer (in the project folder):
 
 1. **Log in to the sites in Chrome:** open each one (x.com, facebook.com, instagram.com,
    youtube.com...) and sign in. It needs `yt-dlp` installed on the computer
@@ -216,8 +234,8 @@ docker --context homelab exec zapbot sh -c 'grep -v "^#" /app/cache/cookies.txt 
   survives `make recreate` and the deploy; without `DOCK_REMOTE=1`, it goes to the local Docker
   container. `FILE=other.txt` picks another file.
 - If `cache/cookies.txt` exists, the bot passes `--cookies` to yt-dlp on every download, from any
-  site. Without the file, it downloads without cookies. To turn it off, delete the file from the
-  container.
+  site. Without the file, it downloads without cookies. To turn it off, delete the file (in the web
+  or in the container).
 - The file gives access to the account: it doesn't go to git (`cookies.txt` is in `.gitignore`) nor
   over WhatsApp. When a site logs the session out (or you sign out in Chrome), `/get` goes back to
   replying that the video only opens with a login: repeat steps 1 to 4.

@@ -518,7 +518,7 @@ const HANDLERS = {
     schedule: { add: saveSchedule, edit: saveSchedule, delete: deleteSchedule, toggle: pauseSchedule },
     setting: { edit: editSetting, delete: resetSetting },
     // The tools of the Settings tabs (src/web/settingsTools.js): tries and counts; apiKey and backupNow change something
-    tool: Object.fromEntries(Object.entries(require('./settingsTools').tools).filter(([op]) => op !== 'stt').map(([op, run]) => [op, async (body) => {
+    tool: Object.fromEntries(Object.entries(require('./settingsTools').tools).filter(([op]) => !['stt', 'cookiesSave'].includes(op)).map(([op, run]) => [op, async (body) => {
         // a try that fails (a voice, a key, a backup) says why, in the tab
         try {
             return await run(body);

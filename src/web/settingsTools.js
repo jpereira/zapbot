@@ -11,6 +11,8 @@
  *   api         the API and the MCP: on, the address, a curl and the MCP config ready (the key masked)
  *   apiKey      a new API key (saved; shown once)
  *   debug       the debug.filter (or a /regex/ typed) against the last messages
+ *   cookies     the sites of cache/cookies.txt (no value): how many, the login cookie, the expired ones
+ *   cookiesRemove  takes sites out of it (or all: deletes the file); sending one is POST /api/settings/cookies
  */
 const fs = require('fs-extra');
 const os = require('os');
@@ -228,4 +230,29 @@ async function debug({ filter } = {}) {
     return { ok: true, filter: text, lines: lines.slice(0, 60), matched: lines.filter(l => l.match).length, total: lines.length };
 }
 
-module.exports = { ToolError, tools: { ai, tts, stt, rpc, data, backupNow, api, apiKey, debug } };
+/* 🍪 the cookies of the sites for yt-dlp (src/cookies.js): what the file has, never a value */
+function cookies() {
+    return { ok: true, ...require('../cookies').summary() };
+}
+
+function cookiesRemove({ sites, all } = {}) {
+    const jar = require('../cookies');
+    if (all === true) jar.removeAll();
+    else if (Array.isArray(sites) && sites.length) jar.removeSites(sites.filter(s => typeof s === 'string').slice(0, 200));
+    else throw new ToolError('sites: at least one');
+    return { ok: true, ...jar.summary() };
+}
+
+/** POST /api/settings/cookies: { text, merge } (a cookies.txt sent or pasted) */
+function cookiesSave({ text, merge } = {}) {
+    const jar = require('../cookies');
+    try {
+        const saved = jar.save(String(text ?? ''), { merge: merge !== false });
+        return { ok: true, saved, ...jar.summary() };
+    } catch (err) {
+        if (err instanceof jar.CookieError) throw new ToolError(err.message);
+        throw err;
+    }
+}
+
+module.exports = { ToolError, tools: { ai, tts, stt, rpc, data, backupNow, api, apiKey, debug, cookies, cookiesRemove, cookiesSave } };

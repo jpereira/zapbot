@@ -960,7 +960,29 @@ describe('/get -stt', () => {
         assert.doesNotMatch(login, /Problemas para baixar|não tem vídeo/);
 
         processes.errorOutput = 'ERROR: [facebook] 28927339876946499: No video found. Check if this post is accessible in your browser without being logged-in.\n';
-        assert.match((await bot.execute(`/get ${FB}`, { expectedError: true })).at(-1).text, /Esse link não tem vídeo nem áudio para baixar/);
+        const none = (await bot.execute(`/get ${FB}`, { expectedError: true })).at(-1).text;
+        assert.match(none, /Esse link não tem vídeo nem áudio para baixar/);
+        assert.doesNotMatch(none, /cookies/, 'a post with no video: the cookies would not help');
+    });
+
+    test('a dica dos cookies, com o link da seção dos docs: no login, no "no video" do X e no erro geral', async () => {
+        const DOCS = 'https://jpereira.github.io/zapbot/pt-BR/commands/get/#conteúdo-com-login';
+        const hint = new RegExp(`💡 _Se o post precisa de login \\(ou o site barrou o bot\\), os cookies do site resolvem: ${DOCS.replace(/[.?/]/g, '\\$&')}_$`);
+        processes.fail = 'yt-dlp';
+        processes.errorOutput = 'ERROR: [facebook] 1: This video is age-restricted and requires authentication.\n';
+        assert.match((await bot.execute('/get https://www.facebook.com/share/v/19pYzHf4sz/', { expectedError: true })).at(-1).text, hint);
+
+        processes.errorOutput = 'ERROR: [twitter] 2130377520264692120: No video could be found in this tweet\n';
+        const x = (await bot.execute('/sticker -a -ss 2:11 https://x.com/jrcomady/status/2130377520264692120/video/1', { expectedError: true })).at(-1).text;
+        assert.match(x, /não tem vídeo nem áudio/);
+        assert.match(x, hint);
+
+        processes.errorOutput = 'ERROR: HTTP Error 403';
+        assert.match((await bot.execute(`/get ${URL}`, { expectedError: true })).at(-1).text, hint);
+
+        await bot.setSetting('zapbot.lang', 'en_US');
+        assert.match((await bot.execute(`/get ${URL}`, { expectedError: true })).at(-1).text,
+            /❌ I couldn't download or process this media\. Check that the post is public and try again\.\n💡 _If the post needs a login .*: https:\/\/jpereira\.github\.io\/zapbot\/commands\/get\/#content-that-needs-a-login_$/);
     });
 
     test('sem um mp4 com vídeo e áudio (só os streams DASH, como no YouTube e no Facebook), junta o melhor vídeo e o melhor áudio', async () => {

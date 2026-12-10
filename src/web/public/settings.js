@@ -28,6 +28,17 @@ const SETTINGS_TEXT = {
         integrations: { title: '🔌 API and MCP', api: 'API', mcp: 'MCP', key: 'Key', base: 'Address', curl: 'With curl', mcpConfig: 'MCP config (Claude Desktop, Claude Code...)',
             newKey: '🔑 New key', newTitle: 'Make a new API key?', newText: 'The old key stops working at once: whoever uses it needs the new one.', newShown: 'The new key (shown only now):',
             onOff: (b) => (b ? '🟢 on' : '⚪ off') },
+        cookies: { title: '🍪 Cookies of the sites (/get, /sticker, /stt)', hint: 'What only opens with a login (a sensitive post on X, Instagram, an age-restricted video) needs the cookies of a logged-in account. Export them from the browser as a cookies.txt and send it here.',
+            how: 'How to get the file', none: 'No cookies yet: the downloads go as a visitor.', invalid: 'The file in the cache is not a cookies.txt: send a new one.',
+            file: (size, when) => `cookies.txt · ${size} · changed ${when}`, count: (n) => `${n} cookie${n === 1 ? '' : 's'}`, expired: (n) => `${n} expired`,
+            loggedIn: 'logged in', noLogin: 'no login: only the anonymous ones', send: '⬆️ Send a cookies.txt', paste: 'Or paste the text of the file', save: '💾 Save the pasted text',
+            merge: 'Join: the sites of the new file replace the same sites here; the others stay', removeTitle: 'Take this site out?',
+            removeAsk: (site) => `The cookies of ${site} are deleted: what only opens with its login stops downloading.`,
+            removeAll: '🗑️ Delete the file', removeAllTitle: 'Delete the cookies.txt?', removeAllAsk: 'Every site goes: the downloads go as a visitor again.',
+            replaceTitle: 'Replace the whole file?', replaceAsk: 'The sites that are not in the new file lose their cookies.',
+            saved: (n, sites) => `✔ ${n} cookie${n === 1 ? '' : 's'} saved: ${sites}`, empty: 'There is no cookie in this text.',
+            badLine: (n) => `Line ${n} is not a cookie of a cookies.txt (Netscape format: 7 fields split by tabs).`, tooBig: 'The file is too big (2 MB at most).',
+            anchor: 'content-that-needs-a-login' },
         debug: { title: '🐞 The filter against the last messages', placeholder: '/regex/flags (empty: all)', matched: (n, total) => `${n} of the last ${total} messages match` },
         changed: { none: 'Nothing changed: every setting is the default.', hint: 'Only what is not the default; ↺ puts the default back.' },
         gear: 'The settings of this page'
@@ -47,6 +58,17 @@ const SETTINGS_TEXT = {
         integrations: { title: '🔌 API e MCP', api: 'API', mcp: 'MCP', key: 'Chave', base: 'Endereço', curl: 'Com curl', mcpConfig: 'Config do MCP (Claude Desktop, Claude Code...)',
             newKey: '🔑 Nova chave', newTitle: 'Gerar uma nova chave da API?', newText: 'A chave antiga para de funcionar na hora: quem usa precisa da nova.', newShown: 'A nova chave (mostrada só agora):',
             onOff: (b) => (b ? '🟢 ligada' : '⚪ desligada') },
+        cookies: { title: '🍪 Cookies dos sites (/get, /sticker, /stt)', hint: 'O que só abre com login (um post sensível no X, o Instagram, um vídeo com restrição de idade) precisa dos cookies de uma conta logada. Exporte do navegador como cookies.txt e envie aqui.',
+            how: 'Como conseguir o arquivo', none: 'Nenhum cookie ainda: os downloads vão como visitante.', invalid: 'O arquivo no cache não é um cookies.txt: envie um novo.',
+            file: (size, when) => `cookies.txt · ${size} · alterado ${when}`, count: (n) => `${n} cookie${n === 1 ? '' : 's'}`, expired: (n) => `${n} expirado${n === 1 ? '' : 's'}`,
+            loggedIn: 'logado', noLogin: 'sem login: só os anônimos', send: '⬆️ Enviar um cookies.txt', paste: 'Ou cole o texto do arquivo', save: '💾 Salvar o texto colado',
+            merge: 'Juntar: os sites do arquivo novo substituem os mesmos sites daqui; os outros ficam', removeTitle: 'Tirar este site?',
+            removeAsk: (site) => `Os cookies de ${site} são apagados: o que só abre com o login dele para de baixar.`,
+            removeAll: '🗑️ Apagar o arquivo', removeAllTitle: 'Apagar o cookies.txt?', removeAllAsk: 'Todos os sites saem: os downloads voltam a ir como visitante.',
+            replaceTitle: 'Substituir o arquivo inteiro?', replaceAsk: 'Os sites que não estão no arquivo novo perdem os cookies.',
+            saved: (n, sites) => `✔ ${n} cookie${n === 1 ? '' : 's'} salvo${n === 1 ? '' : 's'}: ${sites}`, empty: 'Não há nenhum cookie neste texto.',
+            badLine: (n) => `A linha ${n} não é um cookie de cookies.txt (formato Netscape: 7 campos separados por tab).`, tooBig: 'O arquivo é grande demais (no máximo 2 MB).',
+            anchor: 'conteúdo-com-login' },
         debug: { title: '🐞 O filtro contra as últimas mensagens', placeholder: '/regex/flags (vazio: todas)', matched: (n, total) => `${n} das últimas ${total} mensagens batem` },
         changed: { none: 'Nada alterado: toda configuração está no padrão.', hint: 'Só o que não está no padrão; ↺ volta ao padrão.' },
         gear: 'As configurações desta página'
@@ -325,7 +347,62 @@ function integrationTools(data, refresh) {
         if (r) fill(keyOut, el('div', {}, X.newShown), el('div', { class: 'stool-row' }, el('code', { class: 'stool-key' }, r.key), copyButton(r.key)));
         return null;
     } }) }, X.newKey);
-    return toolBox(X.title, out, el('div', { class: 'stool-row' }, newKey), keyOut);
+    return el('div', {}, toolBox(X.title, out, el('div', { class: 'stool-row' }, newKey), keyOut), cookiesTool());
+}
+
+/*
+ * 🍪 cache/cookies.txt (src/cookies.js): the sites it has (never a value), a file sent or a text pasted (joined with
+ * the sites already there or replacing the whole file, which asks first) and a site taken out
+ */
+function cookiesTool() {
+    const X = SXT().cookies;
+    const list = el('div', { class: 'stool-out' }, loadBar(T.loading));
+    const out = el('div', { class: 'stool-out' });
+    const ask = (title, text, action) => confirmBox({ title, text, submitLabel: SXT().yes, cancelLabel: SXT().no, action: async () => { await action(); return null; } });
+    const errorText = (e) => (/^line \d+$/.test(e) ? X.badLine(e.split(' ')[1]) : e === 'empty' ? X.empty : e === 'too big' ? X.tooBig : e);
+    const remove = async (body) => {
+        const r = await runTool('cookiesRemove', body, out);
+        if (r) draw(r);
+    };
+    function draw(r) {
+        if (!r.exists) return fill(list, el('p', { class: 'muted' }, X.none));
+        if (r.invalid) return fill(list, el('div', { class: 'error' }, X.invalid), el('div', { class: 'stool-row' }, el('button', { class: 'btn', onclick: () => ask(X.removeAllTitle, X.removeAllAsk, () => remove({ all: true })) }, X.removeAll)));
+        return fill(list, el('div', { class: 'muted' }, X.file(humanSize(r.size), fmtFull(r.mtime))),
+            el('div', { class: 'acc-list' }, r.sites.map(s => el('div', { class: 'acc-row' },
+                el('span', {}, el('b', {}, s.site), el('span', { class: 'muted' }, ` · ${X.count(s.count)}${s.expired ? ` · ${X.expired(s.expired)}` : ''}`),
+                    s.login === true ? ` · 🔐 ${X.loggedIn}` : s.login === false ? ` · ⚠️ ${X.noLogin}` : ''),
+                el('span', { class: 'grow' }),
+                el('button', { class: 'icon-btn', title: T.remove, onclick: () => ask(X.removeTitle, X.removeAsk(s.site), () => remove({ sites: [s.site] })) }, '🗑️')))),
+            el('div', { class: 'stool-row' }, el('button', { class: 'btn', onclick: () => ask(X.removeAllTitle, X.removeAllAsk, () => remove({ all: true })) }, X.removeAll)));
+    }
+    const merge = el('input', { type: 'checkbox', checked: true });
+    const paste = el('textarea', { rows: 4, placeholder: '# Netscape HTTP Cookie File', spellcheck: 'false', autocomplete: 'off' });
+    const send = async (text) => {
+        const go = async () => {
+            fill(out, loadBar(T.loading));
+            const response = await api('/api/settings/cookies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, merge: merge.checked }) });
+            const r = await response.json().catch(() => ({}));
+            if (!r.ok) return fill(out, el('div', { class: 'error' }, response.status === 413 ? X.tooBig : errorText(String(r.error ?? ''))));
+            paste.value = '';
+            fill(out, el('div', { class: 'muted' }, X.saved(r.saved.count, r.saved.sites.join(', '))));
+            return draw(r);
+        };
+        return merge.checked ? go() : ask(X.replaceTitle, X.replaceAsk, go);
+    };
+    const picker = el('input', { type: 'file', accept: '.txt,text/plain', hidden: true });
+    picker.addEventListener('change', async () => {
+        const file = picker.files?.[0];
+        picker.value = '';
+        if (file) await send(await file.text());
+    });
+    manage({ section: 'tool', op: 'cookies' }).then(r => (r.error ? fill(list, el('div', { class: 'error' }, r.error)) : draw(r)));
+    const docs = `${DOCS_URL}${state.lang === 'pt' ? 'pt-BR/' : ''}commands/get/#${X.anchor}`;
+    return toolBox(X.title, el('p', { class: 'muted' }, X.hint, ' ', el('a', { class: 'link', href: docs, target: '_blank', rel: 'noopener' }, X.how)), list,
+        el('label', { class: 'stool-check' }, merge, ` ${X.merge}`),
+        el('div', { class: 'stool-row' }, el('button', { class: 'btn on', onclick: () => picker.click() }, X.send), picker),
+        el('div', { class: 'muted' }, X.paste), paste,
+        el('div', { class: 'stool-row' }, el('button', { class: 'btn', onclick: () => (paste.value.trim() ? send(paste.value) : fill(out, el('div', { class: 'error' }, X.empty))) }, X.save)),
+        out);
 }
 
 /* 🐞 Debug */
