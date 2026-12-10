@@ -83,7 +83,7 @@ const TEXTS = {
             aliases: '⚡ Shortcuts: a short /name for a command with its arguments, or for a text with several {/commands}. Whoever runs one needs the permission of the commands it calls. In WhatsApp: /alias.',
             schedule: '⏰ What the bot does at the time set: sends a message (here, to a contact, a group or a number) or runs a command, once or repeating. In WhatsApp: /cron.',
             stats: '📊 Who talks the most in each chat, who deletes and edits the most, the busiest hours and days, in the period picked. In WhatsApp: /stats.',
-            watch: '🔎 Watches the messages the bot receives (groups, private chats and channels) for the text or /regex/ of each rule. A match warns you in your private chat, or the people of the rule, and shows up in the latest hits below. In WhatsApp: /watch.' }, navHistory: 'History', notes: 'Notes', alerts: 'Alerts', aliases: 'Shortcuts', schedule: 'Schedule', stats: 'Stats', settings: 'Settings',
+            watch: '🔎 Watches the messages the bot receives (groups, private chats and channels) for the text or /regex/ of each rule. A match warns you in your private chat, or the people of the rule, and shows up in the latest hits below. In WhatsApp: /watch.' }, navHistory: 'Messages', notes: 'Notes', alerts: 'Alerts', aliases: 'Shortcuts', schedule: 'Schedule', stats: 'Stats', settings: 'Settings',
         filter: 'Filter', rows: (n) => `${n} ${n === 1 ? 'row' : 'rows'}`, empty: 'Nothing here.', readOnly: 'Changes here use the same checks as the commands.', periodLabel: 'Period',
         sec: { price: 'Price alerts (/stocks, /crypto)', watch: 'Watch rules (/watch)', watchRecent: 'Latest hits', monitor: 'Monitored contacts (/monitor)', aliases: 'Shortcuts (/alias)', schedule: 'Scheduled (/cron)', days: 'Messages per day', hours: 'Messages per hour', chats: 'Chats with the most messages', people: 'People who talk the most', settings: 'Settings (/set)' },
         sortHint: 'Click to sort (again: the other way; a third time: the original order)',
@@ -179,7 +179,7 @@ const TEXTS = {
             aliases: '⚡ Atalhos: um /nome curto para um comando com os argumentos, ou para um texto com vários {/comandos}. Quem usa precisa ter permissão para os comandos de destino. No WhatsApp: /alias.',
             schedule: '⏰ O que o bot faz na hora marcada: envia uma mensagem (aqui, a um contato, grupo ou número) ou roda um comando, uma vez ou repetindo. No WhatsApp: /cron.',
             stats: '📊 Quem mais fala em cada chat, quem mais apaga e edita, os horários e os dias de pico, no período escolhido. No WhatsApp: /stats.',
-            watch: '🔎 Vigia as mensagens que o bot recebe (grupos, conversas e canais) atrás do texto ou /regex/ de cada regra. Quando uma casa, avisa no seu privado, ou as pessoas da regra, e aparece nas últimas ocorrências abaixo. No WhatsApp: /watch.' }, navHistory: 'Histórico', notes: 'Notas', alerts: 'Alertas', aliases: 'Atalhos', schedule: 'Agenda', stats: 'Estatísticas', settings: 'Settings',
+            watch: '🔎 Vigia as mensagens que o bot recebe (grupos, conversas e canais) atrás do texto ou /regex/ de cada regra. Quando uma casa, avisa no seu privado, ou as pessoas da regra, e aparece nas últimas ocorrências abaixo. No WhatsApp: /watch.' }, navHistory: 'Mensagens', notes: 'Notas', alerts: 'Alertas', aliases: 'Atalhos', schedule: 'Agenda', stats: 'Estatísticas', settings: 'Settings',
         filter: 'Filtrar', rows: (n) => `${n} ${n === 1 ? 'linha' : 'linhas'}`, empty: 'Nada aqui.', readOnly: 'As mudanças aqui passam pelas mesmas checagens dos comandos.', periodLabel: 'Período',
         sec: { price: 'Alertas de preço (/stocks, /crypto)', watch: 'Regras do /watch', watchRecent: 'Últimas ocorrências', monitor: 'Contatos monitorados (/monitor)', aliases: 'Atalhos (/alias)', schedule: 'Agendados (/cron)', days: 'Mensagens por dia', hours: 'Mensagens por hora', chats: 'Conversas com mais mensagens', people: 'Quem mais fala', settings: 'Settings (/set)' },
         sortHint: 'Clique para ordenar (de novo: ao contrário; na terceira: a ordem original)',
@@ -1197,7 +1197,7 @@ async function showHistory(content) {
 }
 
 /*
- * History › Forwards (/bot +f): the cards, the destinations (+ and the 🗑️), the forwards per day, who and where from
+ * Messages › Message Routing (/bot +f): the cards, the destinations (+ and the 🗑️), the forwards per day, who and where from
  * the most, and the list with its filters (a message opens in its chat)
  */
 async function showForwards(page, days = state.fwdDays ?? 30) {

@@ -293,8 +293,8 @@ is made-up data. [All the screens and the settings](docs/web.md)
 
 | | |
 |---|---|
-| ![Home: storage, counters and statistics](docs/assets/web/home.png) | ![History: a conversation with an edited and a deleted message](docs/assets/web/history.png) |
-| **Home**: the storage like a phone's, the counters and the charts | **History**: edited (with the before and after) and deleted messages in a frame |
+| ![Home: storage, counters and statistics](docs/assets/web/home.png) | ![Messages: a conversation with an edited and a deleted message](docs/assets/web/history.png) |
+| **Home**: the storage like a phone's, the counters and the charts | **Messages**: edited (with the before and after) and deleted messages in a frame |
 | ![Statistics](docs/assets/web/stats.png) | ![Notes](docs/assets/web/notes.png) |
 | **Statistics**: charts, heatmap, rankings and the change against the last period | **Notes**: the tags, images, video, PDF, and the encrypted ones locked |
 | ![Monitor: online together and the timeline of a contact](docs/assets/web/monitor.png) | ![Media: every file kept, by kind, period and chat](docs/assets/web/gallery.png) |

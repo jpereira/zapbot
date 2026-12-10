@@ -22,7 +22,7 @@ const SETTINGS_TEXT = {
             hear: '▶ Hear', save: '💾 Save these values', saved: '✔ Saved', stt: '🎙️ Try the transcription', record: '⏺ Record', stop: '⏹ Stop and transcribe', recording: (s) => `Recording… ${s} s`,
             noMic: 'The browser only gives the microphone over https (or localhost).', heard: (engine, ms) => `${engine === 'gpt' ? 'ChatGPT' : 'Whisper (local)'} · ${ms} ms` },
         finance: { title: '🩺 RPCs and APIs', run: 'Test all', name: 'Service', status: 'Status', time: 'Time', detail: 'Answer', off: 'not set' },
-        data: { title: '🧹 What each retention removes', hint: 'Counted with the days typed (nothing is removed here; the cleaning runs by itself every day).', setting: 'Setting', days: 'Days', goes: 'Goes away',
+        data: { title: '🧹 What each retention removes', hint: 'Counted with the days typed (nothing is removed here; the cleaning runs by itself every day).', days: 'Days', goes: 'Goes away',
             of: (n, total) => `${n.toLocaleString()} of ${total.toLocaleString()}`, apply: 'Save', backups: '💾 Backups', count: 'Kept', size: 'Size', last: 'Last', next: 'Next', off: 'automatic backup off',
             now: '💾 Back up now', nowTitle: 'Back up now?', nowText: 'A copy of the database (and of the notes, contacts and flows) is made now.', done: (name, ms) => `✔ ${name} (${ms} ms)` },
         integrations: { title: '🔌 API and MCP', api: 'API', mcp: 'MCP', key: 'Key', base: 'Address', curl: 'With curl', mcpConfig: 'MCP config (Claude Desktop, Claude Code...)',
@@ -52,7 +52,7 @@ const SETTINGS_TEXT = {
             hear: '▶ Ouvir', save: '💾 Salvar estes valores', saved: '✔ Salvo', stt: '🎙️ Testar a transcrição', record: '⏺ Gravar', stop: '⏹ Parar e transcrever', recording: (s) => `Gravando… ${s} s`,
             noMic: 'O navegador só libera o microfone em https (ou localhost).', heard: (engine, ms) => `${engine === 'gpt' ? 'ChatGPT' : 'Whisper (local)'} · ${ms} ms` },
         finance: { title: '🩺 RPCs e APIs', run: 'Testar todos', name: 'Serviço', status: 'Estado', time: 'Tempo', detail: 'Resposta', off: 'não definido' },
-        data: { title: '🧹 O que cada retenção remove', hint: 'Contado com os dias digitados (nada é removido aqui; a limpeza roda sozinha todo dia).', setting: 'Configuração', days: 'Dias', goes: 'Sai',
+        data: { title: '🧹 O que cada retenção remove', hint: 'Contado com os dias digitados (nada é removido aqui; a limpeza roda sozinha todo dia).', days: 'Dias', goes: 'Sai',
             of: (n, total) => `${n.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')}`, apply: 'Salvar', backups: '💾 Backups', count: 'Guardados', size: 'Tamanho', last: 'Último', next: 'Próximo', off: 'backup automático desligado',
             now: '💾 Fazer backup agora', nowTitle: 'Fazer backup agora?', nowText: 'Uma cópia do banco (e das notas, contatos e fluxos) é feita agora.', done: (name, ms) => `✔ ${name} (${ms} ms)` },
         integrations: { title: '🔌 API e MCP', api: 'API', mcp: 'MCP', key: 'Chave', base: 'Endereço', curl: 'Com curl', mcpConfig: 'Config do MCP (Claude Desktop, Claude Code...)',
@@ -302,14 +302,16 @@ function dataTools(data, refresh) {
         const r = await manage({ section: 'tool', op: 'data', days });
         if (r.error) { fill(table, el('div', { class: 'error' }, r.error)); return; }
         fill(table, el('table', {},
-            el('thead', {}, el('tr', {}, el('th', {}, X.setting), el('th', {}, X.days), el('th', {}, X.goes), el('th', {}))),
+            // the same columns of the other settings tables (Setting ... What it does), the days and what goes in the middle
+            el('thead', {}, el('tr', {}, el('th', {}, T.col?.setting ?? 'setting'), el('th', {}, X.days), el('th', {}, X.goes), el('th', {}, T.col?.['what it does'] ?? 'what it does'), el('th', {}))),
             el('tbody', {}, r.retention.map(x => {
                 inputs[x.key] ??= el('input', { type: 'number', min: 0, value: x.days, class: 'stool-days', oninput: debounce(count, 500) });
                 return el('tr', {},
-                    el('td', {}, el('code', {}, x.key), el('div', { class: 'wp-desc muted' }, settingDescOf(data, x.key))),
+                    el('td', {}, x.key),
                     el('td', {}, inputs[x.key]),
                     el('td', {}, el('span', { class: x.rows ? 'stool-goes' : 'muted' }, X.of(x.rows, x.total)), x.bytes ? el('span', { class: 'muted' }, ` · ${humanSize(x.bytes)}`) : null,
                         el('div', { class: 'stool-meter' }, el('span', { style: `width:${x.total ? Math.min(100, x.rows / x.total * 100).toFixed(1) : 0}%` }))),
+                    el('td', {}, settingDescOf(data, x.key)),
                     el('td', {}, String(inputs[x.key].value) !== String(settingValue(data, x.key)) ? el('button', { class: 'btn', onclick: async () => {
                         const saved = await manage({ section: 'setting', op: 'edit', id: x.key, value: String(inputs[x.key].value) });
                         if (saved.error) fill(table, el('div', { class: 'error' }, saved.error)); else refresh();

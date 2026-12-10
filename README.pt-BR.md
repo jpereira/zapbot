@@ -292,8 +292,8 @@ Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.pt-BR
 
 | | |
 |---|---|
-| ![Início: armazenamento, contadores e estatísticas](docs/assets/web/pt-BR/home.png) | ![Histórico: uma conversa com uma mensagem editada e uma apagada](docs/assets/web/pt-BR/history.png) |
-| **Início**: o armazenamento como o do celular, os contadores e os gráficos | **Histórico**: mensagens editadas (com o antes e depois) e apagadas num quadro |
+| ![Início: armazenamento, contadores e estatísticas](docs/assets/web/pt-BR/home.png) | ![Mensagens: uma conversa com uma mensagem editada e uma apagada](docs/assets/web/pt-BR/history.png) |
+| **Início**: o armazenamento como o do celular, os contadores e os gráficos | **Mensagens**: mensagens editadas (com o antes e depois) e apagadas num quadro |
 | ![Estatísticas](docs/assets/web/pt-BR/stats.png) | ![Notas](docs/assets/web/pt-BR/notes.png) |
 | **Estatísticas**: gráficos, mapa de calor, rankings e a variação contra o período anterior | **Notas**: as tags, imagens, vídeo, PDF, e as criptografadas travadas |
 | ![Monitor: online juntos e a linha do tempo de um contato](docs/assets/web/pt-BR/monitor.png) | ![Mídias: todo arquivo guardado, por tipo, período e conversa](docs/assets/web/pt-BR/gallery.png) |

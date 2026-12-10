@@ -1,5 +1,5 @@
 /*
- * History › Forwards (/bot +f, src/botForward.js): the totals, the destinations, the forwards per day and the list
+ * Messages › Message Routing (/bot +f, src/botForward.js): the totals, the destinations, the forwards per day and the list
  * with its filters, from the table forward_log.
  */
 const { dbAll, dbGet } = require('../db');
@@ -97,7 +97,7 @@ async function forwardsHistory({ kind, dest, origin, type, q, days, page } = {})
     };
 }
 
-/** History › Forwards: + and - a destination (the same as /bot +f and -f); dest: an id, +phone or an email */
+/** Messages › Message Routing: + and - a destination (the same as /bot +f and -f); dest: an id, +phone or an email */
 async function manageForward(op, body) {
     const raw = String(body.dest ?? '').trim();
     const dest = /^\+?\d{8,15}$/.test(raw) ? `${raw.replace(/\D/g, '')}@c.us` : raw;

@@ -283,8 +283,8 @@ Tudo abaixo são dados inventados. [Todas as telas e os settings](web.md)
 
 | | |
 |---|---|
-| ![Início: armazenamento, contadores e estatísticas](assets/web/pt-BR/home.png) | ![Histórico: uma conversa com uma mensagem editada e uma apagada](assets/web/pt-BR/history.png) |
-| **Início**: o armazenamento como o do celular, os contadores e os gráficos | **Histórico**: mensagens editadas (com o antes e depois) e apagadas num quadro |
+| ![Início: armazenamento, contadores e estatísticas](assets/web/pt-BR/home.png) | ![Mensagens: uma conversa com uma mensagem editada e uma apagada](assets/web/pt-BR/history.png) |
+| **Início**: o armazenamento como o do celular, os contadores e os gráficos | **Mensagens**: mensagens editadas (com o antes e depois) e apagadas num quadro |
 | ![Estatísticas](assets/web/pt-BR/stats.png) | ![Notas](assets/web/pt-BR/notes.png) |
 | **Estatísticas**: gráficos, mapa de calor, rankings e a variação contra o período anterior | **Notas**: as tags, imagens, vídeo, PDF, e as criptografadas travadas |
 | ![Monitor: online juntos e a linha do tempo de um contato](assets/web/pt-BR/monitor.png) | ![Mídias: todo arquivo guardado, por tipo, período e conversa](assets/web/pt-BR/gallery.png) |

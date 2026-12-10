@@ -130,7 +130,7 @@ module.exports = {
             opts: ['f'],
             signs: ['+', '-'],
             values: ['<who...|list|stats [days]|all>', '[-in <group>]'],
-            desc: 'Forwards (+f) every message the bot receives to someone (/contact/, /group/, @mention, +number, an email or $me), with a prefix of who sent it (setting bot.forward.prefix: {name}, {number}, {chat}, {time}). The private chats; -in /Group/ (or #N of /g.list) adds a group. -f stops (all: everything), +f list shows (with the counts), +f stats [7d] the totals; the history is also in the web (History › Forwards). Never yours, the bot\'s own, the destination\'s own, the status or the chats ignored with +i. Over bot.forward.maxPerMinute a minute, one "+N messages" line; to an email, the messages go together every bot.forward.emailMinutes.',
+            desc: 'Forwards (+f) every message the bot receives to someone (/contact/, /group/, @mention, +number, an email or $me), with a prefix of who sent it (setting bot.forward.prefix: {name}, {number}, {chat}, {time}). The private chats; -in /Group/ (or #N of /g.list) adds a group. -f stops (all: everything), +f list shows (with the counts), +f stats [7d] the totals; the history is also in the web (Messages › Message Routing). Never yours, the bot\'s own, the destination\'s own, the status or the chats ignored with +i. Over bot.forward.maxPerMinute a minute, one "+N messages" line; to an email, the messages go together every bot.forward.emailMinutes.',
             ex: ['/bot +f /Maria Silva/', '/bot +f /Maria/ -in /Família/', '/bot +f fulano@example.com', '/bot +f list', '/bot +f stats 30d', '/bot -f /Maria Silva/', '/bot -f all'],
             cron: false
         },
