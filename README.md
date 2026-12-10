@@ -1,4 +1,4 @@
-# 🤖 ZapBot v1.0.29
+# 🤖 ZapBot v1.0.30 (devel)
 
 <p align="center">
   <img src="docs/assets/logo.png" alt="ZapBot logo: a smiling robot with headphones, juggling icons of chat, sync, Bitcoin, charts,
