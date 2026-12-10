@@ -257,6 +257,36 @@ describe('the simulator, the models, the check', () => {
     });
 });
 
+describe('one flow on at a time; the direct contacts', () => {
+    test('turning one on turns the others off, and /flow -on says which', async () => {
+        const a = await addFlow(SALES, { name: 'Vendas' });
+        const b = await addFlow(SALES, { name: 'Suporte', enabled: false });
+        const r = await store.updateFlow(b.id, { enabled: true });
+        assert.deepEqual(r.turnedOff, ['Vendas']);
+        assert.equal((await store.getFlow(a.id)).enabled, false);
+        assert.deepEqual((await store.updateFlow(b.id, { enabled: true })).turnedOff, [], 'already alone');
+        const reply = (await bot.reply(`/flow -on #${a.id}`, { chat: OWNER }))[0];
+        assert.match(reply, /🟢 Fluxo "Vendas" ligado\.\n⚪ Só um fluxo fica ligado por vez; desliguei: "Suporte"\./);
+        assert.deepEqual((await store.listFlows()).filter(f => f.enabled).map(f => f.name), ['Vendas']);
+    });
+
+    test('a direct contact never falls into a flow; the log says which one; -direct gives them back', async () => {
+        await addFlow(SALES);
+        assert.match((await bot.reply('/flow +direct', { chat: OWNER }))[0], /Nenhum contato direto/);
+        assert.match((await bot.reply('/flow +direct +5521977776666', { chat: OWNER }))[0], /📵 \+5521977776666 \(Carlos Souza\) agora é contato direto/);
+        assert.deepEqual(bot.getSetting('flows.direct'), ['5521977776666']);
+        const before = bot.logs.length;
+        assert.deepEqual(await say('oi'), [], 'no flow for them');
+        assert.ok(bot.logs.slice(before).some(l => /Seu contato Carlos Souza \(\+55\d*\**\d*\) está na lista de contato direto\. Ignorando o fluxo "Vendas"/.test(l)),
+            bot.logs.slice(before).join('\n'));
+        assert.match((await bot.reply('/flow +d list', { chat: OWNER }))[0], /Contatos diretos[\s\S]*• \+5521977776666 \(Carlos Souza\)/);
+        assert.match((await bot.reply('/flow +direct 5521977776666', { chat: OWNER }))[0], /já é contato direto/);
+        assert.match((await bot.reply('/flow -direct +5521977776666', { chat: OWNER }))[0], /não é mais contato direto/);
+        assert.match((await bot.reply('/flow -direct +5521977776666', { chat: OWNER }))[0], /não é contato direto/);
+        assert.equal((await say('oi'))[0], 'Olá Carlos!');
+    });
+});
+
 describe('/flow', () => {
     test('-l, -off/-on, -test in your private chat, -stats, -q and -close', async () => {
         assert.match((await bot.reply('/flow', { chat: OWNER }))[0], /Nenhum fluxo ainda/);

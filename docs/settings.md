@@ -75,6 +75,7 @@ shows are in Portuguese; the ones here are in English).
 | `defi.morpho.chains` | list | `8453` | Networks (chain id) where [`/defi morpho`](commands/defi.md#morpho) looks for positions: `8453` (Base), `1` (Ethereum)... |
 | `defi.solana.rpc` | URL | `https://api.mainnet-beta.solana.com` | Solana RPC used by [`/defi`](commands/defi.md#solana-rpc). Shown masked (the URL usually carries the key) |
 | `draw.footer` | on/off | `on` | Adds the tip "💡 Drawn by ChatGPT" to the "image generated below" notice of /draw and /gpt -img and -gif. -quiet (-q) hides it on the call. |
+| `flows.direct` | list | *(empty)* | The direct contacts: phones the [flows](flows.md) never answer (a supplier, family); the log says which flow was skipped. [`/flow +direct`](commands/flow.md) adds, `-direct` removes |
 | `flows.enabled` | on/off | `on` | The [automatic service](flows.md) ([`/flow`](commands/flow.md)): off, no flow starts nor answers (the open conversations wait) |
 | `flows.examples` | list | *(empty)* | The Flows examples the bot already created (off, with "🧪 Example" in the name; once each: one you removed doesn't come back). Remove a name to create it again, on the next boot. |
 | `flows.expireMinutes` | 1–1440 | `30` | Minutes without an answer to close a conversation of a flow (each flow can have its own) |

@@ -17,7 +17,7 @@ hours, shortcuts, expiry). Each conversation going through a flow is a **session
    `🧪 Example ·` in the name.
 2. Click one: the steps on the left, the **simulator** on the right. Type as the customer would; nothing is sent.
 3. Change the texts and the options, and pick who is told (the 👤 and 🔔 actions start with nobody: that means you).
-4. 💾 **Save** and turn it **on**. Whoever writes one of its words to the bot in a private chat gets the flow.
+4. 💾 **Save** and turn it **on** (one at a time: the one that was on goes off). Whoever writes one of its words to the bot in a private chat gets the flow.
 
 ```text
 /flow -l              → the flows, on and off, with today's numbers
@@ -83,10 +83,12 @@ And on your phone, at the same moment: `💇 New booking request: Haircut · 12/
 A message that is not a command goes, in this order:
 
 1. A **reply of an agent** to a mirrored message (the bridge) goes to the customer.
-2. The open **bridges** of the chat get a copy of the customer's message.
-3. A chat with an **open session** answers the step it waits at (with a human: the bot stays quiet).
-4. The **rule** flows that match run (forward, mirror, tag, notify…), without a session.
-5. The first **conversation** flow whose trigger matches (the lower priority first) opens a session.
+2. A **direct contact** ([`/flow +direct`](commands/flow.md), `flows.direct`) stops here: no flow answers them, and
+   the log says which one was skipped.
+3. The open **bridges** of the chat get a copy of the customer's message.
+4. A chat with an **open session** answers the step it waits at (with a human: the bot stays quiet).
+5. The flow that is **on**, if its trigger matches: a rule runs at once (forward, mirror, tag, notify…); a
+   conversation opens a session. Only one flow is on at a time: turning one on turns the others off.
 
 You (the owner) and the admins never fall into a flow by chance: only [`/flow -test`](commands/flow.md) puts you
 in one (or the flow setting *Also for the admins*). The bot's own commands are never answered by a flow.

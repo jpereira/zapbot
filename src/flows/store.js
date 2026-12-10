@@ -152,14 +152,22 @@ async function insertFlow({ name, enabled = false, priority = 100, definition })
     return getFlow(r.lastID);
 }
 
+/**
+ * Only one flow is on at a time: turning one on turns the others off.
+ * @returns {Promise<object|null>} the flow, with turnedOff: the names of the ones turned off by it
+ */
 async function updateFlow(id, { name, enabled, priority, definition }) {
     const current = await getFlow(id);
     if (!current) return null;
+    const turnedOff = enabled === true
+        ? (await dbAll('SELECT name FROM flows WHERE enabled = 1 AND id != ?', [current.id])).map(r => r.name)
+        : [];
+    if (turnedOff.length) await dbRun('UPDATE flows SET enabled = 0, updated_at = ? WHERE id != ?', [Date.now(), current.id]);
     await dbRun('UPDATE flows SET name = ?, enabled = ?, priority = ?, definition = ?, updated_at = ? WHERE id = ?', [
         name ?? current.name, (enabled ?? current.enabled) ? 1 : 0, priority ?? current.priority,
         JSON.stringify(definition ?? current.definition), Date.now(), current.id
     ]);
-    return getFlow(id);
+    return { ...(await getFlow(id)), turnedOff };
 }
 
 async function deleteFlow(id) {

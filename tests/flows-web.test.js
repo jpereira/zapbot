@@ -115,6 +115,21 @@ describe('/api/flows', () => {
         assert.deepEqual((await json('/api/flows')).media.map(m => m.name), ['catalogo.png']);
     });
 
+    test('one on at a time: the toggle says which it turned off; the direct contacts from the page', async () => {
+        const a = await manage({ op: 'add', name: 'A' });
+        const b = await manage({ op: 'add', name: 'B' });
+        assert.deepEqual((await manage({ op: 'toggle', id: a.id })).turnedOff, []);
+        assert.deepEqual((await manage({ op: 'toggle', id: b.id })).turnedOff, ['A']);
+        assert.deepEqual((await json('/api/flows')).flows.filter(f => f.enabled).map(f => f.name), ['B']);
+
+        assert.deepEqual((await manage({ op: 'directAdd', people: [{ id: CUSTOMER, name: 'Carlos' }] })).added, ['5521977776666']);
+        assert.match((await manage({ op: 'directAdd', people: [{ id: '120363000000000000@g.us', group: true }] })).error, /group/);
+        assert.match((await manage({ op: 'directAdd', people: [] })).error, /pick someone/);
+        assert.deepEqual((await json('/api/flows')).direct.map(d => d.number), ['5521977776666']);
+        await manage({ op: 'directRemove', number: '5521977776666' });
+        assert.deepEqual((await json('/api/flows')).direct, []);
+    });
+
     test('a real conversation: the statistics, the conversations with their steps, the leads CSV and the queue', async () => {
         bot.createContact(CUSTOMER, 'Carlos Souza');
         const { id } = await manage({ op: 'add', template: 'sales', name: 'Vendas' });

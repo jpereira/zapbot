@@ -1,56 +1,125 @@
 {
   "summary": "O atendimento automático: menus, perguntas, um humano, encaminhar e espelhar",
-  "usage": "/flow [-list | -on <fluxo> | -off <fluxo> | -test <fluxo> | -stats <fluxo> [dias] | -queue | -close <contato> | -reset <contato>]",
-  "help": "🤖 Os fluxos atendem quem escreve para o bot como o atendimento de uma empresa: \"Digite 1 para Vendas\", perguntas com resposta conferida (e-mail, telefone...), um atendente humano com a conversa espelhada, encaminhamentos, etiquetas, leads, um webhook, estatísticas. Cada fluxo começa por um gatilho (palavras, uma regex, a primeira mensagem, quem mandou, o horário). Eles são montados e testados na interface web (Fluxos), onde ficam as estatísticas; aqui você liga e desliga, testa no seu privado e vê a fila. Você e os admins nunca caem num fluxo sem querer. Numa conversa: 0 mostra o menu de novo, # chama um humano, \"sair\" encerra; \"parar\" sai de vez.",
-  "ex": ["/flow -l", "/flow -on Vendas", "/flow -test Suporte", "/flow -stats Vendas 7", "/flow -q", "/flow -close +5521999999999"],
+  "usage": "/flow [-list | -on <fluxo> | -off <fluxo> | -test <fluxo> | -stats <fluxo> [dias] | -queue | -close <contato> | -reset <contato> | +direct <quem...> | -direct <quem...>]",
+  "help": "🤖 Os fluxos atendem quem escreve para o bot como o atendimento de uma empresa: \"Digite 1 para Vendas\", perguntas com resposta conferida (e-mail, telefone...), um atendente humano com a conversa espelhada, encaminhamentos, etiquetas, leads, um webhook, estatísticas. Cada fluxo começa por um gatilho (palavras, uma regex, a primeira mensagem, quem mandou, o horário). Eles são montados e testados na interface web (Fluxos), onde ficam as estatísticas; aqui você liga e desliga (um por vez: ligar um desliga os outros), testa no seu privado e vê a fila. Você e os admins nunca caem num fluxo sem querer. Numa conversa: 0 mostra o menu de novo, # chama um humano, \"sair\" encerra; \"parar\" sai de vez.",
+  "ex": [
+    "/flow -l",
+    "/flow -on Vendas",
+    "/flow -test Suporte",
+    "/flow -stats Vendas 7",
+    "/flow -q",
+    "/flow -close +5521999999999",
+    "/flow +direct /Maria Silva/"
+  ],
   "cmd_opts": [
     {
-      "opts": ["list", "l"],
+      "opts": [
+        "list",
+        "l"
+      ],
       "values": [],
       "desc": "Os fluxos (o padrão): ligado ou desligado, o gatilho e as conversas de hoje e abertas agora.",
-      "ex": ["/flow -l"]
+      "ex": [
+        "/flow -l"
+      ]
     },
     {
-      "opts": ["on"],
+      "opts": [
+        "on"
+      ],
       "values": [],
-      "desc": "Liga um fluxo (pelo nome ou #id).",
-      "ex": ["/flow -on Vendas", "/flow -on #2"]
+      "desc": "Liga um fluxo (pelo nome ou #id). Só um fica ligado por vez: os outros são desligados, e a resposta diz quais.",
+      "ex": [
+        "/flow -on Vendas",
+        "/flow -on #2"
+      ]
     },
     {
-      "opts": ["off"],
+      "opts": [
+        "off"
+      ],
       "values": [],
       "desc": "Desliga um fluxo: as conversas abertas nele seguem até terminar.",
-      "ex": ["/flow -off Vendas"]
+      "ex": [
+        "/flow -off Vendas"
+      ]
     },
     {
-      "opts": ["test", "t"],
+      "opts": [
+        "test",
+        "t"
+      ],
       "values": [],
       "desc": "Roda o fluxo no seu privado, como se você fosse um cliente (mesmo desligado): as suas respostas ali o alimentam. Nunca conta nas estatísticas. \"sair\" encerra.",
-      "ex": ["/flow -test Suporte"]
+      "ex": [
+        "/flow -test Suporte"
+      ]
     },
     {
-      "opts": ["stats", "s"],
+      "opts": [
+        "stats",
+        "s"
+      ],
       "values": [],
       "desc": "Os números de um fluxo nos últimos dias (padrão 7): conversas, concluídas, para humano, as opções mais escolhidas, onde o pessoal desiste, a nota. Os completos ficam na web.",
-      "ex": ["/flow -stats Vendas", "/flow -stats Vendas 30"]
+      "ex": [
+        "/flow -stats Vendas",
+        "/flow -stats Vendas 30"
+      ]
     },
     {
-      "opts": ["queue", "q"],
+      "opts": [
+        "queue",
+        "q"
+      ],
       "values": [],
       "desc": "As conversas com um humano agora (e as pontes abertas): quem, desde quando, quem assumiu.",
-      "ex": ["/flow -q"]
+      "ex": [
+        "/flow -q"
+      ]
     },
     {
-      "opts": ["close", "c"],
+      "opts": [
+        "close",
+        "c"
+      ],
       "values": [],
       "desc": "Encerra a conversa de um contato (com humano ou não) e fecha a ponte dela.",
-      "ex": ["/flow -close +5521999999999", "/flow -close @Fulano"]
+      "ex": [
+        "/flow -close +5521999999999",
+        "/flow -close @Fulano"
+      ]
     },
     {
-      "opts": ["reset", "r"],
+      "opts": [
+        "reset",
+        "r"
+      ],
       "values": [],
       "desc": "Encerra a conversa de um contato e desfaz o \"parar\" (opt-out): os fluxos podem começar para ele de novo.",
-      "ex": ["/flow -reset +5521999999999"]
+      "ex": [
+        "/flow -reset +5521999999999"
+      ]
+    },
+    {
+      "opts": [
+        "direct",
+        "d"
+      ],
+      "signs": [
+        "+",
+        "-"
+      ],
+      "values": [
+        "[quem...|list]"
+      ],
+      "desc": "Os contatos diretos (setting flows.direct): +direct adiciona pessoas que os fluxos nunca atendem (um fornecedor, a família): /nome/, @menção ou +número, vários de uma vez; -direct tira; sozinho ou list, a lista. As mensagens delas seguem como se não houvesse fluxo, e o log diz qual fluxo foi ignorado.",
+      "ex": [
+        "/flow +direct /Maria Silva/",
+        "/flow +direct +5521999990000",
+        "/flow -direct +5521999990000",
+        "/flow +direct list"
+      ]
     }
   ]
 }

@@ -816,6 +816,19 @@ function flooding(chatId) {
     return times.length > 30;
 }
 
+const directNoted = new Map(); // chatId → when the log last said it
+
+async function noteDirect(m, sender) {
+    const now = Date.now();
+    if (directNoted.get(m.chatId) > now - 10 * 60_000) return;
+    const session = await store.sessionOf(m.chatId);
+    const flow = session && !session.test ? await store.getFlow(session.flow_id) : (await activeFlows())[0];
+    if (!flow) return;
+    directNoted.set(m.chatId, now);
+    const number = m.senderNumber || m.chatId.split('@')[0];
+    printInfo(require('../util/phone').maskPhones(t('flows.direct.skipped', { who: sender.name && sender.name !== number ? `${sender.name} (+${number})` : `+${number}`, flow: flow.name })));
+}
+
 const contextFor = (flow, session, extra) => ({ flow, def: flow.def ?? normalize(flow.definition), session, ...extra });
 
 /**
@@ -842,6 +855,12 @@ async function handleMessage(m) {
         return true;
     }
     if (m.isChannel || m.isBroadcast) return false;
+
+    // a direct contact (flows.direct): as if there were no flow; the log says which one, once in a while per chat
+    if (require('./direct').isDirect({ number: m.senderNumber, chatId: m.chatId })) {
+        await noteDirect(m, sender);
+        return false;
+    }
 
     // the open bridges of this chat get a copy (the customer → the agents)
     const bridges = await store.bridgesOf(m.chatId);

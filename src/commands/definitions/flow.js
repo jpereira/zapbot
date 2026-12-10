@@ -6,10 +6,10 @@ const { OWNER } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/flow',
-    usage: '/flow [-list | -on <flow> | -off <flow> | -test <flow> | -stats <flow> [days] | -queue | -close <contact> | -reset <contact>]',
+    usage: '/flow [-list | -on <flow> | -off <flow> | -test <flow> | -stats <flow> [days] | -queue | -close <contact> | -reset <contact> | +direct <who...> | -direct <who...>]',
     summary: 'The automatic service: menus, questions, a human, forward and mirror',
-    help: '🤖 Flows answer whoever writes to the bot like the service of a company: "Type 1 for Sales", questions with checked answers (email, phone...), a human agent with the conversation mirrored, forwards, tags, leads, a webhook, statistics. Each flow starts by a trigger (words, a regex, the first message, who sent, the hour). They are made and tested in the web interface (Flows), where the statistics are; here you turn them on and off, test them in your private chat and see the queue. You and the admins never fall into a flow by chance. In a conversation: 0 shows the menu again, # calls a human, "exit" ends it; "stop" opts out for good.',
-    ex: ['/flow -l', '/flow -on Sales', '/flow -test Support', '/flow -stats Sales 7', '/flow -q', '/flow -close +5521999999999'],
+    help: '🤖 Flows answer whoever writes to the bot like the service of a company: "Type 1 for Sales", questions with checked answers (email, phone...), a human agent with the conversation mirrored, forwards, tags, leads, a webhook, statistics. Each flow starts by a trigger (words, a regex, the first message, who sent, the hour). They are made and tested in the web interface (Flows), where the statistics are; here you turn them on and off (one at a time: turning one on turns the others off), test them in your private chat and see the queue. You and the admins never fall into a flow by chance. In a conversation: 0 shows the menu again, # calls a human, "exit" ends it; "stop" opts out for good.',
+    ex: ['/flow -l', '/flow -on Sales', '/flow -test Support', '/flow -stats Sales 7', '/flow -q', '/flow -close +5521999999999', '/flow +direct /Maria Silva/'],
     cmd_opts: [
         {
             opts: ['list', 'l'],
@@ -20,7 +20,7 @@ module.exports = {
         {
             opts: ['on'],
             values: [],
-            desc: 'Turns a flow on (by its name or #id).',
+            desc: 'Turns a flow on (by its name or #id). Only one is on at a time: the others are turned off, and the reply says which.',
             ex: ['/flow -on Sales', '/flow -on #2']
         },
         {
@@ -58,6 +58,13 @@ module.exports = {
             values: [],
             desc: 'Ends the conversation of a contact and undoes the "stop" (opt-out): flows can start for them again.',
             ex: ['/flow -reset +5521999999999']
+        },
+        {
+            opts: ['direct', 'd'],
+            signs: ['+', '-'],
+            values: ['[who...|list]'],
+            desc: 'The direct contacts (setting flows.direct): +direct adds people the flows never answer (a supplier, family): /name/, @mention or +number, several at once; -direct takes them out; alone or list, the list. Their messages go on as if there were no flow, and the log says which flow was skipped.',
+            ex: ['/flow +direct /Maria Silva/', '/flow +direct +5521999990000', '/flow -direct +5521999990000', '/flow +direct list']
         }
     ],
     role: OWNER
