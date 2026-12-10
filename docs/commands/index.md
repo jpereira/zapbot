@@ -216,6 +216,7 @@ your private chat replies `⛔ Only the bot owner (or an admin) can see other ch
 |---|---|---|
 | `/crypto` |  | `-add`, `-del` |
 | `/draw` |  | `-model`, `-quality`, `-size` |
+| `/flow` |  | `-reset` |
 | `/gpt` |  | `-model`, `-img`, `-gif`, `-audio`, `-prices`, `-usage` |
 | `/profile` | `[/contact/\|@mention\|+number]...` | `-set` |
 | `/show` | `-list`, `chat` | `-flush`, `-yes` |
@@ -252,19 +253,19 @@ and a shortcut's name doesn't go in `+cmd`.
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins and the owner; never delegable) (21):
+**admin** (admins and the owner; never delegable) (22):
 
 [`/alias`](alias.md), [`/batch`](batch.md), [`/block`](block.md), [`/bot`](bot.md),
-[`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/forward`](forward.md),
-[`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md), [`/monitor`](monitor.md),
-[`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md), [`/set`](set.md),
-[`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md),
-[`/watch`](watch.md)
+[`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
+[`/forward`](forward.md), [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md),
+[`/monitor`](monitor.md), [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md),
+[`/set`](set.md), [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md),
+[`/unmute`](unmute.md), [`/watch`](watch.md)
 
-**owner** (the owner only) (7):
+**owner** (the owner only) (6):
 
 [`/backup`](backup.md), [`/cache`](cache.md), [`/contacts`](contacts.md), [`/debug`](debug.md),
-[`/flow`](flow.md), [`/wallet`](wallet.md), [`/web`](web.md)
+[`/wallet`](wallet.md), [`/web`](web.md)
 <!-- /gerado:roles -->
 
 The **bot's own replies** also go out through your account, but they're never treated as commands,
@@ -317,7 +318,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/demote`](demote.md) | | `admin` · delegable | Removes someone's group admin |
 | [`/draw`](draw.md) | | `admin` · delegable | Draws an image or an animated GIF (`-gif`) with ChatGPT (GPT Image); on a photo, edits or animates it |
 | [`/everybody`](everybody.md) | | `admin` · delegable | Mentions everyone in the group |
-| [`/flow`](flow.md) | | `owner` | The automatic service: menus ("Type 1 for Sales"), questions, a human with the conversation mirrored, forwards, statistics; made in the web, turned on, tested and followed here |
+| [`/flow`](flow.md) | | `admin` | The automatic service: menus ("Type 1 for Sales"), questions, a human with the conversation mirrored, forwards, statistics; made in the web, turned on, tested and followed here |
 | [`/for`](for.md) | | `admin` · delegable | Runs one command for each person of a list (`$MEMBERS`, `$ADMINS`, @mentions, `/name/`, +numbers); each command answers as if typed, and `-status` shows the plan and a ✅/❌ per person |
 | [`/forward`](forward.md) | | `admin` | Forwards the replied message to people, groups and emails (`-to`), only if every recipient is found |
 | [`/games`](games.md) | | `user` | Group games: magic 8 ball, truth, dare and trivia |

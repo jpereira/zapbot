@@ -50,7 +50,7 @@
         "t"
       ],
       "values": [],
-      "desc": "Roda o fluxo no seu privado, como se você fosse um cliente (mesmo desligado): as suas respostas ali o alimentam. Nunca conta nas estatísticas. \"sair\" encerra.",
+      "desc": "Roda o fluxo no seu privado, como se você fosse um cliente (mesmo desligado): as suas respostas ali o alimentam. Nunca conta nas estatísticas. \"sair\" encerra. Um admin testa no privado dele com o bot.",
       "ex": [
         "/flow -test Suporte"
       ]
@@ -96,7 +96,7 @@
         "r"
       ],
       "values": [],
-      "desc": "Encerra a conversa de um contato e desfaz o \"parar\" (opt-out): os fluxos podem começar para ele de novo.",
+      "desc": "Encerra a conversa de um contato e desfaz o \"parar\" (opt-out): os fluxos podem começar para ele de novo. Só o dono: quem pediu para parar não volta a receber por um admin.",
       "ex": [
         "/flow -reset +5521999999999"
       ]

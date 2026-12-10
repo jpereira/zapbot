@@ -1,4 +1,4 @@
-# `/flow` · owner
+# `/flow` · admin
 
 🤖 The automatic service: flows answer whoever writes to the bot like the service of a company ("Type 1 for
 Sales"), with questions, a human agent (the conversation mirrored to them), forwards, tags, leads, a webhook and
@@ -33,8 +33,12 @@ them, turn them on and off, test one in your private chat, see the numbers and t
 
 In a conversation, the customer types `0` for the menu again, `#` for a human, `exit` to end it, and `stop` to
 opt out for good (the words are set per flow and in `flows.optOutWords`). You and the admins never fall into a
-flow by chance: only `-test` puts you in one. Everything about how a flow works is in
-[Automatic service](../flows.md).
+flow by chance: only `-test` puts you in one.
+
+The admins use `/flow` too. An admin's `-test` runs in their own private chat with the bot (never in a group nor
+in yours), and `-reset` stays with the owner: whoever asked to stop is not written to again because of an admin.
+
+Everything about how a flow works is in [Automatic service](../flows.md).
 
 **Direct contacts** (`flows.direct`): a supplier, the family, a friend who writes to the business number. Their
 messages go on as if there were no flow (the commands too), and the log says which flow was skipped, once every

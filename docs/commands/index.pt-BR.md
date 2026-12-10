@@ -216,6 +216,7 @@ responde `⛔ Apenas o dono do bot (ou um admin) pode ver outros chats.`
 |---|---|---|
 | `/crypto` |  | `-add`, `-del` |
 | `/draw` |  | `-model`, `-quality`, `-size` |
+| `/flow` |  | `-reset` |
 | `/gpt` |  | `-model`, `-img`, `-gif`, `-audio`, `-prices`, `-usage` |
 | `/profile` | `[/contato/\|@menção\|+número]...` | `-set` |
 | `/show` | `-list`, `chat` | `-flush`, `-yes` |
@@ -251,19 +252,19 @@ destino: quem pode o `/gpt` usa os atalhos para ele, e o nome de um atalho não 
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins e o dono; nunca delegáveis) (21):
+**admin** (admins e o dono; nunca delegáveis) (22):
 
 [`/alias`](alias.md), [`/batch`](batch.md), [`/block`](block.md), [`/bot`](bot.md),
-[`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/forward`](forward.md),
-[`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md), [`/monitor`](monitor.md),
-[`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md), [`/set`](set.md),
-[`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md), [`/unmute`](unmute.md),
-[`/watch`](watch.md)
+[`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
+[`/forward`](forward.md), [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md),
+[`/monitor`](monitor.md), [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md),
+[`/set`](set.md), [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md),
+[`/unmute`](unmute.md), [`/watch`](watch.md)
 
-**owner** (só o dono) (7):
+**owner** (só o dono) (6):
 
 [`/backup`](backup.md), [`/cache`](cache.md), [`/contacts`](contacts.md), [`/debug`](debug.md),
-[`/flow`](flow.md), [`/wallet`](wallet.md), [`/web`](web.md)
+[`/wallet`](wallet.md), [`/web`](web.md)
 <!-- /gerado:roles -->
 
 As **respostas do próprio bot** também saem pela sua conta, mas nunca são tratadas como comando,
@@ -316,7 +317,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/demote`](demote.md) | | `admin` · delegável | Tira o admin de alguém do grupo |
 | [`/draw`](draw.md) | | `admin` · delegável | Desenha uma imagem ou um GIF animado (`-gif`) com o ChatGPT (GPT Image); numa foto, edita ou anima |
 | [`/everybody`](everybody.md) | | `admin` · delegável | Menciona todos do grupo |
-| [`/flow`](flow.md) | | `owner` | O atendimento automático: menus ("Digite 1 para Vendas"), perguntas, um humano com a conversa espelhada, encaminhamentos, estatísticas; montado na web, ligado, testado e acompanhado aqui |
+| [`/flow`](flow.md) | | `admin` | O atendimento automático: menus ("Digite 1 para Vendas"), perguntas, um humano com a conversa espelhada, encaminhamentos, estatísticas; montado na web, ligado, testado e acompanhado aqui |
 | [`/for`](for.md) | | `admin` · delegável | Roda um comando para cada pessoa de uma lista (`$MEMBERS`, `$ADMINS`, @menções, `/nome/`, +números); cada comando responde como se fosse digitado, e o `-status` mostra o plano e um ✅/❌ por pessoa |
 | [`/forward`](forward.md) | | `admin` | Encaminha a mensagem respondida para pessoas, grupos e e-mails (`-to`), só se todos os destinatários forem encontrados |
 | [`/games`](games.md) | | `user` | Jogos de grupo: bola 8 mágica, verdade, desafio e quiz |

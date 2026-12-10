@@ -970,13 +970,13 @@ async function handleVote(vote) {
 
 /* /flow -test, the expiry */
 
-async function startTest(flow, chatId) {
+async function startTest(flow, chatId, name = null) {
     const old = await store.sessionOf(chatId);
     if (old) {
         old.status = 'ended';
         await store.saveSession(old);
     }
-    const session = await store.openSession({ flowId: flow.id, chatId, senderId: chatId, senderName: client.info?.pushname || t('flows.you'), test: true });
+    const session = await store.openSession({ flowId: flow.id, chatId, senderId: chatId, senderName: name || client.info?.pushname || t('flows.you'), test: true });
     const ctx = contextFor(flow, session, { chatId, sender: { id: chatId, name: session.sender_name, number: chatId.split('@')[0] }, io: realIo(chatId), sim: false });
     await log(ctx, 'start', 'test');
     await runFrom(ctx, ctx.def.start);

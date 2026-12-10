@@ -78,6 +78,7 @@ module.exports = {
     'flows.cmd.othersOff': '⚪ Só um fluxo fica ligado por vez; desliguei: {names}.',
     'flows.cmd.turnedOn': '🟢 Fluxo "{name}" ligado.',
     'flows.cmd.turnedOff': '⚪ Fluxo "{name}" desligado (as conversas abertas seguem até terminar).',
+    'flows.cmd.testPrivate': '🔒 Teste um fluxo no seu privado com o bot: aqui, num grupo, as respostas de todos entrariam no teste.',
     'flows.cmd.testing': '🧪 Testando "{name}" aqui: responda como um cliente responderia. "sair" encerra.',
     'flows.cmd.stats.title': '📊 *{name}* · últimos {days} dias',
     'flows.cmd.stats.totals': '💬 {started} conversas · ✅ {ended} concluídas ({endedPct}) · ⏳ {expired} expiradas · 🚪 {exited} saíram · 🙋 {human} para humano · 🟢 {active} abertas',

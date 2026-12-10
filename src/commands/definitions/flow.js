@@ -2,7 +2,7 @@
  * /flow: The automatic service (flows): menus, questions, a human, forward and mirror
  */
 
-const { OWNER } = require('../../roles').ROLES;
+const { ADMIN, OWNER } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/flow',
@@ -32,7 +32,7 @@ module.exports = {
         {
             opts: ['test', 't'],
             values: [],
-            desc: 'Runs the flow in your private chat, as if you were a customer (even off): your answers there feed it. Never counted in the statistics. "exit" ends it.',
+            desc: 'Runs the flow in your private chat, as if you were a customer (even off): your answers there feed it. Never counted in the statistics. "exit" ends it. An admin tests in their own private chat with the bot.',
             ex: ['/flow -test Support']
         },
         {
@@ -56,8 +56,9 @@ module.exports = {
         {
             opts: ['reset', 'r'],
             values: [],
-            desc: 'Ends the conversation of a contact and undoes the "stop" (opt-out): flows can start for them again.',
-            ex: ['/flow -reset +5521999999999']
+            desc: 'Ends the conversation of a contact and undoes the "stop" (opt-out): flows can start for them again. Owner only: whoever asked to stop is not written to again by an admin.',
+            ex: ['/flow -reset +5521999999999'],
+            role: OWNER
         },
         {
             opts: ['direct', 'd'],
@@ -67,5 +68,5 @@ module.exports = {
             ex: ['/flow +direct /Maria Silva/', '/flow +direct +5521999990000', '/flow -direct +5521999990000', '/flow +direct list']
         }
     ],
-    role: OWNER
+    role: ADMIN // the admins run the service too; -reset (undoes an opt-out) stays with the owner
 };

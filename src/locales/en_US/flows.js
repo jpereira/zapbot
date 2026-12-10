@@ -82,6 +82,7 @@ module.exports = {
     'flows.cmd.othersOff': '⚪ Only one flow is on at a time; turned off: {names}.',
     'flows.cmd.turnedOn': '🟢 Flow "{name}" on.',
     'flows.cmd.turnedOff': '⚪ Flow "{name}" off (the open conversations go on until they end).',
+    'flows.cmd.testPrivate': '🔒 Test a flow in your private chat with the bot: here, in a group, everyone\'s answers would feed the test.',
     'flows.cmd.testing': '🧪 Testing "{name}" here: answer as a customer would. "exit" ends it.',
     'flows.cmd.stats.title': '📊 *{name}* · last {days} days',
     'flows.cmd.stats.totals': '💬 {started} conversations · ✅ {ended} ended ({endedPct}) · ⏳ {expired} expired · 🚪 {exited} left · 🙋 {human} to a human · 🟢 {active} open',
