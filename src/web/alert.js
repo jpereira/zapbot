@@ -15,7 +15,7 @@ const webPush = require('../webPush');
 const { messageToSelf } = require('../client');
 const { printInfo } = require('../log');
 const { envOuSetting } = require('../settings');
-const { t } = require('../i18n');
+const { inOwnerLanguage, t } = require('../i18n');
 
 const logOnly = () => envOuSetting('ZAPBOT_WEB_ALERTS_LOG_ONLY', 'zapbot.web.alertsLogOnly');
 
@@ -54,7 +54,10 @@ let hidden = 0;                        // accesses not told because of the limit
  * @param {object} vars  address, attempt, max, minutes, tag
  * @returns {Promise<boolean>} true if a message went out
  */
-async function notifyWeb(kind, vars) {
+// in your language (they go to you), not the one of the page that triggered them
+const notifyWeb = (kind, vars) => inOwnerLanguage(() => notifyWebNow(kind, vars));
+
+async function notifyWebNow(kind, vars) {
     const key = `${kind}:${vars.address}`;
     const now = Date.now();
     const entry = last.get(key);

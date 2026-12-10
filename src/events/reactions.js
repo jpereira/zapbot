@@ -7,7 +7,7 @@ const { contactName, resolveLidToPhone } = require('../contacts');
 const { resolveMessageMentions } = require('../mentions');
 const { dbGet, dbReady, dbRun } = require('../db');
 const { printError, printInfo } = require('../log');
-const { t } = require('../i18n');
+const { inLanguage, languageOfChat, t } = require('../i18n');
 const { ignoreNotice, registerNotice } = require('../mute');
 const { getSetting } = require('../settings');
 const { formatData, toMillis } = require('../util/format');
@@ -110,7 +110,8 @@ async function registerReactionUndone({ key, sender, before, fresh, when }) {
     // /mute: this chat's or this person's notice is muted (the reaction stays saved for /show -r)
     const senders = [sender, phone, number];
     if (getSetting('show.alert.reaction') && !(await ignoreNotice('reacao', { chatId: key.chatId, senders }))) {
-        await sendReactionUndone(client.info.wid._serialized, row);
+        const me = client.info.wid._serialized;
+        await inLanguage(languageOfChat(me), () => sendReactionUndone(me, row));
     }
 }
 

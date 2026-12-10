@@ -29,7 +29,7 @@ const { ROLES, answer } = require('../roles');
 const { botConfig } = require('../botConfig');
 const { printCall, printCommandUnknown, printDebug, printError, printInfo } = require('../log');
 const { logCommand } = require('../commandLog');
-const { t, setSenderLanguage, withLanguageScope } = require('../i18n');
+const { inOwnerLanguage, t, setSenderLanguage, withLanguageScope } = require('../i18n');
 const { getSetting, isDebugMode, SETTINGS_SCHEMA } = require('../settings');
 const { countStats, myIdStats } = require('../stats');
 const { mediaIsPath, nameSafe, getFolderMedia } = require('../util/files');
@@ -167,8 +167,8 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         // Prioritizes the real phone; if it does not resolve, keeps the LID (does not invent a number)
         const senderJid = resolvedSenderJid || originalSenderJid || 'UNKNOWN';
         const senderNumber = senderJid.endsWith('@c.us') ? senderJid.split('@')[0] : null;
-        // the language of the replies: of whoever wrote (the bot's own account: its number), by the country code
-        setSenderLanguage(msg?.fromMe ? client.info?.wid?.user : senderNumber);
+        // the language of the replies: of whoever wrote, by the country code; you (the bot's own account): zapbot.lang
+        setSenderLanguage(msg?.fromMe ? null : senderNumber);
 
         // Contact found by only one of the ids (phone or @lid) with no name in the address book: the other may have
         let scheduleContact = contact;
@@ -532,7 +532,7 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
         if (!answer(level, command.role) && !(command.targets ?? [command.cmd]).every(cmd => permission.can(cmd))) {
             if (isDebugMode()) {
-                messageToSelf(t('messages.triedToRun', { name: senderName, cmd: command.cmd, chat: chatName }));
+                messageToSelf(inOwnerLanguage(() => t('messages.triedToRun', { name: senderName, cmd: command.cmd, chat: chatName })));
             }
             record('denied', { reason: `role ${command.role}` });
             await notifyWithoutPermission(msg, command.cmd, senderNumber || senderJid);

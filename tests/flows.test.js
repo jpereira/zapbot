@@ -121,6 +121,19 @@ describe('a conversation', () => {
         }
     });
 
+    test('a +1 customer asks for a human: the notice to the +55 agent is in Portuguese, the bot in English', async () => {
+        await bot.setSetting('zapbot.lang', 'en_US');
+        await bot.setSetting('zapbot.lang.byCountry', true);
+        const US = '14155550100@c.us';
+        bot.createContact(US, 'John Smith');
+        await addFlow(SALES);
+        await say('oi', { from: US });
+        await say('2', { from: US });
+        const notice = bot.client.sent.filter(e => e.chatId === AGENT).map(textOf)[0] ?? '';
+        const { catalogs } = bot.src('i18n');
+        assert.ok(notice.startsWith(catalogs.pt_BR['flows.humanNotice']), notice);
+    });
+
     test('you and the admins never fall into a flow; a flooding chat is ignored', async () => {
         await addFlow({ ...SALES, trigger: { any: true, where: 'both' }, settings: { groupsOptIn: true }, nodes: SALES.nodes.map(x => (x.id === 'menu' ? { ...x, maxInvalid: 100 } : x)) });
         assert.deepEqual((await bot.deliver(bot.createMessage({ text: 'oi', chat: OWNER }))).length, 0, 'you');

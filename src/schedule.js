@@ -8,14 +8,14 @@ const { state } = require('./state');
 const { client } = require('./client');
 const { dbAll, dbGet, dbReady, dbRun } = require('./db');
 const {
-    describeDestination, sendToDestinations, extractDestinations, resolveOrChoose
+    describeDestination, languageOfDestinations, sendToDestinations, extractDestinations, resolveOrChoose
 } = require('./destinations');
 const { printError, printInfo } = require('./log');
 const { statusDestinations, statusText } = require('./status');
 const { STATUS_ID, register: registerPost } = require('./commands/status');
 const { getSetting } = require('./settings');
 const { summarizeText, withoutAccents } = require('./util/format');
-const { t } = require('./i18n');
+const { inLanguage, languageOfChat, t } = require('./i18n');
 const { REPETITIONS, fmtWhen, readWhen, readRepetition, partsInBrasilia, nextRepetition } = require('./util/when');
 
 /*
@@ -463,17 +463,20 @@ async function triggerItem(s, now) {
     if (s.kind === 'status') {
         // The /bot -status report, built on the spot, in the -to destinations (without them, the private chat)
         const destinations = statusDestinations(s);
-        const text = await statusText(now);
-        await sendToDestinations(destinations, text, { subject: t('adm.agenda.statusSubject') })
-            .catch(err => printError('/bot -status: failed to send:', err.message));
+        await inLanguage(languageOfDestinations(destinations), async () => {
+            const text = await statusText(now);
+            await sendToDestinations(destinations, text, { subject: t('adm.agenda.statusSubject') })
+                .catch(err => printError('/bot -status: failed to send:', err.message));
+        });
         printInfo(`/bot -status: sent to ${destinations.length ? destinations.map(d => d.email ?? d.id).join(', ') : 'your private chat'}` +
             (late ? ' (late)' : ''));
         return;
     }
 
     // A destination that fails does not hold up the others
+    // each one in its language: the text, the {/command}s and the "late" notice (src/i18n.js languageOfChat)
     for (const d of itemDestinations(s)) {
-        await itemSendOnDestination(s, d, late)
+        await inLanguage(languageOfChat(d.id), () => itemSendOnDestination(s, d, late))
             .catch(err => printError(`${TYPES[s.kind]?.cmd}: failed to send ${s.id} to ${whereInLog(d)}:`, err.message));
     }
 }

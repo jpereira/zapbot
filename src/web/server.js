@@ -27,7 +27,7 @@ const { dbReady } = require('../db');
 const { printError, printInfo } = require('../log');
 const { attemptFor } = require('../util/attempts');
 const { envOuSetting, getSetting, setSetting } = require('../settings');
-const { t, withLanguageScope } = require('../i18n');
+const { inOwnerLanguage, t, withLanguageScope } = require('../i18n');
 const { checkPassword } = require('../util/password');
 // The login is compared in constant time: both sides as an HMAC of the same length (a key of this process, never stored)
 const COMPARE_KEY = crypto.randomBytes(32);
@@ -328,7 +328,7 @@ async function setupAccess(req, res) {
     destroySessions();
     openSession(req, res);
     printInfo(`Web: access configured ('${shown(user)}') from ${address}`);
-    notifyAccessChange(t('web.alert.setupDone', { login: user, address }));
+    notifyAccessChange(() => t('web.alert.setupDone', { login: user, address }));
     return sendJson(res, 200, { ok: true });
 }
 
@@ -380,14 +380,15 @@ async function changePassword(req, res) {
     destroySessions();
     openSession(req, res);
     printInfo(`Web: password changed ('${shown(name)}') from ${address}`);
-    notifyAccessChange(t('web.alert.passwordChanged', { login: name, address }));
+    notifyAccessChange(() => t('web.alert.passwordChanged', { login: name, address }));
     return sendJson(res, 200, { ok: true });
 }
 
 // The access changed: the log, your private chat (when connected; it waits otherwise) and the email; only the log with
 // zapbot.web.alertsLogOnly
+// text: a function, written in your language (not the page's)
 function notifyAccessChange(text) {
-    require('./alert').toOwner(text, { email: true }).catch(() => {});
+    require('./alert').toOwner(inOwnerLanguage(text), { email: true }).catch(() => {});
 }
 
 /*
@@ -414,7 +415,7 @@ async function totpConfirm(req, res, token) {
     await setSetting('zapbot.web.totp', wait.secret);
     lastTotpStep = step;
     printInfo(`Web: 2FA turned on from ${clientAddress(req)}`);
-    notifyAccessChange(t('web.alert.totpOn', { address: clientAddress(req) }));
+    notifyAccessChange(() => t('web.alert.totpOn', { address: clientAddress(req) }));
     return sendJson(res, 200, { ok: true });
 }
 

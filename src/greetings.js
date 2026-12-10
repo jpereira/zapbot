@@ -7,7 +7,7 @@
 const { client } = require('./client');
 const { scheduleName, contactName, resolveGroupName } = require('./contacts');
 const { dbGet, dbReady, dbRun } = require('./db');
-const { t } = require('./i18n');
+const { inLanguage, languageOfChat, t } = require('./i18n');
 const { printError, printInfo } = require('./log');
 
 const TYPES = {
@@ -69,7 +69,9 @@ async function greet(type, notification) {
 
         const group = (await resolveGroupName(chatId).catch(() => null)) ?? chatId.split('@')[0];
         for (const id of people) {
-            const text = assembleText(type, greeting, { name: await memberName(id, type === 'welcome'), group });
+            // for the one who came or left: in their language (by the phone; a @lid, the setting's)
+            const name = await memberName(id, type === 'welcome');
+            const text = inLanguage(languageOfChat(id), () => assembleText(type, greeting, { name, group }));
             try {
                 if (type === 'welcome') await client.sendMessage(chatId, text, { mentions: [id] });
                 else await client.sendMessage(id, text);

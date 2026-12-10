@@ -7,8 +7,8 @@ const { loopGuard } = require('../util/loopGuard');
 const { state } = require('../state');
 const { describe, alertDescribeDestination, alertDestinations, walletAddress, fmtUsd, readRegistration } = require('../commands/defi');
 const { dbAll, dbReady, dbRun } = require('../db');
-const { sendToDestinations } = require('../destinations');
-const { t } = require('../i18n');
+const { languageOfDestinations, sendToDestinations } = require('../destinations');
+const { inLanguage, t } = require('../i18n');
 const { printError, printInfo } = require('../log');
 const linked = require('./linked');
 const { getSetting } = require('../settings');
@@ -132,9 +132,12 @@ async function checkAlertsDefi({ force = false } = {}) {
 
             await saveStatus(p, wasRead);
             if (!p.alert) continue;
-            await checkRange(p, i + 1, wasRead);
-            await checkRates(p, i + 1, wasRead);
-            await checkHealth(p, i + 1, wasRead);
+            // the notices in the language of whoever receives them (src/destinations.js)
+            await inLanguage(languageOfDestinations(alertDestinations(p)), async () => {
+                await checkRange(p, i + 1, wasRead);
+                await checkRates(p, i + 1, wasRead);
+                await checkHealth(p, i + 1, wasRead);
+            });
         }
     } catch (err) {
         printError('Error checking the /defi alerts:', err.message);

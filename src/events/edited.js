@@ -7,7 +7,7 @@ const { authorMention } = require('../contacts');
 const { dbGet, dbReady, dbRun } = require('../db');
 const { resolveDeletedAuthor } = require('./deleted');
 const { printError, printInfo } = require('../log');
-const { t } = require('../i18n');
+const { inLanguage, languageOfChat, t } = require('../i18n');
 const { ignoreNotice, registerNotice } = require('../mute');
 const { getSetting } = require('../settings');
 const { countStats } = require('../stats');
@@ -121,7 +121,8 @@ client.on('message_edit', async (msg, newBody, prevBody) => {
         // /mute: this chat's or this person's notice is muted (the edit stays saved for /show -e)
         const senders = [original?.sender_jid, original?.sender_number, row.sender_number];
         if (!msg.fromMe && getSetting('show.alert.edited') && !(await ignoreNotice('editada', { chatId, senders }))) {
-            await sendMessageEdited(client.info.wid._serialized, row, info);
+            const me = client.info.wid._serialized;
+            await inLanguage(languageOfChat(me), () => sendMessageEdited(me, row, info));
         }
     } catch (err) {
         printError('[Edit] Error processing the edited message:', err.message);
