@@ -522,6 +522,26 @@ async function initializeDb() {
     `);
     await dbRun('CREATE INDEX IF NOT EXISTS forward_log_at ON forward_log (at)');
 
+    // /forward: each destination of each send (src/commands/forward.js), kept forward.keepDays; the web's Sent tab
+    await dbRun(`
+        CREATE TABLE IF NOT EXISTS forward_sends (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            at INTEGER NOT NULL,
+            sender TEXT,
+            sender_name TEXT,
+            origin TEXT,
+            origin_name TEXT,
+            lists TEXT,
+            dest TEXT,
+            dest_name TEXT,
+            type TEXT,
+            preview TEXT,
+            count INTEGER,
+            error TEXT
+        )
+    `);
+    await dbRun('CREATE INDEX IF NOT EXISTS forward_sends_at ON forward_sends (at)');
+
     // /status (and /cron -status) posts: to warn about the risk of posting too much (src/commands/status.js)
     await dbRun(`
         CREATE TABLE IF NOT EXISTS status_posts (

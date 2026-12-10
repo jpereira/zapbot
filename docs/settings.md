@@ -20,7 +20,7 @@ shows are in Portuguese; the ones here are in English).
 | `bot.flood.maxCommandRepeated` | 0–100 | `3` | How many times a non-admin can repeat the same command within `bot.flood.intervalCommand` seconds; past that, the bot warns once and ignores the person until the interval ends. `0` turns it off. Same as `/bot -flood`. |
 | `bot.forward` | list | *(empty)* | Where [`/bot +f`](commands/bot.md) forwards every message the bot receives: contacts, groups or emails; `dest\|group` adds that group. |
 | `bot.forward.emailMinutes` | 1–1440 | `15` | To an email, `/bot +f` gathers the messages and sends one email every this many minutes. |
-| `bot.forward.keepDays` | 1–3650 | `90` | Days the history of `/bot +f` (History › Forwards in the web, `/bot +f stats`) is kept. |
+| `bot.forward.keepDays` | 1–3650 | `90` | Days the history of `/bot +f` (History › Message Routing in the web, `/bot +f stats`) is kept. |
 | `bot.forward.maxPerMinute` | 1–600 | `10` | Messages from one chat to one destination a minute; the rest becomes one "+N messages" line. |
 | `bot.forward.prefix` | text | `↪️ *{name}* (+{number}) · {chat}` | Before each forwarded message: `{name}`, `{number}`, `{chat}`, `{time}`; `off`: nothing. |
 | `bot.ignore` | list | *(empty)* | Where the bot does not listen ([`/bot +i`](commands/bot.md)): groups or chats where other bots answer, or phones of people in any chat; the commands there are ignored in silence, yours too (no ping-pong between two bots); a person, their commands anywhere and yours in the private chat with them; only /bot +i and -i pass (yours and the ones of the admins). +i 2h (30m, 1d): only for that long. An admin in their private chat with the bot is asked first (-y skips it), and !/command (yours, always run; the other bots do not see a command); @bot /command (anyone, mentioning this bot) runs here too |
@@ -88,6 +88,7 @@ shows are in Portuguese; the ones here are in English).
 | `for.pauseSeconds` | 0–60 | `2` | Pause (seconds) between the rounds of [`/for`](commands/for.md), so WhatsApp isn't flooded |
 | `forward.delayMs` | 0–10000 | `1000` | Pause (ms) between messages when [`/forward`](commands/forward.md) forwards several, so WhatsApp isn't flooded |
 | `forward.header` | on/off | `on` | Header "Message forwarded by ZapBot!" at the start of what [`/forward`](commands/forward.md) sends; off, only the message goes. `-status` forces it, `-quiet` and `-nohdr` drop it. See [Header](commands/forward.md#header) |
+| `forward.keepDays` | 1–3650 | `90` | Days the history of [`/forward`](commands/forward.md) (Message Forwarding › Sent in the [web](web.md#message-forwarding)) is kept |
 | `forward.max` | 1–50 | `10` | Most messages [`/forward -N`](commands/forward.md#several-messages--n) forwards at once |
 | `forward.maxRecipients` | 1–200 | `30` | Most recipients of one [`/forward`](commands/forward.md#recipient-lists) (lists and single recipients together) and of each list |
 | `forward.status` | on/off | `on` | [`/forward`](commands/forward.md) shows the status: the notice while it sends and, at the end, `✉️ ... successfully!` with the list of who received it; off, only failures show up. `-status` forces it, `-quiet` drops it |

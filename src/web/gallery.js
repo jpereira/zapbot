@@ -19,7 +19,7 @@ const { getSetting } = require('../settings');
 const { durationOf } = require('./thumbs');
 
 const PAGE = 60;
-const MAX_DELETE = 500;
+const MAX_DELETE = 20000;
 const KIND_TYPES = { image: ['image'], video: ['video'], audio: ['audio', 'ptt'], sticker: ['sticker'], document: ['document'] };
 const kindOf = (type) => Object.keys(KIND_TYPES).find(k => KIND_TYPES[k].includes(type)) ?? 'document';
 const SORTS = ['date', 'size', 'name', 'chat', 'expires'];
@@ -114,7 +114,7 @@ function item(r, info) {
  * @param {{chat?: string, kind?: string, sound?: string, from?: number, to?: number, q?: string, sort?: string, desc?: boolean, offset?: number}} filter
  *   sound: 'with' / 'without' (the stickers with or without their audio), or '' (all)
  */
-async function gallery({ chat = '', kind = '', sound = '', from = null, to = null, q = '', sort = 'date', desc = true, offset = 0 } = {}) {
+async function gallery({ chat = '', kind = '', sound = '', from = null, to = null, q = '', sort = 'date', desc = true, offset = 0, ids = false } = {}) {
     const files = await mediaIndex();
     // The newest first: the name of a chat is its most recent one (a group renamed, a contact saved again)
     const rows = await dbAll(`SELECT ${COLUMNS} FROM messages WHERE ${where({ chat, from, to, q }).sql} ORDER BY timestamp DESC`, where({ chat, from, to, q }).params);
@@ -149,6 +149,8 @@ async function gallery({ chat = '', kind = '', sound = '', from = null, to = nul
         const order = x < y ? -1 : x > y ? 1 : (a.at - b.at) || String(a.id).localeCompare(String(b.id));
         return desc ? -order : order;
     });
+    // ids: only the ids of every file of the filter (Select all, Delete all: also the pages not loaded)
+    if (ids) return { ids: picked.map(i => i.id) };
     const start = Math.max(0, Math.floor(Number(offset) || 0));
     const total = [...byChat.values()].reduce((n, c) => n + c.size, 0);
     return {

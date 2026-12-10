@@ -510,6 +510,8 @@ const HANDLERS = {
     watch: { add: saveWatch, edit: saveWatch, delete: deleteWatch, toggle: toggleWatch },
     // History › Forwards: the destinations of /bot +f (src/web/forwards.js)
     forward: Object.fromEntries(['add', 'delete'].map(op => [op, async (body) => noteResult(await require('./forwards').manageForward(op, body))])),
+    // Message Forwarding: the /forward #lists (src/web/forwardLists.js)
+    forwardList: { save: async (body) => noteResult(await require('./forwardLists').save(body)), delete: async (body) => noteResult(await require('./forwardLists').remove(body)) },
     chat: { preview: previewChat, clear: clearChat, previewAll, clearAll },
     cache: { clean: cleanCachePicked },
     show: { delete: async (body) => noteResult(await webShow.deleteShowItem(body)), mute: async (body) => noteResult(await webShow.toggleMute(body)) },

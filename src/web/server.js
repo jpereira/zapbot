@@ -75,6 +75,7 @@ const STATIC = {
     '/': ['index.html', 'text/html; charset=utf-8'],
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
     '/flows.js': ['flows.js', 'text/javascript; charset=utf-8'],
+    '/forward.js': ['forward.js', 'text/javascript; charset=utf-8'],
     '/crypto.js': ['crypto.js', 'text/javascript; charset=utf-8'],
     '/settings.js': ['settings.js', 'text/javascript; charset=utf-8'],
     '/style.css': ['style.css', 'text/css; charset=utf-8'],
@@ -802,7 +803,7 @@ async function api(req, res, url) {
             if (route.endsWith('/duplicates')) return sendJson(res, 200, await duplicates(filter));
             return sendJson(res, 200, await gallery({
                 ...filter, sound: url.searchParams.get('sound') ?? '', sort: url.searchParams.get('sort') ?? 'date', desc: url.searchParams.get('desc') !== '0',
-                offset: toSeconds(url.searchParams.get('offset')) ?? 0
+                offset: toSeconds(url.searchParams.get('offset')) ?? 0, ids: url.searchParams.get('ids') === '1'
             }));
         }
         case '/api/push': {
@@ -817,6 +818,13 @@ async function api(req, res, url) {
         }
         case '/api/contacts':
             return sendJson(res, 200, { people: await searchPeople(url.searchParams.get('q')).catch(() => []) });
+        // The address book name of some phones (a list of phones in a setting shown as people): { phone: name|null }
+        case '/api/contacts/names': {
+            const { contactName } = require('../contacts');
+            const phones = String(url.searchParams.get('phones') ?? '').split(',').map(p => p.replace(/\D/g, '')).filter(p => p.length >= 8).slice(0, 200);
+            const names = await Promise.all(phones.map(async p => [p, contactName(await require('../client').client.getContactById(`${p}@c.us`).catch(() => null)) || null]));
+            return sendJson(res, 200, { names: Object.fromEntries(names) });
+        }
         case '/api/lists/aliases':
             return sendJson(res, 200, await lists.aliases());
         case '/api/lists/schedule':
@@ -825,6 +833,11 @@ async function api(req, res, url) {
             return sendJson(res, 200, await require('./forwards').forwardsOverview(Math.min(365, Math.max(1, toSeconds(url.searchParams.get('days')) || 30))));
         case '/api/forwards/history':
             return sendJson(res, 200, await require('./forwards').forwardsHistory(Object.fromEntries(['kind', 'dest', 'origin', 'type', 'q', 'days', 'page']
+                .map(k => [k, url.searchParams.get(k) ?? undefined]))));
+        case '/api/forward-lists':
+            return sendJson(res, 200, await require('./forwardLists').overview());
+        case '/api/forward-lists/sent':
+            return sendJson(res, 200, await require('./forwardLists').sent(Object.fromEntries(['days', 'list', 'dest', 'status', 'q', 'page']
                 .map(k => [k, url.searchParams.get(k) ?? undefined]))));
         case '/api/stats':
             return sendJson(res, 200, await statsData(toSeconds(url.searchParams.get('days'))));

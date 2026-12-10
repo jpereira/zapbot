@@ -16,6 +16,7 @@
 const { commandUsage } = require('./base');
 const { textPeople, withoutDelimiters } = require('./block');
 const { client, completeNotice, sentByBot } = require('../client');
+const { dbRun } = require('../db');
 const { describeDestination, extractDestinations, resolveDestinations } = require('../destinations');
 const { sendEmail } = require('../email');
 const { t } = require('../i18n');
@@ -42,6 +43,29 @@ async function content(m) {
 
     if (!text && !media) return { error: t('forward.empty') };
     return { text, media, type };
+}
+
+/*
+ * The history (table forward_sends, kept forward.keepDays, the web's Sent tab): one row per destination of a send,
+ * with who typed it, the chat it came from, the #lists used and the first content. Never stops a send.
+ */
+async function logger(msg, senderName, lists = [], contents = []) {
+    const origin = String(msg.id?.remote ?? msg.from ?? '');
+    const originName = await msg.getChat?.().then(c => c?.name ?? null, () => null) ?? null;
+    const first = contents[0] ?? {};
+    const preview = String(first.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) || null;
+    const base = [msg.author || msg.from || null, senderName ?? null, origin || null, originName,
+        lists?.length ? lists.map(n => `#${n}`).join(' ') : null];
+    return async (d, error = null) => {
+        try {
+            await dbRun(`INSERT INTO forward_sends (at, sender, sender_name, origin, origin_name, lists, dest, dest_name, type, preview, count, error)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [Date.now(), ...base, d.email ?? d.id, d.email ?? d.name ?? null,
+                first.type ?? null, preview, contents.length, error ? String(error).slice(0, 300) : null]);
+            await dbRun('DELETE FROM forward_sends WHERE at < ?', [Date.now() - getSetting('forward.keepDays') * 86_400_000]);
+        } catch (err) {
+            printError('/forward: could not log the send:', err.message);
+        }
+    };
 }
 
 // Audio, voice note and sticker do not accept a caption: the text goes before, in another message
@@ -184,7 +208,7 @@ function separateText(rest, jaHasDestination) {
     return { recipients: String(rest ?? '').trim(), text: '' };
 }
 
-async function cmdForward({ msg, args: typed, opts, quotedMsg }) {
+async function cmdForward({ msg, args: typed, opts, quotedMsg, senderName }) {
     // Manage the lists: -add, -list, -rm, -move, -desc (the first word)
     if (await manage(msg, typed)) return;
 
@@ -275,6 +299,9 @@ async function cmdForward({ msg, args: typed, opts, quotedMsg }) {
         contents.push(c);
     }
 
+    // (the history keeps the content as it is, before the header)
+    const log = await logger(msg, senderName, lists.names, contents);
+
     // One message: the header opens the text (or the caption), then the typed text and below, after a line in
     // blank, the replied message's body. Several: the header and the typed text go once, before all of them
     const header = withHeader ? t('forward.header') : '';
@@ -305,10 +332,12 @@ async function cmdForward({ msg, args: typed, opts, quotedMsg }) {
             }
             lines.push(who);
             printInfo(`/forward: ${contents.length} message(s) to ${name}`);
+            await log(d);
         } catch (err) {
             failed++;
             printError(`/forward: failed for ${name}:`, err.message);
             lines.push(`${who} · ❌ ${err.message}`);
+            await log(d, err.message);
         }
     }
 

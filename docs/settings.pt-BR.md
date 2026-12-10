@@ -20,7 +20,7 @@ em português).
 | `bot.flood.maxCommandRepeated` | 0–100 | `3` | Quantas vezes quem não é admin pode repetir o mesmo comando em `bot.flood.intervalCommand` segundos; passou, o bot avisa uma vez e ignora a pessoa até o intervalo acabar. `0` desliga. O mesmo que `/bot -flood`. |
 | `bot.forward` | lista | *(vazia)* | Para onde o [`/bot +f`](commands/bot.md) encaminha toda mensagem que o bot recebe: contatos, grupos ou e-mails; `destino\|grupo` inclui aquele grupo. |
 | `bot.forward.emailMinutes` | 1–1440 | `15` | Para e-mail, o `/bot +f` junta as mensagens e manda um e-mail a cada tantos minutos. |
-| `bot.forward.keepDays` | 1–3650 | `90` | Dias que o histórico do `/bot +f` (Histórico › Encaminhamentos na web, `/bot +f stats`) é guardado. |
+| `bot.forward.keepDays` | 1–3650 | `90` | Dias que o histórico do `/bot +f` (Histórico › Roteamento de mensagens na web, `/bot +f stats`) é guardado. |
 | `bot.forward.maxPerMinute` | 1–600 | `10` | Mensagens de um chat para um destino por minuto; o resto vira uma linha "+N mensagens". |
 | `bot.forward.prefix` | texto | `↪️ *{name}* (+{number}) · {chat}` | Antes de cada mensagem encaminhada: `{name}`, `{number}`, `{chat}`, `{time}`; `off`: nada. |
 | `bot.ignore` | lista | *(vazia)* | Onde o bot não escuta ([`/bot +i`](commands/bot.md)): grupos ou chats em que outros bots respondem, ou telefones de pessoas em qualquer chat; os comandos ali são ignorados em silêncio, os seus também (sem ping-pong entre dois bots); uma pessoa, os comandos dela em qualquer chat e os seus no privado com ela; só o /bot +i e -i passam (o seu e o dos admins). +i 2h (30m, 1d): só por esse tempo. Um admin no privado com o bot confirma antes (-y pula), e o !/comando (seu, sempre executa; os outros bots não veem um comando); @bot /comando (de qualquer um, mencionando este bot) também executa |
@@ -88,6 +88,7 @@ em português).
 | `for.pauseSeconds` | 0–60 | `2` | Pausa (segundos) entre as rodadas do [`/for`](commands/for.md), para não inundar o WhatsApp |
 | `forward.delayMs` | 0–10000 | `1000` | Pausa (ms) entre as mensagens quando o [`/forward`](commands/forward.md) encaminha várias, para não encher o WhatsApp de uma vez |
 | `forward.header` | on/off | `on` | Cabeçalho "Mensagem encaminhada pelo ZapBot!" no começo do que o [`/forward`](commands/forward.md) envia; desligado, vai só a mensagem. O `-status` força, o `-quiet` e o `-nohdr` tiram. Veja [Cabeçalho](commands/forward.md#cabeçalho) |
+| `forward.keepDays` | 1–3650 | `90` | Dias que o histórico do [`/forward`](commands/forward.md) (Encaminhamento de mensagens › Enviados na [web](web.md#encaminhamento-de-mensagens)) fica guardado |
 | `forward.max` | 1–50 | `10` | Máximo de mensagens que o [`/forward -N`](commands/forward.md#várias-mensagens--n) encaminha de uma vez |
 | `forward.maxRecipients` | 1–200 | `30` | Máximo de destinatários de um [`/forward`](commands/forward.md#listas-de-destinatários) (listas e avulsos somados) e de cada lista |
 | `forward.status` | on/off | `on` | O [`/forward`](commands/forward.md) mostra o status: o aviso enquanto envia e, no fim, `✉️ ... com sucesso!` com a lista de quem recebeu; desligado, só as falhas aparecem. O `-status` força, o `-quiet` tira |

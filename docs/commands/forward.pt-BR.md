@@ -86,6 +86,8 @@ tudo toda vez (uma mala direta).
 - Um envio (listas e avulsos somados) e cada lista são limitados pelo setting
   `forward.maxRecipients` (padrão 30).
 - Só admin, como o resto do comando.
+- Na web, **📨 Encaminhar** gerencia as listas e mostra todo envio, uma linha por destino
+  ([Encaminhamento de mensagens](../web.md#encaminhamento-de-mensagens)).
 
 ## Um texto junto da mensagem
 

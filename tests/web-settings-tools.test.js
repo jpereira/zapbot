@@ -46,6 +46,17 @@ test('the page: settings.js after crypto.js; the settings carry their options an
     assert.equal(meta('tts.pitch').min, -12);
 });
 
+test('flows.direct is a list of people: the picker (no groups), and the address book names of the phones saved', async () => {
+    const data = await (await fetch(`${base}/api/lists/settings`, { headers: { cookie } })).json();
+    const section = data.sections[0];
+    assert.equal(section.values[section.ids.indexOf('flows.direct')].people, true);
+    assert.equal(section.values[section.ids.indexOf('tts.engine')].people, undefined);
+    bot.createContact('5521977776666@c.us', 'Fornecedor');
+    const r = await (await fetch(`${base}/api/contacts/names?phones=5521977776666,+55 21 90000-0000,12`, { headers: { cookie } })).json();
+    assert.deepEqual(r.names, { 5521977776666: 'Fornecedor', 5521900000000: null });
+    assert.match(await (await fetch(`${base}/app.js`)).text(), /else if \(meta\.people\) control = phonesPicker\(meta\.value, save\);/);
+});
+
 test('rpc: each RPC/API asked once, ok with what it answered or the error; a key not set is not asked', async (t) => {
     t.mock.method(axios, 'post', async (url, body) => {
         if (url.includes('base.org')) throw Object.assign(new Error('down'), { response: { status: 503 } });

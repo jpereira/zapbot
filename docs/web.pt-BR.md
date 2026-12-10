@@ -142,11 +142,12 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 | Ícone | Seção | Para que serve |
 |---|---|---|
 | 🏠 | Início | O que o bot guarda: armazenamento, contadores, retenção e os últimos 30 dias |
-| 💬 | Histórico | As conversas e suas mensagens, com as apagadas e as editadas marcadas; a aba **Encaminhamentos** do [`/bot +f`](commands/bot.md) |
+| 💬 | Histórico | As conversas e suas mensagens, com as apagadas e as editadas marcadas; a aba **Roteamento de mensagens** do [`/bot +f`](commands/bot.md) |
 | 🏴‍☠️ | Show | O que o [`/show`](commands/show.md) guarda (apagadas, editadas, reações, status, canais) e quem está silenciado |
 | 🖼️ | Mídias | Toda foto, vídeo, áudio, figurinha e documento guardado, por conversa, tipo e período, com o espaço |
 | 👀 | Monitor | Os contatos do [`/monitor`](commands/monitor.md): presença, tempo online, quem ficou online junto e hábitos |
 | 🔎 | Watch | As regras do [`/watch`](commands/watch.md), seus históricos e um teste de cada regra |
+| 📨 | Encaminhar | As #listas do [`/forward`](commands/forward.md) (nova, editar, duplicar, apagar) e o que ele enviou |
 | ⚡ | Atalhos | A lista do [`/alias`](commands/alias.md), com os comandos realçados |
 | 📝 | Notas | Tudo do [`/notes`](commands/notes.md): tags, notas, imagens, tags protegidas |
 | ⏰ | Agenda | O que o [`/cron`](commands/cron.md) tem agendado |
@@ -299,14 +300,28 @@ Só aparece o que o bot tem no banco: o texto das mensagens comuns fica por `cac
 padrão; até 90), e as apagadas, editadas e com reação pela retenção própria de cada uma
 ([`/cache`](commands/cache.md), [`/show`](commands/show.md)). Para guardar mais histórico, aumente esses settings.
 
-### Encaminhamentos
+### Roteamento de mensagens
 
-A aba **↪️ Encaminhamentos**, ao lado das conversas, é o histórico do [`/bot +f`](commands/bot.md): cartões (hoje,
+A aba **↪️ Roteamento de mensagens**, ao lado das conversas, é o histórico do [`/bot +f`](commands/bot.md): cartões (hoje,
 7 e 30 dias, respostas devolvidas, cortadas pelo limite, falhas, a fila de e-mail), os **destinos** (＋ adiciona,
 🗑️ para, com Sim/Não), os encaminhamentos **por dia**, quem e de onde mais, e a **lista** com filtros (status,
 destino, tipo, texto). Uma mensagem abre na conversa dela. Guarda `bot.forward.keepDays` (90).
 
-![A aba Encaminhamentos: os cartões, os destinos, por dia e a lista](assets/web/pt-BR/history-forwards.png)
+![A aba Roteamento de mensagens: os cartões, os destinos, por dia e a lista](assets/web/pt-BR/history-forwards.png)
+
+## Encaminhamento de mensagens
+
+A página **📨 Encaminhar** é o [`/forward`](commands/forward.md) fora do WhatsApp (o envio continua lá: o
+`/forward` precisa da mensagem que ele responde).
+
+- **📋 Listas**: cada `#lista` com a descrição e os membros (👤 pessoas, 👥 grupos, 📧 e-mails). **➕ Nova lista**,
+  ✏️ editar (o nome renomeia, os membros vêm da busca de contatos), 📄 duplicar e 🗑️ apagar (Sim/Não). As regras
+  são as do `/forward -add`: nomes minúsculos com letras, dígitos, `_` e `-`, no máximo `forward.maxRecipients`
+  membros. Abaixo das listas, uma dica (um [`/alias`](commands/alias.md) faz de uma lista uma palavra só:
+  `/alias -q /nopt /forward #nopt`) e os atalhos que já chamam o `/forward` (um clique abre os Atalhos).
+- **📤 Enviados**: todo `/forward`, uma linha por destino: quando, quem digitou, de qual chat, a `#lista`, para quem,
+  o texto (ou o tipo da mídia) e ✔ ou ❌ com o erro. Filtros por período, lista, destino, status e texto. Guarda
+  `forward.keepDays` (90).
 
 ## Notas
 
@@ -671,9 +686,11 @@ dias ou sempre), e o painel à direita lista **as conversas que mais ocupam espa
 
 Um clique abre o **visualizador**: a foto ou o vídeo (o áudio toca), a conversa, quem mandou, a data, o tamanho e a
 legenda, com **←/→** (as setas do teclado também) para as próximas, **💬 Abrir na conversa** (na mensagem),
-**⬇️ Baixar** e **🧹 Liberar este arquivo**. Liberar tira o arquivo do disco; a mensagem fica no histórico, com a mídia
-faltando. **☑️ Selecionar** (ou Shift/Ctrl+clique) escolhe várias para liberar de uma vez. As mensagens apagadas têm
-moldura vermelha tracejada e um 🗑️. Um documento aparece como uma **folha com a extensão** (PDF vermelho, DOC azul, XLS
+**⬇️ Baixar** e **🗑️ Apagar**. Apagar tira o arquivo do disco; a mensagem fica no histórico, com a mídia faltando. Na
+grade, o 🗑️ no canto superior esquerdo de uma miniatura (ao passar o mouse; no celular, sempre) apaga aquela.
+**☑️ Selecionar** (ou Shift/Ctrl+clique) escolhe várias; a barra então tem **Selecionar todos** (todo arquivo do filtro,
+também os que ainda não carregaram), **Apagar todos** (o mesmo, de uma vez) e **Apagar N arquivos**, cada um com
+Sim/Não. As mensagens apagadas têm moldura vermelha tracejada e um 🗑️ no canto superior direito. Um documento aparece como uma **folha com a extensão** (PDF vermelho, DOC azul, XLS
 verde, PPT laranja, ZIP marrom...), e um arquivo que a limpeza tira em menos de um dia tem um ⏳. Um **vídeo mostra um
 quadro dele**, com ▶ e a duração, e uma foto uma cópia pequena (360 px) em vez do arquivo inteiro: os dois são feitos
 na primeira vez que aparecem (ffmpeg e sharp, dois de cada vez) e ficam em `cache/tmp/thumbs`. A busca encontra pelo
@@ -697,7 +714,7 @@ Uma cópia unida tem um 🔗, e o painel das conversas diz o que os arquivos ocu
 
 ![Os arquivos iguais, com o espaço que unir libera](assets/web/pt-BR/gallery-same.png)
 
-![O visualizador: ← → para as próximas, abrir na conversa, baixar ou liberar](assets/web/pt-BR/gallery-viewer.png)
+![O visualizador: ← → para as próximas, abrir na conversa, baixar ou apagar](assets/web/pt-BR/gallery-viewer.png)
 
 ### Sons
 

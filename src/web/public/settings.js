@@ -113,6 +113,12 @@ const settingOptions = (data, key) => {
     const i = section.ids.indexOf(key);
     return i < 0 ? [] : (section.values[i].options ?? []).map(String);
 };
+// What a setting does (the same text of /set <key>)
+const settingDescOf = (data, key) => {
+    const section = data.sections[0];
+    const i = section.ids.indexOf(key);
+    return i < 0 ? '' : section.rows[i][3] ?? '';
+};
 const settingValue = (data, key) => {
     const section = data.sections[0];
     const i = section.ids.indexOf(key);
@@ -300,7 +306,7 @@ function dataTools(data, refresh) {
             el('tbody', {}, r.retention.map(x => {
                 inputs[x.key] ??= el('input', { type: 'number', min: 0, value: x.days, class: 'stool-days', oninput: debounce(count, 500) });
                 return el('tr', {},
-                    el('td', {}, el('code', {}, x.key.replace('cache.', ''))),
+                    el('td', {}, el('code', {}, x.key), el('div', { class: 'wp-desc muted' }, settingDescOf(data, x.key))),
                     el('td', {}, inputs[x.key]),
                     el('td', {}, el('span', { class: x.rows ? 'stool-goes' : 'muted' }, X.of(x.rows, x.total)), x.bytes ? el('span', { class: 'muted' }, ` · ${humanSize(x.bytes)}`) : null,
                         el('div', { class: 'stool-meter' }, el('span', { style: `width:${x.total ? Math.min(100, x.rows / x.total * 100).toFixed(1) : 0}%` }))),

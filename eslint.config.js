@@ -35,19 +35,19 @@ module.exports = [
     },
     {
         // Flows (flows.js) is a classic script after app.js: it uses app.js' helpers, and app.js calls its showFlows
-        files: ['src/web/public/flows.js', 'src/web/public/crypto.js', 'src/web/public/settings.js'],
+        files: ['src/web/public/flows.js', 'src/web/public/crypto.js', 'src/web/public/settings.js', 'src/web/public/forward.js'],
         languageOptions: {
             sourceType: 'script',
             globals: {
                 ...globals.browser, el: 'readonly', api: 'readonly', loadSyntax: 'readonly', cmdHighlight: 'readonly', manage: 'readonly', openForm: 'readonly', confirmBox: 'readonly',
                 messageBox: 'readonly', peoplePicker: 'readonly', fmtFull: 'readonly', state: 'readonly', T: 'readonly', sortableTable: 'readonly', fill: 'readonly', loadBar: 'readonly', busyWhile: 'readonly', barCancelled: 'readonly', cancelButton: 'readonly', showList: 'readonly',
-                settingRow: 'readonly', humanSize: 'readonly', DOCS_URL: 'readonly', settingsTabOf: 'readonly', SETTINGS_TABS: 'readonly', debounce: 'readonly', waText: 'readonly'
+                settingRow: 'readonly', humanSize: 'readonly', DOCS_URL: 'readonly', num: 'readonly', show: 'readonly', settingsTabOf: 'readonly', SETTINGS_TABS: 'readonly', debounce: 'readonly', waText: 'readonly'
             }
         }
     },
     {
         files: ['src/web/public/app.js'],
-        languageOptions: { globals: { ...globals.browser, showFlows: 'readonly', showCrypto: 'readonly', cryptoUi: 'readonly', extraTabOf: 'readonly', settingsExtraTab: 'readonly',
+        languageOptions: { globals: { ...globals.browser, showFlows: 'readonly', showForward: 'readonly', showCrypto: 'readonly', cryptoUi: 'readonly', extraTabOf: 'readonly', settingsExtraTab: 'readonly',
             changedKeys: 'readonly', pageGear: 'readonly' } }
     },
     {
