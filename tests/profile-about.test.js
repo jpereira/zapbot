@@ -77,3 +77,16 @@ test('-set: falha do WhatsApp avisa; quem não é admin é ignorado', async () =
     assert.match((await bot.reply('/profile -s oi', { expectedError: true }))[0], /boom/);
     assert.deepEqual(await bot.reply('/profile -s oi', { de: OTHER.jid, chat: GROUP }), []);
 });
+
+test('-set <url>: the picture of your account from a link (jpg); a page that is not an image is refused', async () => {
+    let picture = null;
+    bot.client.setProfilePicture = async (media) => { picture = media; return true; };
+    bot.network.responder('get', '8.8.4.4/eu.jpg', bot.network.http({ data: Buffer.from('jpg'), headers: { 'content-type': 'image/jpeg' } }));
+    bot.network.responder('get', '8.8.4.4/page', bot.network.http({ data: Buffer.from('<html>'), headers: { 'content-type': 'text/html' } }));
+    assert.deepEqual(await bot.reply('/profile -s http://8.8.4.4/eu.jpg', { chat: OWNER.jid }), ['✅ A foto do seu perfil foi trocada.']);
+    assert.equal(picture.mimetype, 'image/jpeg');
+    assert.deepEqual(messages, [], 'a link is not the About');
+    picture = null;
+    assert.match((await bot.reply('/profile -s http://8.8.4.4/page', { chat: OWNER.jid }))[0], /não é uma imagem/);
+    assert.equal(picture, null);
+});

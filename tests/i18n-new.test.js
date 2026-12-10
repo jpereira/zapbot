@@ -52,7 +52,7 @@ test('/ocr, /tts, /qr, /carbon e /profile -set', async () => {
     assert.deepEqual(await bot.reply('/qr -d'), ['Reply to a photo of a QR Code with /qr -d (or send the photo with /qr -d as the caption).\n💡 _/qr -h for help_']);
     assert.deepEqual(await bot.reply('/carbon -t neon x'), ['❌ Unknown theme "neon". Available: dark, light.']);
     assert.match((await bot.reply('/carbon'))[0], /^\*Usage\*\n`\/carbon /);
-    assert.deepEqual(await bot.reply('/profile -s'), ['Reply to an image with /profile -s (or send the photo with /profile -s as the caption).\n💡 _/profile -h for help_']);
+    assert.deepEqual(await bot.reply('/profile -s'), ['Reply to an image with /profile -s (or send the photo with /profile -s as the caption, or give a link: /profile -s https://.../photo.jpg).\n💡 _/profile -h for help_']);
 });
 
 test('/forward', async () => {

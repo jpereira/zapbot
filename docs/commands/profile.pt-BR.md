@@ -8,14 +8,14 @@ Mostra a foto de perfil de um contato, com o nome que ele tem na **sua agenda** 
 ninguém, mostra a pessoa do privado (no seu próprio privado, o seu perfil) ou, no grupo, a foto do grupo; respondendo uma mensagem, o de quem a escreveu.
 
 ```text
-/profile [-about|-a] [/contato/|@menção|+número]...  ou  /profile -set|-s [texto]
+/profile [-about|-a] [/contato/|@menção|+número]...  ou  /profile -set|-s [url|texto]
 ```
 
 | Opção | Valor | Descrição |
 |---|---|---|
 | *(nenhuma)* | `[/contato/\|@menção\|+número]...` | As pessoas, separadas por espaço: contato da agenda pelo nome ou parte dele (nome com espaço entre `/.../` ou aspas; vários que servem: você escolhe na lista), alguém mencionado com `@` ou um número. Sem ninguém, a pessoa do privado (no seu próprio, o seu perfil), a foto do grupo no grupo, ou o de quem escreveu a mensagem respondida |
 | `-about`, `-a` | | O **recado** (o texto embaixo do nome) das pessoas em vez da foto; sem ninguém, o do privado (no grupo, a descrição do grupo) |
-| `-set`, `-s` | | Troca a foto pela imagem que você respondeu (ou pela foto enviada com `/profile -set` na legenda): a do grupo, no grupo, ou a da sua conta, em qualquer outro chat. Com texto e sem imagem, troca o seu **recado** (veja [O recado](#o-texto-de-recado--about)). Só o dono e os admins, mesmo com o comando delegado |
+| `-set`, `-s` | | Troca a foto pela imagem que você respondeu (ou pela foto enviada com `/profile -set` na legenda, ou pela de um link: jpg, png ou webp, até 5 MB): a do grupo, no grupo, ou a da sua conta, em qualquer outro chat. Com texto e sem imagem, troca o seu **recado** (veja [O recado](#o-texto-de-recado--about)). Só o dono e os admins, mesmo com o comando delegado |
 | `-mask`, `-m` | | Ofusca telefones (10 a 15 dígitos seguidos) na saída desta execução, mantendo os cinco primeiros e os dois últimos. Ex.: `+55219****44` |
 
 A pessoa é buscada como no `-to` ([Destinos](index.md#destinos-contato-grupo-número-ou-e-mail)),
@@ -36,6 +36,7 @@ Para trocar a foto em vez de ver:
 
 ```text
 /profile -s                   → respondendo uma imagem (ou enviando-a com esta legenda)
+/profile -s https://exemplo.com/eu.jpg   → a foto de um link
 ```
 
 - No grupo, troca a foto **do grupo**. O WhatsApp só deixa os admins fazerem isso (a menos que o

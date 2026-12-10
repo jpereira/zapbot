@@ -6,7 +6,7 @@ const { ADMIN } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/profile',
-    usage: '/profile [-about|-a] [/contact/|@mention|+number]...  or  /profile -set|-s [text]',
+    usage: '/profile [-about|-a] [/contact/|@mention|+number]...  or  /profile -set|-s [url|text]',
     aliases: [],
     summary: 'A contact\'s profile picture',
     help: 'A contact\'s profile picture, with the caption Contact: name in your address book <phone>. With nobody, shows the one of the person in the private chat (in your own private chat, yours) or, in a group, the group picture; replying to a message, the one of whoever wrote it. With no picture, or with the picture hidden by the contact\'s privacy, only the text is sent. With -set, changes the picture: the group\'s (in a group, if you are an admin of it) or your account\'s (in any other chat).',
@@ -26,8 +26,8 @@ module.exports = {
         {
             opts: ['set', 's'],
             values: [],
-            desc: 'Changes the picture to the image you replied to (or to the photo sent with /profile -set as the caption): the group\'s, in a group (the bot has to be an admin, unless the group lets everyone edit it), or your account\'s, in any other chat. With text and no image, it changes your **About** (the note under your name) instead: up to 139 characters, no line breaks or invisible characters. Owner and admins only, even if the command was delegated.',
-            ex: ['/profile -s', '/profile -s Busy until Monday'],
+            desc: 'Changes the picture to the image you replied to (or to the photo sent with /profile -set as the caption, or to the one of a link: jpg, png or webp, up to 5 MB): the group\'s, in a group (the bot has to be an admin, unless the group lets everyone edit it), or your account\'s, in any other chat. With text and no image, it changes your **About** (the note under your name) instead: up to 139 characters, no line breaks or invisible characters. Owner and admins only, even if the command was delegated.',
+            ex: ['/profile -s', '/profile -s https://example.com/me.jpg', '/profile -s Busy until Monday'],
             role: ADMIN,
             cron: false
         },

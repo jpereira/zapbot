@@ -268,7 +268,7 @@ module.exports = {
     'profile.aboutTooLong': '❌ O recado tem {n} caracteres; o WhatsApp aceita até {max}.',
     'profile.aboutBadChars': '❌ O recado não pode ter quebra de linha, caracteres de controle nem invisíveis.',
     'profile.aboutSet': '✅ Seu recado agora é: {text}',
-    'profile.setUsage': 'Responda uma imagem com /profile -s (ou envie a foto com /profile -s na legenda).\n💡 _/profile -h para ajuda_',
+    'profile.setUsage': 'Responda uma imagem com /profile -s (ou envie a foto com /profile -s na legenda, ou passe um link: /profile -s https://.../foto.jpg).\n💡 _/profile -h para ajuda_',
     'profile.setDownload': '❌ Não consegui baixar a imagem.',
     'profile.setGroupOk': '✅ Foto do grupo trocada.',
     'profile.setGroupDenied': '🚫 O WhatsApp não me deixou trocar a foto do grupo (só admins podem, a menos que o grupo deixe todos).',
