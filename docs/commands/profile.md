@@ -10,14 +10,14 @@ number. With nobody given, it shows the person in the private chat (in your own 
 profile) or, in a group, the group's picture; when replying to a message, the one who wrote it.
 
 ```text
-/profile [-about|-a] [/contact/|@mention|+number]...  or  /profile -set|-s [text]
+/profile [-about|-a] [/contact/|@mention|+number]...  or  /profile -set|-s [url|text]
 ```
 
 | Option | Value | Description |
 |---|---|---|
 | *(none)* | `[/contact/\|@mention\|+number]...` | The people, separated by spaces: an address book contact by name or part of it (a name with spaces goes between `/.../` or quotes; if several match, you pick from the list), someone mentioned with `@` or a number. With nobody given, the person in the private chat (in your own, your profile), the group's picture in a group, or the one who wrote the message being replied to |
 | `-about`, `-a` | | The **About** text (the note under the name) of the people instead of the photo; with nobody, the one of the private chat (in a group, the group's description) |
-| `-set`, `-s` | | Changes the picture to the image you replied to (or to the photo sent with `/profile -set` as the caption): the group's, in a group, or your account's, in any other chat. With text and no image, it changes your **About** instead (see [The About text](#the-about-text--about)). Owner and admins only, even if the command was delegated |
+| `-set`, `-s` | | Changes the picture to the image you replied to (or to the photo sent with `/profile -set` as the caption, or to the one of a link: jpg, png or webp, up to 5 MB): the group's, in a group, or your account's, in any other chat. With text and no image, it changes your **About** instead (see [The About text](#the-about-text--about)). Owner and admins only, even if the command was delegated |
 | `-mask`, `-m` | | Obfuscates phone numbers (10 to 15 consecutive digits) in this run's output, keeping the first five and the last two. E.g.: `+55219****44` |
 
 The person is looked up like in `-to` ([Destinations](index.md#destinations-contact-group-number-or-email)),
@@ -38,6 +38,7 @@ To change the picture instead of seeing it:
 
 ```text
 /profile -s                   → replying to an image (or sending it with this caption)
+/profile -s https://example.com/me.jpg   → the picture from a link
 ```
 
 - In a group, it changes the **group's** picture. WhatsApp only lets admins do it (unless the group

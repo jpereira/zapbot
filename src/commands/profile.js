@@ -166,17 +166,27 @@ async function showGroup(msg, chatId) {
 }
 
 // -set: the group photo (if WhatsApp lets you touch it) or your account's
-async function swapPhoto(msg, quotedMsg, isGroup) {
-    const origin = [quotedMsg, msg].find(isPhoto);
-    if (!origin) {
-        await msg.reply(t('profile.setUsage'));
-        return;
-    }
-
-    const media = await origin.downloadMedia().catch(() => null);
-    if (!media?.data) {
-        await msg.reply(t('profile.setDownload'));
-        return;
+async function swapPhoto(msg, quotedMsg, isGroup, url = null) {
+    let media;
+    if (url) {
+        // a link to a jpg/png/webp (the same download of /g.photo: never an internal address, up to 5 MB)
+        const image = await require('./group').photoFromUrl(url);
+        if (image.error) {
+            await msg.reply(image.error);
+            return;
+        }
+        media = new MessageMedia(image.mimetype, image.data);
+    } else {
+        const origin = [quotedMsg, msg].find(isPhoto);
+        if (!origin) {
+            await msg.reply(t('profile.setUsage'));
+            return;
+        }
+        media = await origin.downloadMedia().catch(() => null);
+        if (!media?.data) {
+            await msg.reply(t('profile.setDownload'));
+            return;
+        }
     }
 
     try {
@@ -196,8 +206,9 @@ async function cmdProfile({ msg, opts, quotedMsg, chatId, isGroup }) {
     const text = opts.argv.join(' ').trim();
 
     if (opts.given.has('set')) {
-        // With text and no image: the message; otherwise, the photo
-        if (text && ![quotedMsg, msg].some(isPhoto)) await defineMessage(msg, text);
+        // A link: the photo from it; other text and no image: the About; otherwise, the photo
+        if (/^https?:\/\/\S+$/i.test(text)) await swapPhoto(msg, quotedMsg, isGroup, text);
+        else if (text && ![quotedMsg, msg].some(isPhoto)) await defineMessage(msg, text);
         else await swapPhoto(msg, quotedMsg, isGroup);
         return;
     }

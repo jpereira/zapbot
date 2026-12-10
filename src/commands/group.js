@@ -290,4 +290,4 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
     if (answer) await msg.reply(answer);
 }
 
-module.exports = { cmdGroup };
+module.exports = { cmdGroup, photoFromUrl };

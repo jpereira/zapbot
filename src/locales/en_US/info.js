@@ -268,7 +268,7 @@ module.exports = {
     'profile.aboutTooLong': '❌ The About text has {n} characters; WhatsApp takes up to {max}.',
     'profile.aboutBadChars': '❌ The About text can\'t have line breaks, control or invisible characters.',
     'profile.aboutSet': '✅ Your About is now: {text}',
-    'profile.setUsage': 'Reply to an image with /profile -s (or send the photo with /profile -s as the caption).\n💡 _/profile -h for help_',
+    'profile.setUsage': 'Reply to an image with /profile -s (or send the photo with /profile -s as the caption, or give a link: /profile -s https://.../photo.jpg).\n💡 _/profile -h for help_',
     'profile.setDownload': '❌ I could not download the image.',
     'profile.setGroupOk': '✅ Group photo changed.',
     'profile.setGroupDenied': '🚫 WhatsApp did not let me change the group photo (only admins can, unless the group lets everyone).',
