@@ -220,7 +220,7 @@ describe('/bot', () => {
         const lines = r.split('\n').filter(l => /^`[+-]/.test(l)).map(l => l.match(/^`([^`]+)`/)[1]);
         assert.deepEqual(lines, ['-on', '-off', '+a, -a [pessoa...]', '+u, -u [pessoa|grupo...]', '+cmd, -cmd <comandos>',
             '+lim, -lim <N[/período]|comandos>', '-lu [all]', '-lc', '-r [force]', '-y', '-s [<hora>|off]', '-to <destino>',
-            '-info', '-t', '-d [on|off|reset|<texto>]', '+i, -i [quem...]', '-f [off|on|<N>[/<segundos>]]', '-pw <senha|off>', '-lo <senha>', '-fe', '-m']);
+            '-info', '-t', '-d [on|off|reset|<texto>]', '+i, -i [quem...]', '+f, -f <quem...|list|stats [dias]|all> [-in <grupo>]', '-flood [off|on|<N>[/<segundos>]]', '-pw <senha|off>', '-lo <senha>', '-fe', '-m']);
         assert.match(r, /\n`-on` · liga o bot\n/);
         assert.match(r, /\n🔗 https:\/\/jpereira\.github\.io\/zapbot\/pt-BR\/commands\/bot\/$/);
         assert.doesNotMatch(r, /admin, -admin|Argumentos/);

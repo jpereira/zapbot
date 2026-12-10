@@ -47,15 +47,17 @@ async function content(m) {
 // Audio, voice note and sticker do not accept a caption: the text goes before, in another message
 const WITHOUT_CAPTION = new Set(['audio', 'ptt', 'sticker']);
 
+// Returns the messages sent (one, or two: the text and the media without a caption)
 async function sendOnChat(id, { text, media, type }) {
-    if (!media) {
-        await client.sendMessage(id, text);
-    } else if (WITHOUT_CAPTION.has(type)) {
-        if (text) await client.sendMessage(id, text);
-        await client.sendMessage(id, media, { sendAudioAsVoice: type === 'ptt', sendMediaAsSticker: type === 'sticker' });
-    } else {
-        await client.sendMessage(id, media, text ? { caption: text } : {});
+    if (!media) return [await client.sendMessage(id, text)];
+    if (WITHOUT_CAPTION.has(type)) {
+        const first = text ? await client.sendMessage(id, text) : null;
+        const second = await client.sendMessage(id, media, { sendAudioAsVoice: type === 'ptt', sendMediaAsSticker: type === 'sticker' });
+        return [first, second].filter(Boolean);
     }
+    // a document stays a document (a PDF, or a video sent as a file, is not converted)
+    const options = { ...(text ? { caption: text } : {}), ...(type === 'document' ? { sendMediaAsDocument: true } : {}) };
+    return [await client.sendMessage(id, media, options)];
 }
 
 // A single email, with the header (if any), the texts in sequence and all the media attached
@@ -311,4 +313,4 @@ async function cmdForward({ msg, args: typed, opts, quotedMsg }) {
     await completeNotice(msg, notice, t(key, { n: destinations.length, ok: destinations.length - failed, list: lines.join('\n') }));
 }
 
-module.exports = { cmdForward, readPositions, separateText };
+module.exports = { cmdForward, content, readPositions, sendOnChat, sendPerEmail, separateText };

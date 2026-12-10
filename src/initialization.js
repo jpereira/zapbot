@@ -500,6 +500,28 @@ async function initializeDb() {
         )
     `);
 
+    // /bot +f: the history of the forwards (src/botForward.js); a reply to one of sent_ids goes back to origin
+    await dbRun('DROP TABLE IF EXISTS forward_relay');
+    await dbRun(`
+        CREATE TABLE IF NOT EXISTS forward_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            at INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            origin TEXT,
+            origin_name TEXT,
+            sender TEXT,
+            sender_name TEXT,
+            dest TEXT,
+            type TEXT,
+            preview TEXT,
+            message_id TEXT,
+            message_at INTEGER,
+            sent_ids TEXT,
+            error TEXT
+        )
+    `);
+    await dbRun('CREATE INDEX IF NOT EXISTS forward_log_at ON forward_log (at)');
+
     // /status (and /cron -status) posts: to warn about the risk of posting too much (src/commands/status.js)
     await dbRun(`
         CREATE TABLE IF NOT EXISTS status_posts (

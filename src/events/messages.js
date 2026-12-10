@@ -319,6 +319,14 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
         // one runs a command, goes to /watch and to the flows
         if (isHdCopy(msg)) return;
 
+        // /bot +f: a reply to a forwarded message goes back to where it came from, without the prefix
+        await require('../botForward').onReply(msg, { chatId, senderNumber, senderName, messageAt }).catch(err => printError('/bot +f (reply):', err.message));
+        // /bot +f: every message received also goes to the destinations (src/botForward.js); does not hold the rest
+        if (!msg.fromMe) {
+            require('../botForward').onMessage({ msg, chatId, isGroup: Boolean(isGroup), chatName, senderJid, senderNumber, senderName, messageAt })
+                .catch(err => printError('/bot +f:', err.message));
+        }
+
         // The location body contains the base64 thumbnail, not text or a command.
         const written = msgType === 'location' ? '' : joinContinuedLines(withoutInvisible(messageBody).trim());
         // @bot /command (several bots in the group): addressed to this one, it runs, even where the bot does not

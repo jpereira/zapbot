@@ -6,7 +6,7 @@ const { ADMIN } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/bot',
-    usage: '/bot [-on|-off]  or  /bot +a|-a|+u|-u [+cmd|-cmd <commands>] [+limit <N[/period]>] [person...]  or  /bot -status|-info|-test|-reset  or  /bot -denied|-d [on|off|reset|<text>]  or  /bot +i|-i [who...]  or  /bot -flood|-f [off|on|<N>[/<seconds>]]  or  /bot -passwd|-login <password>',
+    usage: '/bot [-on|-off]  or  /bot +a|-a|+u|-u [+cmd|-cmd <commands>] [+limit <N[/period]>] [person...]  or  /bot -status|-info|-test|-reset  or  /bot -denied|-d [on|off|reset|<text>]  or  /bot +i|-i [who...]  or  /bot +f|-f <who...|list|stats> [-in <group>]  or  /bot -flood [off|on|<N>[/<seconds>]]  or  /bot -passwd|-login <password>',
     aliases: [],
     summary: 'Turns the bot on/off and sets who uses the commands',
     help: 'Turns the bot on/off and sets who uses the commands: you and the admins use everything; users, the common commands. Without an option, shows the status (same as -status). -info shows the versions of what it uses.',
@@ -127,10 +127,18 @@ module.exports = {
             cron: false
         },
         {
-            opts: ['flood', 'f'],
+            opts: ['f'],
+            signs: ['+', '-'],
+            values: ['<who...|list|stats [days]|all>', '[-in <group>]'],
+            desc: 'Forwards (+f) every message the bot receives to someone (/contact/, /group/, @mention, +number, an email or $me), with a prefix of who sent it (setting bot.forward.prefix: {name}, {number}, {chat}, {time}). The private chats; -in /Group/ (or #N of /g.list) adds a group. -f stops (all: everything), +f list shows (with the counts), +f stats [7d] the totals; the history is also in the web (History › Forwards). Never yours, the bot\'s own, the destination\'s own, the status or the chats ignored with +i. Over bot.forward.maxPerMinute a minute, one "+N messages" line; to an email, the messages go together every bot.forward.emailMinutes.',
+            ex: ['/bot +f /Maria Silva/', '/bot +f /Maria/ -in /Família/', '/bot +f fulano@example.com', '/bot +f list', '/bot +f stats 30d', '/bot -f /Maria Silva/', '/bot -f all'],
+            cron: false
+        },
+        {
+            opts: ['flood'],
             values: ['[off|on|<N>[/<seconds>]]'],
             desc: 'The flood protection: how many times a non-admin can repeat the same command within an interval (settings bot.flood.maxCommandRepeated and bot.flood.intervalCommand). Without a value, shows it; off turns it off; on brings back the defaults (3 times in 2 seconds); N changes the maximum and N/S also the interval in seconds.',
-            ex: ['/bot -flood', '/bot -f 5/10', '/bot -f off'],
+            ex: ['/bot -flood', '/bot -flood 5/10', '/bot -flood off'],
             cron: false
         },
         {

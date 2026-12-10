@@ -150,6 +150,37 @@ const SETTINGS_SCHEMA = {
         default: 3,
         type: 'number', min: 0, max: 100,
     },
+    // /bot +f: every message the bot receives goes to these destinations (src/botForward.js)
+    'bot.forward': {
+        default: [],
+        type: 'list',
+        // "<dest>" (the private chats) or "<dest>|<group id>" (that group): dest is a WhatsApp id or an email
+        item: (v) => {
+            const entry = require('./botForward').entryOf(v);
+            if (!entry) throw new Error(t('adm.bot.forwardBad', { v }));
+            return entry;
+        }
+    },
+    // An email destination of /bot +f: the messages queue and go together in one email every this many minutes
+    'bot.forward.emailMinutes': {
+        default: 15,
+        type: 'number', min: 1, max: 1440,
+    },
+    // More than this a minute from one chat to one destination: the rest becomes one "+N messages" line
+    // How many days the history of /bot +f (the web, /bot +f stats) keeps
+    'bot.forward.keepDays': {
+        default: 90,
+        type: 'number', min: 1, max: 3650,
+    },
+    'bot.forward.maxPerMinute': {
+        default: 10,
+        type: 'number', min: 1, max: 600,
+    },
+    // What goes before each forwarded message: {name}, {number}, {chat}, {time}; off: nothing
+    'bot.forward.prefix': {
+        default: '↪️ *{name}* (+{number}) · {chat}',
+        type: 'string',
+    },
     'bot.ignore': {
         default: [],
         type: 'list',
