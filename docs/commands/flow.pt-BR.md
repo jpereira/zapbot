@@ -1,4 +1,4 @@
-# `/flow` · owner
+# `/flow` · admin
 
 🤖 O atendimento automático: os fluxos atendem quem escreve para o bot como o atendimento de uma empresa
 ("Digite 1 para Vendas"), com perguntas, um atendente humano (com a conversa espelhada para ele),
@@ -34,7 +34,12 @@ e a fila de atendimento humano.
 
 Numa conversa, o cliente digita `0` para ver o menu de novo, `#` para um humano, `sair` para encerrar e
 `parar` para sair de vez (as palavras são definidas em cada fluxo e no `flows.optOutWords`). Você e os admins
-nunca caem num fluxo sem querer: só o `-test` coloca você em um. Tudo sobre como um fluxo funciona está em
+nunca caem num fluxo sem querer: só o `-test` coloca você em um.
+
+Os admins também usam o `/flow`. O `-test` de um admin roda no privado dele com o bot (nunca num grupo nem no
+seu), e o `-reset` fica só com o dono: quem pediu para parar não volta a receber por causa de um admin.
+
+Tudo sobre como um fluxo funciona está em
 [Atendimento automático](../flows.md).
 
 **Contatos diretos** (`flows.direct`): um fornecedor, a família, um amigo que escreve no número da empresa. As

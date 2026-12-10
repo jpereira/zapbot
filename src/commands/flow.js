@@ -165,8 +165,11 @@ async function cmdFlow({ msg, opts, args }) {
     if (o.test) {
         const flow = await target(msg, text);
         if (!flow) return;
+        // the owner tests in their own private chat; an admin in theirs with the bot (never in the owner's, nor in a group)
+        const chatId = msg.fromMe ? client.info.wid._serialized : msg.from;
+        if (!msg.fromMe && chatId.endsWith('@g.us')) return msg.reply(t('flows.cmd.testPrivate'));
         await msg.reply(t('flows.cmd.testing', { name: flow.name }));
-        return require('../flows/engine').startTest(flow, client.info.wid._serialized);
+        return require('../flows/engine').startTest(flow, chatId, msg.fromMe ? null : (msg._data?.notifyName || null));
     }
     if (o.stats) {
         const m = text.match(/^(.*?)(?:\s+(\d{1,3}))?$/);

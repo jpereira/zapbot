@@ -106,6 +106,21 @@ describe('a conversation', () => {
         assert.equal((await say('oi'))[0], 'Olá Carlos!');
     });
 
+    test('an admin runs /flow, tests in their own private chat, but never undoes a stop', async () => {
+        const flow = await addFlow(SALES);
+        await bot.setSetting('bot.admins', ['5521977776666']);
+        try {
+            assert.match((await bot.reply('/flow -l', { chat: CUSTOMER, de: CUSTOMER }))[0], /Vendas/);
+            assert.match((await bot.reply('/flow -reset +5521977776666', { chat: CUSTOMER, de: CUSTOMER }))[0], /dono/i);
+            await bot.reply(`/flow -test #${flow.id}`, { chat: CUSTOMER, de: CUSTOMER });
+            const session = await store.sessionOf(CUSTOMER);
+            assert.ok(session?.test, 'the test runs in the admin\'s chat');
+            assert.equal(await store.sessionOf(bot.client.info.wid._serialized), null, 'never in the owner\'s');
+        } finally {
+            await bot.setSetting('bot.admins', []);
+        }
+    });
+
     test('you and the admins never fall into a flow; a flooding chat is ignored', async () => {
         await addFlow({ ...SALES, trigger: { any: true, where: 'both' }, settings: { groupsOptIn: true }, nodes: SALES.nodes.map(x => (x.id === 'menu' ? { ...x, maxInvalid: 100 } : x)) });
         assert.deepEqual((await bot.deliver(bot.createMessage({ text: 'oi', chat: OWNER }))).length, 0, 'you');
