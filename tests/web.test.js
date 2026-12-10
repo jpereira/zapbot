@@ -1036,6 +1036,19 @@ describe('changing things from the page (shortcuts, alerts, /watch, monitor, sch
             await manage({ section: 'schedule', op: 'toggle', id: row.id });
             assert.equal((await bot.dbGet('SELECT paused AS p FROM schedules')).p, 1);
             assert.equal((await manage({ section: 'schedule', op: 'delete', id: row.id })).status, 200);
+
+            // a time already past: "daily at 05:00" saved in the afternoon goes to tomorrow, never out at once
+            const past = Date.now() - 11 * 3_600_000;
+            assert.equal((await manage({ section: 'schedule', op: 'add', kind: 'agendar', text: 'cedo', dueAt: past, repeat: 'daily' })).status, 200);
+            const daily = await bot.dbGet("SELECT due_at FROM schedules WHERE text = 'cedo'");
+            assert.ok(daily.due_at > Date.now() && daily.due_at <= Date.now() + 86_400_000, 'the next one to come');
+            const hm = (ms) => new Date(ms).toTimeString().slice(0, 5);
+            assert.equal(hm(daily.due_at), hm(past), 'the same time of day');
+            // once: refused when past; "now" (within 5 min) goes
+            const once = await manage({ section: 'schedule', op: 'add', kind: 'agendar', text: 'ontem', dueAt: past, repeat: '' });
+            assert.equal(once.status, 400);
+            assert.match(once.body.error, /already passed/);
+            assert.equal((await manage({ section: 'schedule', op: 'add', kind: 'agendar', text: 'agora', dueAt: Date.now() - 60_000, repeat: '' })).status, 200);
         } finally {
             delete bot.client.info;
         }
