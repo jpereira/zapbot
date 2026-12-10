@@ -323,7 +323,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/games`](games.md) | | `user` | Group games: magic 8 ball, truth, dare and trivia |
 | [`/get`](get.md) | | `user` | Downloads video/audio from social networks or from the replied media |
 | [`/giphy`](giphy.md) | | `user` | GIPHY GIF by tag, URL, or ID, sent looping |
-| [`/goodbye`](goodbye.md) | | `admin` · delegable | Message when someone leaves the group (per group; `{name}`, `{group}`) |
+| [`/goodbye`](goodbye.md) | | `admin` · delegable | Message to whoever leaves the group, in private (per group; `{name}`, `{group}`) |
 | [`/gpt`](gpt.md) | | `admin` · delegable | Asks ChatGPT (OpenAI); `-img`, `-gif`, `-voice`, `-prices`, `-usage`, and `-status` (bytes, tokens, cost, and balance) |
 | [`/group`](group.md) | | `admin` · delegable | Shows and changes the group: name, description, photo, who can send, edit and add; `-send admins -for 30m` closes it for a while |
 | [`/help`](help.md) | | `user` | Help menu, only with the commands the requester can use |

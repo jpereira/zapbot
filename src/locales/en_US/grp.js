@@ -203,7 +203,7 @@ module.exports = {
     'greetings.kind.welcome': 'welcome',
     'greetings.kind.goodbye': 'goodbye',
     'greetings.welcomeDefault': '👋 Welcome to {group}, {name}!',
-    'greetings.goodbyeDefault': '👋 {name} left {group}.',
+    'greetings.goodbyeDefault': '👋 {name}, you left {group}. Come back anytime!',
     'greetings.set': '✅ The {kind} message is on in this group:\n\n{text}',
     'greetings.off': '🔕 The {kind} message is off in this group.',
     'greetings.none': '🔕 This group has no {kind} message.\n💡 _Turn it on with {cmd} -on (default text) or {cmd} <text>_',

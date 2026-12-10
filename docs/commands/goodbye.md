@@ -4,7 +4,8 @@ Role `admin`: only you and the extra admins. You or an admin can grant it to a p
 `/bot +u +cmd /goodbye` ([Delegating](index.md#delegating-an-admin-command)).
 
 Groups only (anywhere else it replies `Only usable inside groups.`). The message the bot sends in
-the group when someone leaves (or is removed). It is **per group**, and it only exists where you turned it on. See
+private to whoever leaves the group (or is removed): it doesn't go to the group, the person is no
+longer there. It is **per group**, and it only exists where you turned it on. See
 also [`/welcome`](welcome.md).
 
 ```text
@@ -20,14 +21,14 @@ also [`/welcome`](welcome.md).
 
 ```text
 /goodbye                         → shows this group's message
-/goodbye {name} left {group}.
+/goodbye Bye {name}, thanks for being in {group}! 👋
 /goodbye -on                     → the default text
 /goodbye -t                   → preview
 /goodbye -off                    → turns it off
 ```
 
 - `{name}` is the person and `{group}`, the group name. In the message, `{name}` becomes the person's name in your address book (or the number).
-- The default text is `👋 {name} left {group}.` (in the language of `zapbot.lang`).
+- The default text is `👋 {name}, you left {group}. Come back anytime!` (in the language of `zapbot.lang`).
 - The bot's own account entering a group doesn't trigger it.
 - It depends on the WhatsApp events of the account, so it works in the groups where your account
   is a member.

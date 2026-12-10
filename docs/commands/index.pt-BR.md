@@ -322,7 +322,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/games`](games.md) | | `user` | Jogos de grupo: bola 8 mágica, verdade, desafio e quiz |
 | [`/get`](get.md) | | `user` | Baixa vídeo/áudio de redes sociais ou da mídia respondida |
 | [`/giphy`](giphy.md) | | `user` | GIF do GIPHY por tag, URL ou ID, enviado em loop |
-| [`/goodbye`](goodbye.md) | | `admin` · delegável | Mensagem quando alguém sai do grupo (por grupo; `{name}`, `{group}`) |
+| [`/goodbye`](goodbye.md) | | `admin` · delegável | Mensagem a quem sai do grupo, no privado (por grupo; `{name}`, `{group}`) |
 | [`/gpt`](gpt.md) | | `admin` · delegável | Pergunta ao ChatGPT (OpenAI); `-img`, `-gif`, `-voice`, `-prices`, `-usage` e `-status` (bytes, tokens, custo e saldo) |
 | [`/group`](group.md) | | `admin` · delegável | Mostra e muda o grupo: nome, descrição, foto, quem pode enviar, editar e adicionar; `-send admins -for 30m` fecha por um tempo |
 | [`/help`](help.md) | | `user` | Menu de ajuda, só com os comandos que quem pediu pode usar |

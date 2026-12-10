@@ -1,10 +1,10 @@
 {
-  "summary": "Mensagem quando alguém sai do grupo",
+  "summary": "Mensagem a quem sai do grupo, no privado",
   "usage": "/goodbye [-on|-off|-test|-t] [<texto>]",
-  "help": "Define a mensagem que o bot manda no grupo quando alguém sai (ou é removido). Vale por grupo: sem nada, mostra a deste grupo. {name} é a pessoa e {group}, o nome do grupo. Só funciona em grupos.",
+  "help": "Define a mensagem que o bot manda no privado de quem sai do grupo (ou é removido). Vale por grupo: sem nada, mostra a deste grupo. {name} é a pessoa e {group}, o nome do grupo. Só funciona em grupos.",
   "ex": [
     "/goodbye",
-    "/goodbye {name} saiu do {group}. 👋",
+    "/goodbye Tchau {name}, obrigado por participar do {group}! 👋",
     "/goodbye -off"
   ],
   "cmd_opts": [
