@@ -83,7 +83,7 @@ const STATIC = {
     // The installable app (PWA): the service worker (the push notices and the page offline), its manifest and icons
     '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
     '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
-    '/icon.svg': ['icon.svg', 'image/svg+xml'],
+    '/logo.png': ['logo.png', 'image/png'],
     '/icon-192.png': ['icon-192.png', 'image/png'],
     '/icon-512.png': ['icon-512.png', 'image/png']
 };
