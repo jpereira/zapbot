@@ -507,8 +507,8 @@ describe('the tries of the forms', () => {
 });
 
 describe('the installable page', () => {
-    test('service worker, manifest and icons; the CSP allows them', async () => {
-        for (const [route, type] of [['/sw.js', /javascript/], ['/manifest.webmanifest', /manifest\+json/], ['/icon-192.png', /png/], ['/icon-512.png', /png/], ['/icon.svg', /svg/]]) {
+    test('service worker, manifest, icons and logo; the CSP allows them', async () => {
+        for (const [route, type] of [['/sw.js', /javascript/], ['/manifest.webmanifest', /manifest\+json/], ['/icon-192.png', /png/], ['/icon-512.png', /png/], ['/logo.png', /png/]]) {
             const r = await get(route, null);
             assert.equal(r.status, 200, route);
             assert.match(r.headers.get('content-type'), type);

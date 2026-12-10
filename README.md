@@ -1,8 +1,8 @@
 # 🤖 ZapBot v1.0.29 (devel)
 
 <p align="center">
-  <img src="docs/assets/logo.png" alt="ZapBot logo: an angel robot with a halo and wings, winking and
-  giving a thumbs up in a green chat bubble, with a little demon face peeking from the side" width="320">
+  <img src="docs/assets/logo.png" alt="ZapBot logo: a smiling robot with headphones, juggling icons of chat, sync, Bitcoin, charts,
+  schedule and forward, over the name ZapBot in white and green" width="320">
 </p>
 
 <p align="center">

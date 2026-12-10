@@ -560,7 +560,7 @@ function showLogin(message = '') {
                 input.select();
             }
         }
-    } }, el('div', { class: 'brand' }, el('h1', {}, 'ZapBot'), state.label ? el('div', { class: 'instance-label' }, state.label) : null,
+    } }, el('div', { class: 'brand' }, el('h1', {}, el('img', { src: '/logo.png', alt: 'ZapBot', class: 'login-logo' })), state.label ? el('div', { class: 'instance-label' }, state.label) : null,
         state.version ? el('div', { class: 'version' }, state.version) : null), userInput, input, codeInput, robotBox, submit, error);
     root.replaceChildren(el('div', { class: 'login' }, form));
     userInput.focus();
@@ -3462,7 +3462,7 @@ function showSetup(token) {
         try { localStorage.removeItem('zb_onboarding_hidden'); } catch { /* only a convenience */ }
         setupMailStep();
     } },
-    el('div', { class: 'setup-logo' }, el('img', { src: '/icon.svg', alt: '' })),
+    el('div', { class: 'setup-logo' }, el('img', { src: '/logo.png', alt: 'ZapBot' })),
     el('h1', {}, S.title),
     el('p', { class: 'muted' }, S.intro),
     setupSteps(0),
@@ -3479,7 +3479,7 @@ function showSetup(token) {
 
 const setupSteps = (current) => el('ol', { class: 'setup-steps' }, T.setup.steps.map((step, i) => el('li', { class: i < current ? 'done' : i === current ? 'on' : '' }, step)));
 const setupCard = (...children) => root.replaceChildren(el('div', { class: 'setup' }, el('div', { class: 'setup-card' },
-    el('div', { class: 'setup-logo' }, el('img', { src: '/icon.svg', alt: '' })), ...children)));
+    el('div', { class: 'setup-logo' }, el('img', { src: '/logo.png', alt: 'ZapBot' })), ...children)));
 
 // Step 2: the email (SMTP and IMAP), right after the access; saved as zapbot.email.* (skippable: First steps remind it)
 async function setupMailStep() {
@@ -3566,7 +3566,7 @@ async function setupWhatsAppStep() {
 function showSetupMissing() {
     const S = T.setup;
     root.replaceChildren(el('div', { class: 'setup' }, el('div', { class: 'setup-card' },
-        el('div', { class: 'setup-logo' }, el('img', { src: '/icon.svg', alt: '' })),
+        el('div', { class: 'setup-logo' }, el('img', { src: '/logo.png', alt: 'ZapBot' })),
         el('h1', {}, S.title), el('p', {}, S.missing), el('pre', { class: 'setup-cmd' }, 'docker logs zapbot | grep -A2 "configure the access"'),
         el('p', { class: 'muted' }, S.missingWhatsApp))));
 }

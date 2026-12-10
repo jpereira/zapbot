@@ -4,9 +4,9 @@
  *  - offline: the page itself and the notes the server marked X-Offline (never a protected tag) answer from the cache
  *    when the network fails; online, everything comes from the network first (a deploy shows at once)
  */
-const SHELL = 'zb-shell-v1';
+const SHELL = 'zb-shell-v2';
 const DATA = 'zb-data';
-const SHELL_FILES = ['/', '/app.js', '/flows.js', '/crypto.js', '/style.css', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
+const SHELL_FILES = ['/', '/app.js', '/flows.js', '/crypto.js', '/style.css', '/manifest.webmanifest', '/logo.png', '/icon-192.png'];
 const OFFLINE_DATA = /^\/api\/(?:session|notes\/tags|notes|notes\/media)$/;
 
 self.addEventListener('install', (event) => {
