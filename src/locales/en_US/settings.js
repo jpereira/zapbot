@@ -9,6 +9,7 @@ module.exports = {
     'setting.desc.wallets.max': 'At most this many wallets in /wallet (an address on many chains counts as one).',
     'setting.desc.wallets.retentionDays': 'Days the movements of the wallets of /wallet are kept in the database.',
     'setting.desc.flows.enabled': 'The automatic service (/flow): off, no flow starts nor answers (the open conversations wait).',
+    'setting.desc.flows.examples': 'The Flows examples the bot already created (off, with "🧪 Example" in the name; once each: one you removed doesn\'t come back). Remove a name to create it again, on the next boot.',
     'setting.desc.flows.expireMinutes': 'Minutes without an answer to close a conversation of a flow (each flow can have its own).',
     'setting.desc.flows.humanHours': 'Hours the bot stays quiet in a conversation handed to a human (each new reply of the agent counts again).',
     'setting.desc.flows.maxPerMinute': 'At most this many messages of a flow per chat each minute (against a loop and a WhatsApp block).',

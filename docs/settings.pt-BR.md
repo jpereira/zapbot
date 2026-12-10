@@ -76,6 +76,7 @@ em português).
 | `defi.solana.rpc` | URL | `https://api.mainnet-beta.solana.com` | RPC da Solana usado pelo [`/defi`](commands/defi.md#rpc-da-solana). Exibido mascarado (a URL costuma levar a chave) |
 | `draw.footer` | on/off | `on` | Acrescenta a dica "💡 Desenhado por ChatGPT" no aviso "imagem gerada abaixo" do /draw e do /gpt -img e -gif. O -quiet (-q) esconde na chamada. |
 | `flows.enabled` | on/off | `on` | O [atendimento automático](flows.md) ([`/flow`](commands/flow.md)): desligado, nenhum fluxo começa nem responde (as conversas abertas esperam) |
+| `flows.examples` | lista | *(vazio)* | Os exemplos de Fluxos que o bot já criou (desligados, com "🧪 Exemplo" no nome; uma vez cada: um que você apagou não volta). Apague o nome para criar de novo, no próximo boot. |
 | `flows.expireMinutes` | 1–1440 | `30` | Minutos sem resposta para encerrar uma conversa de um fluxo (cada fluxo pode ter o seu) |
 | `flows.humanHours` | 1–168 | `4` | Horas em que o bot fica quieto numa conversa passada para um humano (cada nova resposta do atendente conta de novo) |
 | `flows.maxPerMinute` | 1–60 | `12` | No máximo esta quantidade de mensagens de um fluxo por chat a cada minuto (contra laço e bloqueio do WhatsApp) |

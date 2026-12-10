@@ -9,6 +9,7 @@ module.exports = {
     'setting.desc.wallets.max': 'No máximo esta quantidade de carteiras no /wallet (um endereço em várias redes conta uma).',
     'setting.desc.wallets.retentionDays': 'Dias em que os movimentos das carteiras do /wallet ficam no banco.',
     'setting.desc.flows.enabled': 'O atendimento automático (/flow): desligado, nenhum fluxo começa nem responde (as conversas abertas esperam).',
+    'setting.desc.flows.examples': 'Os exemplos de Fluxos que o bot já criou (desligados, com "🧪 Exemplo" no nome; uma vez cada: um que você apagou não volta). Apague o nome para criar de novo, no próximo boot.',
     'setting.desc.flows.expireMinutes': 'Minutos sem resposta para encerrar uma conversa de um fluxo (cada fluxo pode ter o seu).',
     'setting.desc.flows.humanHours': 'Horas em que o bot fica quieto numa conversa passada para um humano (cada nova resposta do atendente conta de novo).',
     'setting.desc.flows.maxPerMinute': 'No máximo esta quantidade de mensagens de um fluxo por chat a cada minuto (contra laço e bloqueio do WhatsApp).',
