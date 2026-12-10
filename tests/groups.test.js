@@ -42,6 +42,63 @@ describe('/join', () => {
     });
 });
 
+test('/join: acceptInvite quebrado no WhatsApp Web (módulo sumido): entra pelo caminho de reserva', async () => {
+    const saved = { acceptInvite: bot.client.acceptInvite, pupPage: bot.client.pupPage };
+    let asked = null;
+    bot.client.acceptInvite = async () => { throw new TypeError("Cannot read properties of undefined (reading 'joinGroupViaInvite')"); };
+    bot.client.pupPage = { evaluate: async (fn, o) => { asked = o; return { ok: true, value: { gid: '120363000000000009@g.us' }, via: 'WAWebGroupQueryJob.joinGroupViaInvite' }; } };
+    try {
+        assert.equal((await bot.reply(`/join https://chat.whatsapp.com/${CODE}`))[0], '✅ Entrei em 👥 Churrasco');
+        assert.equal(asked.fn, 'joinGroupViaInvite');
+        assert.deepEqual(asked.args, [CODE]);
+        assert.deepEqual(asked.bundles, ['WAWebGroupInviteLinkDrawerLoadable']);
+    } finally {
+        Object.assign(bot.client, saved);
+    }
+});
+
+describe('/join respondendo a uma mensagem com links de grupo', () => {
+    const OTHER_CODE = 'XyZxYzXyZxYzXyZxYzXyZx';
+    const REVOKED = 'LRNSZOohrxLIB9xIMigcCN';
+    const quoted = (text) => bot.createMessage({ text, de: OTHER.jid });
+    const MESSAGE = `📝 You joined with an invite link\n\nSupport Group - https://chat.whatsapp.com/${CODE}\nOfficial website: https://mybotsapp.com\n` +
+        `Spam chat: https://chat.whatsapp.com/${OTHER_CODE}\nOld: chat.whatsapp.com/${REVOKED}\n💡 Lido por Tesseract`;
+
+    beforeEach(() => bot.client.invites.set(OTHER_CODE, { id: '120363000000000010@g.us', subject: 'Spam', size: 3 }));
+
+    test('um link válido (os outros inválidos): entra direto; /g.join também', async () => {
+        const msg = quoted(`veja: https://chat.whatsapp.com/${CODE} e chat.whatsapp.com/${REVOKED}`);
+        assert.equal((await bot.reply('/join', { quoted: msg }))[0], '✅ Entrei em 👥 Churrasco');
+        assert.equal((await bot.reply('/g.join', { quoted: msg }))[0], '✅ Entrei em 👥 Churrasco');
+        assert.deepEqual(bot.client.inputs, [CODE, CODE]);
+    });
+
+    test('vários: a lista numerada (o inválido marcado) e entra no nº respondido', async () => {
+        const before = bot.client.sent.length;
+        const command = bot.reply('/join', { quoted: quoted(MESSAGE) });
+        const listed = () => bot.client.sent.slice(before).find(e => String(e.content).startsWith('👥 *2 grupos*'));
+        for (let i = 0; i < 200 && !listed(); i++) await new Promise(setImmediate);
+        const list = String(listed()?.content);
+        assert.match(list, /1\. 👥 \*Churrasco\* · 7 participantes\n2\. 👥 \*Spam\* · 3 participantes\n❌ https:\/\/chat\.whatsapp\.com\/LRNSZOohrxLIB9xIMigcCN: convite inválido/);
+        await bot.reply('2');
+        const replies = await command;
+        assert.equal(replies.at(-1), '✅ Entrei em 👥 Spam');
+        assert.deepEqual(bot.client.inputs, [OTHER_CODE]);
+    });
+
+    test('-info respondendo: todos os grupos, sem entrar', async () => {
+        const [r] = await bot.reply('/join -info', { quoted: quoted(MESSAGE) });
+        assert.match(r, /👥 \*Churrasco\*[\s\S]*👥 \*Spam\*[\s\S]*❌ https:\/\/chat\.whatsapp\.com\/LRNSZOohrxLIB9xIMigcCN/);
+        assert.deepEqual(bot.client.inputs, []);
+    });
+
+    test('sem link na mensagem respondida; só inválidos; texto com vários links depois do /join', async () => {
+        assert.match((await bot.reply('/join', { quoted: quoted('bom dia, tudo bem?') }))[0], /não tem link de grupo/);
+        assert.match((await bot.reply('/join', { quoted: quoted(`chat.whatsapp.com/${REVOKED}`) }))[0], /Convite inválido, expirado/);
+        assert.equal((await bot.reply(`/join entra nesse https://chat.whatsapp.com/${CODE} e no chat.whatsapp.com/${REVOKED}`))[0], '✅ Entrei em 👥 Churrasco');
+    });
+});
+
 describe('/leave', () => {
     beforeEach(() => bot.createGroup(WORK, 'Trabalho', [bot.OWNER.jid, OTHER.jid]));
 

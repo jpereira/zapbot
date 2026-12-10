@@ -26,7 +26,7 @@ const { textItems } = require('./set');
  * the numbers of another's
  */
 const lastLists = new Map();
-const { authorOf } = require('../choices');
+const { authorOf, waitChoice } = require('../choices');
 
 // "/Grupo L200/" or "'Grupo L200'" → "Grupo L200" (as in /mute)
 const withoutDelimiters = (text) => text.trim()
@@ -118,42 +118,101 @@ async function groupByNumber(msg, n) {
     return list[Number(n) - 1] ?? null;
 }
 
-async function cmdJoin({ msg, opts }) {
+// Every invite code in a text (each chat.whatsapp.com/<code>), in order and without repeats
+function inviteCodesIn(text) {
+    const codes = [...String(text ?? '').matchAll(/(?:https?:\/\/)?chat\.whatsapp\.com\/(?:invite\/)?([\w-]{16,32})/gi)].map(m => m[1]);
+    return [...new Set(codes)];
+}
+
+const MAX_LINKS = 10;
+const linkOf = (code) => `https://chat.whatsapp.com/${code}`;
+
+// The invite's group: { code, name, size, desc } or { code, invalid: true }
+async function inviteInfo(code) {
+    try {
+        const info = await client.getInviteInfo(code);
+        return { code, name: info?.subject || t('grp.join.unnamed'), size: info?.size ?? info?.participants?.length, desc: info?.desc };
+    } catch (e) {
+        printInfo(`[JOIN] invite ${code} not resolved:`, e.message);
+        return { code, invalid: true };
+    }
+}
+
+const participants = (n) => (n ? t('grp.join.participants', { n: n === 1 ? 1 : 2, count: n }) : null);
+
+// -info: the group of the invite, without joining
+function infoText(info) {
+    if (info.invalid) return t('grp.join.invalidItem', { link: linkOf(info.code) });
+    return [
+        `👥 *${info.name}*`,
+        info.size && `👤 ${participants(info.size)}`,
+        info.desc && `📝 ${info.desc}`,
+        t('grp.join.enterHint', { arg: linkOf(info.code) })
+    ].filter(Boolean).join('\n');
+}
+
+/*
+ * Joins by the invite: whatsapp-web.js' acceptInvite, else the same function looked for in WhatsApp Web (its
+ * WAWebGroupInviteJob is gone in some versions: "reading 'joinGroupViaInvite'")
+ */
+async function acceptInvite(code) {
+    try {
+        return await client.acceptInvite(code);
+    } catch (err) {
+        printInfo('[JOIN] acceptInvite failed, trying the fallback:', err.message);
+        const { INVITE_BUNDLE, callWaFunction } = require('../waFallback');
+        const r = await callWaFunction({
+            modules: ['WAWebGroupInviteJob', 'WAWebGroupQueryJob'], bundles: [INVITE_BUNDLE],
+            fn: 'joinGroupViaInvite', args: [code], filter: '(group|invite)'
+        });
+        if (r.ok) return r.value?.gid ?? r.value;
+        throw err;
+    }
+}
+
+async function joinInvite(msg, info) {
+    try {
+        await acceptInvite(info.code);
+    } catch (e) {
+        printError(`[JOIN] did not join "${info.name}":`, e.message);
+        return msg.reply(t('grp.join.failed', { name: info.name, reason: e.message || t('grp.refused') }));
+    }
+    printInfo(`[JOIN] joined "${info.name}"`);
+    await msg.reply(t('grp.join.joined', { name: info.name }));
+}
+
+/*
+ * The links come from the text (one or several, among other text) or, with no text and replying, from the replied
+ * message (its text or caption: a message passed on, an image read by /ocr). One valid group: joins it. Several:
+ * the numbered list (the invalid ones marked) and you reply with the no.
+ */
+async function cmdJoin({ msg, opts, quotedMsg }) {
     if (opts.opt.list) return listGroups(msg);
 
     const text = opts.argv.join(' ').trim();
-    if (!text) return msg.reply(commandUsage('/join'));
-
-    const code = inviteCode(text);
-    if (!code) return msg.reply(t('grp.join.badLink'));
-
-    let info;
-    try {
-        info = await client.getInviteInfo(code);
-    } catch (e) {
-        printInfo(`[JOIN] invite ${code} not resolved:`, e.message);
-        return msg.reply(t('grp.join.badInvite'));
-    }
-    const name = info?.subject || t('grp.join.unnamed');
-
-    if (opts.opt.info) {
-        const n = info?.size ?? info?.participants?.length;
-        return msg.reply([
-            `👥 *${name}*`,
-            n && `👤 ${t('grp.join.participants', { n: n === 1 ? 1 : 2, count: n })}`,
-            info?.desc && `📝 ${info.desc}`,
-            t('grp.join.enterHint', { arg: text.replace(/^-\w+\s+/, '') })
-        ].filter(Boolean).join('\n'), undefined, { linkPreview: false });
+    let codes = inviteCodesIn(text);
+    if (!codes.length && text && inviteCode(text)) codes = [inviteCode(text)];
+    if (!codes.length && !text && quotedMsg) codes = inviteCodesIn([quotedMsg.body, quotedMsg.caption].filter(Boolean).join('\n'));
+    if (!codes.length) {
+        if (text) return msg.reply(t('grp.join.badLink'));
+        return msg.reply(quotedMsg ? t('grp.join.noLinks') : commandUsage('/join'));
     }
 
-    try {
-        await client.acceptInvite(code);
-    } catch (e) {
-        printError(`[JOIN] did not join "${name}":`, e.message);
-        return msg.reply(t('grp.join.failed', { name, reason: e.message || t('grp.refused') }));
-    }
-    printInfo(`[JOIN] joined "${name}"`);
-    await msg.reply(t('grp.join.joined', { name }));
+    const infos = await Promise.all(codes.slice(0, MAX_LINKS).map(inviteInfo));
+    if (opts.opt.info) return msg.reply(infos.map(infoText).join('\n\n'), undefined, { linkPreview: false });
+
+    const valid = infos.filter(i => !i.invalid);
+    if (!valid.length) return msg.reply(t('grp.join.badInvite'));
+    if (valid.length === 1) return joinInvite(msg, valid[0]);
+
+    const lines = infos.map(i => (i.invalid ? t('grp.join.invalidItem', { link: linkOf(i.code) })
+        : `${valid.indexOf(i) + 1}. 👥 *${i.name}*${i.size ? ` · ${participants(i.size)}` : ''}`));
+    await msg.reply(t('grp.join.pick', { n: valid.length, list: lines.join('\n') }), undefined, { linkPreview: false });
+    const chosen = await waitChoice(msg.id?.remote ?? msg.from, valid, {
+        author: authorOf(msg),
+        onExpire: () => msg.reply(t('grp.join.pickExpired'))
+    });
+    if (chosen) await joinInvite(msg, chosen);
 }
 
 // Leaves a group; returns the error (text) or null
@@ -267,4 +326,4 @@ async function cmdLeave({ msg, opts }) {
     if (lines.length) await msg.reply(lines.join('\n\n')).catch(e => printInfo(`[LEAVE] no response: ${e.message}`));
 }
 
-module.exports = { cmdJoin, cmdLeave, groupByNumber, inviteCode };
+module.exports = { cmdJoin, cmdLeave, currentGroups, groupByNumber, inviteCode, inviteCodesIn, leave };

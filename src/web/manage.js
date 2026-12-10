@@ -510,6 +510,18 @@ const HANDLERS = {
     watch: { add: saveWatch, edit: saveWatch, delete: deleteWatch, toggle: toggleWatch },
     // Messages › Message Routing: the destinations of /bot +f (src/web/forwards.js)
     forward: Object.fromEntries(['add', 'delete'].map(op => [op, async (body) => noteResult(await require('./forwards').manageForward(op, body))])),
+    // Groups: the /g.* commands run in a group as you (src/web/groups.js), and leaving it (after the Yes of the page)
+    group: {
+        run: async (body) => {
+            const r = await require('./groups').run(body);
+            if (!r.ok) throw new ManageError([r.error, ...(r.replies ?? [])].filter(Boolean).join('\n'));
+            return r;
+        },
+        leave: async (body) => {
+            if (body.confirm !== true) throw new ManageError('confirm: true (the Yes of the question)');
+            return noteResult(await require('./groups').leave(body));
+        }
+    },
     // Message Forwarding: the /forward #lists (src/web/forwardLists.js)
     forwardList: { save: async (body) => noteResult(await require('./forwardLists').save(body)), delete: async (body) => noteResult(await require('./forwardLists').remove(body)) },
     chat: { preview: previewChat, clear: clearChat, previewAll, clearAll },

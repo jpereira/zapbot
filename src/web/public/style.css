@@ -1398,3 +1398,27 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 /* a list of phones as people (flows.direct): the picker as wide as the other fields */
 .phones-picker { flex: 1 1 320px; min-width: 0; }
 .phones-picker .people input[type=text] { width: 100%; box-sizing: border-box; }
+
+/* Groups (src/web/public/groups.js) */
+.group-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+.group-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.group-card h3 { margin: 0; font-size: 15px; }
+.group-card p { margin: 0; }
+.group-field { display: flex; flex-direction: column; gap: 4px; }
+.group-card input[type=text], .group-card input[type=url], .group-card input[type=number], .group-card textarea, .group-card select {
+    background: var(--header); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; box-sizing: border-box;
+}
+.group-field input, .group-field textarea, .group-field > select, .group-card > select { width: 100%; }
+.group-card textarea { resize: vertical; min-height: 5em; }
+.group-card .toolbar-inline input[type=text] { flex: 1 1 160px; min-width: 0; }
+.group-field .btn, .group-card > .btn { align-self: flex-start; }
+.page > .cards { margin-bottom: 12px; }
+.toggle-line { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.group-out:empty { display: none; }
+.group-out { margin: 10px 0; }
+.group-reply { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid #25d366; border-radius: 8px; padding: 8px 12px; }
+.group-card .chip .icon-btn { padding: 0 2px; margin-left: 4px; font-size: 11px; }
+.group-reply.error { border-left-color: var(--deleted); }
+.group-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); }
+.group-cards-wide { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+.group-card textarea.group-greeting { min-height: 16em; max-height: 60vh; line-height: 1.45; }

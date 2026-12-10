@@ -76,6 +76,7 @@ const STATIC = {
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
     '/flows.js': ['flows.js', 'text/javascript; charset=utf-8'],
     '/forward.js': ['forward.js', 'text/javascript; charset=utf-8'],
+    '/groups.js': ['groups.js', 'text/javascript; charset=utf-8'],
     '/crypto.js': ['crypto.js', 'text/javascript; charset=utf-8'],
     '/settings.js': ['settings.js', 'text/javascript; charset=utf-8'],
     '/style.css': ['style.css', 'text/css; charset=utf-8'],
@@ -835,6 +836,12 @@ async function api(req, res, url) {
         case '/api/forwards/history':
             return sendJson(res, 200, await require('./forwards').forwardsHistory(Object.fromEntries(['kind', 'dest', 'origin', 'type', 'q', 'days', 'page']
                 .map(k => [k, url.searchParams.get(k) ?? undefined]))));
+        case '/api/groups':
+            return sendJson(res, 200, await require('./groups').overview());
+        case '/api/groups/detail':
+            return sendJson(res, 200, await require('./groups').detail({ chatId: url.searchParams.get('id') }));
+        case '/api/groups/photo':
+            return sendJson(res, 200, await require('./groups').photo({ chatId: url.searchParams.get('id') }));
         case '/api/forward-lists':
             return sendJson(res, 200, await require('./forwardLists').overview());
         case '/api/forward-lists/sent':
