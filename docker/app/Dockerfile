@@ -96,7 +96,8 @@ COPY package*.json ./
 COPY patches ./patches
 COPY scripts/apply-patches.js ./scripts/apply-patches.js
 
-RUN npm install --omit=dev
+# IPv4 first: the sqlite3 prebuild download (prebuild-install) hangs on IPv6 in the build and times out
+RUN NODE_OPTIONS=--dns-result-order=ipv4first npm install --omit=dev
 
 COPY --chown=node:node . .
 
