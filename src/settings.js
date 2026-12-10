@@ -507,6 +507,7 @@ const SETTINGS_SCHEMA = {
     'flows.direct': {
         default: [],
         type: 'list',
+        people: true, // the web edits it with the contact picker (a name of the address book or a phone typed)
         item: (v) => {
             const d = String(v).replace(/\D/g, '');
             if (!/^\d{8,15}$/.test(d)) throw new Error(t('flows.direct.bad', { v }));
@@ -565,6 +566,10 @@ const SETTINGS_SCHEMA = {
     'forward.header': {
         default: true,
         type: 'boolean',
+    },
+    'forward.keepDays': {
+        default: 90,
+        type: 'number', min: 1, max: 3650,
     },
     'forward.max': {
         default: 10,

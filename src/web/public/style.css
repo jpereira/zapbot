@@ -456,7 +456,7 @@ button.rank:hover { background: var(--hover); }
 .rank-n { color: var(--muted); width: 18px; text-align: right; font-size: 12px; }
 .rank-body { flex: 1; min-width: 0; }
 .rank-line { display: flex; justify-content: space-between; gap: 8px; }
-.rank-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .rank-val { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .rank-track { display: flex; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 3px; }
 .rank-text { background: var(--accent); }
@@ -639,6 +639,10 @@ span.hint { border-bottom: 1px dotted var(--muted); cursor: help; }
 .gal-icon.big { font-size: 64px; min-height: 200px; }
 .gal-size { position: absolute; right: 4px; bottom: 4px; font-size: 10px; background: rgba(0, 0, 0, .6); color: #fff; padding: 1px 5px; border-radius: 6px; }
 .gal-flag { position: absolute; right: 4px; top: 4px; }
+.gal-del { position: absolute; left: 4px; top: 4px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .6); padding: 2px 5px; cursor: pointer; font-size: 13px; opacity: 0; transition: opacity .15s; }
+.gal-tile:hover .gal-del, .gal-del:focus-visible { opacity: 1; }
+.gal-tile.picked .gal-del { display: none; }
+@media (hover: none) { .gal-del { opacity: .85; } }
 .gal-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; background: var(--header); padding: 6px 10px; border-radius: 8px; margin-bottom: 8px; }
 .gal-bar[hidden] { display: none; }
 .gal-viewer { width: min(1000px, 96vw); max-height: 94vh; display: grid; gap: 10px; }
@@ -838,7 +842,7 @@ dialog.modal { color: var(--text); }
 @media (max-width: 480px) { .snd-grid { grid-template-columns: 1fr; } }
 
 /* Health → Commands (the log of the commands) */
-.cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 12px 0; }
+.cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; margin: 12px 0; align-items: start; }
 .cmd-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
 .cmd-panel h3 { margin-top: 0; }
 .cmd-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
@@ -856,8 +860,9 @@ dialog.modal { color: var(--text); }
 .cmd-bars { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-bottom: 18px; }
 .cmd-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; min-width: 0; }
 .cmd-bar-fill { background: var(--accent); border-radius: 2px 2px 0 0; min-height: 1px; display: block; }
-.cmd-bar-label { position: absolute; bottom: -16px; left: 0; right: 0; text-align: center; font-size: 9px; color: var(--muted); overflow: hidden; }
-.cmd-slow { display: grid; grid-template-columns: 64px 1fr; gap: 2px 8px; font-size: 13px; }
+.cmd-bar-label { position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); font-size: 9px; color: var(--muted); white-space: nowrap; }
+.cmd-slow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 2px 8px; font-size: 13px; }
+.cmd-slow code { overflow-wrap: anywhere; white-space: pre-wrap; }
 .cmd-slow .muted { grid-column: 2; font-size: 12px; }
 
 /* A sound sticker: 🔊 on it, a click plays its audio */
@@ -1341,7 +1346,8 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .note.selectable { cursor: pointer; }
 .note.selectable:has(.note-select:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 /* Health › Commands: the most used (its line has the counts and the times) wider than the others */
-@media (min-width: 1300px) { .cmd-grid { grid-template-columns: 1.7fr 1fr 1fr 1fr 1.2fr; } }
+/* the most used, the longest list, takes two rows beside the others */
+@media (min-width: 1100px) { .cmd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cmd-grid > .cmd-panel:first-child { grid-row: span 2; } }
 /* Settings: the tools of each tab (src/web/public/settings.js) */
 .stool { margin-bottom: 16px; }
 .stool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
@@ -1359,7 +1365,7 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .stool-slider b { text-align: right; font-variant-numeric: tabular-nums; }
 .stool textarea { width: 100%; box-sizing: border-box; }
 .stool-url { font-size: 12px; overflow-wrap: anywhere; }
-.stool-days { width: 80px; }
+.stool-days { width: 80px; background: var(--panel); color: var(--text); border: 1.5px solid var(--grid); border-radius: 8px; padding: 4px 6px; }
 .stool-goes { font-weight: 600; }
 .stool-code pre { background: var(--header); border: 1.5px solid var(--grid); border-radius: 8px; padding: 10px; overflow-x: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
 .stool-key { padding: 6px 8px; background: var(--header); border-radius: 6px; word-break: break-all; }
@@ -1387,3 +1393,8 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .history-forwards { flex: 1; min-height: 0; overflow: auto; }
 .fwd-filters { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .sim-text { white-space: pre-wrap; }
+.forward-tips { margin-top: 18px; }
+.forward-tips h3 { margin: 12px 0 6px; }
+/* a list of phones as people (flows.direct): the picker as wide as the other fields */
+.phones-picker { flex: 1 1 320px; min-width: 0; }
+.phones-picker .people input[type=text] { width: 100%; box-sizing: border-box; }

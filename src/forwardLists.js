@@ -261,7 +261,7 @@ async function expandLists(text) {
     if (missing.length) return { error: t('forward.list.notFound', { name: missing.join(', #') }) };
 
     const destinations = names.reduce((acc, n) => join(acc, membersOf(all.find(l => l.list === n))), []);
-    return { rest: rest.replace(/[ \t]{2,}/g, ' ').trim(), destinations };
+    return { rest: rest.replace(/[ \t]{2,}/g, ' ').trim(), destinations, names };
 }
 
 // The list-management options: true if the text was one of them (already handled), false if not
@@ -284,4 +284,5 @@ async function manage(msg, text) {
     return true;
 }
 
-module.exports = { expandLists, manage };
+// (the web's Forward page, src/web/forwardLists.js, saves with the same rules)
+module.exports = { NAME, expandLists, listAll, manage, membersOf, readName, save, sorted };

@@ -87,6 +87,8 @@ type them every time (a mailing list).
 - A send (lists and single recipients together) and each list are limited by the setting
   `forward.maxRecipients` (default 30).
 - Admin only, like the rest of the command.
+- In the web, **📨 Forwarding** manages the lists and shows every send, one row per destination
+  ([Message Forwarding](../web.md#message-forwarding)).
 
 ## A text with the message
 

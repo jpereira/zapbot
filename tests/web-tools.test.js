@@ -314,6 +314,12 @@ describe('media gallery', () => {
         const month = await json(`/api/gallery?from=${now - 30 * 86_400_000}`);
         assert.equal(month.totals.count, 3);
         assert.equal(month.totals.byKind.image.count, 1, 'the totals follow the period too');
+
+        // Select all / Delete all: every id of the filter, not only the page; then deleted in one go
+        assert.deepEqual((await json('/api/gallery?kind=image&ids=1')).ids, ['g1', 'g4']);
+        const r = await manage({ section: 'gallery', op: 'delete', ids: (await json('/api/gallery?chat=a%40c.us&ids=1')).ids });
+        assert.deepEqual([r.status, r.body.removed, r.body.freed], [200, 2, 12000]);
+        assert.deepEqual((await json('/api/gallery')).items.map(i => i.id), ['g3', 'g4']);
     });
 
     test('sorted by size or name, searched, with the MIME type and when the cleanup takes each one', async () => {

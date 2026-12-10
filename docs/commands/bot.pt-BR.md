@@ -460,7 +460,7 @@ Sábado ainda está de pé?
 - `bot.forward.prefix` é a linha do topo (`{name}`, `{number}`, `{chat}`, `{time}`; `off`: nenhuma).
 - `bot.forward.maxPerMinute` (10) por chat e destino; o resto vira uma linha "+N mensagens".
 - Para e-mail nada vai uma a uma (o servidor SMTP bloquearia): um e-mail a cada `bot.forward.emailMinutes` (15).
-- O histórico (e os destinos, pela página) fica em **Histórico › Encaminhamentos** da [interface web](../web.md#encaminhamentos).
+- O histórico (e os destinos, pela página) fica em **Histórico › Roteamento de mensagens** da [interface web](../web.md#roteamento-de-mensagens).
 
 ## Recusando ligações
 

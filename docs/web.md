@@ -141,11 +141,12 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 | Icon | Section | What it is for |
 |---|---|---|
 | 🏠 | Home | What the bot keeps: storage, counters, retention and the last 30 days |
-| 💬 | History | The chats and their messages, with the deleted and the edited ones marked; the **Forwards** tab of [`/bot +f`](commands/bot.md) |
+| 💬 | History | The chats and their messages, with the deleted and the edited ones marked; the **Message Routing** tab of [`/bot +f`](commands/bot.md) |
 | 🏴‍☠️ | Show | What [`/show`](commands/show.md) keeps (deleted, edited, reactions, statuses, channels) and who is muted |
 | 🖼️ | Media | Every picture, video, audio, sticker and document kept, by chat, kind and period, with the space |
 | 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
 | 🔎 | Watch | The [`/watch`](commands/watch.md) rules, their histories and a test of each rule |
+| 📨 | Forwarding | The [`/forward`](commands/forward.md) #lists (new, edit, duplicate, delete) and what it sent |
 | ⚡ | Shortcuts | The [`/alias`](commands/alias.md) list, with the commands highlighted |
 | 📝 | Notes | Everything of [`/notes`](commands/notes.md): tags, notes, images, protected tags |
 | ⏰ | Schedule | What [`/cron`](commands/cron.md) has scheduled |
@@ -297,14 +298,28 @@ Only what the bot has in the database is shown: the text of the common messages 
 `cache.messageRetentionDays` (3 days by default; up to 90), and the deleted, edited and reacted ones for their own
 retention ([`/cache`](commands/cache.md), [`/show`](commands/show.md)). To keep more history, raise those settings.
 
-### Forwards
+### Message Routing
 
-The **↪️ Forwards** tab, next to the chats, is the history of [`/bot +f`](commands/bot.md): cards (today, 7 and
+The **↪️ Message Routing** tab, next to the chats, is the history of [`/bot +f`](commands/bot.md): cards (today, 7 and
 30 days, replies sent back, over the limit, failures, the email queue), the **destinations** (＋ adds one, 🗑️ stops
 it, with a Yes/No), the forwards **per day**, who and where from the most, and the **list** with filters (status,
 destination, kind, text). A message opens in its chat. It keeps `bot.forward.keepDays` (90).
 
-![The Forwards tab: the cards, the destinations, per day and the list](assets/web/history-forwards.png)
+![The Message Routing tab: the cards, the destinations, per day and the list](assets/web/history-forwards.png)
+
+## Message Forwarding
+
+The **📨 Forwarding** page is [`/forward`](commands/forward.md) outside WhatsApp (sending stays there: `/forward`
+needs the message it replies to).
+
+- **📋 Lists**: each `#list` with its description and members (👤 people, 👥 groups, 📧 emails). **➕ New list**,
+  ✏️ edit (the name renames it, the members come from the contact search), 📄 duplicate and 🗑️ delete (Yes/No). The
+  rules are those of `/forward -add`: lowercase names with letters, digits, `_` and `-`, at most
+  `forward.maxRecipients` members. Below the lists, a tip (an [`/alias`](commands/alias.md) makes a list one word:
+  `/alias -q /nopt /forward #nopt`) and the shortcuts that already call `/forward` (a click opens Shortcuts).
+- **📤 Sent**: every `/forward`, one row per destination: when, who typed it, from which chat, the `#list`, to whom,
+  the text (or the kind of media) and ✔ or ❌ with the error. Filters by period, list, destination, status and text.
+  It keeps `forward.keepDays` (90).
 
 ## Notes
 
@@ -669,9 +684,11 @@ or always), and the panel on the right lists **the chats that take the most spac
 
 A click opens the **viewer**: the picture or the video (the audio plays), the chat, who sent it, the date, the size and
 the caption, with **←/→** (the keyboard arrows too) for the next ones, **💬 Open in the chat** (at the message),
-**⬇️ Download** and **🧹 Free this file**. Freeing takes the file off the disk; the message stays in the history, with
-its media missing. **☑️ Select** (or Shift/Ctrl+click) picks several to free at once. The deleted messages have a red
-dashed frame and a 🗑️. A document shows as a **sheet with its extension** (PDF red, DOC blue, XLS green, PPT orange,
+**⬇️ Download** and **🗑️ Delete**. Deleting takes the file off the disk; the message stays in the history, with its
+media missing. In the grid, the 🗑️ at the top left of a thumbnail (on hover; always on a phone) deletes that one.
+**☑️ Select** (or Shift/Ctrl+click) picks several; the bar then has **Select all** (every file of the filter, also the
+ones not loaded yet), **Delete all** (the same, at once) and **Delete N files**, each with a Yes/No. The deleted
+messages have a red dashed frame and a 🗑️ at the top right. A document shows as a **sheet with its extension** (PDF red, DOC blue, XLS green, PPT orange,
 ZIP brown...), and a file the cleanup takes in less than a day has a ⏳. A **video shows a frame of it**, with ▶ and
 its duration, and a picture a small copy (360 px) instead of the whole file: both are made the first time they are
 seen (ffmpeg and sharp, two at a time) and kept in `cache/tmp/thumbs`. The search box finds by the **name**, the
@@ -696,7 +713,7 @@ real.
 
 ![The same files, with the space joining them frees](assets/web/gallery-same.png)
 
-![The viewer: ← → for the next ones, open in the chat, download or free](assets/web/gallery-viewer.png)
+![The viewer: ← → for the next ones, open in the chat, download or delete](assets/web/gallery-viewer.png)
 
 ### Sounds
 
