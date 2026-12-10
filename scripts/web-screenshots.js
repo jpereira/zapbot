@@ -213,8 +213,8 @@ async function seed() {
     return { ANA };
 }
 
-async function main() {
-    const puppeteer = require('puppeteer-core');
+// The test bot with the made-up data, and the web server on a free port (also used by scripts/web-check.js)
+async function prepare() {
     await bot.restart();
     // everything the seed writes goes through tr(): the invented data comes out in English (or in Portuguese with LANG_UI=pt)
     const { dbRun, setSetting, createContact, createGroup } = bot;
@@ -257,7 +257,12 @@ async function main() {
     const { createServer } = bot.src('web/server');
     const server = createServer();
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const base = `http://127.0.0.1:${server.address().port}`;
+    return { server, base: `http://127.0.0.1:${server.address().port}` };
+}
+
+async function main() {
+    const puppeteer = require('puppeteer-core');
+    const { server, base } = await prepare();
 
     fs.mkdirSync(OUT, { recursive: true });
     const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--force-device-scale-factor=1'] });
@@ -633,7 +638,11 @@ async function main() {
     process.exit(0);
 }
 
-main().catch((err) => {
-    console.error(err);
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch((err) => {
+        console.error(err);
+        process.exit(1);
+    });
+}
+
+module.exports = { prepare, USER, PASSWORD };
