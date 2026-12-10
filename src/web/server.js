@@ -77,6 +77,7 @@ const STATIC = {
     '/flows.js': ['flows.js', 'text/javascript; charset=utf-8'],
     '/forward.js': ['forward.js', 'text/javascript; charset=utf-8'],
     '/groups.js': ['groups.js', 'text/javascript; charset=utf-8'],
+    '/datepicker.js': ['datepicker.js', 'text/javascript; charset=utf-8'],
     '/crypto.js': ['crypto.js', 'text/javascript; charset=utf-8'],
     '/settings.js': ['settings.js', 'text/javascript; charset=utf-8'],
     '/style.css': ['style.css', 'text/css; charset=utf-8'],
