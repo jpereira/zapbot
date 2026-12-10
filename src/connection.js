@@ -399,9 +399,21 @@ function isWhatsAppReloadTimeout(err) {
     return !state.ready && err?.name === 'TimeoutError' && /whatsapp-web\.js[\\/]src[\\/]Client\.js/.test(String(err?.stack ?? ''));
 }
 
+// The sync after a (re)connect: while it runs, WhatsApp holds the sends (src/client.js says when one waits)
 client.on('loading_screen', (percent, message) => {
     printInfo(`[WA] loading_screen: ${percent}% - ${message}`);
+    if (percent < 100) {
+        state.syncing = { since: state.syncing?.since ?? Date.now(), percent };
+        return;
+    }
+    endSync();
 });
+
+function endSync() {
+    if (!state.syncing) return;
+    printInfo(`[WA] synced in ${Math.round((Date.now() - state.syncing.since) / 1000)}s`);
+    state.syncing = null;
+}
 
 client.on('auth_failure', msg => {
     printError('[WA] auth_failure:', msg);
@@ -420,6 +432,7 @@ let jaStayedReady = false;
 
 client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
     state.ready = true;
+    endSync();
     state.waitingQr = false;
     state.qr = null;
     const dropReason = state.lastOutage;

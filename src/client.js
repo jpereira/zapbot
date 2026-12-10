@@ -237,6 +237,41 @@ async function forgetSent(sent) {
 
 const sendMessageOriginal = client.sendMessage.bind(client);
 
+/*
+ * Sends WhatsApp holds: after a reconnect, WhatsApp Web keeps every send until it has synced what came while it was
+ * out (the loading_screen up to 100%), and the commands look stuck. One line when a send waits past HELD_MS (how
+ * many are waiting, and whether it is syncing) and one when the last of them goes (after how long).
+ */
+const HELD_MS = 10_000;
+const held = { pending: 0, since: null, warned: false, timer: null };
+
+function watchHeld(promise) {
+    held.pending++;
+    held.since ??= Date.now();
+    if (!held.timer && !held.warned) {
+        held.timer = setTimeout(() => {
+            held.timer = null;
+            if (!held.pending) return;
+            held.warned = true;
+            const sync = require('./state').state.syncing;
+            printInfo(`WhatsApp is holding ${held.pending} send(s) for ${Math.round((Date.now() - held.since) / 1000)}s`
+                + (sync ? ` (syncing after reconnecting: ${sync.percent}%)` : ''));
+        }, HELD_MS);
+        held.timer.unref?.();
+    }
+    const done = () => {
+        if (--held.pending > 0) return;
+        if (held.warned) {
+            printInfo(`WhatsApp let the held sends go after ${Math.round((Date.now() - held.since) / 1000)}s`);
+            require('./state').state.syncing = null; // (WhatsApp does not always tell the 100%)
+        }
+        clearTimeout(held.timer);
+        Object.assign(held, { pending: 0, since: null, warned: false, timer: null });
+    };
+    promise.then(done, done);
+    return promise;
+}
+
 client.sendMessage = (chatId, content, options = {}) => {
     registerReply(content);
     // The copy is ignored by message_create, so it leaves no mark for the next message.
@@ -253,7 +288,7 @@ client.sendMessage = (chatId, content, options = {}) => {
     // Lazy: notesLock requires this file
     const secret = require('./notesLock').isSecretOutput() || require('./secretOutput').inSecret();
     if (secret) markNoStore(chatId, content, options);
-    return sendMessageOriginal(chatId, content, options).then(async (sent) => {
+    return watchHeld(sendMessageOriginal(chatId, content, options)).then(async (sent) => {
         botRegisterSending(sent);
         if (secret) await forgetSent(sent);
         return sent;
