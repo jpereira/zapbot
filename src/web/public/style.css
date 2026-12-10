@@ -342,7 +342,8 @@ tr:last-child td { border-bottom: 0; }
 .crypto-stat-sub { font-size: 12px; }
 .crypto-up { color: #30a46c; }
 .crypto-down { color: #e5484d; }
-.crypto-note { font-size: 12px; margin: 4px 0 8px; }
+.crypto-note { font-size: 12px; margin: 14px 0 8px; line-height: 1.5; }
+.crypto-note + .crypto-note { margin-top: 6px; }
 .crypto-chart { position: relative; margin: 8px 0; }
 .crypto-chart-svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .crypto-chart-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
