@@ -888,6 +888,7 @@ and `bot.login` cannot be changed here.
 | ▶️ Test | the shortcut form | Runs the command and shows what it would answer, without sending |
 | 🧪 | the schedule | Builds the message as it will go out, its {/commands} run, without sending |
 | ☑️ | the Media | Picks several files (on the phone, where there is no Shift) |
+| 📅 | any date or time field | A click opens the calendar and the clock: the month, hour and minute (▲▼ or the wheel), :00/:15/:30/:45 and shortcuts (now, +1 h, today 18:00, tomorrow 09:00, Monday 09:00); typing still works |
 | 📲 | the Monitor and the Settings | Turns the notices on this device on and off |
 | ▶️ / ⏸️ | the schedule | Running / paused; a click toggles |
 | 🧹 | the header of a chat | Clears its history, keeping the deleted, edited and reacted messages |

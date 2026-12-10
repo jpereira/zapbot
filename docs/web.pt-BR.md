@@ -890,6 +890,7 @@ muda aqui.
 | ▶️ Testar | o formulário de atalho | Roda o comando e mostra o que ele responderia, sem enviar |
 | 🧪 | a agenda | Monta a mensagem como vai sair, com os {/comandos} rodados, sem enviar |
 | ☑️ | as Mídias | Escolhe vários arquivos (no celular, onde não há Shift) |
+| 📅 | qualquer campo de data ou hora | Um clique abre o calendário e o relógio: o mês, hora e minuto (▲▼ ou a roda do mouse), :00/:15/:30/:45 e atalhos (agora, +1 h, hoje 18:00, amanhã 09:00, segunda 09:00); digitar continua funcionando |
 | 📲 | o Monitor e os Settings | Liga e desliga os avisos neste aparelho |
 | ▶️ / ⏸️ | a agenda | Ativo / pausado; um clique alterna |
 | 🧹 | o cabeçalho de uma conversa | Limpa o histórico, mantendo as mensagens apagadas, editadas e com reação |
