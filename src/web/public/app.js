@@ -297,12 +297,40 @@ function initials(name) {
 
 // The chats with no photo: the list is drawn again on every click, and a 404 is not cached by the browser
 const noPhoto = new Set();
+/*
+ * The photos load two at a time and only when on the screen: the browser holds 6 connections per server, and a photo
+ * not cached yet (after a restart) takes up to 15 s in WhatsApp. Hundreds of them at once held every connection, and
+ * the click on a chat (or the Show) waited behind them
+ */
+const PHOTO_SLOTS = 2;
+const photoQueue = [];
+let photoBusy = 0;
+function nextPhoto() {
+    while (photoBusy < PHOTO_SLOTS && photoQueue.length) {
+        const { box, chat } = photoQueue.shift();
+        if (!box.isConnected || noPhoto.has(chat.id)) continue;
+        photoBusy++;
+        const img = el('img', { src: `/api/photo?chat=${encodeURIComponent(chat.id)}`, alt: chat.name });
+        const done = () => { photoBusy--; nextPhoto(); };
+        img.addEventListener('load', () => { box.replaceChildren(img); done(); }, { once: true });
+        img.addEventListener('error', () => { noPhoto.add(chat.id); done(); }, { once: true });
+    }
+}
+const photoWatch = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        photoWatch.unobserve(entry.target);
+        photoQueue.push(entry.target.photoOf);
+    }
+    nextPhoto();
+}, { rootMargin: '200px' }) : null;
+
 function avatar(chat, onClick = () => showContact(chat)) {
     const box = el('div', { class: 'avatar' }, initials(chat.name));
     if (!noPhoto.has(chat.id)) {
-        const img = el('img', { src: `/api/photo?chat=${encodeURIComponent(chat.id)}`, alt: chat.name, loading: 'lazy' });
-        img.addEventListener('load', () => box.replaceChildren(img));
-        img.addEventListener('error', () => noPhoto.add(chat.id));
+        box.photoOf = { box, chat };
+        if (photoWatch) photoWatch.observe(box);
+        else { photoQueue.push(box.photoOf); queueMicrotask(nextPhoto); }
     }
     if (onClick) {
         box.tabIndex = 0;
@@ -3591,7 +3619,8 @@ function loadSyntax() {
     syntaxLoading ??= api('/api/syntax').then(r => r.json()).then(v => { syntaxVocab = v; return v; }).catch(() => { syntaxLoading = null; return null; });
     return syntaxLoading;
 }
-const HL_TOKEN = /("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|\{|\}|\||\s+|[^\s"'{}|]+)/g;
+// A quote opens a string only at the start of a word: inside one (Devil's) it is a letter
+const HL_TOKEN = /("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|\{|\}|\||\s+|[^\s"'{}|][^\s{}|]*)/g;
 function cmdHighlight(text, vocab = syntaxVocab) {
     const H = T.hl;
     const box = el('code', { class: 'hl' });
