@@ -384,13 +384,17 @@ function senderIn(ctx, people) {
 const destinations = (node) => (Array.isArray(node.to) ? node.to : []).filter(d => d && (d.id || d.email));
 const describe = (ds) => (ds.length ? ds.map(d => d.name || d.email || d.id).join(', ') : t('flows.you'));
 
+// content: a text, a media or a function that writes the text (in each destination's language, not the customer's)
 async function sendTo(ds, content, options = {}) {
     const { sendOnDestination } = require('../destinations');
+    const { inLanguage, languageOfChat } = require('../i18n');
     const sent = [];
     for (const d of ds.length ? ds : [null]) {
         try {
-            if (d?.email && typeof content !== 'string') continue;
-            const s = d?.email ? await sendOnDestination(d, content) : await client.sendMessage(d?.id || client.info.wid._serialized, content, options);
+            if (d?.email && typeof content !== 'string' && typeof content !== 'function') continue;
+            const chatId = d?.id || client.info.wid._serialized;
+            const body = typeof content === 'function' ? inLanguage(languageOfChat(d?.email ? client.info.wid._serialized : chatId), content) : content;
+            const s = d?.email ? await sendOnDestination(d, body) : await client.sendMessage(chatId, body, options);
             if (s) sent.push(s);
         } catch (err) {
             printError(`/flow: could not send to ${d?.name || d?.email || d?.id || 'you'}:`, err.message);
@@ -416,7 +420,7 @@ const ACTION = {
         ctx.session.status = 'human';
         ctx.session.human_until = Date.now() + hours * 3600_000;
         await sendText(ctx, node.text || t('flows.humanDefault'));
-        const notice = `${t('flows.humanNotice')}\n\n${summary(ctx)}${node.bridge ? `\n\n${t('flows.bridgeHow')}` : ''}`;
+        const notice = () => `${t('flows.humanNotice')}\n\n${summary(ctx)}${node.bridge ? `\n\n${t('flows.bridgeHow')}` : ''}`;
         if (node.bridge) {
             const bridge = await store.openBridge({ sessionId: ctx.session.id, flowId: ctx.flow.id, chatId: ctx.chatId, customerName: ctx.sender?.name, agents, mode: 'bridge' });
             for (const s of await sendTo(agents, notice)) await store.addRelay(s?.id?._serialized, bridge.id);
@@ -520,7 +524,7 @@ const ACTION = {
         }
         const what = node.what || 'summary';
         if (what === 'summary' || !ctx.msg) {
-            await sendTo(ds, node.template ? render(node.template, ctx) : summary(ctx));
+            await sendTo(ds, () => (node.template ? render(node.template, ctx) : summary(ctx)));
         } else {
             for (const d of ds.length ? ds : [null]) {
                 if (d?.email) { await sendTo([d], `${ctx.sender?.name ?? ''}: ${ctx.msg.body ?? ''}`); continue; }
@@ -545,7 +549,7 @@ const ACTION = {
         const mode = node.mode === 'readonly' ? 'readonly' : 'bridge';
         if (!(await store.bridgesOf(ctx.chatId)).length) {
             const bridge = await store.openBridge({ sessionId: ctx.session.id, flowId: ctx.flow.id, chatId: ctx.chatId, customerName: ctx.sender?.name, agents: ds, mode });
-            const notice = `${t(mode === 'bridge' ? 'flows.mirrorNotice' : 'flows.mirrorReadonly')}\n\n${summary(ctx)}${mode === 'bridge' ? `\n\n${t('flows.bridgeHow')}` : ''}`;
+            const notice = () => `${t(mode === 'bridge' ? 'flows.mirrorNotice' : 'flows.mirrorReadonly')}\n\n${summary(ctx)}${mode === 'bridge' ? `\n\n${t('flows.bridgeHow')}` : ''}`;
             for (const s of await sendTo(ds, notice)) if (mode === 'bridge') await store.addRelay(s?.id?._serialized, bridge.id);
             if (ctx.msg) await relayToBridge(bridge, ctx.msg, ctx.sender);
         }
@@ -558,7 +562,7 @@ const ACTION = {
             ctx.io.note(t('flows.sim.notify', { to: describe(ds) }));
             return { next: node.next };
         }
-        await sendTo(ds, render(node.text || summary(ctx), ctx));
+        await sendTo(ds, () => render(node.text || summary(ctx), ctx));
         await log(ctx, 'notify', describe(ds), node.id);
         return { next: node.next };
     }
@@ -730,7 +734,7 @@ async function handleAgentReply({ msg, body, sender }) {
     if (!bridge.assigned_to) {
         await store.updateBridge(bridge.id, { assigned_to: agentId, assigned_name: agentName, assigned_at: now });
         const others = bridge.agents.filter(d => d.id && d.id !== msg.id?.remote && d.id !== agentId);
-        await sendTo(others, t('flows.assigned', { agent: agentName, name: bridge.customer_name || bridge.chat_id.split('@')[0] }));
+        await sendTo(others, () => t('flows.assigned', { agent: agentName, name: bridge.customer_name || bridge.chat_id.split('@')[0] }));
     }
     const session = bridge.session_id ? await store.getSession(bridge.session_id) : null;
     if (/^#(fim|end|close|encerrar)$/i.test(body.trim())) {

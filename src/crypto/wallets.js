@@ -402,7 +402,7 @@ function movementText(w, m) {
 
 async function notifyMovement(w, m) {
     const { sendToDestinations } = require('../destinations');
-    await sendToDestinations(w.recipients ?? [], movementText(w, m), { subject: `🪙 ${label(w)}` })
+    await sendToDestinations(w.recipients ?? [], () => movementText(w, m), { subject: `🪙 ${label(w)}` })
         .catch(err => printError(`/wallet: could not notify ${label(w)}:`, err.message));
 }
 

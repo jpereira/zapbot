@@ -8,7 +8,7 @@ const { isOOwner, peopleItems } = require('./set');
 const { client, completeNotice } = require('../client');
 const { chatCurrentIds, contactName, resolveLidToPhone, resolveGroupName } = require('../contacts');
 const {
-    describeDestination, describeDestinations, sendToDestinations, extractDestinations, resolveDestinations
+    describeDestination, describeDestinations, languageOfDestinations, sendToDestinations, extractDestinations, resolveDestinations
 } = require('../destinations');
 const { waitConfirmation, authorOf: author } = require('../choices');
 const { GetOptFromCommand } = require('../options');
@@ -30,7 +30,7 @@ const {
 const { fmtWhen, readHour } = require('../util/when');
 const { maskPhones, removeOptionMask } = require('../util/phone');
 const { contextDebug } = require('../debugContext');
-const { t } = require('../i18n');
+const { inLanguage, t } = require('../i18n');
 
 /*
  * /bot: the bot and who uses it (settings 'bot.paused', 'bot.admins' and 'bot.users')
@@ -871,10 +871,12 @@ async function handleStatus(msg, values, { destinationsText, withDestination, ch
             return;
         }
         // Outward, the report goes without the list of who uses it
-        const text = await statusText(Date.now(), { botState: botState() });
-        await sendToDestinations(destinations, text, { subject: t('adm.bot.statusSubject') })
-            .then(() => msg.reply(t('adm.bot.statusSent', { where: describeDestinations(destinations) })))
-            .catch(err => msg.reply(t('adm.bot.statusFail', { error: err.message })));
+        // the report in the language of whoever receives it; the reply in yours
+        const sent = await inLanguage(languageOfDestinations(destinations), async () => {
+            const text = await statusText(Date.now(), { botState: botState() });
+            return sendToDestinations(destinations, text, { subject: t('adm.bot.statusSubject') }).then(() => null, err => err);
+        });
+        await msg.reply(sent ? t('adm.bot.statusFail', { error: sent.message }) : t('adm.bot.statusSent', { where: describeDestinations(destinations) }));
         return;
     }
 

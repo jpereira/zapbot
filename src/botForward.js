@@ -120,11 +120,13 @@ async function flushEmail(dest) {
     const q = emailQueues.get(dest);
     emailQueues.delete(dest);
     if (!q?.items.length) return;
-    const { t } = require('./i18n');
+    const { t, inLanguage, languageOfChat } = require('./i18n');
     const { dbRun } = require('./db');
     const ids = q.rows.filter(Boolean);
     const marks = ids.map(() => '?').join(',');
-    const header = t('adm.bot.forwardEmailHeader', { n: q.items.length }) + (q.dropped ? `\n${t('adm.bot.forwardDropped', { n: q.dropped })}` : '');
+    // an email is yours: in your language
+    const header = inLanguage(languageOfChat(require('./client').client.info?.wid?._serialized), () =>
+        t('adm.bot.forwardEmailHeader', { n: q.items.length }) + (q.dropped ? `\n${t('adm.bot.forwardDropped', { n: q.dropped })}` : ''));
     try {
         await require('./commands/forward').sendPerEmail(dest, q.items, header);
         if (ids.length) await dbRun(`UPDATE forward_log SET kind = 'emailed' WHERE id IN (${marks})`, ids);
@@ -220,16 +222,19 @@ async function onMessage({ msg, chatId, isGroup, chatName, senderJid, senderNumb
 
     const body = await require('./commands/forward').content(msg);
     if (body.error) return;
-    const { t } = require('./i18n');
+    const { t, inLanguage, languageOfChat } = require('./i18n');
     const name = senderName || (phone ? `+${phone}` : '?');
-    const chat = isGroup ? `👥 ${chatName || chatId.split('@')[0]}` : t('adm.bot.forwardPrivate');
-    const prefix = prefixOf({ name, number: phone, chat, at: (msg.timestamp ?? Date.now() / 1000) * 1000 });
+    // the prefix in each destination's language (an email: yours), never in the one of whoever wrote
+    const langOf = (dest) => languageOfChat(isEmail(dest) ? require('./client').client.info?.wid?._serialized : dest);
+    const prefixFor = (dest) => inLanguage(langOf(dest), () => prefixOf({ name, number: phone,
+        chat: isGroup ? `👥 ${chatName || chatId.split('@')[0]}` : t('adm.bot.forwardPrivate'), at: (msg.timestamp ?? Date.now() / 1000) * 1000 }));
     const event = { origin: chatId, originName: isGroup ? (chatName || null) : name, sender: phone || senderJid || null, senderName: name,
         type: msg.type, preview: body.text, messageId: msg.id?.id, messageAt: messageAt ?? Date.now() };
     const { printError } = require('./log');
     for (const { dest } of targets) {
         const key = `${dest}|${chatId}`;
-        const summary = (n) => deliver(dest, prefix, { text: t('adm.bot.forwardDropped', { n }) })
+        const prefix = prefixFor(dest);
+        const summary = (n) => deliver(dest, prefix, { text: inLanguage(langOf(dest), () => t('adm.bot.forwardDropped', { n })) })
             .catch(err => printError('/bot +f: the summary did not go:', err.message));
         if (!isEmail(dest) && !allowed(key, summary)) {
             await logEvent({ ...event, dest, kind: 'dropped' }).catch(() => {});

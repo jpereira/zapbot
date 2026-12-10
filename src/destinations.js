@@ -9,9 +9,9 @@ const { client, completeNotice } = require('./client');
 const { contactName: nameScheduleFirst, resolveLidToPhone } = require('./contacts');
 const { sendEmail, smtpForSend } = require('./email');
 const { waitChoice, authorOf: author } = require('./choices');
-const { t } = require('./i18n');
+const { inLanguage, languageOfChat, t } = require('./i18n');
 const { printDebug, printError } = require('./log');
-const { isDebugMode } = require('./settings');
+const { getSetting, isDebugMode } = require('./settings');
 const { withoutAccents } = require('./util/format');
 const { withoutInvisible } = require('./util/messageBody');
 const { isChannel } = require('./util/origin');
@@ -404,13 +404,19 @@ async function resolveDestinations(msg, texts, o = {}) {
  * Sends a bot text to the destination: the chat (without a destination: your private chat) or,
  * by email, without WhatsApp formatting (*bold*, _italic_).
  * Throws the send error for whoever called.
+ * The text (and the subject) as a function: written in the destination's language (src/i18n.js languageOfChat; an
+ * email or your private chat: yours), never in the one of whoever made the bot send it.
  * @param {object|null} destination  the one from resolveDestination (or null)
- * @param {string} text
+ * @param {string|function(): string} text
  * @param {object} [o]
- * @param {string} [o.subject]  of the email
+ * @param {string|function(): string} [o.subject]  of the email
  * @param {object} [o.options]   for client.sendMessage (e.g.: { linkPreview: false })
  */
-async function sendOnDestination(destination, text, { subject = t('grp.dest.subject'), options = {} } = {}) {
+async function sendOnDestination(destination, content, { subject: subjectOf = () => t('grp.dest.subject'), options = {} } = {}) {
+    const chatId = destination?.id || client.info.wid._serialized;
+    const lang = destinationLanguage(destination);
+    const [text, subject] = inLanguage(lang, () => [typeof content === 'function' ? content() : content,
+        typeof subjectOf === 'function' ? subjectOf() : subjectOf]);
     if (destination?.email) {
         const withoutFormatting = text.replace(/[*_]/g, '');
         await sendEmail({ to: destination.email.split(/\s*,\s*/), subject,
@@ -418,7 +424,19 @@ async function sendOnDestination(destination, text, { subject = t('grp.dest.subj
                 ? maskPhones(withoutFormatting) : withoutFormatting });
         return;
     }
-    await client.sendMessage(destination?.id || client.info.wid._serialized, text, options);
+    await client.sendMessage(chatId, text, options);
+}
+
+// The language of a destination: an email or your private chat (none) is yours; a chat by languageOfChat
+const destinationLanguage = (d) => languageOfChat(!d || d.email ? client.info.wid._serialized : d.id);
+
+/*
+ * The language to write a notice in, for all its destinations at once (an alert built before the send, by a loop):
+ * theirs when they agree (the usual: only your private chat), else the bot's (zapbot.lang).
+ */
+function languageOfDestinations(destinations) {
+    const langs = new Set((destinations?.length ? destinations : [null]).map(destinationLanguage));
+    return langs.size === 1 ? [...langs][0] : getSetting('zapbot.lang');
 }
 
 /**
@@ -532,6 +550,7 @@ async function searchPeople(text, limit = 20) {
 }
 
 module.exports = {
+    languageOfDestinations,
     destinationColumns,
     describeDestination,
     describeDestinations,

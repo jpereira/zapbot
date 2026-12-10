@@ -68,10 +68,12 @@ async function checkWatch({
     const toNotify = inserted.filter(c => !muted.has(c.rule));
     if (!toNotify.length) return;
 
-    const details =
+    // written for each destination, in its language (src/destinations.js), not in the one of whoever sent the message
+    const resolved = await resolveMentions(body, msg.mentionedIds);
+    const details = () =>
         headerOrigin({ chatId, chatName, isGroup, senderName, senderNumber }) +
         t('watch.sentAt', { date: formatData(timestamp) }) +
-        t('watch.text', { text: await resolveMentions(body, msg.mentionedIds) });
+        t('watch.text', { text: resolved });
 
     /*
      * One notice per destination, with only its rules (without -to: your private chat). A
@@ -116,8 +118,8 @@ async function checkWatch({
     for (const { destination, rules } of byDestination.values()) {
         const obfuscate = rules.some(c => locked.has(c.rule));
         const mask = (s) => obfuscate ? maskPhones(s) : s;
-        const text = mask(t('watch.detected') +
-            rules.map(c => t('watch.ruleLine', { n: c.n, rule: c.rule })).join('') + details);
+        const text = () => mask(t('watch.detected') +
+            rules.map(c => t('watch.ruleLine', { n: c.n, rule: c.rule })).join('') + details());
 
         await sendOnDestination(destination, text, {
             subject: mask(`👀 Watch: ${rules.map(c => `#${c.n} ${c.rule}`).join(', ')}`),

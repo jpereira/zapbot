@@ -70,7 +70,7 @@ async function contractNames(chain, spenders) {
 
 async function notifyApproval(w, a, name) {
     const { sendToDestinations } = require('../destinations');
-    const text = t('wallet.approvalNew', {
+    const text = () => t('wallet.approvalNew', {
         wallet: w.name || short(w.address), chain: CHAINS[w.chain]?.name ?? w.chain, symbol: a.symbol || short(a.token),
         spender: name ? `${name} (${short(a.spender)})` : short(a.spender), url: revokeUrl(w.chain, w.address) ?? addressUrl(w.chain, w.address)
     });

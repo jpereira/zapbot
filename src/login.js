@@ -12,7 +12,7 @@ const { alertPerEmail } = require('./email');
 const { printInfo } = require('./log');
 const { attemptFor } = require('./util/attempts');
 const { getSetting, setSetting } = require('./settings');
-const { t } = require('./i18n');
+const { inOwnerLanguage, t } = require('./i18n');
 
 const MAX_ERRORS = 5;
 const BLOCK_MS = 15 * 60 * 1000;
@@ -70,8 +70,9 @@ async function tryLogin({ number, name, password, isGroup }) {
         if (tent.errors >= MAX_ERRORS) {
             tent.errors = 0;
             tent.until = Date.now() + BLOCK_MS;
-            await notifyOwner(t('login.blockedTitle'),
-                t('login.blockedBody', { name, number, errors: MAX_ERRORS, min: BLOCK_MS / 60000 }));
+            // to you: in your language, not the one of whoever tried
+            await inOwnerLanguage(() => notifyOwner(t('login.blockedTitle'),
+                t('login.blockedBody', { name, number, errors: MAX_ERRORS, min: BLOCK_MS / 60000 })));
         }
         printInfo(`/bot -login: wrong password from ${name} (+${number})`);
         return t('login.passwordWrong');
@@ -81,7 +82,7 @@ async function tryLogin({ number, name, password, isGroup }) {
     const admins = getSetting('bot.admins');
     if (admins.includes(number)) return t('login.alreadyAdmin');
     await setSetting('bot.admins', [...admins, number]);
-    await notifyOwner(t('login.newAdminTitle'), t('login.newAdminBody', { name, number }));
+    await inOwnerLanguage(() => notifyOwner(t('login.newAdminTitle'), t('login.newAdminBody', { name, number })));
     return t('login.pronto');
 }
 

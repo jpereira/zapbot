@@ -10,7 +10,7 @@ const { authorMention, contactName, resolveLidToPhone, resolveChannelName } = re
 const { resolveMessageMentions } = require('../mentions');
 const { dbGet, dbReady, dbRun } = require('../db');
 const { printDebug, printError } = require('../log');
-const { t } = require('../i18n');
+const { inLanguage, languageOfChat, t } = require('../i18n');
 const { ignoreNotice, registerNotice } = require('../mute');
 const { getSetting } = require('../settings');
 const { countStats, myIdStats } = require('../stats');
@@ -251,9 +251,11 @@ client.on('message_revoke_everyone', async (after, before) => {
         if (!isStatus(row) && !getSetting('show.alert.deleted')) return;
         if (await ignoreNotice(isStatus(row) ? 'status' : 'apagada', { chatId: row.chat_id, senders })) return;
 
-        await sendMessageDeleted(client.info.wid._serialized, row, info, {
+        // your private chat: in your language
+        const me = client.info.wid._serialized;
+        await inLanguage(languageOfChat(me), () => sendMessageDeleted(me, row, info, {
             title: isStatus(row) ? t('deleted.titleStatus') : t('deleted.title')
-        });
+        }));
     } catch (sendError) {
         printError('[Revoke] Error processing the deleted item:', sendError.message);
     }

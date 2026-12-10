@@ -17,7 +17,7 @@ const { pushNotice } = require('./webPush');
 const { printError, printInfo } = require('./log');
 const { quoteAction, fmtPrice, normalizeTicker } = require('./actions');
 const { QUOTE_SUPPORTED, CRYPTO_SUPPORTED } = require('./currencies');
-const { t } = require('./i18n');
+const { inOwnerLanguage, t } = require('./i18n');
 const { GetOptFromCommand } = require('./options');
 const { getSetting } = require('./settings');
 const { formatData, formatDataShort, plural } = require('./util/format');
@@ -602,10 +602,11 @@ async function priceCheckAlerts({ force = false } = {}) {
                 const vars = messageVars(kind, a, { crossed, price, firedCount: nowFired.length, steps, next: pending[0] ?? null });
                 // The -msg message comes before everything, with its $VARIABLES
                 const prepend = alertSetting(type, 'msgPrepend');
-                const ladder = steps.length > 1
+                // written for each destination, in its language (src/destinations.js)
+                const ladder = () => (steps.length > 1
                     ? `\n${pending.length ? t('alerts.stepLine', { step: vars.STEP, next: vars.NEXT, left: vars.LEFT }) : t('alerts.lastStep', { step: vars.STEP })}`
-                    : '';
-                const firedText = `${prepend}${a.message ? `${fillMessage(a.message, vars)}\n\n` : ''}` +
+                    : '');
+                const firedText = () => `${prepend}${a.message ? `${fillMessage(a.message, vars)}\n\n` : ''}` +
                     t('alerts.fired', {
                         opIcon: op.icon,
                         icon: type.icon(a.symbol),
@@ -615,9 +616,9 @@ async function priceCheckAlerts({ force = false } = {}) {
                         price: type.fmt(price, a.symbol),
                         change: change ? t('alerts.sinceCreation', { change }) : '',
                         date: formatData(a.created_at)
-                    }) + ladder;
-                const subject = t('alerts.subject', { pair: type.pair(a.symbol), op: op.text, target: targets });
-                pushNotice('price', { title: subject, body: firedText.replace(/[*_~`]/g, ''), url: '/?view=alerts', tag: `price:${a.id}`, urgent: true });
+                    }) + ladder();
+                const subject = () => t('alerts.subject', { pair: type.pair(a.symbol), op: op.text, target: targets });
+                inOwnerLanguage(() => pushNotice('price', { title: subject(), body: firedText().replace(/[*_~`]/g, ''), url: '/?view=alerts', tag: `price:${a.id}`, urgent: true }));
                 await sendToDestinations(destinations, firedText, { subject }).catch(err => printError('Price alert: failed to notify:', err.message));
 
                 printInfo(`Price alert triggered: ${a.symbol} ${a.op} ${crossed.join(', ')} (now ${price})` +
