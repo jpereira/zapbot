@@ -177,3 +177,34 @@ describe('/api/flows', () => {
         assert.match(await js.text(), /async function showFlows\(content\)/);
     });
 });
+
+test('the examples: on the boot each one becomes a flow, off, "🧪 Exemplo ·"; once (one removed does not come back)', async () => {
+    const { loadFlowExamples } = bot.src('flows/examples');
+    await bot.setSetting('flows.examples', []);
+    for (const f of await store.listFlows()) await store.deleteFlow(f.id);
+
+    const created = await loadFlowExamples();
+    assert.deepEqual(created, ['pizzeria', 'salon', 'clinic', 'realEstate', 'store']);
+    const flows = await store.listFlows();
+    assert.equal(flows.length, 5);
+    assert.ok(flows.every(f => !f.enabled), 'all off');
+    assert.ok(flows.every(f => f.name.startsWith('🧪 Exemplo · ')), flows.map(f => f.name).join(' | '));
+
+    await store.deleteFlow(flows[0].id);
+    assert.deepEqual(await loadFlowExamples(), [], 'already created: none again');
+    assert.equal((await store.listFlows()).length, 4);
+    assert.equal(bot.getSetting('flows.examples').length, 5);
+});
+
+test('the examples never share a trigger word (in both languages): one would take the other\'s customers', () => {
+    const { examples } = bot.src('flows/examples');
+    for (const lang of ['pt_BR', 'en_US']) {
+        const seen = new Map();
+        for (const e of examples(lang)) {
+            for (const word of e.definition.trigger.keywords ?? []) {
+                assert.ok(!seen.has(word), `${lang}: "${word}" in ${seen.get(word)} and ${e.key}`);
+                seen.set(word, e.key);
+            }
+        }
+    }
+});

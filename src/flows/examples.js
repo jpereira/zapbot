@@ -27,7 +27,7 @@ function examples(lang) {
             description: s('O cardápio, o horário e o endereço, e o pedido com uma pessoa: o que toda pizzaria responde o dia inteiro.',
                 'The menu, the hours and the address, and the order with a person: what every pizzeria answers all day.'),
             definition: {
-                mode: 'conversation', start: 'menu', trigger: trigger(words(['pizza', 'cardápio', 'cardapio', 'pedido', 'delivery'], ['pizza', 'menu', 'order', 'delivery'])),
+                mode: 'conversation', start: 'menu', trigger: trigger(words(['pizza', 'pizzaria', 'cardápio', 'cardapio', 'delivery'], ['pizza', 'pizzeria', 'menu', 'delivery'])),
                 nodes: [
                     { id: 'menu', kind: 'menu', name: 'Menu', style: 'numbers', var: 'choice', pos: pos(0),
                         text: s('Olá {first_name}! 🍕 Aqui é a Pizzaria Forno a Lenha. O que você quer?', 'Hi {first_name}! 🍕 This is Wood Oven Pizzeria. What would you like?'),
@@ -78,7 +78,7 @@ function examples(lang) {
             description: s('Agendar com o convênio e a especialidade, remarcar ou cancelar, os convênios aceitos, e a urgência separada (dor forte vai direto para a recepção).',
                 'Booking with the health plan and the specialty, rescheduling or canceling, the plans accepted, and an emergency apart (strong pain goes straight to the front desk).'),
             definition: {
-                mode: 'conversation', start: 'welcome', trigger: trigger(words(['consulta', 'dentista', 'agendar', 'clínica', 'clinica', 'dor'], ['appointment', 'dentist', 'clinic', 'toothache'])),
+                mode: 'conversation', start: 'welcome', trigger: trigger(words(['consulta', 'dentista', 'dente', 'clínica', 'clinica', 'dor'], ['dentist', 'tooth', 'clinic', 'toothache'])),
                 nodes: [
                     { id: 'welcome', kind: 'menu', name: 'Menu', style: 'numbers', var: 'reason', pos: pos(0, 1),
                         text: s('Olá {first_name}! 🦷 Clínica Sorriso. Como podemos ajudar?', 'Hi {first_name}! 🦷 Smile Dental Clinic. How can we help?'),
@@ -234,4 +234,29 @@ function examples(lang) {
     ];
 }
 
-module.exports = { examples };
+/*
+ * Boot: each example not created yet becomes a flow in the list, off, with "🧪 Example ·" before its name (it is only a
+ * model to look at, copy or turn on); remembered in flows.examples, so one you removed does not come back.
+ * @returns {Promise<string[]>} the keys created now
+ */
+async function loadFlowExamples() {
+    const { getSetting, setSetting } = require('../settings');
+    const { printError, printInfo } = require('../log');
+    try {
+        const lang = getSetting('zapbot.lang');
+        const done = getSetting('flows.examples');
+        const fresh = examples(lang).filter(e => !done.includes(e.key.toLowerCase()));
+        if (!fresh.length) return [];
+        const store = require('./store');
+        const label = lang === 'pt_BR' ? '🧪 Exemplo' : '🧪 Example';
+        for (const e of fresh) await store.insertFlow({ name: `${label} · ${e.name}`, enabled: false, priority: 900, definition: e.definition });
+        await setSetting('flows.examples', [...done, ...fresh.map(e => e.key.toLowerCase())]);
+        printInfo(`[examples] Flows: ${fresh.map(e => e.key).join(', ')} (off)`);
+        return fresh.map(e => e.key);
+    } catch (err) {
+        printError('[examples] Flows:', err.message); // the boot goes on without them
+        return [];
+    }
+}
+
+module.exports = { examples, loadFlowExamples };

@@ -507,6 +507,12 @@ const SETTINGS_SCHEMA = {
         default: true,
         type: 'boolean',
     },
+    // The examples of src/flows/examples.js already put in the Flows (off, "🧪 Example"): one you removed does not come back
+    'flows.examples': {
+        default: [],
+        type: 'list',
+        item: (v) => v.toLowerCase()
+    },
     'flows.expireMinutes': {
         default: 30,
         type: 'number', min: 1, max: 1440,

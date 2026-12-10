@@ -61,7 +61,8 @@ installClosing();
 const { markDbReady } = require('./src/db');
 const { initializeDb } = require('./src/initialization');
 
-initializeDb().then(markDbReady).then(() => require('./src/zb').loadNewExamples()).catch((e) => {
+initializeDb().then(markDbReady).then(() => require('./src/zb').loadNewExamples())
+    .then(() => require('./src/flows/examples').loadFlowExamples()).catch((e) => {
     console.error('Bootstrap error:', e);
     process.exit(1);
 });
