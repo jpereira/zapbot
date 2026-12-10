@@ -4,7 +4,7 @@ Role `admin`: só você e os admins extras. Você ou um admin libera a uma pesso
 `/bot +u +cmd /goodbye` ([Delegando](index.md#delegando-um-comando-admin)).
 
 Só em grupos (fora deles responde `Apenas utilizado dentro de grupos.`). A mensagem que o bot manda
-no grupo quando alguém sai (ou é removido). Vale **por grupo**, e só existe onde você ligou. Veja também
+no privado de quem sai do grupo (ou é removido): não vai para o grupo, a pessoa já não está lá. Vale **por grupo**, e só existe onde você ligou. Veja também
 [`/welcome`](welcome.md).
 
 ```text
@@ -20,13 +20,13 @@ no grupo quando alguém sai (ou é removido). Vale **por grupo**, e só existe o
 
 ```text
 /goodbye                         → mostra a mensagem deste grupo
-/goodbye {name} saiu do {group}.
+/goodbye Tchau {name}, obrigado por participar do {group}! 👋
 /goodbye -on                     → o texto padrão
 /goodbye -t                   → prévia
 /goodbye -off                    → desliga
 ```
 
 - `{name}` é a pessoa e `{group}`, o nome do grupo. Na mensagem, `{name}` vira o nome da pessoa na sua agenda (ou o número).
-- O texto padrão é `👋 {name} saiu do {group}.` (no idioma do `zapbot.lang`).
+- O texto padrão é `👋 {name}, você saiu do {group}. Volte quando quiser!` (no idioma do `zapbot.lang`).
 - A própria conta do bot entrando num grupo não dispara a mensagem.
 - Depende dos eventos do WhatsApp da conta, então vale nos grupos em que a sua conta é membro.

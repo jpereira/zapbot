@@ -90,14 +90,15 @@ test('texto com várias linhas e grande demais', async () => {
     assert.match((await bot.reply(`/welcome ${'a'.repeat(1001)}`))[0], /❌ O texto tem 1001 caracteres: até 1000\./);
 });
 
-test('/goodbye: {name} é o nome da agenda (sem menção) de quem saiu', async () => {
+test('/goodbye: no privado de quem saiu; {name} é o nome da agenda (sem menção)', async () => {
     assert.match((await bot.reply('/goodbye -on'))[0], /A mensagem de despedida está ligada/);
     const [e] = await event('group_leave', [CICLANO.jid]);
-    assert.equal(e.content, '👋 Ciclano saiu do Família.');
+    assert.equal(e.chatId, CICLANO.jid, 'not in the group');
+    assert.equal(e.content, '👋 Ciclano, você saiu do Família. Volte quando quiser!');
     assert.deepEqual(e.options, {});
 
     await bot.reply('/goodbye Tchau, {name}!');
-    assert.equal((await event('group_leave', ['5521933333333@c.us']))[0].content, 'Tchau, +5521933333333!');
+    assert.deepEqual((await event('group_leave', ['5521933333333@c.us'])).map(m => [m.chatId, m.content]), [['5521933333333@c.us', 'Tchau, +5521933333333!']]);
 
     await bot.reply('/goodbye -off');
     assert.deepEqual(await event('group_leave', [CICLANO.jid]), []);

@@ -1,6 +1,6 @@
 /*
- * /welcome and /goodbye: the message the bot sends in the group when someone joins (group_join) or leaves
- * (group_leave). Each group has its own, in the `group_greetings` table; without its own text, the default applies
+ * /welcome and /goodbye: the message the bot sends when someone joins a group (group_join, in the group) or leaves it
+ * (group_leave, in the private chat of whoever left: the group no longer has them). Each group has its own, in the `group_greetings` table; without its own text, the default applies
  * of the language. {name} is the person (on join, a mention) and {group}, the group name.
  */
 
@@ -52,7 +52,8 @@ async function memberName(id, mention) {
 }
 
 /**
- * Sends the group greeting to each person in the event (if the group has one turned on).
+ * Sends the group greeting to each person in the event (if the group has one turned on): the welcome in the group,
+ * the goodbye in the private chat of each one who left.
  * @param {'welcome'|'goodbye'} type
  * @param {{ chatId: string, recipientIds?: string[] }} notificacao  the whatsapp-web.js GroupNotification
  */
@@ -69,8 +70,13 @@ async function greet(type, notification) {
         const group = (await resolveGroupName(chatId).catch(() => null)) ?? chatId.split('@')[0];
         for (const id of people) {
             const text = assembleText(type, greeting, { name: await memberName(id, type === 'welcome'), group });
-            await client.sendMessage(chatId, text, type === 'welcome' ? { mentions: [id] } : {});
-            printInfo(`/${type}: ${id} in ${group}`);
+            try {
+                if (type === 'welcome') await client.sendMessage(chatId, text, { mentions: [id] });
+                else await client.sendMessage(id, text);
+                printInfo(`/${type}: ${id} in ${group}`);
+            } catch (err) {
+                printError(`/${type}: ${id} in ${group}:`, err.message);
+            }
         }
     } catch (err) {
         printError(`/${type}: failed:`, err.message);

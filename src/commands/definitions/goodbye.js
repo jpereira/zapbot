@@ -1,5 +1,5 @@
 /*
- * /goodbye: Message when someone leaves the group
+ * /goodbye: Message to whoever leaves the group, in private
  */
 
 const { ADMIN } = require('../../roles').ROLES;
@@ -8,11 +8,11 @@ module.exports = {
     cmd: '/goodbye',
     usage: '/goodbye [-on|-off|-test|-t] [<text>]',
     aliases: [],
-    summary: 'Message when someone leaves the group',
-    help: 'Sets the message the bot sends in the group when someone leaves (or is removed). It is per group: with nothing, shows this group\'s. {name} is the person and {group}, the group name. Works only in groups.',
+    summary: 'Message to whoever leaves the group, in private',
+    help: 'Sets the message the bot sends in private to whoever leaves the group (or is removed). It is per group: with nothing, shows this group\'s. {name} is the person and {group}, the group name. Works only in groups.',
     ex: [
         '/goodbye',
-        '/goodbye {name} left {group}. 👋',
+        '/goodbye Bye {name}, thanks for being in {group}! 👋',
         '/goodbye -off'
     ],
     cmd_opts: [
