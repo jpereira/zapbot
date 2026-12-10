@@ -82,8 +82,13 @@ async function showAdmins(msg, group) {
     await msg.reply(t('grp.group.adminList', { name: group.name, n: admins.length, list: lines.join('\n') }));
 }
 
+// A GitHub file page (github.com/<user>/<repo>/blob/<branch>/<path>) → the file itself (raw.githubusercontent.com)
+const rawGithub = (url) => String(url).replace(/^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/blob\/(.+?)(?:[?#].*)?$/i,
+    'https://raw.githubusercontent.com/$1/$2/$3');
+
 // The photo from a URL: { mimetype, data } or { error }
 async function photoFromUrl(url) {
+    url = rawGithub(url);
     try {
         const { data, headers } = await httpGetSafe(url, { responseType: 'arraybuffer', timeout: PHOTO_TIMEOUT_MS, maxContentLength: PHOTO_MAX_BYTES });
         const mimetype = String(headers?.['content-type'] ?? '').split(';')[0].trim().toLowerCase();
@@ -290,4 +295,4 @@ async function cmdGroup({ msg, opts, quotedMsg, isGroup }) {
     if (answer) await msg.reply(answer);
 }
 
-module.exports = { cmdGroup, photoFromUrl };
+module.exports = { cmdGroup, photoFromUrl, rawGithub };

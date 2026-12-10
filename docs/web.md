@@ -147,6 +147,7 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 | 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
 | 🔎 | Watch | The [`/watch`](commands/watch.md) rules, their histories and a test of each rule |
 | 📨 | Forwarding | The [`/forward`](commands/forward.md) #lists (new, edit, duplicate, delete) and what it sent |
+| 👥 | Groups | Each group and what it has on; its info, members, greetings, moderation and the bot in it ([`/group`](commands/group.md) and the other `/g.*`) |
 | ⚡ | Shortcuts | The [`/alias`](commands/alias.md) list, with the commands highlighted |
 | 📝 | Notes | Everything of [`/notes`](commands/notes.md): tags, notes, images, protected tags |
 | ⏰ | Schedule | What [`/cron`](commands/cron.md) has scheduled |
@@ -321,13 +322,42 @@ needs the message it replies to).
   the text (or the kind of media) and ✔ or ❌ with the error. Filters by period, list, destination, status and text.
   It keeps `forward.keepDays` (90).
 
+## Groups
+
+The **👥 Groups** page is the `/g.*` commands outside WhatsApp. Each action runs the very command in the group, as
+you (the same checks); its reply shows on the page, nothing goes to the group.
+
+![Groups: each group with the bot as admin or not, the week's activity and what is on](assets/web/groups.png)
+
+![A group open on its Info tab: name, description, photo, who sends and edits, close for a while, the invite link](assets/web/groups-detail.png)
+
+- **The list**: each group the bot is in, with the members, 👑 when the bot is an admin, the messages of the last 7
+  days (and the commands), the last message and badges for what is on (👋 welcome, 🚪 goodbye, 🔗 antilink,
+  🏷️ antitag, 🤬 antibadword, ⚠️ warnings, 🔒 closed until it reopens, 🙉 ignored, 🗣️ uses the bot). A search and
+  filters (bot is admin, with moderation, with greetings, quiet for 30 days, ignored).
+- **ℹ️ Info**: name, description and photo ([`/group`](commands/group.md) `-name`, `-desc`, `-pic`, `-rmpic`); who
+  sends, edits the info and adds people (`-send`, `-edit`, `-add`); close for a while (`-send admins -for 2h`); the
+  invite link ([`/invite`](commands/invite.md), and `-revoke` after a Yes/No); mention everyone
+  ([`/everybody`](commands/everybody.md)).
+- **👥 Members**: creator, admins and members with their warnings; ⭐ promote, ⬇️ demote, ⚠️ warn (with a reason),
+  🧽 clear the warnings, 🚪 remove (Yes/No) and ➕ add people from the contacts. A member WhatsApp shows only as an
+  @lid (no number) has no actions: use the command in the group.
+- **👋 Greetings**: [`/welcome`](commands/welcome.md) and `/goodbye` on/off, the text (`{name}`, `{group}`; empty:
+  the default) and 🧪 a preview.
+- **🛡️ Moderation**: the mode of [`/antilink`](commands/antilink.md), `/antitag` and `/antibadword`, the allowed
+  domains, the minimum of mentions and the banned words; the `/warn` list of the group.
+- **🤖 Bot**: ignore the group (`/bot +i`), let everyone in it use the bot (`/bot +u` in the group) and leave it
+  (Yes/No).
+
+Without the bot as an admin, the page says so: WhatsApp only lets an admin change the group.
+
 ## Notes
 
 All the content of [`/notes`](commands/notes.md). The list of **tags** on the left has the description and how many
 notes each one has (`All notes` and `(no tag)` too) and a search box for the text of the notes. A click on a tag
 shows its notes as cards: the date, the alert, the text (the first line is the title, the links are clickable) and the
 **images** (click to open them big), with a **Download** link for the image or the file. **⬇ PDF** exports the tag (or
-all of them) as the same PDF of `/notes -pdf`, with the images. A click on a note ticks it: **Select all** and
+all of them) as the same PDF of `/notes -export`, with the images. A click on a note ticks it: **Select all** and
 **Delete selected** remove many with one confirmation (none, if one is of a locked tag).
 
 ![The notes of a tag, with an image, and the buttons to edit and delete](assets/web/notes.png)

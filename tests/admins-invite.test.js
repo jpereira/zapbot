@@ -110,6 +110,37 @@ describe('/invite', () => {
         assert.match(r.text, /^❌ Não consegui o link de convite: O WhatsApp não deu o link/);
     });
 
+    test('getInviteCode quebrado no WhatsApp Web (módulo sumido): o código vem pelo caminho de reserva', async () => {
+        group.getInviteCode = async () => { throw new TypeError("Cannot read properties of undefined (reading 'fetchMexGroupInviteCode')"); };
+        const { client } = bot.src('client');
+        const saved = client.pupPage;
+        const asked = [];
+        // the bundle of "Invite via link" first, then fetchMexGroupInviteCode with the group id
+        client.pupPage = { evaluate: async (fn, o) => {
+            asked.push(o);
+            if (o.fn === 'fetchMexGroupInviteCode') return { ok: true, value: { code: 'RESERVA789' }, via: 'WAWebMexFetchGroupInviteCodeJob.fetchMexGroupInviteCode' };
+            if (o.fn === 'resetGroupInviteCode') return { ok: true, value: { code: 'NOVO999' }, via: 'WAWebGroupInviteJob.resetGroupInviteCode' };
+            return { ok: false, errors: ['?'] };
+        } };
+        group.revokeInvite = async () => { throw new TypeError("Cannot read properties of undefined (reading 'resetGroupInviteCode')"); };
+        try {
+            assert.deepEqual(await bot.reply('/invite'), ['🔗 Link de convite do grupo:\nhttps://chat.whatsapp.com/RESERVA789']);
+            assert.deepEqual(asked[0].bundles, ['WAWebGroupInviteLinkDrawerLoadable']);
+            assert.deepEqual(asked[0].args, [GROUP]);
+            assert.match((await bot.reply('/invite -revoke'))[0], /https:\/\/chat\.whatsapp\.com\/NOVO999/);
+            assert.deepEqual([asked.at(-1).fn, asked.at(-1).wids], ['resetGroupInviteCode', [0]]);
+        } finally {
+            client.pupPage = saved;
+        }
+    });
+
+    test('link do GitHub (/blob/) vira o da imagem (raw)', () => {
+        const { rawGithub } = bot.src('commands/group');
+        assert.equal(rawGithub('https://github.com/jpereira/zapbot/blob/main/docs/assets/logo.png'),
+            'https://raw.githubusercontent.com/jpereira/zapbot/main/docs/assets/logo.png');
+        assert.equal(rawGithub('https://example.com/a.png'), 'https://example.com/a.png');
+    });
+
     test('fora de grupo; e um usuário comum não usa (admin, não delegável)', async () => {
         assert.deepEqual(await bot.reply('/invite', { chat: OTHER.jid }), ['Apenas utilizado dentro de grupos. No privado, o grupo primeiro: /comando /Nome do grupo/ ...']);
         assert.deepEqual(await bot.reply('/invite', { de: OTHER.jid }), [], 'o bot não responde a quem não é admin');

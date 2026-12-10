@@ -147,6 +147,7 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 | 🖼️ | Mídias | Toda foto, vídeo, áudio, figurinha e documento guardado, por conversa, tipo e período, com o espaço |
 | 👀 | Monitor | Os contatos do [`/monitor`](commands/monitor.md): presença, tempo online, quem ficou online junto e hábitos |
 | 🔎 | Watch | As regras do [`/watch`](commands/watch.md), seus históricos e um teste de cada regra |
+| 👥 | Grupos | Cada grupo e o que ele tem ligado; info, membros, boas-vindas, moderação e o bot nele ([`/group`](commands/group.md) e os outros `/g.*`) |
 | 📨 | Encaminhar | As #listas do [`/forward`](commands/forward.md) (nova, editar, duplicar, apagar) e o que ele enviou |
 | ⚡ | Atalhos | A lista do [`/alias`](commands/alias.md), com os comandos realçados |
 | 📝 | Notas | Tudo do [`/notes`](commands/notes.md): tags, notas, imagens, tags protegidas |
@@ -323,13 +324,41 @@ A página **📨 Encaminhar** é o [`/forward`](commands/forward.md) fora do Wha
   o texto (ou o tipo da mídia) e ✔ ou ❌ com o erro. Filtros por período, lista, destino, status e texto. Guarda
   `forward.keepDays` (90).
 
+## Grupos
+
+A página **👥 Grupos** é os comandos `/g.*` fora do WhatsApp. Cada ação roda o próprio comando no grupo, como você
+(as mesmas checagens); a resposta aparece na página, nada vai para o grupo.
+
+![Grupos: cada grupo com o bot admin ou não, a atividade da semana e o que está ligado](assets/web/pt-BR/groups.png)
+
+![Um grupo aberto na aba Info: nome, descrição, foto, quem envia e edita, fechar por um tempo, o link de convite](assets/web/pt-BR/groups-detail.png)
+
+- **A lista**: cada grupo em que o bot está, com os membros, 👑 quando o bot é admin, as mensagens dos últimos 7 dias
+  (e os comandos), a última mensagem e selos do que está ligado (👋 boas-vindas, 🚪 despedida, 🔗 antilink,
+  🏷️ antitag, 🤬 antibadword, ⚠️ avisos, 🔒 fechado até reabrir, 🙉 ignorado, 🗣️ usa o bot). Busca e filtros (bot é
+  admin, com moderação, com boas-vindas, parados há 30 dias, ignorados).
+- **ℹ️ Info**: nome, descrição e foto ([`/group`](commands/group.md) `-name`, `-desc`, `-pic`, `-rmpic`); quem envia,
+  edita as informações e adiciona pessoas (`-send`, `-edit`, `-add`); fechar por um tempo (`-send admins -for 2h`); o
+  link de convite ([`/invite`](commands/invite.md), e `-revoke` depois de um Sim/Não); mencionar todos
+  ([`/everybody`](commands/everybody.md)).
+- **👥 Membros**: criador, admins e membros com os avisos; ⭐ tornar admin, ⬇️ tirar admin, ⚠️ avisar (com motivo),
+  🧽 limpar os avisos, 🚪 remover (Sim/Não) e ➕ adicionar pessoas dos contatos. Um membro que o WhatsApp mostra só
+  como @lid (sem número) fica sem ações: use o comando no grupo.
+- **👋 Boas-vindas**: [`/welcome`](commands/welcome.md) e `/goodbye` ligado/desligado, o texto (`{name}`, `{group}`;
+  vazio: o padrão) e 🧪 uma prévia.
+- **🛡️ Moderação**: o modo do [`/antilink`](commands/antilink.md), `/antitag` e `/antibadword`, os domínios
+  liberados, o mínimo de menções e as palavras proibidas; a lista do `/warn` do grupo.
+- **🤖 Bot**: ignorar o grupo (`/bot +i`), deixar todos dele usarem o bot (`/bot +u` no grupo) e sair dele (Sim/Não).
+
+Sem o bot como admin, a página avisa: o WhatsApp só deixa um admin mudar o grupo.
+
 ## Notas
 
 Todo o conteúdo do [`/notes`](commands/notes.md). A lista de **tags** da esquerda tem a descrição e quantas notas cada
 uma tem (`Todas as notas` e `(sem tag)` também) e uma caixa para buscar o texto das notas. Um clique numa tag mostra as
 notas dela como cartões: a data, o alerta, o texto (a primeira linha é o título, os links são clicáveis) e as
 **imagens** (clique para abrir em tamanho grande), com um link **Baixar** para a imagem ou o arquivo. **⬇ PDF** exporta
-a tag (ou todas) no mesmo PDF do `/notes -pdf`, com as imagens. Um clique numa nota a marca: **Selecionar todas** e
+a tag (ou todas) no mesmo PDF do `/notes -export`, com as imagens. Um clique numa nota a marca: **Selecionar todas** e
 **Apagar selecionadas** removem várias com uma confirmação (nenhuma, se uma for de tag trancada).
 
 ![As notas de uma tag, com uma imagem, e os botões de editar e apagar](assets/web/pt-BR/notes.png)

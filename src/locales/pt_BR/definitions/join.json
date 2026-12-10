@@ -1,11 +1,12 @@
 {
   "summary": "Entra em um grupo pelo link de convite",
   "usage": "/join <link do convite>  ou  /join -info|-i <link>  ou  /join -l",
-  "help": "Entra em um grupo do WhatsApp pelo link de convite (chat.whatsapp.com/<código>, com ou sem https://, ou só o código). Com -info, mostra o nome, os participantes e a descrição do grupo sem entrar. Com -list, lista os grupos em que você está (o mesmo que /leave -l). Para sair, use /leave.",
+  "help": "Entra em um grupo do WhatsApp pelo link de convite (chat.whatsapp.com/<código>, com ou sem https://, ou só o código). Respondendo a uma mensagem (um texto repassado, uma imagem lida pelo /ocr) sem digitar link, pega os links de grupo dela: um válido entra direto; vários dão uma lista numerada e você responde com o nº. Com -info, mostra o nome, os participantes e a descrição do grupo sem entrar. Com -list, lista os grupos em que você está (o mesmo que /leave -l). Para sair, use /leave.",
   "ex": [
     "/join https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv",
     "/join -i chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv",
-    "/join -l"
+    "/join -l",
+    "/join (respondendo a uma mensagem com links de grupo)"
   ],
   "cmd_opts": [
     {

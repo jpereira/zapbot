@@ -21,7 +21,7 @@ const PASSWORD = 'demo-password-123';
 
 const bot = require('../tests/helpers/bot');
 
-const PAIRS = [["Gatilho", "Trigger"], ["Salão", "Beauty salon"], ["Família", "Family"], ["Chego às 19h", "I get there at 7pm"], ["Pode me ligar?", "Can you call me?"], ["Olha a foto da praia!", "Look at the beach photo!"], ["contrato.pdf", "contract.pdf"], ["vídeo", "video"], ["Oi! Vamos no cinema sábado?", "Hi! Want to go to the movies on Saturday?"], ["Bora! Qual filme?", "Sure! Which movie?"], ["O novo do Villeneuve, sessão das 19h30", "The new Villeneuve, the 7:30 pm showing"], ["Fechado 🍿", "Deal 🍿"], ["Olha onde fui hoje!", "Look where I went today!"], ["o código do wifi é 8842-1190, não passa pra ninguém", "the wifi code is 8842-1190, do not share it"], ["Chego às 19h15 na porta do cinema, ok?", "I will be at the cinema door at 7:15 pm, ok?"], ["Chego às 19h na porta do cinema", "I will be at the cinema door at 7 pm"], ["Almoço domingo na casa da vovó, 13h!", "Sunday lunch at grandma and grandpa, 1 pm!"], ["Levo a sobremesa", "I will bring dessert"], ["Eu levo o refri 🥤", "I will bring the soda 🥤"], ["Mandei o contrato por e-mail", "I emailed the contract"], ["Recebi, valeu!", "Got it, thanks!"], ["Bom dia, pessoal! Reunião do condomínio na quinta, 19h.", "Good morning, everyone! Building meeting on Thursday, 7 pm."], ["Lembrete: o boleto de novembro vence dia 28 e já está no portal.", "Reminder: the November invoice is due on the 28th and is already on the portal."], ["Obrigada! Alguém sabe se o boleto aceita pix?", "Thanks! Does anyone know if the invoice accepts pix?"], ["Aceita sim, é só usar o pix copia e cola do portal.", "It does, just use the pix copy and paste on the portal."], ["Condomínio Solar", "Solar Building"], ["Síndico Paulo", "Manager Paul"], ["Administração", "Management"], ["Dona Marta", "Mrs. Marta"], ["Família Souza", "Souza Family"], ["Mãe", "Mom"], ["Fulano de Tal", "John Doe"], ["Coisas para cozinhar no fim de semana", "Things to cook on the weekend"], ["Projetos e ideias soltas", "Projects and loose ideas"], ["Bolo de cenoura\\nCenoura, ovos, óleo e açúcar; cobertura de chocolate. https://example.com/bolo-de-cenoura", "Carrot cake\\nCarrots, eggs, oil and sugar; chocolate frosting. https://example.com/carrot-cake"], ["Risoto de limão siciliano\\nArroz arbóreo, caldo de legumes, limão e parmesão.", "Lemon risotto\\nArborio rice, vegetable stock, lemon and parmesan."], ["App para dividir a conta do bar\\nUsar o Pix copia-e-cola e um QR Code por pessoa.", "App to split the bar tab\\nUse the Pix copy-and-paste and one QR Code per person."], ["Automatizar o relatório mensal com o /cron", "Automate the monthly report with /cron"], ["Renovar o seguro do carro até dia 30", "Renew the car insurance by the 30th"], ["Senha do wifi da casa: exemplo-1234", "House wifi password: example-1234"], ["PIN do cartão (exemplo): 0000", "Card PIN (example): 0000"], ["Cotação do dólar", "Dollar quote"], ["Bitcoin em uma linha", "Bitcoin in one line"], ["Abre a tag protegida #cofre", "Opens the protected tag #vault"], ["Texto respondido, falado com uma batida", "A replied text, spoken over a beat"], ["Hora de vender?", "Time to sell?"], ["Bom dia! ☀️", "Good morning! ☀️"], ["Bom domingo, família! ☀️", "Happy Sunday, family! ☀️"], ["Pagar o condomínio", "Pay the building fee"], ["chatstate offline (confirmar no aplicativo)", "chatstate offline (confirm in the app)"], ["/pix|ted/i", "/pix|wire/i"], ["#cofre", "#vault"], ["#receitas", "#recipes"], ["Bom dia", "Good morning"], ["esquece o que eu falei", "forget what I said"], ["Vou atrasar uns 20 minutos", "I will be about 20 minutes late"], ["Roteiros e lugares para conhecer", "Itineraries and places to visit"], ["Lisboa em maio: Alfama, Belém e um pastel de nata por dia", "Lisbon in May: Alfama, Belém and one custard tart a day"], ["receitas", "recipes"], ["ideias", "ideas"], ["cofre", "vault"], ["boleto", "invoice"], ["promoção", "sale"], ["viagens", "travel"], ["/dolar", "/dollar"], ["sem horário (privacidade)", "no time (privacy)"]];
+const PAIRS = [["Bem-vindo(a) à família, {name}! 🎉 Leia as regras na descrição de {group}.", "Welcome to the family, {name}! 🎉 The rules are in the description of {group}."], ["Tchau, {name}! A porta fica aberta. 👋", "Bye, {name}! The door stays open. 👋"], ["Corrente no grupo", "Chain message in the group"], ["Gatilho", "Trigger"], ["Salão", "Beauty salon"], ["Família", "Family"], ["Chego às 19h", "I get there at 7pm"], ["Pode me ligar?", "Can you call me?"], ["Olha a foto da praia!", "Look at the beach photo!"], ["contrato.pdf", "contract.pdf"], ["vídeo", "video"], ["Oi! Vamos no cinema sábado?", "Hi! Want to go to the movies on Saturday?"], ["Bora! Qual filme?", "Sure! Which movie?"], ["O novo do Villeneuve, sessão das 19h30", "The new Villeneuve, the 7:30 pm showing"], ["Fechado 🍿", "Deal 🍿"], ["Olha onde fui hoje!", "Look where I went today!"], ["o código do wifi é 8842-1190, não passa pra ninguém", "the wifi code is 8842-1190, do not share it"], ["Chego às 19h15 na porta do cinema, ok?", "I will be at the cinema door at 7:15 pm, ok?"], ["Chego às 19h na porta do cinema", "I will be at the cinema door at 7 pm"], ["Almoço domingo na casa da vovó, 13h!", "Sunday lunch at grandma and grandpa, 1 pm!"], ["Levo a sobremesa", "I will bring dessert"], ["Eu levo o refri 🥤", "I will bring the soda 🥤"], ["Mandei o contrato por e-mail", "I emailed the contract"], ["Recebi, valeu!", "Got it, thanks!"], ["Bom dia, pessoal! Reunião do condomínio na quinta, 19h.", "Good morning, everyone! Building meeting on Thursday, 7 pm."], ["Lembrete: o boleto de novembro vence dia 28 e já está no portal.", "Reminder: the November invoice is due on the 28th and is already on the portal."], ["Obrigada! Alguém sabe se o boleto aceita pix?", "Thanks! Does anyone know if the invoice accepts pix?"], ["Aceita sim, é só usar o pix copia e cola do portal.", "It does, just use the pix copy and paste on the portal."], ["Condomínio Solar", "Solar Building"], ["Síndico Paulo", "Manager Paul"], ["Administração", "Management"], ["Dona Marta", "Mrs. Marta"], ["Família Souza", "Souza Family"], ["Mãe", "Mom"], ["Fulano de Tal", "John Doe"], ["Coisas para cozinhar no fim de semana", "Things to cook on the weekend"], ["Projetos e ideias soltas", "Projects and loose ideas"], ["Bolo de cenoura\\nCenoura, ovos, óleo e açúcar; cobertura de chocolate. https://example.com/bolo-de-cenoura", "Carrot cake\\nCarrots, eggs, oil and sugar; chocolate frosting. https://example.com/carrot-cake"], ["Risoto de limão siciliano\\nArroz arbóreo, caldo de legumes, limão e parmesão.", "Lemon risotto\\nArborio rice, vegetable stock, lemon and parmesan."], ["App para dividir a conta do bar\\nUsar o Pix copia-e-cola e um QR Code por pessoa.", "App to split the bar tab\\nUse the Pix copy-and-paste and one QR Code per person."], ["Automatizar o relatório mensal com o /cron", "Automate the monthly report with /cron"], ["Renovar o seguro do carro até dia 30", "Renew the car insurance by the 30th"], ["Senha do wifi da casa: exemplo-1234", "House wifi password: example-1234"], ["PIN do cartão (exemplo): 0000", "Card PIN (example): 0000"], ["Cotação do dólar", "Dollar quote"], ["Bitcoin em uma linha", "Bitcoin in one line"], ["Abre a tag protegida #cofre", "Opens the protected tag #vault"], ["Texto respondido, falado com uma batida", "A replied text, spoken over a beat"], ["Hora de vender?", "Time to sell?"], ["Bom dia! ☀️", "Good morning! ☀️"], ["Bom domingo, família! ☀️", "Happy Sunday, family! ☀️"], ["Pagar o condomínio", "Pay the building fee"], ["chatstate offline (confirmar no aplicativo)", "chatstate offline (confirm in the app)"], ["/pix|ted/i", "/pix|wire/i"], ["#cofre", "#vault"], ["#receitas", "#recipes"], ["Bom dia", "Good morning"], ["esquece o que eu falei", "forget what I said"], ["Vou atrasar uns 20 minutos", "I will be about 20 minutes late"], ["Roteiros e lugares para conhecer", "Itineraries and places to visit"], ["Lisboa em maio: Alfama, Belém e um pastel de nata por dia", "Lisbon in May: Alfama, Belém and one custard tart a day"], ["receitas", "recipes"], ["ideias", "ideas"], ["cofre", "vault"], ["boleto", "invoice"], ["promoção", "sale"], ["viagens", "travel"], ["/dolar", "/dollar"], ["sem horário (privacidade)", "no time (privacy)"]];
 
 // The pictures are made in English by default: the invented data is written in Portuguese below and translated here
 // (to the database and to the page) unless LANG_UI=pt
@@ -109,7 +109,14 @@ async function seed() {
     bot.createContact(CARLOS, 'Carlos Lima');
     bot.createContact('5521999990003@c.us', 'Mãe');
     bot.createContact('5521999990004@c.us', 'Lourival Vieira Neto');
-    bot.createGroup(FAMILY, 'Família Souza', [bot.OWNER.jid, ANA, CARLOS]);
+    // the bot is an admin of the family group, with what the Groups page shows on: greetings, rules, a warning
+    bot.createGroup(FAMILY, 'Família Souza', [{ jid: bot.OWNER.jid, isAdmin: true }, ANA, CARLOS]);
+    await bot.dbRun("INSERT OR REPLACE INTO group_greetings (chat_id, kind, text) VALUES (?, 'welcome', ?), (?, 'goodbye', ?)",
+        [FAMILY, 'Bem-vindo(a) à família, {name}! 🎉 Leia as regras na descrição de {group}.', FAMILY, 'Tchau, {name}! A porta fica aberta. 👋']);
+    await bot.dbRun("INSERT OR REPLACE INTO antilink (chat_id, mode, allow) VALUES (?, 'delete', '[\"youtube.com\"]')", [FAMILY]);
+    await bot.dbRun("INSERT OR REPLACE INTO group_rules (chat_id, kind, mode, data) VALUES (?, 'antibadword', 'warn', ?)", [FAMILY, JSON.stringify({ words: ['spam', 'golpe'] })]);
+    await bot.dbRun('INSERT INTO warns (chat_id, person, person_name, reason, by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [FAMILY, CARLOS, 'Carlos Lima', 'Corrente no grupo', bot.OWNER.jid, Date.now() - 2 * 86400_000]);
 
     // A building group where the /watch rule "boleto" matched (the history of a rule opens each match in its chat)
     const BUILDING = '120363000000000022@g.us';
@@ -269,7 +276,10 @@ async function main() {
     const page = await browser.newPage();
     await page.setViewport({ width: 1360, height: 860, deviceScaleFactor: 1 });
     const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    // ONLY=groups,groups-detail: only these pictures are written (the screens still run, in the same order)
+    const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
     const shot = async (name, height = 860, width = 1360) => {
+        if (only && !only.has(name)) return;
         await page.setViewport({ width, height, deviceScaleFactor: 1 });
         await page.waitForFunction(() => !document.querySelector('.progress-overlay'), { timeout: 15000 });
         await wait(350);
@@ -443,6 +453,26 @@ async function main() {
     await page.evaluate(() => [...document.querySelectorAll('.history-tabs .settings-tab')][0].click());
     await wait(300);
 
+    /* Groups: the list (what each one has on, the week's activity) and a group open on its tabs */
+    // the connected account (its number tells where the bot is an admin), as in a real session
+    const info = bot.client.info;
+    bot.client.info = { ...info, wid: { _serialized: bot.OWNER.jid, user: bot.OWNER.jid.split('@')[0] } };
+    // the tests' own group (made before the translation): its name in the language of the pictures
+    const own = bot.client.chats.get(bot.GROUP);
+    if (own) own.name = own.groupMetadata.subject = tr(own.name);
+    await view('groups');
+    await page.waitForFunction(() => document.querySelector('.row-actions .btn') && !document.querySelector('.loadbar'), { timeout: 15000 });
+    const toTop = () => page.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; });
+    await toTop();
+    await shot('groups', 620);
+    // the family group (the bot is an admin there): its Info tab
+    await page.evaluate(() => [...document.querySelectorAll('tbody tr')].find(r => /Souza/.test(r.textContent)).querySelector('.row-actions .btn').click());
+    await page.waitForFunction(() => document.querySelector('.group-cards') && !document.querySelector('.loadbar'), { timeout: 15000 });
+    await wait(800);
+    await toTop();
+    await shot('groups-detail', 1000);
+    bot.client.info = info;
+
     /* Flows: the list (the examples), a flow open on its steps with the simulator, and the drawing */
     await view('flows');
     await page.waitForSelector('table');
@@ -614,18 +644,18 @@ async function main() {
     await wait(600);
     await page.waitForSelector('.chat');
     await wait(300);
-    await page.screenshot({ path: path.join(OUT, 'mobile-chats.png') });
+    if (!only || only.has('mobile-chats')) await page.screenshot({ path: path.join(OUT, 'mobile-chats.png') });
     console.log('→ docs/assets/web/mobile-chats.png');
     await clickText('.chat', 'Ana Souza');
     await page.waitForSelector('.msg');
     await wait(500);
-    await page.screenshot({ path: path.join(OUT, 'mobile-chat.png') });
+    if (!only || only.has('mobile-chat')) await page.screenshot({ path: path.join(OUT, 'mobile-chat.png') });
     console.log('→ docs/assets/web/mobile-chat.png');
     for (const name of ['monitor', 'gallery']) {
         await page.evaluate((v) => document.querySelector(`.rail-btn[data-view="${v}"]`).click(), name);
         await page.waitForSelector(name === 'monitor' ? '.mon-card' : '.gal-tile');
         await wait(600);
-        await page.screenshot({ path: path.join(OUT, `mobile-${name}.png`) });
+        if (!only || only.has(`mobile-${name}`)) await page.screenshot({ path: path.join(OUT, `mobile-${name}.png`) });
         console.log(`→ docs/assets/web/mobile-${name}.png`);
     }
 
