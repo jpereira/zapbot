@@ -1366,6 +1366,8 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .page-gear { font-size: .55em; vertical-align: middle; }
 .page-settings .wp-groups { max-height: 65vh; overflow-y: auto; }
 .flow-state { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.flow-direct { margin-top: 22px; }
+.flow-direct .page-head h3 { margin: 0; }
 .flow-on-word { color: var(--accent); font-weight: 600; }
 .wp-multi { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .wp-check { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }

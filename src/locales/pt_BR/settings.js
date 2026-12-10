@@ -8,6 +8,7 @@ module.exports = {
     'setting.desc.wallets.intervalMin': 'Minutos entre as leituras de cada carteira do /wallet (as APIs públicas têm limite: 5 é um bom padrão).',
     'setting.desc.wallets.max': 'No máximo esta quantidade de carteiras no /wallet (um endereço em várias redes conta uma).',
     'setting.desc.wallets.retentionDays': 'Dias em que os movimentos das carteiras do /wallet ficam no banco.',
+    'setting.desc.flows.direct': 'Os contatos diretos: telefones que os fluxos nunca atendem (um fornecedor, a família). As mensagens deles seguem como se não houvesse fluxo; o log diz qual fluxo foi ignorado. /flow +direct adiciona, -direct remove.',
     'setting.desc.flows.enabled': 'O atendimento automático (/flow): desligado, nenhum fluxo começa nem responde (as conversas abertas esperam).',
     'setting.desc.flows.examples': 'Os exemplos de Fluxos que o bot já criou (desligados, com "🧪 Exemplo" no nome; uma vez cada: um que você apagou não volta). Apague o nome para criar de novo, no próximo boot.',
     'setting.desc.flows.expireMinutes': 'Minutos sem resposta para encerrar uma conversa de um fluxo (cada fluxo pode ter o seu).',

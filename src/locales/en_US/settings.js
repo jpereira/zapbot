@@ -8,6 +8,7 @@ module.exports = {
     'setting.desc.wallets.intervalMin': 'Minutes between the reads of each wallet of /wallet (the public APIs have limits: 5 is a good default).',
     'setting.desc.wallets.max': 'At most this many wallets in /wallet (an address on many chains counts as one).',
     'setting.desc.wallets.retentionDays': 'Days the movements of the wallets of /wallet are kept in the database.',
+    'setting.desc.flows.direct': 'The direct contacts: phones the flows never answer (a supplier, family). Their messages go on as if there were no flow; the log says which flow was skipped. /flow +direct adds, -direct removes.',
     'setting.desc.flows.enabled': 'The automatic service (/flow): off, no flow starts nor answers (the open conversations wait).',
     'setting.desc.flows.examples': 'The Flows examples the bot already created (off, with "🧪 Example" in the name; once each: one you removed doesn\'t come back). Remove a name to create it again, on the next boot.',
     'setting.desc.flows.expireMinutes': 'Minutes without an answer to close a conversation of a flow (each flow can have its own).',

@@ -503,6 +503,16 @@ const SETTINGS_SCHEMA = {
         default: true,
         type: 'boolean',
     },
+    // The direct contacts: phones the flows never answer (src/flows/direct.js)
+    'flows.direct': {
+        default: [],
+        type: 'list',
+        item: (v) => {
+            const d = String(v).replace(/\D/g, '');
+            if (!/^\d{8,15}$/.test(d)) throw new Error(t('flows.direct.bad', { v }));
+            return d;
+        }
+    },
     'flows.enabled': {
         default: true,
         type: 'boolean',

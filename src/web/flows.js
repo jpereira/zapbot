@@ -9,6 +9,7 @@ const engine = require('../flows/engine');
 const { flowCounters, flowStats } = require('../flows/stats');
 const { templates } = require('../flows/templates');
 const { dbAll } = require('../db');
+const direct = require('../flows/direct');
 
 const MAX_UPLOAD = 16 * 1024 * 1024; // what WhatsApp takes for a picture or a document in a message, roughly
 const MIME_OK = /^(image\/(jpeg|png|webp|gif)|video\/mp4|audio\/(ogg|mpeg|mp4|aac)|application\/pdf|text\/plain|application\/(zip|vnd\.[\w.-]+|msword))$/;
@@ -60,8 +61,18 @@ async function listFlows() {
         queue: queue.map(q => ({ session: q.id, flowId: q.flow_id, flow: q.flow, chat: q.chat_id, name: q.sender_name, since: q.updated_at, until: q.human_until, bridge: q.bridge, mode: q.mode, agent: q.assigned_name })),
         bridges,
         templates: templates().map(t => ({ key: t.key, name: t.name, description: t.description })),
-        media: await store.listMedia()
+        media: await store.listMedia(),
+        direct: await directList()
     };
+}
+
+// The direct contacts (flows.direct), with the name of each one in the address book
+async function directList() {
+    const { client } = require('../client');
+    const { contactName } = require('../contacts');
+    return Promise.all(direct.entries().map(async number => ({
+        number, name: contactName(await client.getContactById(`${number}@c.us`).catch(() => null)) || null
+    })));
 }
 
 async function flowItem(id) {
@@ -140,13 +151,33 @@ const OPS = {
         const f = await idOf(body);
         const definition = cleanDefinition(body.definition);
         const priority = Number.isInteger(Number(body.priority)) ? Math.max(0, Math.min(9999, Number(body.priority))) : f.priority;
-        await store.updateFlow(f.id, { name: body.name !== undefined ? nameOf(body.name) : f.name, priority, definition, enabled: body.enabled ?? f.enabled });
-        return { ok: true, problems: engine.problems(definition) };
+        const r = await store.updateFlow(f.id, { name: body.name !== undefined ? nameOf(body.name) : f.name, priority, definition, enabled: body.enabled ?? f.enabled });
+        return { ok: true, problems: engine.problems(definition), turnedOff: r.turnedOff };
     },
     async toggle(body) {
         const f = await idOf(body);
-        await store.updateFlow(f.id, { enabled: !f.enabled });
-        return { ok: true, enabled: !f.enabled };
+        const r = await store.updateFlow(f.id, { enabled: !f.enabled });
+        return { ok: true, enabled: !f.enabled, turnedOff: r.turnedOff };
+    },
+    // the direct contacts: people (from the picker) or +numbers; a group is refused
+    async directAdd(body) {
+        const { resolveLidToPhone } = require('../contacts');
+        const people = (Array.isArray(body.people) ? body.people : [body.people]).filter(Boolean);
+        if (!people.length) throw new FlowError('pick someone');
+        const added = [];
+        for (const p of people) {
+            const id = String(p?.id ?? p ?? '');
+            if (id.endsWith('@g.us')) throw new FlowError('a group cannot be a direct contact');
+            const phone = id.endsWith('@lid') ? await resolveLidToPhone(id).catch(() => null) : id;
+            const r = await direct.add(String(phone ?? '').split('@')[0]);
+            if (!r.ok) throw new FlowError(`not a phone: ${id}`);
+            added.push(r.entry);
+        }
+        return { ok: true, added };
+    },
+    async directRemove(body) {
+        await direct.remove(body.number);
+        return { ok: true };
     },
     async delete(body) {
         const f = await idOf(body);

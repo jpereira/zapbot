@@ -117,7 +117,7 @@ const valueRaw = (args, key) => args.slice(args.indexOf(key) + key.length).trim(
 const SO_O_OWNER = ['bot.admins', 'bot.users'];
 
 // People lists: accept the contact name besides the number, and show the name
-const PEOPLE = ['bot.admins', 'bot.users'];
+const PEOPLE = ['bot.admins', 'bot.users', 'flows.direct'];
 
 // Lists that accept groups (the @g.us id) and the words true/false (these go straight to validation)
 const WITH_GROUPS = ['bot.users', 'bot.ignore'];

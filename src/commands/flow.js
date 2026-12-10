@@ -1,6 +1,6 @@
 /*
  * /flow: the automatic service from WhatsApp (src/flows): the list, on/off, a test in your private chat, the numbers,
- * the queue of a human, closing and resetting a contact. Making the flows is in the web (Flows).
+ * the queue of a human, closing and resetting a contact, the direct contacts. Making the flows is in the web (Flows).
  */
 
 const { client } = require('../client');
@@ -114,7 +114,42 @@ async function stats(msg, flow, days) {
     return msg.reply(lines.join('\n'));
 }
 
-async function cmdFlow({ msg, opts }) {
+const DIRECT_OP = /(^|\s)([+-])d(?:irect)?(?=\s|$)/i;
+
+// "+5521999990000 (Maria)": the contact's name, if known
+async function directName(number) {
+    const { contactName } = require('../contacts');
+    const contact = await client.getContactById(`${number}@c.us`).catch(() => null);
+    const name = contactName(contact);
+    return name ? `+${number} (${name})` : `+${number}`;
+}
+
+/*
+ * +direct <who...>: the flows never answer them (setting flows.direct); -direct <who...> undoes it; alone or
+ * "list", the list. who: /Name/, @mention or +number, several at once.
+ */
+async function direct(msg, rest, off) {
+    const D = require('../flows/direct');
+    if (!rest || /^list$/i.test(rest)) {
+        const list = D.entries();
+        return msg.reply(list.length ? t('flows.direct.list', { list: (await Promise.all(list.map(directName))).map(x => `• ${x}`).join('\n') }) : t('flows.direct.none'));
+    }
+    const items = await require('./set').peopleItems(msg, 'flows.direct', rest);
+    if (items === null) return;
+    const lines = [];
+    for (const item of items.split(',').filter(Boolean)) {
+        const r = off ? await D.remove(item) : await D.add(item);
+        const who = r.entry ? await directName(r.entry) : item;
+        lines.push(!r.ok ? t(r.error === 'bad' ? 'flows.direct.bad' : 'flows.direct.missing', { v: item, who })
+            : t(off ? 'flows.direct.removed' : r.already ? 'flows.direct.already' : 'flows.direct.added', { who }));
+    }
+    return msg.reply(lines.join('\n'));
+}
+
+async function cmdFlow({ msg, opts, args }) {
+    // before the parser, which would split /Maria Silva/ in words
+    const directOp = String(args ?? '').match(DIRECT_OP);
+    if (directOp) return direct(msg, String(args).replace(DIRECT_OP, ' ').trim(), directOp[2] === '-');
     const o = opts.opt;
     const text = opts.argv.join(' ').trim();
     if (o.queue) return queue(msg);
@@ -123,8 +158,9 @@ async function cmdFlow({ msg, opts }) {
     if (o.on || o.off) {
         const flow = await target(msg, text);
         if (!flow) return;
-        await store.updateFlow(flow.id, { enabled: Boolean(o.on) });
-        return msg.reply(t(o.on ? 'flows.cmd.turnedOn' : 'flows.cmd.turnedOff', { name: flow.name }));
+        const r = await store.updateFlow(flow.id, { enabled: Boolean(o.on) });
+        const others = r.turnedOff.length ? `\n${t('flows.cmd.othersOff', { names: r.turnedOff.map(x => `"${x}"`).join(', ') })}` : '';
+        return msg.reply(t(o.on ? 'flows.cmd.turnedOn' : 'flows.cmd.turnedOff', { name: flow.name }) + others);
     }
     if (o.test) {
         const flow = await target(msg, text);

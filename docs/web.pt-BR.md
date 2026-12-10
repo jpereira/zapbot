@@ -466,7 +466,9 @@ todo o resto estão em [Atendimento automático](flows.md).
 
 ![Um fluxo aberto nas etapas, com o simulador](assets/web/pt-BR/flows-editor.png)
 
-Cinco [exemplos](flows.md#exemplos) vêm prontos, **desligados**, com `🧪 Exemplo ·` no nome.
+Cinco [exemplos](flows.md#exemplos) vêm prontos, **desligados**, com `🧪 Exemplo ·` no nome. Só um fluxo fica
+ligado por vez: o switch de outro desliga o atual, e avisa. No fim, os 📵 **contatos diretos**: pessoas que nenhum
+fluxo atende (＋ escolhe, × tira uma), o mesmo do [`/flow +direct`](commands/flow.md).
 
 ## Finanças
 

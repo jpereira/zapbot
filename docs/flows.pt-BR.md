@@ -18,7 +18,7 @@ comercial, atalhos, expiração). Cada conversa que passa por um fluxo é uma **
    com `🧪 Exemplo ·` no nome.
 2. Clique num deles: as etapas à esquerda, o **simulador** à direita. Digite como o cliente faria; nada é enviado.
 3. Troque os textos e as opções, e escolha quem é avisado (as ações 👤 e 🔔 começam sem ninguém: ou seja, você).
-4. 💾 **Salve** e **ligue**. Quem mandar uma das palavras dele para o bot no privado cai no fluxo.
+4. 💾 **Salve** e **ligue** (um por vez: o que estava ligado desliga). Quem mandar uma das palavras dele para o bot no privado cai no fluxo.
 
 ```text
 /flow -l              → os fluxos, ligados e desligados, com os números de hoje
@@ -84,10 +84,12 @@ E no seu celular, na mesma hora: `💇 Novo pedido de horário: Corte · 20/12 �
 Uma mensagem que não é comando passa, nesta ordem:
 
 1. A **resposta de um atendente** a uma mensagem espelhada (a ponte) vai para o cliente.
-2. As **pontes** abertas do chat recebem uma cópia da mensagem do cliente.
-3. Um chat com **sessão aberta** responde a etapa em que ela espera (com um humano: o bot fica quieto).
-4. Os fluxos de **regra** que casam rodam (encaminhar, espelhar, etiquetar, avisar…), sem sessão.
-5. O primeiro fluxo de **conversa** cujo gatilho casa (a menor prioridade primeiro) abre uma sessão.
+2. Um **contato direto** ([`/flow +direct`](commands/flow.md), `flows.direct`) para aqui: nenhum fluxo o atende, e o
+   log diz qual foi ignorado.
+3. As **pontes** abertas do chat recebem uma cópia da mensagem do cliente.
+4. Um chat com **sessão aberta** responde a etapa em que ela espera (com um humano: o bot fica quieto).
+5. O fluxo **ligado**, se o gatilho casa: uma regra roda na hora (encaminhar, espelhar, etiquetar, avisar…); uma
+   conversa abre uma sessão. Só um fluxo fica ligado por vez: ligar um desliga os outros.
 
 Você (o dono) e os admins nunca caem num fluxo sem querer: só o [`/flow -test`](commands/flow.md) coloca você em um
 (ou a configuração do fluxo *Também para os admins*). Os comandos do bot nunca são respondidos por um fluxo.

@@ -463,7 +463,9 @@ else are in [Automatic service](flows.md).
 
 ![A flow open on its steps, with the simulator](assets/web/flows-editor.png)
 
-Five [examples](flows.md#examples) come ready, **off**, with `🧪 Example ·` in the name.
+Five [examples](flows.md#examples) come ready, **off**, with `🧪 Example ·` in the name. Only one flow is on at a
+time: the switch of another turns the current one off, and says so. At the bottom, the 📵 **direct contacts**:
+people no flow answers (＋ picks them, × takes one out), the same as [`/flow +direct`](commands/flow.md).
 
 ## Finance
 

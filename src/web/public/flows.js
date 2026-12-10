@@ -21,6 +21,9 @@ const FLOW_TEXT = {
         edit: 'Edit', stats: 'Statistics', test: 'Simulator', duplicate: 'Duplicate', export: 'Export (.json)', remove: 'Delete',
         removeText: (name) => `The flow "${name}" is deleted (its statistics stay in the database).`,
         qcols: { who: 'contact', flow: 'flow', since: 'since', bridge: 'agent', actions: '' }, bcols: { who: 'chat', agents: 'agents', since: 'since', actions: '' }, acols: { name: 'agent', count: 'services', first: 'first reply', resolution: 'resolution' },
+        othersOff: (names) => `Only one flow is on at a time; turned off: ${names.join(', ')}.`,
+        direct: 'Direct contacts', directHint: 'The flows never answer them (a supplier, family): their messages go on as if there were no flow, and the log says which flow was skipped. Also /flow +direct.',
+        directNone: 'Nobody: every flow answers whoever its trigger takes.', directAdd: 'Add', directWho: 'Who', directRemove: (who) => `Take ${who} out of the direct contacts?`,
         queue: 'With a human now', queueEmpty: 'Nobody waiting for a human.', close: 'End', closeText: 'The conversation ends; the bot answers this contact again from the next message.',
         bridge: 'Bridge', agent: 'agent', waiting: 'nobody took it yet', since: 'since', closeBridge: 'Close the bridge', bridges: 'Open bridges (mirror)',
         back: 'Flows', save: 'Save', saved: 'Saved.', unsaved: 'not saved', priority: 'Priority', priorityHint: 'the lower runs first',
@@ -72,6 +75,9 @@ const FLOW_TEXT = {
         edit: 'Editar', stats: 'Estatísticas', test: 'Simulador', duplicate: 'Duplicar', export: 'Exportar (.json)', remove: 'Apagar',
         removeText: (name) => `O fluxo "${name}" é apagado (as estatísticas dele ficam no banco).`,
         qcols: { who: 'contato', flow: 'fluxo', since: 'desde', bridge: 'atendente', actions: '' }, bcols: { who: 'conversa', agents: 'atendentes', since: 'desde', actions: '' }, acols: { name: 'atendente', count: 'atendimentos', first: 'primeira resposta', resolution: 'resolução' },
+        othersOff: (names) => `Só um fluxo fica ligado por vez; desliguei: ${names.join(', ')}.`,
+        direct: 'Contatos diretos', directHint: 'Os fluxos nunca atendem essas pessoas (um fornecedor, a família): as mensagens delas seguem como se não houvesse fluxo, e o log diz qual fluxo foi ignorado. Também pelo /flow +direct.',
+        directNone: 'Ninguém: todo fluxo atende quem o gatilho pegar.', directAdd: 'Adicionar', directWho: 'Quem', directRemove: (who) => `Tirar ${who} dos contatos diretos?`,
         queue: 'Com um humano agora', queueEmpty: 'Ninguém esperando um humano.', close: 'Encerrar', closeText: 'A conversa é encerrada; o bot volta a atender este contato a partir da próxima mensagem.',
         bridge: 'Ponte', agent: 'atendente', waiting: 'ninguém assumiu ainda', since: 'desde', closeBridge: 'Fechar a ponte', bridges: 'Pontes abertas (espelho)',
         back: 'Fluxos', save: 'Salvar', saved: 'Salvo.', unsaved: 'não salvo', priority: 'Prioridade', priorityHint: 'o menor roda primeiro',
@@ -152,7 +158,15 @@ async function showFlows(content) {
         refresh();
     } });
 
-    const run = async (body) => { const r = await manage({ section: 'flow', ...body }); if (r.error) messageBox(r.error); else refresh(); return r; };
+    const run = async (body) => {
+        const r = await manage({ section: 'flow', ...body });
+        if (r.error) messageBox(r.error);
+        else {
+            await refresh();
+            if (r.turnedOff?.length) messageBox(F.othersOff(r.turnedOff));
+        }
+        return r;
+    };
     const rows = data.flows.map(f => el('tr', { class: f.enabled ? '' : 'flow-off' },
         // on/off: a switch with its word (a dot alone said nothing)
         el('td', { class: 'nowrap', 'data-sort': f.enabled ? 1 : 0 }, el('label', { class: 'flow-state', title: f.enabled ? F.on : F.off },
@@ -194,7 +208,30 @@ async function showFlows(content) {
                 el('thead', {}, el('tr', {}, [F.state, F.name, F.kind, F.triggerCol, F.numbers, F.priority, ''].map(h => el('th', {}, h)))),
                 el('tbody', {}, rows)), 'flows'))
             : el('div', { class: 'empty' }, F.empty),
-        el('h3', {}, `🙋 ${F.queue}`), queue, ...bridges));
+        el('h3', {}, `🙋 ${F.queue}`), queue, ...bridges, directSection(data.direct, run, refresh)));
+}
+
+// The direct contacts (flows.direct): chips with ×, and ＋ with the contact picker
+function directSection(list, run, refresh) {
+    const F = FT();
+    const label = (d) => (d.name ? `${d.name} +${d.number}` : `+${d.number}`);
+    const add = () => openForm({
+        title: `📵 ${F.direct}`,
+        fields: [{ name: 'people', label: F.directWho, type: 'people' }],
+        submitLabel: `＋ ${F.directAdd}`,
+        onSubmit: async (body) => {
+            const r = await manage({ section: 'flow', op: 'directAdd', people: body.people });
+            if (!r.error) refresh();
+            return r;
+        }
+    });
+    return el('div', { class: 'flow-direct' },
+        el('div', { class: 'page-head' }, el('h3', {}, `📵 ${F.direct}`), el('button', { class: 'btn', onclick: add }, `＋ ${F.directAdd}`)),
+        el('p', { class: 'muted' }, F.directHint),
+        list.length
+            ? el('div', { class: 'chips' }, list.map(d => el('span', { class: 'chip', title: `+${d.number}` }, `👤 ${label(d)}`,
+                el('button', { type: 'button', class: 'chip-x', title: T.remove, onclick: () => confirmBox({ title: F.direct, text: F.directRemove(label(d)), action: () => run({ op: 'directRemove', number: d.number }) }) }, '×'))))
+            : el('div', { class: 'muted' }, F.directNone));
 }
 
 function triggerSummary(tr) {
@@ -238,6 +275,7 @@ async function showFlowEditor(content) {
         flowUi.dirty = false;
         dirtyMark.textContent = `✓ ${F.saved}`;
         showProblems(problemsBox, r.problems);
+        if (r.turnedOff?.length) messageBox(F.othersOff(r.turnedOff));
     };
     const check = async () => {
         collectPickers();
