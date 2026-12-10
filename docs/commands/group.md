@@ -25,7 +25,7 @@ delegating an action, for example `/bot +u +cmd /g.members`. Replying to a messa
 its author for actions that accept replies, such as `/g.warn spam`. The `/group` option syntax
 and standalone commands remain available.
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /group` ([Delegating](index.md#delegating-an-admin-command)).
 
 Groups only (anywhere else it replies `Only usable inside groups.`). **Shows and changes the group** where

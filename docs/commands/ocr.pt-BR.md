@@ -1,6 +1,6 @@
 # `/ocr` · user
 
-Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo com
+Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /ocr` ([Delegando](index.md#delegando-um-comando-admin)).
 
 Lê o texto de uma **foto** e responde com ele. Responda a foto, ou envie a foto com `/ocr` na legenda.

@@ -1,6 +1,6 @@
 # `/members` · admin
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /members` ([Delegating](index.md#delegating-an-admin-command)).
 
 Groups only (anywhere else it replies `Only usable inside groups.`): lists the members, one

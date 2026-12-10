@@ -1,6 +1,6 @@
 # `/gpt` · admin
 
-Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo com
+Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /gpt` ([Delegando](index.md#delegando-um-comando-admin)).
 Quem recebe pergunta e usa o `-voice`: o `-model`, `-audio`, `-img`, `-gif`, `-prices` e o `-usage`, `-u`
 são do dono e dos admins.

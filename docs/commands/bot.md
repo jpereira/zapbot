@@ -124,13 +124,13 @@ Permissions
 In a group, the phone of someone who isn't in it is hidden (the country code, the area code and the
 last 4 digits), also with `-list-users all`. In your private chat (or the person's), it shows in full.
 
-With everyone allowed (`/set bot.users true`), the list shows only the admins, and `/bot` warns that
+With everyone allowed (`/bot +u all`), the list shows only the admins, and `/bot` warns that
 anyone is using the commands:
 
 ```text
 ▶️ Bot: on
 🔓 Commands: everyone uses the regular ones
-⚠️ Warning: anyone can run the bot's regular commands, in any chat. To restrict: /set bot.users false (and then /bot +u to allow a few).
+⚠️ Warning: anyone can run the bot's regular commands, in any chat. To restrict: /bot -u all (and then /bot +u to allow a few).
 ```
 
 When to use each option:
@@ -185,8 +185,9 @@ number.
 - **A group can't be admin**: everyone in it would control the bot (`/set`, `/backup -send` with the
   whole database...). `/bot +a /Grupo/` (or `/bot +a` typed in a group) is refused and suggests
   `/bot +u`, which allows only the common commands.
-- Only **you** (the owner, the paired account) add and remove admins: an extra admin can't give
-  themselves (or others) that access.
+- You and the extra admins add and remove admins and users (`+a`, `-a`, `+u`, `-u`, `+u all`, `+cmd`,
+  `+limit`): an admin can't take **themselves** out of the admins, and nobody removes the owner (the
+  paired account is in no list). `-reset`, `-passwd` and deleting the email stay yours.
 - The number is compared with the phone of whoever sent the message. If WhatsApp only gives the
   person's LID (the internal id) and the bot can't get the phone, they aren't recognized as admin.
 - An extra admin's commands act like yours: the notices that go "to your private chat" (alerts,
@@ -209,8 +210,8 @@ delegable).
 | A person, added in your private chat or theirs (`/bot +u /Maria Lucia/`) | In any chat |
 | A person, added in a group (`/bot +u /Maria Lucia/`, typed in the group) | Only in that group. In private, the bot replies where they can |
 | A group (`/bot +u`, typed in the group, or `/bot +u /College Friends/`) | Anyone, inside the group (not in each one's private chat) |
-| Nobody, the default (`/set bot.users false`) | Only you and the admins use commands |
-| Everyone (`/set bot.users true`) | Anyone, in any chat (`/bot` warns) |
+| Nobody, the default (`/bot -u all`) | Only you and the admins use commands |
+| Everyone (`/bot +u all`, or `any`; with users on the list, it asks first) | Anyone, in any chat (`/bot` warns) |
 
 ```text
 /bot +u /Maria Lucia/                      → in your private chat: Maria, in any chat
@@ -261,8 +262,8 @@ Users (1) in this group
   that one); in your private chat, it removes all of the person's.
 - Someone who already uses it in any chat gains nothing from `+u` in a group: the bot replies that
   they are already a user.
-- With everyone allowed (`/set bot.users true`), `/bot +u /Fulano/` is refused: to allow only some,
-  `/set bot.users false` first.
+- With everyone allowed (`/bot +u all`), `/bot +u /Fulano/` is refused: to allow only some,
+  `/bot -u all` first.
 - `/bot +u` with nobody in **your** private chat is refused (you already use everything); so is one in
   the private chat of someone whose phone WhatsApp doesn't give, only the internal id (LID): use the
   number.
@@ -390,7 +391,7 @@ remove them too. The footer ("📊 /gpt: ... left") is `usage.footer`.
 
 ### Flood protection
 
-Whoever isn't an admin (the users and, with `/set bot.users true`, everyone) can repeat the same
+Whoever isn't an admin (the users and, with `/bot +u all`, everyone) can repeat the same
 command at most 3 times in 2 seconds. Past that, the bot warns once and ignores all of the person's
 commands until the interval ends:
 

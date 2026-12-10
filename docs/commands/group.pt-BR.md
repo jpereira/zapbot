@@ -26,7 +26,7 @@ nome completo, por exemplo `/bot +u +cmd /g.members`. Responder a uma mensagem c
 selecionando o autor nas ações que aceitam reply, como `/g.warn spam`. A sintaxe com opções
 de `/group` e os comandos avulsos continuam disponíveis.
 
-Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo com
+Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /group` ([Delegando](index.md#delegando-um-comando-admin)).
 
 Só em grupos (fora deles responde `Só utilizável dentro de grupos.`). **Mostra e muda o grupo** onde você

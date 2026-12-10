@@ -168,12 +168,13 @@ usá-lo:
 | Role | Quem usa |
 |---|---|
 | `user` | Qualquer um dos três: os comandos comuns (`/get`, `/weather`, `/sticker`...) |
-| `admin` | Os admins e o dono (`/set`, `/alias`, `/backup`...) |
-| `admin` · delegável | Os admins e o dono, e o dono pode **delegar** a um usuário (ou a um grupo), citando o comando num `+cmd` ("Apenas"): `/bot +u +cmd /gpt` |
-| `owner` | Só o dono (hoje nenhum comando; as opções do `/bot` que mexem em quem tem acesso são do dono) |
+| `admin` | Os admins e o dono (`/set`, `/alias`, `/cron`...) |
+| `admin` · delegável | Os admins e o dono, que podem **delegar** a um usuário (ou a um grupo), citando o comando num `+cmd` ("Apenas"): `/bot +u +cmd /gpt` |
+| `owner` | Só o dono: `/backup`, `/cache`, `/contacts`, `/debug`, `/flow`, `/wallet` e `/web` |
 
-Só o dono mexe em quem tem acesso: `+a`/`-a`, `+u`/`-u`, `+cmd`/`-cmd`, `-reset`, `-passwd` e
-`-flush-email`. Um admin extra não promove ninguém, nem a si mesmo. Se alguém tentar um comando
+O dono e os admins extras mexem em quem tem acesso: `+a`/`-a`, `+u`/`-u`, `+cmd`/`-cmd` e `+limit`.
+Um admin não pode se tirar dos admins, e ninguém remove o dono (a conta pareada não está em lista
+nenhuma). O `/bot -reset`, o `-passwd` e o `-flush-email` são do dono. Se alguém tentar um comando
 acima do nível dele, nada acontece no chat; com o [debug](debug.md) ligado, você recebe um aviso no
 `PHONE_NUMBER`:
 
@@ -184,7 +185,7 @@ acima do nível dele, nada acontece no chat; com o [debug](debug.md) ligado, voc
 Os comandos `user` são de quem estiver no setting `bot.users`, que **vem `false`**: só você (e os
 admins extras) usa comandos. Com `/bot +u /Maria Lucia/ /Grupo Familia/`, essas pessoas (em qualquer
 chat) e esses grupos (qualquer um, dentro do grupo) também usam; o `/bot +u` de uma pessoa digitado
-num grupo vale só nesse grupo; com `/set bot.users true`, todos. O `/bot +cmd`/ `-cmd` limita os
+num grupo vale só nesse grupo; com `/bot +u all`, todos. O `/bot +cmd`/ `-cmd` limita os
 comandos de cada usuário. Veja [Usuários](bot.md#usuários). Para saber o seu nível (ou, sendo dono
 ou admin, o de alguém), use o [`/whois`](whois.md). Quem não é admin tem uma
 [proteção contra flood](bot.md#proteção-contra-flood): o mesmo comando, no máximo 3 vezes em 2
@@ -194,7 +195,7 @@ segundos por padrão (`bot.flood.maxCommandRepeated` e `bot.flood.intervalComman
 
 Um comando `admin` **delegável** (a tabela Resumo marca) entra na regra do usuário só se for citado
 num `+cmd` ("Apenas"). O `-cmd` ("Todos, menos") e o `bot.users = true` **não** o liberam, e o
-`/bot +cmd` recusa um comando que o dono não delega (`/set`, `/bot`...).
+`/bot +cmd` recusa um comando que não é delegável (`/set`, `/bot`...).
 
 ```text
 /bot +u +cmd /gpt                 → digitado no grupo Familia: todos ali usam só o /gpt
@@ -361,7 +362,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/unblock`](unblock.md) | | `admin` | Desbloqueia uma pessoa: pelo nome, pelo número, pelo nº da lista do `/block` ou respondendo uma mensagem |
 | [`/unmute`](unmute.md) | | `admin` | Desfaz o silêncio do `/mute`: pelo nome, pelo nº da lista, respondendo um aviso ou todos (`-all`) |
 | [`/uptime`](uptime.md) | | `user` | Tempo de execução e de conexão |
-| [`/usage`](usage.md) | | `user` | Os seus limites de uso (definidos pelo dono com o `/bot +limit`): usados, restantes e quando renovam; `-l` mostra as suas últimas chamadas |
+| [`/usage`](usage.md) | | `user` | Os seus limites de uso (definidos com o `/bot +limit`): usados, restantes e quando renovam; `-l` mostra as suas últimas chamadas |
 | [`/version`](version.md) | | `user` | Versão do bot (mesmo banner do `/uptime`) |
 | [`/walissu`](walissu.md) | | `user` | Piada: Walissu CVE BOT: marca 2 membros com uma CVE aleatória |
 | [`/wallet`](wallet.md) | | `owner` | Acompanha carteiras (Bitcoin, Ethereum e L2s, Solana) como um explorer: cada movimento de entrada ou saída (de/para, quanto, US$) guardado e avisado |

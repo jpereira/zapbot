@@ -1,6 +1,6 @@
 # `/antibadword` · admin
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /antibadword` ([Delegating](index.md#delegating-an-admin-command)).
 
 Groups only (anywhere else it replies `Only usable inside groups.`). **Deletes the messages** from people who

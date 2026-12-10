@@ -1,6 +1,6 @@
 # `/tts` · user
 
-Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo com
+Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /tts` ([Delegando](index.md#delegando-um-comando-admin)).
 
 Transforma texto numa **nota de voz** de robô pelo ChatGPT (a API de voz da OpenAI), como o

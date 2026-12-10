@@ -24,7 +24,7 @@
       "values": [
         "[pessoa...]"
       ],
-      "desc": "Adiciona (+a) e tira (-a) admins, que usam todos os comandos: /nome/, @menção ou +número (grupo não). Sem parâmetro, a pessoa do privado onde o comando foi digitado. Só o dono.",
+      "desc": "Adiciona (+a) e tira (-a) admins, que usam os comandos admin: /nome/, @menção ou +número (grupo não). Sem parâmetro, a pessoa do privado onde o comando foi digitado. O dono e os admins; um admin não pode se tirar.",
       "ex": [
         "/bot +a /Jorge Pereira/",
         "/bot -a"
@@ -37,10 +37,12 @@
       "values": [
         "[pessoa|grupo...]"
       ],
-      "desc": "Adiciona (+u) e tira (-u) usuários para comandos comuns: pessoas, em qualquer chat, e grupos, qualquer um dentro dele. Digitado num grupo, o +u de uma pessoa vale só nesse grupo (no privado, ela não usa). Sem ninguém, o chat atual: o grupo ou a pessoa do privado. Só o dono.",
+      "desc": "Adiciona (+u) e tira (-u) usuários para comandos comuns: pessoas, em qualquer chat, e grupos, qualquer um dentro dele. Digitado num grupo, o +u de uma pessoa vale só nesse grupo (no privado, ela não usa). Sem ninguém, o chat atual: o grupo ou a pessoa do privado. O dono e os admins. +u all (ou any): todos, em qualquer chat (substitui a lista: com alguém nela, pergunta antes; -y pula); -u all: só você e os admins de novo.",
       "ex": [
         "/bot +u /Maria Lucia/ /Grupo Familia/",
-        "/bot -u"
+        "/bot -u",
+        "/bot +u all",
+        "/bot -u all"
       ]
     },
     {
@@ -50,7 +52,7 @@
       "values": [
         "<comandos>"
       ],
-      "desc": "Os comandos de um usuário (vírgula entre eles). Com o +u, define: +u +cmd /a,/b, só esses; +u -cmd /a, todos menos esse. Sozinho, +cmd libera e -cmd tira (quem não é usuário entra só com eles); +cmd all libera todos de novo. Na lista, embaixo da pessoa: → Apenas: ... O /help e o /whois sempre passam. Só o dono.",
+      "desc": "Os comandos de um usuário (vírgula entre eles). Com o +u, define: +u +cmd /a,/b, só esses; +u -cmd /a, todos menos esse. Sozinho, +cmd libera e -cmd tira (quem não é usuário entra só com eles); +cmd all libera todos de novo. Na lista, embaixo da pessoa: → Apenas: ... O /help e o /whois sempre passam. O dono e os admins.",
       "ex": [
         "/bot +cmd /stocks,/crypto +u /Sofia Izabel/",
         "/bot -cmd /meme /Fulano/",

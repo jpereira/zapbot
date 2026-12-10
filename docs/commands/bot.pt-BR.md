@@ -125,13 +125,13 @@ Permissões
 Num grupo, o telefone de quem não participa dele sai escondido (o DDI, o DDD e os 4 últimos), também
 com o `-list-users all`. No seu privado (ou no da pessoa), sai inteiro.
 
-Com todos liberados (`/set bot.users true`), a lista mostra só os admins, e o `/bot` avisa que
+Com todos liberados (`/bot +u all`), a lista mostra só os admins, e o `/bot` avisa que
 qualquer pessoa está usando os comandos:
 
 ```text
 ▶️ Bot: ativo
 🔓 Comandos: todos usam os comuns
-⚠️ Atenção: qualquer pessoa pode executar os comandos comuns do bot, em qualquer chat. Para restringir: /set bot.users false (e depois /bot +u para liberar alguns).
+⚠️ Atenção: qualquer pessoa pode executar os comandos comuns do bot, em qualquer chat. Para restringir: /bot -u all (e depois /bot +u para liberar alguns).
 ```
 
 Quando usar cada opção:
@@ -185,8 +185,9 @@ contato de quem o WhatsApp só informa o id interno (LID), sem o telefone, tamb�
 - **Grupo não pode ser admin**: todo mundo ali mandaria no bot (`/set`, `/backup -send` com o banco
   inteiro...). O `/bot +a /Grupo/` (ou o `/bot +a` digitado num grupo) é recusado e sugere o
   `/bot +u`, que libera só os comandos comuns.
-- Só **você** (o dono, a conta pareada) adiciona e tira admins: um admin extra não consegue se dar (nem
-  dar a outros) esse acesso.
+- Você e os admins extras adicionam e tiram admins e usuários (`+a`, `-a`, `+u`, `-u`, `+u all`, `+cmd`,
+  `+limit`): um admin não pode tirar **a si mesmo** dos admins, e ninguém remove o dono (a conta
+  pareada não está em lista nenhuma). `-reset`, `-passwd` e apagar o e-mail continuam só seus.
 - O número é comparado com o telefone de quem mandou a mensagem. Se o WhatsApp só informar o LID (o
   id interno) da pessoa e o bot não conseguir o telefone, ela não é reconhecida como admin.
 - Os comandos de um admin extra agem como os seus: os avisos que vão "para o seu privado" (alertas,
@@ -207,8 +208,8 @@ os [delegue](index.md#delegando-um-comando-admin) com o `+cmd` (só os marcados 
 | Uma pessoa, posta no seu privado ou no dela (`/bot +u /Maria Lucia/`) | Em qualquer chat |
 | Uma pessoa, posta num grupo (`/bot +u /Maria Lucia/`, digitado no grupo) | Só nesse grupo. No privado, o bot responde onde ela pode |
 | Um grupo (`/bot +u`, digitado no grupo, ou `/bot +u /Amigos Faculdade/`) | Qualquer um, dentro do grupo (no privado de cada um, não) |
-| Ninguém, o padrão (`/set bot.users false`) | Só você e os admins usam comandos |
-| Todos (`/set bot.users true`) | Qualquer pessoa, em qualquer chat (o `/bot` avisa) |
+| Ninguém, o padrão (`/bot -u all`) | Só você e os admins usam comandos |
+| Todos (`/bot +u all`, ou `any`; com usuários na lista, pergunta antes) | Qualquer pessoa, em qualquer chat (o `/bot` avisa) |
 
 ```text
 /bot +u /Maria Lucia/                      → no seu privado: a Maria, em qualquer chat
@@ -259,8 +260,8 @@ Usuários (1) neste grupo
   essa); no seu privado, tira todas as da pessoa.
 - Quem já usa em qualquer chat não ganha nada com o `+u` num grupo: o bot responde que ela já é
   usuária.
-- Com todos liberados (`/set bot.users true`), o `/bot +u /Fulano/` é recusado: para liberar só
-  alguns, `/set bot.users false` antes.
+- Com todos liberados (`/bot +u all`), o `/bot +u /Fulano/` é recusado: para liberar só
+  alguns, `/bot -u all` antes.
 - O `/bot +u` sem ninguém no **seu** privado é recusado (você já usa tudo); num privado de quem o
   WhatsApp só informa o id interno (LID), sem o telefone, também: use o número.
 - Só **você** adiciona e tira usuários, como os admins.
@@ -387,7 +388,7 @@ também os removem. O rodapé ("📊 /gpt: restam...") é o `usage.footer`.
 
 ### Proteção contra flood
 
-Quem não é admin (os usuários e, com `/set bot.users true`, todos) pode repetir o mesmo comando no
+Quem não é admin (os usuários e, com `/bot +u all`, todos) pode repetir o mesmo comando no
 máximo 3 vezes em 2 segundos. Passou disso, o bot avisa uma vez e ignora todos os comandos da pessoa
 até o intervalo acabar:
 

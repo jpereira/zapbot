@@ -67,7 +67,7 @@ O nível é o mais alto que vale **no chat onde você digitou**:
 | 🤖 dono | É a conta do bot: usa tudo |
 | 👑 +a | É admin (`/bot +a`): usa tudo |
 | 🗣️ +u | É usuário (`/bot +u`): usa os comandos comuns em qualquer chat, e os de role `admin` que o dono liberar (`+cmd`) |
-| 🗣️ todos | Todos estão liberados (`/set bot.users true`) |
+| 🗣️ todos | Todos estão liberados (`/bot +u all`) |
 | 🗣️ +u pelo grupo | O grupo onde você digitou está liberado: todos ali usam os comuns, só dentro dele |
 | 🗣️ +u neste grupo | A pessoa é usuária só neste grupo (o `/bot +u` digitado nele) |
 | 🚫 sem permissão aqui (só em 👥 …) | A pessoa é usuária só noutros grupos: aqui, o bot ignora os comandos dela |

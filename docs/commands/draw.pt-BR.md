@@ -1,6 +1,6 @@
 # `/draw` · admin
 
-Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo com
+Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /draw` ([Delegando](index.md#delegando-um-comando-admin)). Quem recebe só desenha: o `-model`
 (ver e trocar o modelo) é do dono e dos admins. Cada imagem **gasta a sua conta da OpenAI**.
 

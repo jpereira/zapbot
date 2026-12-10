@@ -1,6 +1,6 @@
 # `/tts` · user
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /tts` ([Delegating](index.md#delegating-an-admin-command)).
 
 Turns text into a **voice note**: by default with a local Piper voice (no key, Portuguese or English by the text) or,

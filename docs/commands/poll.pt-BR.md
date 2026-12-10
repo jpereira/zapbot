@@ -1,6 +1,6 @@
 # `/poll` · admin
 
-Role `admin`: só você e os admins extras. O dono libera a uma pessoa ou grupo com
+Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /poll` ([Delegando](index.md#delegando-um-comando-admin)).
 
 Cria uma enquete nativa do WhatsApp no chat atual. A pergunta e as opções (2 a 12) são separadas por
