@@ -4509,3 +4509,33 @@ function debounce(fn, ms) {
 }
 
 start().catch(() => showLogin());
+
+/*
+ * 👁 Every password field (the login, the account, the secrets in the Settings, also the ones drawn later): an eye
+ * at its right shows the text and hides it again. A MutationObserver catches the fields as the pages draw them.
+ */
+const PW_EYE_OPEN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const PW_EYE_SHUT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+function revealablePasswords(root = document) {
+    for (const input of root.querySelectorAll('input[type=password]:not([data-pw])')) {
+        input.dataset.pw = '1';
+        const pt = state.lang === 'pt';
+        const label = (shown) => (shown ? (pt ? 'Esconder a senha' : 'Hide the password') : (pt ? 'Mostrar a senha' : 'Show the password'));
+        const eye = el('button', { type: 'button', class: 'pw-eye', title: label(false), 'aria-label': label(false), tabindex: '-1' });
+        eye.innerHTML = PW_EYE_OPEN;
+        eye.addEventListener('click', () => {
+            const shown = input.type === 'password';
+            input.type = shown ? 'text' : 'password';
+            eye.innerHTML = shown ? PW_EYE_SHUT : PW_EYE_OPEN;
+            eye.title = label(shown);
+            eye.setAttribute('aria-label', label(shown));
+            input.focus();
+        });
+        const wrap = el('span', { class: 'pw-wrap' });
+        input.replaceWith(wrap);
+        wrap.append(input, eye);
+    }
+}
+new MutationObserver(() => revealablePasswords()).observe(document.documentElement, { childList: true, subtree: true });
+revealablePasswords();
