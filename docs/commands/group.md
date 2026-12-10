@@ -60,6 +60,26 @@ anything, **your account has to be an admin of the group**. The invite link is i
 /group -edit admins -add admins           → several at once
 ```
 
+## From the private chat
+
+Every group action also works in your private chat with the bot: the group goes first, as `/Name/`, `"Name"`,
+its id (`...@g.us`) or `#N` of `/g.list`. The permissions are the ones of that group: someone who is not an admin of
+the bot must be a member of it.
+
+```text
+/g.list                                    → your groups, numbered (👑: the bot is an admin there)
+/g.list admin                              → only the ones where the bot is an admin
+/g.promote /Family/ $ME                    → you, admin of Family ($ME, @ME, me: whoever typed)
+/g.add #2 +5521999990000 /Maria Silva/     → adds people (a 403 sends them the invite instead)
+/g.kick #2 /Carlos Lima/                   → removes (never the creator or the bot)
+/g.photo #2 https://example.com/logo.png   → the photo from a link (jpg, png or webp, up to 5 MB)
+/g.welcome #2 -t                           → the welcome as the group would get it, with you in {name}
+/leave #3                                  → leaves group 3 of the list
+```
+
+Inside a group the `#N` is not needed (and is refused): `/g.desc New rules`. `/join` and `/leave` take no group
+first (`/leave #N` is its own). The numbers of `/g.list` are kept per person, so two admins do not mix them.
+
 ## The info
 
 ```text

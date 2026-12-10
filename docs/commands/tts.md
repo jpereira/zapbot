@@ -76,7 +76,7 @@ Respeita o amendoim!
 ## Example: a hip-hop
 
 The whole song of [`examples/tts-hip-hop.zb`](https://github.com/jpereira/zapbot/blob/main/examples/tts-hip-hop.zb),
-as one message: a beat at 95 bpm under a voice that changes in each section (the lines with only options
+in Portuguese with a pt-BR voice, as one message: a beat at 95 bpm under a voice that changes in each section (the lines with only options
 change the pitch, the speed, the volume and the pause of the lines after them):
 
 ```text

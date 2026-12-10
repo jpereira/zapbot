@@ -36,8 +36,7 @@ Para ver sintaxe, opções e exemplos de um comando:
 
 O `-h`, o `-help` e o `/help` seguem o setting `zapbot.lang`: `en_US` (inglês, o padrão) ou `pt_BR`.
 Vale também para as demais respostas, avisos, erros, datas e números do bot. Mude com
-`/set zapbot.lang pt_BR` (ou `/set zapbot.lang=en_US`); vale na hora, sem reiniciar. As descrições
-que o `/set` mostra de cada setting ainda são em português.
+`/set zapbot.lang pt_BR` (ou `/set zapbot.lang=en_US`); vale na hora, sem reiniciar.
 
 ```text
 /set zapbot.lang en_US

@@ -135,6 +135,15 @@ module.exports = {
             cron: false
         },
         {
+            // With +f only (its group): parsed there, off the help
+            opts: ['in'],
+            values: ['<group>'],
+            desc: 'With +f: the messages of that group too (/Group/, "Group", #N of /g.list or its id).',
+            ex: ['/bot +f /Maria/ -in /Family/'],
+            cron: false,
+            hidden: true
+        },
+        {
             opts: ['flood'],
             values: ['[off|on|<N>[/<seconds>]]'],
             desc: 'The flood protection: how many times a non-admin can repeat the same command within an interval (settings bot.flood.maxCommandRepeated and bot.flood.intervalCommand). Without a value, shows it; off turns it off; on brings back the defaults (3 times in 2 seconds); N changes the maximum and N/S also the interval in seconds.',

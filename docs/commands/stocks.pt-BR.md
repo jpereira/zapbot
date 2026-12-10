@@ -173,7 +173,7 @@ cria, lista e remove.
   `crypto.alert.intervalMin` e `crypto.alert.max`.
 - No `-rm` com vários nºs, se algum não existir, nenhum é removido (o bot diz quais faltam). Os nºs
   são os da lista de antes de remover.
-- Um alerta pausado (`-pause`, ou o ⏸️ no [Web > Alertas](../web.md#alertas)) continua na lista, mas fica fora
+- Um alerta pausado (`-pause`, ou o ⏸️ no [Web > Finanças > Alertas](../web.md#alertas-de-preço)) continua na lista, mas fica fora
   da verificação até o `-resume` (ou o ▶️).
 - Os alertas ficam na tabela `price_alerts` e sobrevivem a reinícios.
 
@@ -202,7 +202,7 @@ termina com o último.
   (`-rearm 2`: 2% acima dele num `<`, 2% abaixo num `>`). Um alerta com `-rearm` não termina: remova ou
   pause.
 - A lista mostra os degraus (`~$3,000.00~ ✅ · *$2,800.00* · *$2,500.00* (1/3)`); o
-  [Web > Alertas](../web.md#alertas) também desenha uma barra com o preço entre os degraus.
+  [Web > Finanças > Alertas](../web.md#alertas-de-preço) também desenha uma barra com o preço entre os degraus.
 
 ### Mensagem no aviso
 
@@ -250,7 +250,7 @@ ETH caiu para $2,800.00 (degrau 2/3, próximo $2,500.00)
 ...
 ```
 
-Um `$PALAVRA` desconhecido fica como foi digitado. O formulário do [Web > Alertas](../web.md#alertas)
+Um `$PALAVRA` desconhecido fica como foi digitado. O formulário do [Web > Finanças > Alertas](../web.md#alertas-de-preço)
 mostra o aviso do primeiro degrau enquanto você digita.
 
 ### Avisar em outro chat ou por e-mail

@@ -56,6 +56,7 @@ Anotações salvas no banco, que valem para qualquer chat (grupo ou privado). Ca
 /notes -r all -yes
 /notes -u 3 comprar pão e leite             → troca o texto da nº 3
 /notes -u #3 #casa comprar pão\ne leite          → troca o texto e passa para a #casa
+/notes comprar pão e leite                      → como reply ao 📝 #3 do bot: troca o texto da nº 3
 /notes -m #casa #lar                           → renomeia a #casa para #lar
 /notes -d #casa Coisas da casa                 → descrição da #casa
 /notes -v 76                                   → a nº 76 com a imagem, se tiver

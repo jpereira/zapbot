@@ -37,7 +37,7 @@ For the syntax, options and examples of a specific command:
 `-h`, `-help` and `/help` follow the `zapbot.lang` setting: `en_US` (English, the default) or
 `pt_BR`, and so do all the other replies, alerts, errors, dates and numbers of the bot. Change it
 with `/set zapbot.lang pt_BR` (or `/set zapbot.lang=en_US`); it applies right away, with no
-restart. The descriptions `/set` shows for each setting are still in Portuguese.
+restart.
 
 ```text
 /set zapbot.lang en_US

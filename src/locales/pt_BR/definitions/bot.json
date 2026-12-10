@@ -232,6 +232,20 @@
     },
     {
       "opts": [
+        "in"
+      ],
+      "values": [
+        "<grupo>"
+      ],
+      "desc": "Com +f: as mensagens daquele grupo também (/Grupo/, \"Grupo\", #N do /g.list ou o id).",
+      "ex": [
+        "/bot +f /Maria/ -in /Família/"
+      ],
+      "cron": false,
+      "hidden": true
+    },
+    {
+      "opts": [
         "flood"
       ],
       "values": [

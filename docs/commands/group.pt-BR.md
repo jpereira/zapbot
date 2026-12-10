@@ -62,6 +62,27 @@ mudar qualquer coisa, **a sua conta precisa ser admin do grupo**. O link de conv
 /group -edit admins -add admins           → vários de uma vez
 ```
 
+## Pelo privado
+
+Toda ação de grupo também funciona no seu privado com o bot: o grupo vem primeiro, como `/Nome/`, `"Nome"`, o id
+(`...@g.us`) ou `#N` do `/g.list`. As permissões são as daquele grupo: quem não é admin do bot precisa ser membro
+dele.
+
+```text
+/g.list                                    → os seus grupos, numerados (👑: o bot é admin ali)
+/g.list admin                              → só os grupos em que o bot é admin
+/g.promote /Família/ $ME                   → você, admin da Família ($ME, @ME, eu: quem digitou)
+/g.add #2 +5521999990000 /Maria Silva/     → adiciona pessoas (um 403 manda o convite para elas)
+/g.kick #2 /Carlos Lima/                   → remove (nunca o criador nem o bot)
+/g.photo #2 https://exemplo.com/logo.png   → a foto de um link (jpg, png ou webp, até 5 MB)
+/g.welcome #2 -t                           → as boas-vindas como o grupo receberia, com você no {name}
+/leave #3                                  → sai do grupo 3 da lista
+```
+
+Dentro de um grupo o `#N` não é preciso (e é recusado): `/g.desc Regras novas`. O `/join` e o `/leave` não levam
+grupo na frente (o `/leave #N` é dele mesmo). Os números do `/g.list` ficam por pessoa, então dois admins não se
+misturam.
+
 ## As informações
 
 ```text
