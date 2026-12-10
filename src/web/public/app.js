@@ -24,6 +24,14 @@ const TEXTS = {
         showing: (a, b) => `Showing ${a} → ${b}`, more: 'Load more', end: 'No more messages.', back: 'Back', messages: 'messages',
         newestFirst: 'Newest first', select: 'Select', exportSelected: (n) => `Export selected (${n})`, theme: 'Theme', language: 'Language', themeAuto: 'Theme: automatic', themeLight: 'Theme: light', themeDark: 'Theme: dark',
         add: 'Add', edit: 'Edit', duplicate: 'Duplicate', remove: 'Delete', reset: 'Reset to default', save: 'Save', cancel: 'Cancel', cancelled: 'Cancelled', confirmDelete: 'Delete it?', confirmReset: 'Back to the default value?', saved: 'Saved.', actions: 'Actions', protectedSetting: 'change it with /set in WhatsApp', secretHint: 'secret: the current value is never shown',
+        fwd: { tab: 'Forwards', title: '↪️ Forwards', hint: 'What /bot +f forwarded: every message the bot receives goes to the destinations, and a reply to it comes back to who sent it. Click a message to open it in its chat.',
+            today: 'Today', week: '7 days', month: '30 days', back: 'Replies sent back (30d)', dropped: 'Over the limit (30d)', failed: 'Failures (30d)', queue: 'Email queue',
+            destinations: 'Destinations', privates: 'private chats', none: 'Nobody yet: /bot +f /Contact/ in WhatsApp, or the button.', add: '+ Destination',
+            destField: 'Contact, group or email', destPlaceholder: '+5521999990000, someone@example.com or a chat id', scope: 'Messages of', remove: 'Stop forwarding to {name} ({scope})?',
+            perDay: 'Per day', senders: 'Who the most', origins: 'Where from', list: 'History', all: 'All', allKinds: 'Every status', allDest: 'Every destination', allTypes: 'Every type',
+            empty: 'Nothing forwarded in this period.', prev: '‹ Newer', next: 'Older ›', pageOf: (p, n, total) => `page ${p} of ${n} · ${total}`, last: 'last', nextEmail: 'next email',
+            kinds: { out: '↪️ forwarded', back: '↩️ reply sent back', dropped: '✂️ over the limit', failed: '❌ failed', queued: '⏳ email queue', emailed: '📧 emailed' },
+            col: { when: 'When', status: 'Status', from: 'From', to: 'To', type: 'Type', text: 'Message' } },
         statsTitle: 'Statistics', kMessages: 'Messages', kMedia: 'With media', kDeleted: 'Deleted', kEdited: 'Edits', kActive: 'Active days', kAverage: 'Average per day', kBusiest: 'Busiest day', kPeak: 'Peak hour',
         vsPrevious: 'vs the previous period', noData: 'No data in this period yet.', cPerDay: 'Messages per day', cDeletedEdited: 'Deleted and edited per day', cHours: 'Messages by hour of the day',
         cHeat: 'When the chat is busy (weekday x hour)', cTypes: 'What the messages are', cChats: 'Chats with the most messages', cPeople: 'People who talk the most',
@@ -112,6 +120,14 @@ const TEXTS = {
         showing: (a, b) => `Mostrando ${a} → ${b}`, more: 'Carregar mais', end: 'Não há mais mensagens.', back: 'Voltar', messages: 'mensagens',
         newestFirst: 'Mais nova primeiro', select: 'Selecionar', exportSelected: (n) => `Exportar selecionadas (${n})`, theme: 'Tema', language: 'Idioma', themeAuto: 'Tema: automático', themeLight: 'Tema: claro', themeDark: 'Tema: escuro',
         add: 'Adicionar', edit: 'Editar', duplicate: 'Duplicar', remove: 'Apagar', reset: 'Voltar ao padrão', save: 'Salvar', cancelled: 'Cancelado', cancel: 'Cancelar', confirmDelete: 'Apagar?', confirmReset: 'Voltar ao valor padrão?', saved: 'Salvo.', actions: 'Ações', protectedSetting: 'mude pelo /set no WhatsApp', secretHint: 'secreto: o valor atual nunca é mostrado',
+        fwd: { tab: 'Encaminhamentos', title: '↪️ Encaminhamentos', hint: 'O que o /bot +f encaminhou: toda mensagem que o bot recebe vai para os destinos, e um reply a ela volta para quem mandou. Clique numa mensagem para abri-la na conversa.',
+            today: 'Hoje', week: '7 dias', month: '30 dias', back: 'Respostas devolvidas (30d)', dropped: 'Cortadas pelo limite (30d)', failed: 'Falhas (30d)', queue: 'Fila de e-mail',
+            destinations: 'Destinos', privates: 'privados', none: 'Ninguém ainda: /bot +f /Contato/ no WhatsApp, ou o botão.', add: '+ Destino',
+            destField: 'Contato, grupo ou e-mail', destPlaceholder: '+5521999990000, alguem@exemplo.com ou o id de um chat', scope: 'Mensagens de', remove: 'Parar de encaminhar para {name} ({scope})?',
+            perDay: 'Por dia', senders: 'Quem mais', origins: 'De onde', list: 'Histórico', all: 'Todos', allKinds: 'Todos os status', allDest: 'Todos os destinos', allTypes: 'Todos os tipos',
+            empty: 'Nada encaminhado neste período.', prev: '‹ Mais novas', next: 'Mais antigas ›', pageOf: (p, n, total) => `página ${p} de ${n} · ${total}`, last: 'último', nextEmail: 'próximo e-mail',
+            kinds: { out: '↪️ encaminhada', back: '↩️ resposta devolvida', dropped: '✂️ cortada pelo limite', failed: '❌ falhou', queued: '⏳ na fila de e-mail', emailed: '📧 enviada por e-mail' },
+            col: { when: 'Quando', status: 'Status', from: 'De', to: 'Para', type: 'Tipo', text: 'Mensagem' } },
         statsTitle: 'Estatísticas', kMessages: 'Mensagens', kMedia: 'Com mídia', kDeleted: 'Apagadas', kEdited: 'Edições', kActive: 'Dias com conversa', kAverage: 'Média por dia', kBusiest: 'Dia mais movimentado', kPeak: 'Hora de pico',
         vsPrevious: 'em relação ao período anterior', noData: 'Ainda não há dados neste período.', cPerDay: 'Mensagens por dia', cDeletedEdited: 'Apagadas e editadas por dia', cHours: 'Mensagens por hora do dia',
         cHeat: 'Quando o movimento é maior (dia da semana x hora)', cTypes: 'O que são as mensagens', cChats: 'Conversas com mais mensagens', cPeople: 'Quem mais fala',
@@ -1138,19 +1154,126 @@ const closeChat = () => document.querySelector('.app')?.classList.remove('chat-o
 const emptyMain = () => [el('div', { class: 'main-head phone-only' }, el('button', { class: 'btn back', onclick: closeChat }, `← ${T.back}`)),
     el('div', { class: 'empty-main' }, T.pick)];
 
+/* History: the chats, or (the tab) the forwards of /bot +f */
+function historyTabs(content) {
+    const tab = state.historyTab ?? 'chats';
+    return el('div', { class: 'settings-tabs history-tabs', role: 'tablist' }, [['chats', '💬', T.chats], ['forwards', '↪️', T.fwd.tab]].map(([name, icon, label]) =>
+        el('button', { class: `settings-tab${tab === name ? ' on' : ''}`, role: 'tab', 'aria-selected': String(tab === name), onclick: () => {
+            if (state.historyTab === name) return;
+            state.historyTab = name;
+            showHistory(content);
+        } }, el('span', { class: 'settings-tab-icon' }, icon), el('span', {}, label))));
+}
+
 async function showHistory(content) {
+    if (state.historyTab === 'forwards') {
+        const page = el('div', { class: 'history-forwards' });
+        content.replaceChildren(el('div', { class: 'history-wrap' }, historyTabs(content), page));
+        return showForwards(page);
+    }
     const searchBox = el('input', { id: 'chat-search', type: 'search', placeholder: T.search, oninput: renderChats });
     const globalBox = el('input', { id: 'global-search', type: 'search', placeholder: T.searchAll, onkeydown: (event) => { if (event.key === 'Enter') searchEverywhere(event.target.value.trim()); } });
-    content.replaceChildren(el('div', { class: `app${state.chat && state.info ? ' chat-open' : ''}` },
+    content.replaceChildren(el('div', { class: 'history-wrap' }, historyTabs(content), el('div', { class: `app${state.chat && state.info ? ' chat-open' : ''}` },
         el('div', { class: 'side' },
             el('div', { class: 'side-head' }, el('span', { class: 'title' }, T.chats), el('button', { class: 'btn', title: T.flushAll, onclick: clearEverything }, '🧹')),
             el('p', { class: 'side-hint muted' }, T.pageHint.history),
             el('div', { class: 'search' }, searchBox, globalBox),
             el('div', { class: 'chats', id: 'chats' })),
-        el('div', { class: 'main', id: 'main' }, ...emptyMain())));
+        el('div', { class: 'main', id: 'main' }, ...emptyMain()))));
     await loadChats();
     if (state.chat && state.info) { renderMain(); await loadMessages(true); }
     else state.chat = null;
+}
+
+/*
+ * History › Forwards (/bot +f): the cards, the destinations (+ and the 🗑️), the forwards per day, who and where from
+ * the most, and the list with its filters (a message opens in its chat)
+ */
+async function showForwards(page, days = state.fwdDays ?? 30) {
+    const F = T.fwd;
+    state.fwdDays = days;
+    const data = await apiProgress(`/api/forwards?days=${days}`, T.loading);
+    if (!page.isConnected) return;
+    const again = () => showForwards(page, days);
+    const c = data.cards;
+    const queued = data.queue.reduce((a, q) => a + q.n, 0);
+    const period = el('select', { onchange: (event) => showForwards(page, Number(event.target.value)) }, [7, 30, 90, 365].map(n => el('option', { value: n, selected: n === days }, T.days(n))));
+    const head = el('div', { class: 'page-head' }, el('h2', {}, F.title), el('div', { class: 'toolbar-inline' }, el('label', {}, T.periodLabel, period),
+        el('button', { class: 'btn', onclick: again }, '↻')));
+    const cards = el('div', { class: 'cards kpis' }, kpi(F.today, num(c.today)), kpi(F.week, num(c.week)), kpi(F.month, num(c.month)), kpi(F.back, num(c.back)),
+        kpi(F.dropped, num(c.dropped)), kpi(F.failed, num(c.failed)), kpi(F.queue, num(queued)));
+
+    const addDest = async () => {
+        const chats = await api('/api/chats').then(r => r.json()).catch(() => ({ chats: [] }));
+        const groups = (chats.chats ?? []).filter(x => String(x.id).endsWith('@g.us'));
+        openForm({ title: F.add, submitLabel: F.add, fields: [
+            { name: 'dest', label: F.destField, placeholder: F.destPlaceholder },
+            { name: 'group', label: F.scope, type: 'select', options: [['', F.privates], ...groups.map(g => [g.id, `👥 ${g.name}`])] }
+        ], onSubmit: async (body) => {
+            const r = await manage({ section: 'forward', op: 'add', dest: body.dest, group: body.group || null });
+            if (r.error) return r;
+            again();
+            return null;
+        } });
+    };
+    const destRows = data.destinations.map(d => el('tr', {},
+        el('td', {}, d.name), el('td', {}, d.scope ?? F.privates), el('td', { class: 'nowrap' }, num(d.week)),
+        el('td', { class: 'nowrap' }, d.last ? fmtFull(d.last) : '—'),
+        el('td', { class: 'nowrap' }, d.queue ? `📧 ${d.queue.n} · ${F.nextEmail} ${fmtTime(d.queue.at)}` : ''),
+        el('td', { class: 'row-actions' }, el('button', { class: 'icon-btn', title: T.remove, onclick: () => confirmBox({ title: F.destinations,
+            text: F.remove.replace('{name}', d.name).replace('{scope}', d.scope ?? F.privates), action: async () => {
+                const r = await manage({ section: 'forward', op: 'delete', dest: d.dest, group: d.group });
+                if (r.error) return r;
+                again();
+                return null;
+            } }) }, '🗑️'))));
+    const destinations = el('div', { class: 'chartcard wide' }, el('div', { class: 'page-head' }, el('h3', {}, F.destinations), el('button', { class: 'btn', onclick: addDest }, F.add)),
+        destRows.length ? el('div', { class: 'tablewrap' }, el('table', {}, el('thead', {}, el('tr', {}, [F.destinations, F.scope, F.week, F.last, F.queue, ''].map(h => el('th', {}, h)))), el('tbody', {}, destRows)))
+            : el('div', { class: 'empty' }, F.none));
+
+    const labels = data.perDay.map(d => shortDay(d.day));
+    const chart = el('div', { class: 'chartcard wide' }, el('h3', {}, F.perDay),
+        barChart({ labels, width: 1120, height: 180, tipText: (i) => { const d = data.perDay[i]; return `${shortDay(d.day)}: ↪️ ${d.out} · ↩️ ${d.back} · ✂️ ${d.dropped} · ❌ ${d.failed}`; },
+            series: [{ values: data.perDay.map(d => d.out), class: 'bar-text' }, { values: data.perDay.map(d => d.back), class: 'bar-media' }] }),
+        el('div', { class: 'legend' }, el('span', {}, el('i', { class: 'swatch bar-text' }), F.kinds.out), el('span', {}, el('i', { class: 'swatch bar-media' }), F.kinds.back)));
+    const ranks = (items) => items.length ? rankList(items.map(x => ({ name: x.name, msgs: x.n, media: 0 })), items.reduce((a, x) => a + x.n, 0), { kind: 'person' }) : el('div', { class: 'empty' }, '—');
+    const tops = el('div', { class: 'charts' }, el('div', { class: 'chartcard' }, el('h3', {}, F.senders), ranks(data.topSenders)),
+        el('div', { class: 'chartcard' }, el('h3', {}, F.origins), ranks(data.topOrigins)));
+
+    const list = el('div', { class: 'chartcard wide' });
+    page.replaceChildren(el('div', { class: 'page' }, head, el('p', { class: 'muted' }, F.hint), cards, destinations, el('div', { class: 'charts' }, chart), tops, list));
+    await forwardsList(list, data, days);
+}
+
+// The list of the forwards: the filters in one row, pages of 50, the message opens in its chat
+async function forwardsList(box, overview, days, filters = state.fwdFilters ?? {}, pageN = 0) {
+    const F = T.fwd;
+    state.fwdFilters = filters;
+    const query = new URLSearchParams({ days, page: pageN, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) });
+    const data = await api(`/api/forwards/history?${query}`).then(r => r.json()).catch(() => ({ rows: [], total: 0, page: 0, pages: 1, types: [] }));
+    const set = (key) => (event) => forwardsList(box, overview, days, { ...filters, [key]: event.target.value }, 0);
+    const select = (key, first, options) => el('select', { onchange: set(key) }, el('option', { value: '' }, first),
+        options.map(([v, label]) => el('option', { value: v, selected: filters[key] === v }, label)));
+    const search = el('input', { type: 'search', placeholder: T.filter, value: filters.q ?? '', onkeydown: (event) => { if (event.key === 'Enter') set('q')(event); } });
+    const bar = el('div', { class: 'toolbar-inline fwd-filters' },
+        select('kind', F.allKinds, Object.entries(F.kinds)),
+        select('dest', F.allDest, overview.destinations.map(d => [d.dest, d.name]).filter((x, i, all) => all.findIndex(y => y[0] === x[0]) === i)),
+        select('type', F.allTypes, data.types.map(t => [t, t])), search);
+    const rows = data.rows.map(r => el('tr', { title: r.error ?? '' },
+        el('td', { class: 'nowrap' }, fmtFull(r.at)),
+        el('td', { class: 'nowrap' }, F.kinds[r.kind] ?? r.kind),
+        el('td', {}, [r.senderName, r.originName && r.originName !== r.senderName ? `· ${r.originName}` : null].filter(Boolean).join(' ')),
+        el('td', {}, r.destName ?? r.dest ?? '—'),
+        el('td', { class: 'nowrap' }, r.type ?? ''),
+        el('td', {}, r.link ? el('a', { href: '#', class: 'link', title: T.openInHistory, onclick: (event) => { event.preventDefault(); state.historyTab = 'chats'; jumpToMessage(r.link); } }, r.preview || `(${r.type})`)
+            : (r.preview || (r.error ? `⚠ ${r.error}` : '')))));
+    const pager = el('div', { class: 'toolbar-inline' },
+        el('button', { class: 'btn', disabled: data.page <= 0, onclick: () => forwardsList(box, overview, days, filters, data.page - 1) }, F.prev),
+        el('span', { class: 'muted' }, F.pageOf(data.page + 1, data.pages, num(data.total))),
+        el('button', { class: 'btn', disabled: data.page + 1 >= data.pages, onclick: () => forwardsList(box, overview, days, filters, data.page + 1) }, F.next));
+    box.replaceChildren(el('h3', {}, F.list), bar,
+        rows.length ? el('div', { class: 'tablewrap' }, el('table', {}, el('thead', {}, el('tr', {}, ['when', 'status', 'from', 'to', 'type', 'text'].map(k => el('th', {}, F.col[k])))), el('tbody', {}, rows))) : el('div', { class: 'empty' }, F.empty),
+        data.pages > 1 ? pager : null);
 }
 
 /* home: what the bot keeps */

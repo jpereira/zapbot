@@ -805,6 +805,11 @@ async function api(req, res, url) {
             return sendJson(res, 200, await lists.aliases());
         case '/api/lists/schedule':
             return sendJson(res, 200, await lists.schedule());
+        case '/api/forwards':
+            return sendJson(res, 200, await require('./forwards').forwardsOverview(Math.min(365, Math.max(1, toSeconds(url.searchParams.get('days')) || 30))));
+        case '/api/forwards/history':
+            return sendJson(res, 200, await require('./forwards').forwardsHistory(Object.fromEntries(['kind', 'dest', 'origin', 'type', 'q', 'days', 'page']
+                .map(k => [k, url.searchParams.get(k) ?? undefined]))));
         case '/api/stats':
             return sendJson(res, 200, await statsData(toSeconds(url.searchParams.get('days'))));
         case '/api/lists/settings':

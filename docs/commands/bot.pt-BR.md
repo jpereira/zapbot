@@ -37,7 +37,8 @@ usuários e o envio diário), as versões do que ele usa
 | `-test`, `-t` | Testa tudo (cache, disco, banco, WhatsApp, internet, velocidade, SMTP, IMAP e programas), com ✅ ou ❌ em cada item. As outras opções são recusadas. Veja [Teste do bot](#teste-do-bot) |
 | `-denied`, `-d` | `[on\|off\|reset\|<texto>]`: o aviso de quem digita um comando que não pode usar, em vez do silêncio. Sem valor, mostra o aviso; `on`/`off` ligam e desligam; `reset` volta ao texto padrão; qualquer outro texto vira a mensagem (`$cmd` é o comando digitado e `$admin`, o dono do bot). Veja [Aviso de comando negado](#aviso-de-comando-negado) |
 | `+i`, `-i` | `[quem...]`: ignora (`+i`) e volta a escutar (`-i`) um grupo ou chat em que outros bots já respondem, ou uma pessoa (outro bot) em qualquer chat: `/grupo/`, `/nome/`, @menção ou `+número`; sem ninguém, este chat. `+i list` mostra (setting `bot.ignore`). Os comandos ali são ignorados em silêncio, os seus também (sem ping-pong entre dois bots); uma pessoa, os comandos dela em qualquer chat e os seus no privado com ela; só o /bot +i e -i passam (o seu e o dos admins). +i 2h (30m, 1d): só por esse tempo. Um admin no privado com o bot confirma antes (-y pula), e o !/comando (seu, sempre executa; os outros bots não veem um comando); @bot /comando (de qualquer um, mencionando este bot) também executa. |
-| `-flood`, `-f` | `[off\|on\|<N>[/<segundos>]]`: a [proteção contra flood](#proteção-contra-flood). Sem valor, mostra; `off` desliga; `on` volta aos padrões (3 vezes em 2 segundos); `N` muda o máximo e `N/S` também o intervalo em segundos |
+| `+f`, `-f` | `<quem...\|list\|stats [dias]\|all> [-in <grupo>]`: encaminha (`+f`) toda mensagem que o bot recebe (os privados; `-in /Grupo/` ou `#N` inclui um grupo) para `/contato/`, `/grupo/`, @menção, `+número`, um e-mail ou `$me`, com o prefixo de `bot.forward.prefix`. `-f` para (`all`: tudo), `+f list` mostra (com os números), `+f stats [7d]` os totais; o histórico fica na web (Histórico › Encaminhamentos). Para e-mail, as mensagens vão juntas a cada `bot.forward.emailMinutes`. |
+| `-flood` | `[off\|on\|<N>[/<segundos>]]`: a [proteção contra flood](#proteção-contra-flood). Sem valor, mostra; `off` desliga; `on` volta aos padrões (3 vezes em 2 segundos); `N` muda o máximo e `N/S` também o intervalo em segundos |
 | `-passwd`, `-pw` | `<senha\|off>`: só o dono. Define a senha do `-login` (mín. 8 caracteres; só o hash scrypt fica no banco, no setting `bot.login`). Com `off`, desliga o login |
 | `-login`, `-lo` | `<senha>`: para quem é de fora, só no privado. Com a senha certa, a pessoa entra no `bot.admins` e o dono é avisado por WhatsApp e e-mail. Erra 5 vezes, fica 15 min bloqueada. A senha é apagada do banco de mensagens. Para revogar: `/bot -a +número` |
 | `-flush-email`, `-fe` | conecta no IMAP do e-mail (precisa de `QRCODE_EMAIL_IMAP_HOST`) e mostra quantas mensagens há em Sent e Trash; com `-yes` (ou `-y`), apaga todas. Só o dono apaga. As outras opções são recusadas. Veja [Limpar o e-mail](#limpar-o-e-mail) |
@@ -400,10 +401,10 @@ até o intervalo acabar:
 
 ```text
 /bot -flood            → mostra: ligada ou desligada, o máximo e o intervalo
-/bot -f 5              → no máximo 5 repetições (o intervalo fica)
-/bot -f 5/10           → no máximo 5 repetições em 10 segundos
-/bot -f off            → desliga (sem limite)
-/bot -f on             → volta aos padrões (3 vezes em 2 segundos)
+/bot -flood 5              → no máximo 5 repetições (o intervalo fica)
+/bot -flood 5/10           → no máximo 5 repetições em 10 segundos
+/bot -flood off            → desliga (sem limite)
+/bot -flood on             → volta aos padrões (3 vezes em 2 segundos)
 ```
 
 - Os mesmos limites são os settings `bot.flood.maxCommandRepeated` (`0` desliga) e `bot.flood.intervalCommand` (em

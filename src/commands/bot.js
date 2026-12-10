@@ -238,6 +238,7 @@ async function report(chat) {
 // order
 const SHORTCUT = /(^|\s)[+-](a|u|cmd|limit)(?=\s|$)/;
 const IGNORE_OP = /(^|\s)([+-])i(?=\s|$)/;
+const FORWARD_OP = /(^|\s)([+-])f(?=\s|$)/;
 const OPTION_RESET = /(^|\s)-(?:reset|r)(?=\s|$)/;
 const OPTION_LIMIT = /(^|\s)([+-])limit(?:\s+([^\s+-]\S*))?(?=\s|$)/;
 const OPERATION = /(^|\s)([+-])([au])(?=\s|$)/;
@@ -1005,6 +1006,80 @@ async function handleIgnore(msg, value, { chatId, isGroup, off }) {
 }
 
 /*
+ * /bot +f <who...> [-in <group>]: every message the bot receives (the private chats; with -in, that group) also goes to
+ * them, with the prefix of bot.forward.prefix. -f <who...> stops (every scope of each one; with -in, only that group),
+ * -f all stops everything, +f list shows. who: /contact/, /group/, @mention, +number, an email or $me.
+ */
+async function handleForward(msg, value, { off }) {
+    const F = require('../botForward');
+    const { resolveOrChoose, describeDestination } = require('../destinations');
+    const { textPeople, withoutDelimiters } = require('./block');
+    const name = async (id) => {
+        if (id.includes('@') && !/@(?:c\.us|g\.us|lid)$/.test(id)) return `📧 ${id}`;
+        if (id.endsWith('@g.us')) return `👥 ${await resolveGroupName(id).catch(() => null) || id.split('@')[0]}`;
+        const contact = await client.getContactById(id).catch(() => null);
+        return `👤 ${contactName(contact) || `+${id.split('@')[0]}`}`;
+    };
+    const words = value.split(/\s+/).filter(Boolean);
+    if (/^list$/i.test(words[0] ?? '')) {
+        const list = F.entries();
+        if (!list.length) return t('adm.bot.forwardNone');
+        const { forwardsOverview } = require('../web/forwards');
+        const { destinations } = await forwardsOverview(7);
+        const lines = await Promise.all(list.map(async e => {
+            const d = destinations.find(x => x.dest === e.dest && x.group === e.group);
+            const extra = [t('adm.bot.forwardWeek', { n: d?.week ?? 0 }), d?.last ? t('adm.bot.forwardLast', { when: fmtWhen(d.last) }) : null,
+                d?.queue ? t('adm.bot.forwardQueue', { n: d.queue.n }) : null].filter(Boolean).join(' · ');
+            return `${await name(e.dest)} (${e.group ? await name(e.group) : t('adm.bot.forwardPrivates')}) · ${extra}`;
+        }));
+        return t('adm.bot.forwardList', { list: lines.join('\n') });
+    }
+    // +f stats [7d|30d|N]: the totals, who and where from the most, the failures
+    if (/^stats$/i.test(words[0] ?? '')) {
+        const days = Math.min(365, Math.max(1, Number(String(words[1] ?? '7').replace(/d$/i, '')) || 7));
+        const { forwardsOverview } = require('../web/forwards');
+        const data = await forwardsOverview(days);
+        const sum = (k) => data.perDay.reduce((a, d) => a + d[k], 0);
+        const top = (items) => items.slice(0, 5).map((x, i) => `${i + 1}. ${maskPhones(String(x.name))} · ${x.n}`).join('\n') || '—';
+        return t('adm.bot.forwardStats', { days, out: sum('out'), back: sum('back'), dropped: sum('dropped'), failed: sum('failed'),
+            senders: top(data.topSenders), origins: top(data.topOrigins) });
+    }
+    if (off && /^all$/i.test(words[0] ?? '')) {
+        await F.clear();
+        return t('adm.bot.forwardAllOff');
+    }
+    // -in <group>: /Group/, "Group", #N of /g.list or its id
+    let group = null;
+    let rest = value;
+    const inMatch = value.match(/(?:^|\s)-in\s+(\/[^/]+\/|"[^"]+"|'[^']+'|\S+)/);
+    if (inMatch) {
+        rest = value.replace(inMatch[0], ' ').trim();
+        const token = inMatch[1];
+        const n = token.match(/^#(\d{1,4})$/);
+        const g = n ? await require('./groups').groupByNumber(msg, n[1])
+            : /@g\.us$/.test(token) ? { id: token } : await resolveOrChoose(msg, withoutDelimiters(token), { type: 'grupo' });
+        if (!g) return n ? t('grp.leave.outOfList', { n: n[1] }) : null;
+        group = g.id;
+    }
+    if (!rest) return t('adm.bot.forwardWho');
+    const lines = [];
+    for (const item of textPeople(rest)) {
+        const d = await resolveOrChoose(msg, withoutDelimiters(item), { acceptsEmail: true });
+        if (!d) return lines.join('\n') || null;
+        const dest = d.email ?? (d.id.endsWith('@lid') ? (await resolveLidToPhone(d.id).catch(() => null)) || d.id : d.id);
+        const where = group ? await name(group) : t('adm.bot.forwardPrivates');
+        if (off) {
+            const r = await F.remove(dest, inMatch ? group : undefined);
+            lines.push(t(r.ok ? 'adm.bot.forwardOff' : 'adm.bot.forwardMissing', { who: describeDestination(d) }));
+        } else {
+            const r = await F.add(dest, group);
+            lines.push(!r.ok ? t('adm.bot.forwardBad', { v: dest }) : t(r.already ? 'adm.bot.forwardAlready' : 'adm.bot.forwardOn', { who: describeDestination(d), where }));
+        }
+    }
+    return lines.join('\n');
+}
+
+/*
  * /bot -flood: the flood protection (settings bot.flood.maxCommandRepeated and bot.flood.intervalCommand). With nothing,
  * shows; off turns off (0 repetitions); on goes back to the defaults; N[/seconds] changes the max (and the window).
  */
@@ -1044,6 +1119,14 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
     if (ignoreOp) {
         const rest = String(args).replace(IGNORE_OP, ' ').trim();
         const text = await handleIgnore(msg, rest, { chatId, isGroup, off: ignoreOp[2] === '-' });
+        if (text) await msg.reply(text);
+        return;
+    }
+    // +f|-f [who...] [-in <group>]: forwards every message the bot receives (setting bot.forward, src/botForward.js)
+    const forwardOp = String(args ?? '').match(FORWARD_OP);
+    if (forwardOp) {
+        const rest = String(args).replace(FORWARD_OP, ' ').trim();
+        const text = await handleForward(msg, rest, { off: forwardOp[2] === '-' });
         if (text) await msg.reply(text);
         return;
     }
