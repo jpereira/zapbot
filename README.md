@@ -1,4 +1,4 @@
-# 🤖 ZapBot v1.0.29 (devel)
+# 🤖 ZapBot v1.0.29
 
 <p align="center">
   <img src="docs/assets/logo.png" alt="ZapBot logo: a smiling robot with headphones, juggling icons of chat, sync, Bitcoin, charts,
@@ -344,12 +344,12 @@ reacts to commands typed in any chat. Details in
 ## Installation
 
 All you need is Docker with Compose v2, Git and a phone with WhatsApp. The stable version is the
-latest release, currently `v1.0.28`:
+latest release, currently `v1.0.29`:
 
 ```bash
 git clone https://github.com/jpereira/zapbot.git
 cd zapbot
-git checkout v1.0.28
+git checkout v1.0.29
 
 cp config/example.env config/default.env   # fill in PHONE_NUMBER and the e-mail (see below)
 

@@ -1,4 +1,4 @@
-# 🤖 ZapBot v1.0.29 (devel)
+# 🤖 ZapBot v1.0.29
 
 <p align="center">
   <img src="docs/assets/logo.png" alt="Logo do ZapBot: um robô sorridente de fone, fazendo malabarismo com ícones de conversa, sincronia,
@@ -343,12 +343,12 @@ a comandos digitados em qualquer chat. Detalhes em
 ## Instalação
 
 Precisa só de Docker com o Compose v2, Git e um celular com WhatsApp. A versão estável é a última
-release, hoje a `v1.0.28`:
+release, hoje a `v1.0.29`:
 
 ```bash
 git clone https://github.com/jpereira/zapbot.git
 cd zapbot
-git checkout v1.0.28
+git checkout v1.0.29
 
 cp config/example.env config/default.env   # preencha o PHONE_NUMBER e o e-mail (veja abaixo)
 
