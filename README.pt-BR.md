@@ -196,7 +196,7 @@ Não conte com isso.
 📣 Postado no seu Status.
 
 /cron 8h -r d -status Bom dia! {/weather}
-🗓️ Agendado para ter 17/11 08:00 🔁 diário para 👤 Status do WhatsApp.
+📅 Mensagem agendada para ter 17/11 08:00 🔁 todo dia em 👤 Status do WhatsApp.
 ```
 
 **O recado de alguém, e o seu:**
@@ -238,7 +238,7 @@ Não conte com isso.
 
 ```text
 /stt https://www.instagram.com/reel/XXXXXXXX/
-⏳ Transcrevendo a fala, pode levar um tempo.
+⏳ Transcrevendo a fala com faster-whisper, aguarde.
 📝 Transcrição · 🗣️ pt · 1:23
 
 oi gente, hoje eu vou mostrar como fazer um pão de queijo bem fofinho em casa...
@@ -248,8 +248,9 @@ oi gente, hoje eu vou mostrar como fazer um pão de queijo bem fofinho em casa..
 **Seus contatos, com fotos, num arquivo só:**
 
 ```text
-/contacts
-📇 1.248 contatos exportados, com fotos. Enviando o .vcf...
+/contacts -e -p
+⏳ Exportando 312 contatos, aguarde. As fotos são baixadas devagar, então pode demorar.
+📇 312 contatos · 🖼️ 241 com foto (0 do cache) · 18.40 MB
 ```
 
 **Baixe um vídeo ou só o áudio:**
@@ -278,9 +279,7 @@ comandos começam com `/`.
 
 ## ℹ️ Bom saber
 
-- O ZapBot **não tem vínculo com o WhatsApp nem com a Meta**. Ele usa um cliente não oficial (`whatsapp-web.js`), então o
-  WhatsApp pode bloquear contas que automatizam demais: use com cuidado (veja as notas sobre o risco no
-  [`/monitor`](docs/commands/monitor.pt-BR.md)).
+- O ZapBot **não tem vínculo com o WhatsApp nem com a Meta**. Ele usa um cliente não oficial (`whatsapp-web.js`).
 - **Dados locais:** o banco, as mídias e os backups ficam em `cache/`. Dependendo da função usada,
   o bot pode enviar conteúdo ao WhatsApp, a destinatários de e-mail ou a serviços como a OpenAI.
 - O bot responde em **inglês por padrão**; `/set zapbot.lang pt_BR` troca as respostas para português do Brasil.
@@ -528,6 +527,8 @@ e deixe o bot do seu jeito:
 | [Demonstração](docs/demo.pt-BR.md) | O bot em ação, em GIFs |
 | [Settings](https://jpereira.github.io/zapbot/pt-BR/settings/) | Configurações alteráveis pelo `/set` |
 | [API e MCP](https://jpereira.github.io/zapbot/pt-BR/api/) | A API HTTP local opcional e o servidor MCP experimental para clientes de IA |
+| [Interface web](https://jpereira.github.io/zapbot/pt-BR/web/) | Todas as telas do painel web, os settings dele, o app instalável e o acesso pelo celular |
+| [Atendimento automático](https://jpereira.github.io/zapbot/pt-BR/flows/) | Fluxos: menus, perguntas, um humano, exemplos, o editor e o simulador |
 | [Operação](https://jpereira.github.io/zapbot/pt-BR/operation/) | Dia a dia, saúde do container (heartbeat) e solução de problemas |
 | [Desenvolvimento](https://jpereira.github.io/zapbot/pt-BR/development/) | Estrutura do código, testes, documentação e nova versão |
 

@@ -185,7 +185,7 @@ Não conte com isso.
 📣 Postado no seu Status.
 
 /cron 8h -r d -status Bom dia! {/weather}
-🗓️ Agendado para ter 17/11 08:00 🔁 diário para 👤 Status do WhatsApp.
+📅 Mensagem agendada para ter 17/11 08:00 🔁 todo dia em 👤 Status do WhatsApp.
 ```
 
 **O recado de alguém, e o seu:**
@@ -229,7 +229,7 @@ Não conte com isso.
 
 ```text
 /stt https://www.instagram.com/reel/XXXXXXXX/
-⏳ Transcrevendo a fala, pode levar um tempo.
+⏳ Transcrevendo a fala com faster-whisper, aguarde.
 📝 Transcrição · 🗣️ pt · 1:23
 
 oi gente, hoje eu vou mostrar como fazer um pão de queijo bem fofinho em casa...
@@ -239,8 +239,9 @@ oi gente, hoje eu vou mostrar como fazer um pão de queijo bem fofinho em casa..
 **Seus contatos, com fotos, num arquivo só:**
 
 ```text
-/contacts
-📇 1.248 contatos exportados, com fotos. Enviando o .vcf...
+/contacts -e -p
+⏳ Exportando 312 contatos, aguarde. As fotos são baixadas devagar, então pode demorar.
+📇 312 contatos · 🖼️ 241 com foto (0 do cache) · 18.40 MB
 ```
 
 **Baixe um vídeo ou só o áudio:**
@@ -269,9 +270,7 @@ comandos começam com `/`.
 
 ## ℹ️ Bom saber
 
-- O ZapBot **não tem vínculo com o WhatsApp nem com a Meta**. Ele usa um cliente não oficial (`whatsapp-web.js`), então o
-  WhatsApp pode bloquear contas que automatizam demais: use com cuidado (veja as notas sobre o risco no
-  [`/monitor`](commands/monitor.md)).
+- O ZapBot **não tem vínculo com o WhatsApp nem com a Meta**. Ele usa um cliente não oficial (`whatsapp-web.js`).
 - **Dados locais:** o banco, as mídias e os backups ficam em `cache/`. Dependendo da função usada,
   o bot pode enviar conteúdo ao WhatsApp, a destinatários de e-mail ou a serviços como a OpenAI.
 - O bot responde em **inglês por padrão**; `/set zapbot.lang pt_BR` troca as respostas para português do Brasil.
@@ -310,6 +309,7 @@ Por onde começar:
 - [Instalação](installation.md): requisitos, instalação pela última release e atualização.
 - [Configuração](configuration.md): o `config/default.env`, as chaves de API e o e-mail.
 - [Comandos](commands/index.md): todos os comandos, com opções e exemplos.
+- [Interface web](web.md) e [Atendimento automático](flows.md): o painel e os fluxos.
 - [Operação](operation.md): o dia a dia, a saúde do container e a solução de problemas.
 
 ## Como funciona
@@ -362,7 +362,7 @@ Por onde começar:
   silencia de onde ele veio. Quem está silenciado também não gera aviso do `/watch` no seu privado.
   O [`/unmute`](commands/unmute.md) desfaz.
 - **Limpeza automática**: a cada 10 minutos o bot remove do banco/disco as mensagens comuns com mais
-  de 3 dias (cobre a janela que o WhatsApp permite apagar; o texto fica mais tempo com o `cache.messageRetentionDays` e as mídias, com o `cache.messageMediaRetentionDays`), as apagadas, as editadas e as reações com
+  de 3 dias (abrange a janela que o WhatsApp permite apagar; o texto fica mais tempo com o `cache.messageRetentionDays` e as mídias, com o `cache.messageMediaRetentionDays`), as apagadas, as editadas e as reações com
   mais de 30 dias, as ocorrências do `/watch` com mais de 30 dias (setting `watch.hitsRetentionDays`), os
   contadores do `/stats` com mais de 90 dias (setting `stats.retentionDays`), as enquetes com mais
   de 90 dias (setting `poll.retentionDays`) e os avisos ignorados pelo `/mute` com mais de 30

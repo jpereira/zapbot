@@ -196,7 +196,7 @@ Don't count on it.
 📣 Posted on your Status.
 
 /cron 8h -r d -status Good morning! {/weather}
-🗓️ Scheduled for Tue 17/11 08:00 🔁 daily to 👤 WhatsApp Status.
+📅 Message scheduled for Tue 17/11 08:00 🔁 every day in 👤 WhatsApp Status.
 ```
 
 **Someone's About text, and yours:**
@@ -238,18 +238,19 @@ Don't count on it.
 
 ```text
 /stt https://www.instagram.com/reel/XXXXXXXX/
-⏳ Transcribing the speech, this can take a while.
-📝 Transcription · 🗣️ pt · 1:23
+⏳ Transcribing the speech with faster-whisper, please wait.
+📝 Transcription · 🗣️ en · 1:23
 
-oi gente, hoje eu vou mostrar como fazer um pão de queijo bem fofinho em casa...
+hey everyone, today I will show you how to make a really fluffy banana bread at home...
 (reply to a voice note)  /stt
 ```
 
 **Your contacts, with photos, in one file:**
 
 ```text
-/contacts
-📇 1,248 contacts exported, with photos. Sending the .vcf...
+/contacts -e -p
+⏳ Exporting 312 contacts, please wait. Photos are downloaded slowly, so this may take a while.
+📇 312 contacts · 🖼️ 241 with photo (0 from the cache) · 18.40 MB
 ```
 
 **Download a video or just the audio:**
@@ -278,9 +279,7 @@ WhatsApp group, and commands start with `/`.
 
 ## ℹ️ Good to know
 
-- ZapBot is **not affiliated with WhatsApp or Meta**. It uses an unofficial client (`whatsapp-web.js`), so WhatsApp
-  may block accounts that automate too aggressively: use it with care (see the notes on the
-  [`/monitor`](docs/commands/monitor.md) risk).
+- ZapBot is **not affiliated with WhatsApp or Meta**. It uses an unofficial client (`whatsapp-web.js`).
 - **Local data:** the database, media and backups live in `cache/`. Depending on the feature you use,
   the bot can send content to WhatsApp, email recipients or services such as OpenAI.
 - The bot answers in **English by default**; `/set zapbot.lang pt_BR` switches its replies to Brazilian
@@ -432,7 +431,7 @@ and make the bot your own:
 ```
 
 `$1`, `$2`... take the arguments you type when running, and `${1:-default}` sets a default value
-(`/clima` alone uses it). That is the power of `/alias`: type `/usd` and it's done.
+(`/forecast` alone uses it). That is the power of `/alias`: type `/usd` and it's done.
 
 | Command | Aliases | Role | Description |
 |---|---|:-:|---|
@@ -528,6 +527,8 @@ and make the bot your own:
 | [Demo](docs/demo.md) | The bot in action, in GIFs |
 | [Settings](https://jpereira.github.io/zapbot/settings/) | Settings you can change with `/set` |
 | [API and MCP](https://jpereira.github.io/zapbot/api/) | The optional local HTTP API and the experimental MCP server for AI clients |
+| [Web interface](https://jpereira.github.io/zapbot/web/) | Every screen of the web panel, its settings, the installable app and access from the phone |
+| [Automatic service](https://jpereira.github.io/zapbot/flows/) | Flows: menus, questions, a human, examples, the editor and the simulator |
 | [Operation](https://jpereira.github.io/zapbot/operation/) | Day to day, container health (heartbeat) and troubleshooting |
 | [Development](https://jpereira.github.io/zapbot/development/) | Code structure, tests, documentation and a new version |
 

@@ -113,7 +113,9 @@ registration), the fee threshold:
 1. Orca · ime1…VPcg · pool J7Hz…bHCh (since 10/2/2026) 🔔 ≥ $2,000.00
 2. Project X · wallet 0x12…5678 (since 10/2/2026) 🔔
 
-💡 /defi shows the details; /defi -rm <num> removes; 🔔 = with alert (/defi -alert), ≥ $ is the fees limit.
+💡 Tips (🔔 = with alert · ≥ $ = fees limit)
+-rm <num> removes
+-a shows the alerts
 ```
 
 In your private chat, addresses show in full.
@@ -422,7 +424,7 @@ of the positions), as in the alert check.
 💸 Fees to collect: $1,426.35
    • 6.2494 SOL ($738.04)
    • 0.008212 cbBTC ($688.31)
-🔕 No alert (turn on with /defi -alert 1)
+🔕 No alert (turn on with /defi -a 1)
 
 🌊 Project X · UBTC/USD₮0 · 📍 #7
 📏 Range: 81,213.4 – 91,567.3 USD₮0 per UBTC
@@ -498,7 +500,9 @@ it, and the next warning is the comeback one. If the RPC doesn't respond, the po
 1. Orca · ime1…VPcg · ✅ in range
 
 📣 Notice: 📧 you@example.com, when the position leaves the range and when it comes back (checked every 10 minutes).
-💡 See it with /defi -alert; turn off with /defi -alert -rm <num|all>.
+💡 Tips
+-a shows the alerts
+-a -rm <num|all> turns it off
 ```
 
 The warning carries the position's "Position Details". On a Project X wallet, it's "in range" when
@@ -511,7 +515,7 @@ all the open positions are, and the warning carries only the ones that left:
 📍 ime1…VPcg · ⚠️ out of range (price below the range: the position earns no fees)
 ...
 
-💡 Turn off with /defi -alert -rm 1.
+💡 Turn off with /defi -a -rm 1.
 ```
 
 And the other warnings, with the same "Position Details":

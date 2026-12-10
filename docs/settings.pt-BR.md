@@ -31,7 +31,7 @@ em português).
 | `bot.users.limits` | lista | *(vazia)* | Limite de uso de cada usuário por comando (`/bot +cmd /gpt +limit 5/dia`): `item=/gpt:5/day,/tldr:3`. Veja [Limite de uso por usuário](commands/bot.md#limite-de-uso-por-usuário-limit) |
 | `cache.editedRetentionDays` | 1–365 | `30` | Dias que as mensagens editadas ficam guardadas para o `/show -e` |
 | `cache.messageMediaRetentionDays` | 3–90 | `3` | Dias que as mídias das mensagens comuns (fotos, vídeos, áudios, documentos) ficam no disco. Nunca passam do `cache.messageRetentionDays`: a mídia sai junto com a mensagem. Ocupam espaço em `cache/media`; `/cache -media` libera só elas |
-| `cache.messageRetentionDays` | 3–90 | `3` | Dias que o texto das mensagens comuns fica no banco (3 cobre a janela de apagar para todos): quanto mais, mais o `/tldr` alcança. As mídias têm o seu prazo, o `cache.messageMediaRetentionDays` |
+| `cache.messageRetentionDays` | 3–90 | `3` | Dias que o texto das mensagens comuns fica no banco (3 abrangem a janela de apagar para todos): quanto mais, mais o `/tldr` alcança. As mídias têm o seu prazo, o `cache.messageMediaRetentionDays` |
 | `cache.reactionRetentionDays` | 1–365 | `30` | Dias que as reações removidas ou trocadas ficam guardadas para o `/show -r` |
 | `cache.revokedRetentionDays` | 1–365 | `30` | Dias que as mensagens apagadas ficam guardadas para o `/show` |
 | `calendar.addEmoji` | on/off | `on` | Começa o título do evento do `/calendar` com um emoji do tipo dele (`🩺 Consulta`, `🧗 Escalada`, `🏋🏽‍♂️ Treino`...). No `-gpt`, o ChatGPT escolhe. `off` desliga |

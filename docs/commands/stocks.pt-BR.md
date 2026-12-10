@@ -215,9 +215,9 @@ do comando, então pode ter espaços e pontuação; o `-to` pode vir antes ou de
 ```
 
 ```text
-Isso é uma mensagem que vai no início!
+🔔 Isso é uma mensagem que vai no início!
 
-🔔 ALERTA DE PREÇO
+ALERTA DE PREÇO
 
 📈 ₿ BTC/USDT ficou acima de $90,000.00
 💰 Agora: $90,512.30 (🟢 +0,57% desde a criação)
@@ -244,9 +244,9 @@ O texto aceita variáveis, preenchidas quando o alerta dispara:
 ```
 
 ```text
-ETH caiu para $2,800.00 (degrau 2/3, próximo $2,500.00)
+🔔 ETH caiu para $2,800.00 (degrau 2/3, próximo $2,500.00)
 
-🔔 ALERTA DE PREÇO
+ALERTA DE PREÇO
 ...
 ```
 

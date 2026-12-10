@@ -77,8 +77,10 @@ line:
 ```text
 /show -e
 ✏️ No edited messages in this chat.
-💡 To see the ones from another chat: /show -l and then /show -e -N <chat>
-💡 To search in all of them: /show -e -q <text|/regex/>
+💡 Tips
+-l lists the chats
+-e -N <chat> opens one
+-e -q <text|/regex/> searches all of them
 ```
 
 ## The chat

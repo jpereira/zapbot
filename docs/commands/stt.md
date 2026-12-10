@@ -25,14 +25,14 @@ It runs **inside the server**, with [faster-whisper](https://github.com/SYSTRAN/
 
 ```text
 /stt https://www.instagram.com/reel/XXXXXXXX/
-⏳ Transcribing the speech, this can take a while.   →   📝 Transcription · 🗣️ pt · 1:23
+⏳ Transcribing the speech with faster-whisper, please wait.   →   📝 Transcription · 🗣️ en · 1:23
 (the text)
 
 /stt -ss 30 -es 90 https://youtu.be/XXXXXXXXXXX     → only from 0:30 to 1:30
 /stt -sum https://www.instagram.com/reel/XXXXXXXX/
-📝 Summary · 🗣️ pt · 1:23
+📝 Summary · 🗣️ en · 1:23
 
-• he shows how to make cheese bread
+• he shows how to make banana bread
 • three tips for it to puff up
 
 📄 Transcription

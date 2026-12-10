@@ -73,9 +73,9 @@ O texto padrão de quem foi negado segue o idioma do bot (`Não posso falar agor
 Toda ligação que o WhatsApp avisa ao bot vai para o log (`make logs`), até as que tocam normalmente:
 
 ```text
-[Call] evento 'call': de 5521977777777@c.us, voz
-[Call] ligação de 5521977777777 (5521977777777@c.us), negado pelo /call -deny; call.reject desligado
-[Call] ligação de 5521977777777 recusada
+[Call] event 'call': from 5521977777777@c.us, voice
+[Call] call from 5521977777777 (5521977777777@c.us), denied by /call -deny; call.reject off
+[Call] call from 5521977777777 rejected
 ```
 
-Se não aparecer a linha `evento 'call'` quando alguém ligar, o WhatsApp Web não avisou o bot da ligação.
+Se não aparecer a linha `event 'call'` quando alguém ligar, o WhatsApp Web não avisou o bot da ligação.

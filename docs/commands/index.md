@@ -285,7 +285,7 @@ own. Each shortcut is saved in the database and works like a command:
 ```
 
 `$1`, `$2`... take the arguments you type when running, and `${1:-default}` sets a default value
-(`/clima` alone uses it; see [Parameters](alias.md#parameters-1-n)). That is the power of `/alias`: type
+(`/forecast` alone uses it; see [Parameters](alias.md#parameters-1-n)). That is the power of `/alias`: type
 `/usd` and it's done. The shortcut follows the permissions of its
 target command, and `/alias /usd` shows what a shortcut does.
 

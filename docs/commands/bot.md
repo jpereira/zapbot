@@ -118,7 +118,7 @@ Permissions
 🗣️ +u: user, uses the regular commands
 
 💡 Only those from this group; 1 more outside.
-⚠️ To list everyone: /bot -list-users all or /bot -lu all. Careful: it also shows those who are not from this group.
+⚠️ To list everyone: /bot -lu all. Careful: it also shows those who are not from this group.
 ```
 
 In a group, the phone of someone who isn't in it is hidden (the country code, the area code and the
@@ -625,7 +625,7 @@ Permissions
 
 ⏰ Daily status: every day at 06:00 → 📧 you@example.com, 👥 Family Group
 📅 Next: Fri 02/10 06:00
-💡 Change it with /bot -status <time> or turn it off with /bot -status off.
+💡 Change it with /bot -s <time> or turn it off with /bot -s off.
 
 ℹ️ More information in /bot -h
 ```
@@ -703,10 +703,10 @@ much space that takes and cleans it.
 ```text
 /bot -fe
 📧 Mailbox: 128 in Sent and 14 in Trash
-💡 /bot -flush-email -yes to delete everything
+💡 /bot -fe -yes to delete everything
 
 /bot -fe -yes
-⏳ Cleaning the mailbox...        (edited when done)
+⏳ Cleaning the mailbox, please wait.        (edited when done)
 🧹 Mailbox cleaned: 128 in Sent and 14 in Trash (142 in total)
 ```
 

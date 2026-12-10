@@ -22,11 +22,9 @@ No file to edit, no command to type: **start the bot and open one link**.
    link that works **once, for 24 hours**:
 
    ```text
-   ╔══════════════════════════════════════════════════════════╗
-   ║ 🔐 ZapBot web: configure the access (login and password) in a few clicks:
-   ║    http://192.168.1.253:3200/setup#a8F3kQ…
-   ║    It works once, for 24 h. Lost it? /web -setup in your private chat makes a new one.
-   ╚══════════════════════════════════════════════════════════╝
+   🔐 ZapBot web: configure the access (login and password) in a few clicks:
+      http://192.168.1.253:3200/setup#a8F3kQ…
+      It works once, for 24 h. Lost it? /web -setup in your private chat makes a new one.
    ```
 
    (`docker logs zapbot | grep -A2 "configure the access"` finds it; with the SMTP set, it also goes by email.)
@@ -160,7 +158,7 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 At the bottom of the bar, the buttons switch the **theme** (automatic, light, dark) and the **language** (English or
 Portuguese; it follows the bot's `zapbot.lang` until you pick another), and the last one signs out. The browser
 remembers theme, language and the order of the messages. Every list has a **Filter** box (it searches the rows on the
-screen) and an **Update** button, with the time of the last update, that reloads it with a progress bar.
+screen) and a **↻ Refresh** button, with the time of the last update, that reloads it with a progress bar.
 
 ## Login and session
 
@@ -461,7 +459,11 @@ turns on the notices of the bot in this browser: an *online* alert arrives as a 
 forwards and the statistics of each flow. The list, the editor (cards or canvas), the simulator and everything
 else are in [Automatic service](flows.md).
 
+![The flows: the switch, the kind, the trigger and the conversations of each one](assets/web/flows.png)
+
 ![A flow open on its steps, with the simulator](assets/web/flows-editor.png)
+
+![The trigger of a flow: words, kind of message, from whom, where and when](assets/web/flows-trigger.png)
 
 Five [examples](flows.md#examples) come ready, **off**, with `🧪 Example ·` in the name. Only one flow is on at a
 time: the switch of another turns the current one off, and says so. At the bottom, the 📵 **direct contacts**:
@@ -587,6 +589,8 @@ out; nothing is sent.
   (the oldest stays, with every step and the ✅ of each). It shows what it will do and asks Yes/No first.
 - While a form saves, it darkens under a progress bar and nothing can be clicked: a second click does not send it
   again. This holds for every form of the page.
+
+![The price alerts: the rule, who is notified, the message and the paused one struck out](assets/web/alerts.png)
 
 ![Editing an alert: the rule, the message and who is notified, with the contact search open](assets/web/alerts-edit.png)
 
@@ -792,17 +796,22 @@ The notices and the service worker need the page on **https** (or on `localhost`
 Every setting, in **tabs** by subject: ⚙️ General, 🧠 AI, 🎙️ Voice, 💰 Finance, 🗄️ Data, 🌐 Web, ✉️ Email,
 🔌 Integrations, 👥 Users and permissions, 🐞 Debug and ✏️ Changed (only what differs from the default). The filter
 searches every tab and says how many it finds in each. Each tab has its **tools**: try a key and list its models,
-the credit, listen to any voice of the engine with sliders (and copy the `/tts` line that makes the same audio), record and transcribe, test the RPCs, estimate the retention, a backup
-now, a ready `curl` and the MCP setup, a new API key, test `debug.filter`. The ⚙️ next to the title of each page
-opens its tab.
+the credit, listen to any voice of the engine with sliders (and copy the `/tts` line that makes the same audio),
+record and transcribe, test the RPCs, estimate the retention, a backup now, a ready `curl` and the MCP setup, a new
+API key, test `debug.filter`. The ⚙️ next to the title of each page opens its tab.
 
 ![The AI tab: the keys, the models and their tests](assets/web/settings-ai.png)
 
+![The Voice tab: hear a voice with the sliders, record and transcribe, and the voice settings](assets/web/settings-voice.png)
+
 ### The web panel
 
-The 🌐 **Web** tab: the device, the **Access** and the web interface, in cards: **Access** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login and session** (`login`, `password`,
-`totp`, `sessionHours`, `sessionTimeout`), **Screen** (`pageSize`, `refreshSeconds`) and **Warnings** (`warnAccess`,
-`warnChangedPhone`). Next to the title, the address to open the interface.
+The 🌐 **Web** tab has 📲 **This device** ([the app and the notices](#the-installable-app-and-the-notices-on-the-device)),
+🔑 **Access** ([the password and the 2FA](#change-the-password-and-turn-on-the-2fa-from-the-page)) and the
+`zapbot.web.*` settings in cards: **Access** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login and session**
+(`login`, `password`, `totp`, `humanCheck`, `sessionHours`, `sessionTimeout`), **Screen** (`label`, `pageSize`,
+`refreshSeconds`) and **Warnings** (`warnAccess`, `warnChangedPhone`, `alertsLogOnly`). Next to the title, the address
+to open the interface.
 
 - a **switch** for the on/off settings and a box for numbers and text: it saves when you leave the box, with a
   `✔ saved` (or the error of the same checks of `/set`);

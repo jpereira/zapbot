@@ -39,7 +39,7 @@ postar:
 
 ```text
 /cron 8h -r d -status Bom dia! {/weather}
-🗓️ Agendado para ter 17/11 08:00 🔁 diário para 👤 Status do WhatsApp.
+📅 Mensagem agendada para ter 17/11 08:00 🔁 todo dia em 👤 Status do WhatsApp.
 📝 Bom dia! {/weather}
 ⚠️ Postar no Status demais é o que o WhatsApp pune com banimento: um por dia vai bem, vários seguidos não.
 ```

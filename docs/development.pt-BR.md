@@ -54,7 +54,7 @@ se o WhatsApp não conectou a tempo (esperando o QR code, por exemplo) ou o log 
 ```text
 $ make DOCK_REMOTE=1 deploy
 ...
-smoke: ok, 65 comandos carregados
+smoke: ok, 80 comandos carregados
 
 $ make DOCK_REMOTE=1 smoke SMOKE_PRAZO=30
 smoke: FALHOU, o container zapbot não está rodando
@@ -211,13 +211,13 @@ O banco e as mídias ficam numa pasta temporária (`ZAPBOT_CACHE_DIR`), nunca no
 
 As mensagens passam pelo `message_create` de verdade (gravação, `/stats`, `/watch`, permissões e o
 parser de opções), e o teste falha se o bot registrar um erro inesperado no log. O
-`tests/helpers/bot.js` tem os atalhos: `bot.responder('/show -2')` devolve o que o bot respondeu,
-`bot.apagar(msg)` e `bot.editar(msg, 'novo')` disparam os eventos, `bot.reiniciar()` limpa tudo
+`tests/helpers/bot.js` tem os atalhos: `bot.reply('/show -2')` devolve o que o bot respondeu,
+`bot.erase(msg)` e `bot.edit(msg, 'novo')` disparam os eventos, `bot.restart()` limpa tudo
 entre os casos. As mensagens que o bot envia têm o `edit()` do whatsapp-web.js: troca o texto no
-lugar (com `editada: true`) e dispara o `message_edit`; com `bot.client.recusarEdicao = true`, ele
+lugar (com `editada: true`) e dispara o `message_edit`; com `bot.client.refuseEdit = true`, ele
 devolve `null`, como quando o WhatsApp não deixa editar.
 
-| Arquivo | O que cobre |
+| Arquivo | O que testa |
 |---|---|
 | `schedule.test.js` | Datas digitadas (`6h`, `+2h`, `às 18h`, `sexta`...) e o `/cron`, nos modos mensagem e lembrete, com vários `-to` num item só, `-edit`, `-pause`/`-resume` e os `{/comando}` e o `\n` no texto (e o `-test`) |
 | `alias.test.js` | Cadastro persistente, descrições com aspas retas e curvas, listagem, remoção individual e total, nomes reservados, argumentos adicionais, permissões do destino e os aliases de texto (`{/comando}`, `\n` e as permissões de cada comando) |
@@ -520,7 +520,7 @@ bot. O único texto que ficou em português é a descrição de cada setting mos
   `src/locales/<lang>/definitions/`, registre o idioma em `IDIOMAS` e nos catálogos do `src/i18n.js`, e em
   `opcoes` e `normalizar` do `zapbot.lang` no `SETTINGS_SCHEMA`.
 
-Os testes rodam em `pt_BR` (o `bot.reiniciar()` liga), porque as asserções são em português. O
+Os testes rodam em `pt_BR` (o `bot.restart()` liga), porque as asserções são em português. O
 `tests/i18n.test.js` troca o idioma de propósito e confere os dois: os catálogos têm as mesmas chaves e
 placeholders, toda definição tem a tradução com a mesma estrutura, e a ajuda sai certa em `en_US` e em
 `pt_BR`. Os `tests/i18n-*.test.js` (um por assunto) ligam o `en_US` e conferem as respostas de cada

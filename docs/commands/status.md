@@ -40,7 +40,7 @@ posted:
 
 ```text
 /cron 8h -r d -status Good morning! {/weather}
-🗓️ Scheduled for Tue 17/11 08:00 🔁 daily to 👤 WhatsApp Status.
+📅 Message scheduled for Tue 17/11 08:00 🔁 every day in 👤 WhatsApp Status.
 📝 Good morning! {/weather}
 ⚠️ Posting on the Status too often is what WhatsApp punishes with a ban: one a day is fine, many in a row is not.
 ```
