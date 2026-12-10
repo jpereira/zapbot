@@ -625,7 +625,11 @@ async function api(req, res, url) {
         }
         case '/api/photo': {
             const photo = await chatPhoto(chat);
-            if (!photo) return sendJson(res, 404, { error: 'no photo' });
+            // no photo: 204, not 404 (the <img> fails the same, to the initials, without an error in the console)
+            if (!photo) {
+                res.writeHead(204, { 'Cache-Control': 'private, max-age=3600' });
+                return res.end();
+            }
             res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': photo.length, 'Cache-Control': 'private, max-age=3600' });
             return res.end(photo);
         }

@@ -787,11 +787,19 @@ function renderChats() {
 // From a /watch match: the chat opens (oldest first) a little before the message, which is brought to the screen and flashes
 async function jumpToMessage({ chat, id, at }) {
     document.querySelectorAll('.overlay').forEach(node => node.remove());
+    state.historyTab = 'chats';
     await show('history');
     await openChat(chat, '', { id, at });
 }
 
 async function openChat(id, q = '', focus = null) {
+    // from another page (Monitor, Show, Stats...) with History last left on Forwards: the chats tab first, or there
+    // is no panel to draw the chat in
+    if (!document.getElementById('main')) {
+        state.historyTab = 'chats';
+        await show('history');
+        if (!document.getElementById('main')) return;
+    }
     state.chat = id;
     state.from = focus ? Math.max(0, focus.at - 3600_000) : null;
     if (focus) state.mode = 'start';
@@ -1265,7 +1273,7 @@ async function forwardsList(box, overview, days, filters = state.fwdFilters ?? {
         el('td', {}, [r.senderName, r.originName && r.originName !== r.senderName ? `· ${r.originName}` : null].filter(Boolean).join(' ')),
         el('td', {}, r.destName ?? r.dest ?? '—'),
         el('td', { class: 'nowrap' }, r.type ?? ''),
-        el('td', {}, r.link ? el('a', { href: '#', class: 'link', title: T.openInHistory, onclick: (event) => { event.preventDefault(); state.historyTab = 'chats'; jumpToMessage(r.link); } }, r.preview || `(${r.type})`)
+        el('td', {}, r.link ? el('a', { href: '#', class: 'link', title: T.openInHistory, onclick: (event) => { event.preventDefault(); jumpToMessage(r.link); } }, r.preview || `(${r.type})`)
             : (r.preview || (r.error ? `⚠ ${r.error}` : '')))));
     const pager = el('div', { class: 'toolbar-inline' },
         el('button', { class: 'btn', disabled: data.page <= 0, onclick: () => forwardsList(box, overview, days, filters, data.page - 1) }, F.prev),
@@ -1273,7 +1281,7 @@ async function forwardsList(box, overview, days, filters = state.fwdFilters ?? {
         el('button', { class: 'btn', disabled: data.page + 1 >= data.pages, onclick: () => forwardsList(box, overview, days, filters, data.page + 1) }, F.next));
     box.replaceChildren(el('h3', {}, F.list), bar,
         rows.length ? el('div', { class: 'tablewrap' }, el('table', {}, el('thead', {}, el('tr', {}, ['when', 'status', 'from', 'to', 'type', 'text'].map(k => el('th', {}, F.col[k])))), el('tbody', {}, rows))) : el('div', { class: 'empty' }, F.empty),
-        data.pages > 1 ? pager : null);
+        ...(data.pages > 1 ? [pager] : []));
 }
 
 /* home: what the bot keeps */
@@ -2988,7 +2996,8 @@ function barChart({ labels, series, height = 190, tipText, width = 560 }) {
     const step = innerW / labels.length;
     const barW = Math.max(1, step * 0.72);
     const node = svg('svg', { viewBox: `0 0 ${W} ${height}`, class: 'chart', role: 'img' });
-    for (const f of [0, 0.5, 1]) {
+    // the middle line only when it is a whole number (max 1: 0 and 1, not 0, 1, 1)
+    for (const f of [0, 0.5, 1].filter(x => Number.isInteger(max * x))) {
         const y = pad.top + innerH - innerH * f;
         node.append(svg('line', { x1: pad.left, x2: W - pad.right, y1: y, y2: y, class: 'grid' }), svg('text', { x: pad.left - 6, y: y + 4, class: 'axis', 'text-anchor': 'end' }, document.createTextNode(num(Math.round(max * f)))));
     }
