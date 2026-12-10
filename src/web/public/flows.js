@@ -687,7 +687,8 @@ function simulatorPanel() {
             ...(r.media ?? []).map(m => (/^image\//.test(m.mime)
                 ? el('img', { class: 'sim-img', src: `/api/flows/media?id=${m.id}`, alt: m.name })
                 : el('a', { href: `/api/flows/media?id=${m.id}`, target: '_blank', rel: 'noopener' }, `📎 ${m.name}`))),
-            r.text ? el('div', {}, r.text) : null,
+            // the bot's text as WhatsApp shows it (*bold*, _italic_...); what you typed stays as typed
+            r.text ? el('div', { class: 'sim-text' }, ...(mine ? [r.text] : waText(r.text))) : null,
             r.poll ? el('div', { class: 'sim-poll' }, r.poll.map(o => el('button', { class: 'btn', onclick: () => send(o) }, o))) : null);
     };
     const show = (r, typed) => {
