@@ -531,6 +531,18 @@ async function api(req, res, url) {
             return sendJson(res, err instanceof ToolError ? 400 : 500, { ok: false, error: err.message });
         }
     }
+    // Settings › 🔌 Integrations › 🍪 Cookies: a cookies.txt sent or pasted (bigger than what /api/manage takes)
+    if (req.method === 'POST' && route === '/api/settings/cookies') {
+        const { tools, ToolError } = require('./settingsTools');
+        try {
+            const result = tools.cookiesSave(await readJson(req, 3 * 1024 * 1024));
+            printInfo(`Web: cookies.txt saved (${result.saved.sites.join(', ')}) from ${clientAddress(req)}`);
+            return sendJson(res, 200, result);
+        } catch (err) {
+            if (err.status === 413) return sendJson(res, 413, { error: 'too big' });
+            return sendJson(res, err instanceof ToolError ? 400 : 500, { ok: false, error: err.message });
+        }
+    }
     if (req.method === 'POST' && route === '/api/manage') {
         try {
             return sendJson(res, 200, await manage(await readJson(req), clientAddress(req), token, String(req.headers['user-agent'] ?? '').replace(/[^\P{C}]/gu, '').slice(0, 120)));

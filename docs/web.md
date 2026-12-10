@@ -798,7 +798,8 @@ Every setting, in **tabs** by subject: ⚙️ General, 🧠 AI, 🎙️ Voice, �
 searches every tab and says how many it finds in each. Each tab has its **tools**: try a key and list its models,
 the credit, listen to any voice of the engine with sliders (and copy the `/tts` line that makes the same audio),
 record and transcribe, test the RPCs, estimate the retention, a backup now, a ready `curl` and the MCP setup, a new
-API key, test `debug.filter`. The ⚙️ next to the title of each page opens its tab.
+API key, the 🍪 cookies of the sites for `/get` (send, join, take a site out: see
+[Content that needs a login](commands/get.md#content-that-needs-a-login)), test `debug.filter`. The ⚙️ next to the title of each page opens its tab.
 
 ![The AI tab: the keys, the models and their tests](assets/web/settings-ai.png)
 

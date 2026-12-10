@@ -1346,6 +1346,8 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .stool { margin-bottom: 16px; }
 .stool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .stool-row input[type=text] { flex: 1 1 240px; min-width: 0; }
+.stool-check { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.stool > textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12px; }
 .stool-out:empty { display: none; }
 .stool-out { margin-top: 8px; }
 .stool-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 8px 0; }

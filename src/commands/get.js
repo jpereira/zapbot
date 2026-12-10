@@ -7,9 +7,9 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs-extra');
 
-const { formatErrorCommand, commandUsage } = require('./base');
+const { commandPage, formatErrorCommand, commandUsage } = require('./base');
 const { completeNotice } = require('../client');
-const { BIN_FFMPEG, BIN_FFPROBE, BIN_YT, CACHE_DIR, GET_MAX_CONCURRENT, TMP_DIR } = require('../constants');
+const { BIN_FFMPEG, BIN_FFPROBE, BIN_YT, GET_MAX_CONCURRENT, TMP_DIR } = require('../constants');
 const { printDebug, printError, printInfo } = require('../log');
 const { STICKER_ANIMATED_MAX_BYTES, ATTEMPTS_STICKER, argsDoFfmpeg, applyPosShortcuts, fitSticker, readPosition, thumbnailDoLink } = require('../media');
 const { getSetting, isDebugMode, stickerMeta } = require('../settings');
@@ -70,10 +70,15 @@ function errorGet(e, level) {
         const inner = e?.cause?.inner ?? e?.cause;
         return `⚠️💥 ${e.message}.${inner ? `\n⛓️‍💥 ${String(inner.message || inner).split('\n')[0]}` : ''}\n💡 _${t('get.verboseFullTip')}_`;
     }
-    // No media or a login: the reason itself helps; the rest is the general message
+    // No media or a login: the reason itself helps; the rest is the general message. A login, X's "no video" (what it
+    // says to whoever is not logged in) and the general one point to the cookies, the usual way out
     const message = e.noMedia || e.needsLogin ? e.message : t('get.mediaFailed');
-    return `❌ ${message}`;
+    const hint = e.needsLogin || e.maybeLogin || !e.noMedia ? `\n${t('get.cookiesHint', { url: cookiesDocs() })}` : '';
+    return `❌ ${message}${hint}`;
 }
+
+// /get's page, at "Content that needs a login": the cookies step by step (the command line or the web)
+const cookiesDocs = () => `${commandPage('/get')}#${t('get.cookiesAnchor')}`;
 
 async function cmdGet(ctx) {
     await downloadMedia(ctx, { cmd: '/get' });
@@ -209,12 +214,8 @@ function resolveTimes(opts, duration) {
     return { ...opts, opt };
 }
 
-const FILE_COOKIES = path.join(CACHE_DIR, 'cookies.txt');
-
-// cache/cookies.txt (make cookies), if it exists: content that requires login, like X's NSFW
-function cookieArgs() {
-    return fs.existsSync(FILE_COOKIES) ? ['--cookies', FILE_COOKIES] : [];
-}
+// cache/cookies.txt (make cookies or the web), if it exists: content that requires login, like X's NSFW
+const cookieArgs = () => require('../cookies').ytDlpArgs();
 
 const errorDuration = () => new Error(t('get.noDuration'));
 
@@ -969,6 +970,8 @@ async function postPhotoSticker(msg, notice, url, opts) {
 // yt-dlp found the post but without video (photo-only carousel, image post): there is nothing to download
 const WITHOUT_MEDIA = /No video formats found|There is no video in this post|No video could be found in this tweet|Media #\d+ is not a video|\[facebook\][^\n]*No video found/i;
 // Content that only a logged-in account sees (age restriction, private): only the cookies of the site solve it
+// X says "no video" to whoever is not logged in, also on a post that has one (a sensitive one, the X of a region)
+const X_NO_VIDEO = /No video could be found in this tweet/i;
 const NEEDS_LOGIN = /age-restricted|requires authentication|login required|You need to log in|Sign in to confirm your age/i;
 const logMatches = (fileLog, regex) => {
     try {
@@ -987,6 +990,7 @@ function downloadError(logFile, inner, cmd) {
     error.cmd = cmd;
     error.noMedia = !login && withoutMediaInLink(logFile);
     error.needsLogin = login;
+    error.maybeLogin = !login && logMatches(logFile, X_NO_VIDEO);
     error.details = tailLog(logFile);
     return error;
 }

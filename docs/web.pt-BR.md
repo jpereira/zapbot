@@ -802,7 +802,8 @@ Todos os settings, em **abas** por assunto: ⚙️ Geral, 🧠 IA, 🎙️ Voz, 
 todas as abas e diz quantos acha em cada uma. Cada aba tem as suas **ferramentas**: testar uma chave e listar os
 modelos, o crédito, ouvir qualquer voz do motor com sliders (e copiar a linha do `/tts` que faz o mesmo áudio),
 gravar e transcrever, testar os RPCs, estimar a retenção, um backup agora, o `curl` pronto e a configuração do MCP,
-uma nova chave da API, testar o `debug.filter`. O ⚙️ ao lado do título de cada página abre a aba dela.
+uma nova chave da API, os 🍪 cookies dos sites para o `/get` (enviar, juntar, tirar um site: veja
+[Conteúdo com login](commands/get.md#conteúdo-com-login)), testar o `debug.filter`. O ⚙️ ao lado do título de cada página abre a aba dela.
 
 ![A aba IA: as chaves, os modelos e os testes](assets/web/pt-BR/settings-ai.png)
 

@@ -59,9 +59,11 @@ module.exports = {
     'get.photoOutOfRange': '❌ The post has no photo {n} (it has {total}).',
     'get.photosMissing': ' ({n} did not download)',
     'get.noMediaInLink': 'This link has no video or audio to download (a post with only photos?)',
-    'get.needsLogin': 'This video only opens with a login (age restriction or private content). The bot owner can unlock it with the cookies of the site: see "Content that needs a login" in the link of /get -h',
+    'get.needsLogin': 'This video only opens with a login (age restriction or private content). The bot owner can unlock it with the cookies of the site.',
     'get.downloadFailed': "Problems downloading with '{bin}'",
     'get.mediaFailed': "I couldn't download or process this media. Check that the post is public and try again.",
+    'get.cookiesHint': '💡 _If the post needs a login (or the site blocked the bot), the cookies of the site solve it: {url}_',
+    'get.cookiesAnchor': 'content-that-needs-a-login',
 
     // /show (src/commands/show.js): texts of each type (show.<type>.<field>)
     'show.deleted.label': 'Deleted',
