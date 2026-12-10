@@ -141,7 +141,7 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 | Icon | Section | What it is for |
 |---|---|---|
 | 🏠 | Home | What the bot keeps: storage, counters, retention and the last 30 days |
-| 💬 | History | The chats and their messages, with the deleted and the edited ones marked; the **Message Routing** tab of [`/bot +f`](commands/bot.md) |
+| 💬 | Messages | The chats and their messages, with the deleted and the edited ones marked; the **Message Routing** tab of [`/bot +f`](commands/bot.md) |
 | 🏴‍☠️ | Show | What [`/show`](commands/show.md) keeps (deleted, edited, reactions, statuses, channels) and who is muted |
 | 🖼️ | Media | Every picture, video, audio, sticker and document kept, by chat, kind and period, with the space |
 | 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
@@ -191,7 +191,7 @@ with a warning in red. The notes are never part of it.
 
 ![Home in the light theme](assets/web/home-light.png)
 
-## History
+## Messages
 
 ### The chats
 
@@ -381,7 +381,7 @@ The rules of [`/watch`](commands/watch.md) (a text, or `/regex/flags`; an invali
 one notifies, how many matches it has had and the date of the last. The **📜** button opens the **history of the rule**:
 every message that matched, with when, the chat, who said it and the text.
 
-A click on the chat or on the text of a match **opens that chat in the History, at the message**: it has an
+A click on the chat or on the text of a match **opens that chat in Messages, at the message**: it has an
 **orange outline**, the part that matched is **highlighted**, and a `🔎 /watch: <rule>` line says which rule it was
 (more than one, if several matched). These marks show whenever you read that chat, not only when you come from
 here.
@@ -392,7 +392,7 @@ here.
 
 **Try it before saving.** The form of a rule tries it, while you type, on the **last 3000 messages received** (the
 ones the `/watch` would have seen: not yours, not commands): how many it would match, in which chats, and each match
-with the part that matched highlighted (a click opens it in the History). An invalid or risky regex shows the same
+with the part that matched highlighted (a click opens it in Messages). An invalid or risky regex shows the same
 error the command gives. Above it, buttons insert the usual pieces: **/…/i** turns the text into a regex (escaped),
 `\b`, `a|b`, `\d+`, `.*` and `(?:…)`. Too many matches warn you: each one is a notice.
 
@@ -439,7 +439,7 @@ Each card has:
 
 And the buttons: **🔔 / 🔕** toggles the online alert, **🔄** checks it in the next round of the loop (about 10 s, past
 the `monitor.pool` wait), **📜** opens each reading (with a 🗑️ to remove one), **💬** opens the chat with the contact in
-the History, **✏️** edits the name and the alert and **🗑️** stops monitoring it (with its history). The filter shows
+Messages, **✏️** edits the name and the alert and **🗑️** stops monitoring it (with its history). The filter shows
 up with more than three contacts. The page reloads itself every minute while no window is open and you are not typing
 in the filter.
 
@@ -668,7 +668,7 @@ with the count: **deleted**, **edited** (before and after), **reactions** (the o
 **statuses** and deleted **channel** posts, newest first, with a search in the text, the chat and the person.
 
 Each item has the photo (click it: the contact card, and there the photo in full size), the name (click it: only that
-person's items), the chat (click it: the History opens at that message), when it happened and what was recovered (the
+person's items), the chat (click it: Messages opens at that message), when it happened and what was recovered (the
 text and the media; click an image to see it big). 🔇 mutes the person (the same as [`/mute`](commands/mute.md), every
 notice, no deadline) and 🔊 unmutes; 🗑️ takes the item out of the cache. To take out several at once, click the items
 (Shift+click picks a range; **All**, above the list, picks every one) and then 🧹. On the side, who deletes, edits and reacts the most, with the counts and the
@@ -795,7 +795,7 @@ session (`CONFLICT`) still waits for you, so the two do not keep taking it from 
 
 The page can be **installed as an app** (Chrome, Edge, Android: **⬇️ Install the app** in Settings → 📲 This device;
 iPhone: Safari → Share → *Add to Home Screen*): its own icon and window, and shortcuts to the Monitor, the Notes and
-the History. Installed or not, the notes you open **stay available offline** (a 📴 bar says when there is no
+Messages. Installed or not, the notes you open **stay available offline** (a 📴 bar says when there is no
 network); the notes of a **protected tag never** do, not even unlocked, and everything kept is forgotten at the logout.
 
 **📲 This device** also turns on the **notices of the bot in this browser**, even with the page closed: a monitored

@@ -220,7 +220,7 @@
         "<quem...|list|stats [dias]|all>",
         "[-in <grupo>]"
       ],
-      "desc": "Encaminha (+f) toda mensagem que o bot recebe para alguém (/contato/, /grupo/, @menção, +número, um e-mail ou $me), com um prefixo de quem mandou (setting bot.forward.prefix: {name}, {number}, {chat}, {time}). Os chats privados; -in /Grupo/ (ou #N do /g.list) inclui um grupo. -f para (all: tudo), +f list mostra (com os números), +f stats [7d] os totais; o histórico também fica na web (Histórico › Encaminhamentos). Nunca as suas, as do próprio bot, as do destino, os status ou os chats ignorados com +i. Acima de bot.forward.maxPerMinute por minuto, uma linha \"+N mensagens\"; para e-mail, as mensagens vão juntas a cada bot.forward.emailMinutes.",
+      "desc": "Encaminha (+f) toda mensagem que o bot recebe para alguém (/contato/, /grupo/, @menção, +número, um e-mail ou $me), com um prefixo de quem mandou (setting bot.forward.prefix: {name}, {number}, {chat}, {time}). Os chats privados; -in /Grupo/ (ou #N do /g.list) inclui um grupo. -f para (all: tudo), +f list mostra (com os números), +f stats [7d] os totais; o histórico também fica na web (Mensagens › Roteamento de mensagens). Nunca as suas, as do próprio bot, as do destino, os status ou os chats ignorados com +i. Acima de bot.forward.maxPerMinute por minuto, uma linha \"+N mensagens\"; para e-mail, as mensagens vão juntas a cada bot.forward.emailMinutes.",
       "ex": [
         "/bot +f /Maria Silva/",
         "/bot +f /Maria/ -in /Família/",

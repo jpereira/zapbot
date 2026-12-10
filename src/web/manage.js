@@ -508,7 +508,7 @@ const HANDLERS = {
     tag: { add: async (body, token) => noteResult(await webNotes.addTag(token, body)), edit: async (body, token) => noteResult(await webNotes.editTag(token, body)), copy: async (body, token) => noteResult(await webNotes.copyTag(token, body)), move: async (body, token) => noteResult(await webNotes.moveTag(token, body)), delete: async (body, token) => noteResult(await webNotes.deleteTag(token, body)) },
     note: { add: async (body, token) => noteResult(await webNotes.addNote(token, body)), edit: async (body, token) => noteResult(await webNotes.updateNote(token, body)), move: async (body, token) => noteResult(await webNotes.moveNote(token, body)), copy: async (body, token) => noteResult(await webNotes.copyNote(token, body)), delete: async (body, token) => noteResult(await webNotes.deleteNote(token, body.id)), deleteMany: async (body, token) => noteResult(await webNotes.deleteNotes(token, body.ids)) },
     watch: { add: saveWatch, edit: saveWatch, delete: deleteWatch, toggle: toggleWatch },
-    // History › Forwards: the destinations of /bot +f (src/web/forwards.js)
+    // Messages › Message Routing: the destinations of /bot +f (src/web/forwards.js)
     forward: Object.fromEntries(['add', 'delete'].map(op => [op, async (body) => noteResult(await require('./forwards').manageForward(op, body))])),
     // Message Forwarding: the /forward #lists (src/web/forwardLists.js)
     forwardList: { save: async (body) => noteResult(await require('./forwardLists').save(body)), delete: async (body) => noteResult(await require('./forwardLists').remove(body)) },

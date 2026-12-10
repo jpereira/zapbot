@@ -142,7 +142,7 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 | Ícone | Seção | Para que serve |
 |---|---|---|
 | 🏠 | Início | O que o bot guarda: armazenamento, contadores, retenção e os últimos 30 dias |
-| 💬 | Histórico | As conversas e suas mensagens, com as apagadas e as editadas marcadas; a aba **Roteamento de mensagens** do [`/bot +f`](commands/bot.md) |
+| 💬 | Mensagens | As conversas e suas mensagens, com as apagadas e as editadas marcadas; a aba **Roteamento de mensagens** do [`/bot +f`](commands/bot.md) |
 | 🏴‍☠️ | Show | O que o [`/show`](commands/show.md) guarda (apagadas, editadas, reações, status, canais) e quem está silenciado |
 | 🖼️ | Mídias | Toda foto, vídeo, áudio, figurinha e documento guardado, por conversa, tipo e período, com o espaço |
 | 👀 | Monitor | Os contatos do [`/monitor`](commands/monitor.md): presença, tempo online, quem ficou online junto e hábitos |
@@ -192,7 +192,7 @@ aviso em vermelho. As notas nunca entram.
 
 ![Início no tema claro](assets/web/pt-BR/home-light.png)
 
-## Histórico
+## Mensagens
 
 ### As conversas
 
@@ -384,7 +384,7 @@ As regras do [`/watch`](commands/watch.md) (um texto, ou `/regex/flags`; uma reg
 quem cada uma avisa, quantas ocorrências já teve e a data da última. O botão **📜** abre o **histórico da regra**: cada
 mensagem que casou, com quando, a conversa, quem disse e o texto.
 
-Um clique na conversa ou no texto de uma ocorrência **abre aquela conversa no Histórico, na mensagem**: ela ganha um
+Um clique na conversa ou no texto de uma ocorrência **abre aquela conversa em Mensagens, na mensagem**: ela ganha um
 **contorno laranja**, a parte que casou fica **destacada**, e uma linha `🔎 /watch: <regra>` diz qual foi a regra (mais
 de uma, se várias casaram). Essas marcas aparecem sempre que você lê aquela conversa, não só quando chega por aqui.
 
@@ -394,7 +394,7 @@ de uma, se várias casaram). Essas marcas aparecem sempre que você lê aquela c
 
 **Teste antes de salvar.** O formulário de uma regra testa ela, enquanto você digita, nas **últimas 3000 mensagens
 recebidas** (as que o `/watch` teria visto: não as suas, não comandos): com quantas casaria, em quais conversas, e cada
-ocorrência com a parte que casou destacada (um clique abre no Histórico). Uma regex inválida ou arriscada mostra o
+ocorrência com a parte que casou destacada (um clique abre em Mensagens). Uma regex inválida ou arriscada mostra o
 mesmo erro do comando. Acima, botões inserem as peças de sempre: **/…/i** transforma o texto numa regex (escapada),
 `\b`, `a|b`, `\d+`, `.*` e `(?:…)`. Ocorrências demais avisam: cada uma é um aviso.
 
@@ -670,7 +670,7 @@ por tipo, com a contagem: **apagadas**, **editadas** (antes e depois), **reaçõ
 apagados e posts de **canais** apagados, os mais recentes primeiro, com busca no texto, na conversa e na pessoa.
 
 Cada item tem a foto (clique: a ficha do contato e, nela, a foto grande), o nome (clique: só os itens daquela pessoa),
-a conversa (clique: o Histórico abre naquela mensagem), quando aconteceu e o que foi recuperado (o texto e a mídia;
+a conversa (clique: Mensagens abre naquela mensagem), quando aconteceu e o que foi recuperado (o texto e a mídia;
 clique numa imagem para ver grande). O 🔇 silencia a pessoa (o mesmo que o [`/mute`](commands/mute.md), todos os
 avisos, sem prazo) e o 🔊 tira o silêncio; o 🗑️ tira o item do cache. Para tirar vários de uma vez, clique nos itens
 (Shift+clique marca um intervalo; **Todas**, acima da lista, marca todos) e depois no 🧹. Ao lado, quem mais apaga, edita e reage, com as contagens e o 🔇:
@@ -798,7 +798,7 @@ aqui), com o e-mail **📲 WhatsApp desconectado: novo QR Code**. Só outra inst
 
 A página pode ser **instalada como app** (Chrome, Edge, Android: **⬇️ Instalar o app** em Settings → 📲 Este aparelho;
 iPhone: Safari → Compartilhar → *Adicionar à Tela de Início*): ícone e janela próprios, e atalhos para o Monitor, as
-Notas e o Histórico. Instalada ou não, as notas que você abre **ficam disponíveis sem rede** (uma barra 📴 avisa quando
+Notas e as Mensagens. Instalada ou não, as notas que você abre **ficam disponíveis sem rede** (uma barra 📴 avisa quando
 não há rede); as notas de uma **tag protegida nunca** ficam, nem destrancadas, e tudo que foi guardado é esquecido no
 logout.
 
