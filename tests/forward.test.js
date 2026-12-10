@@ -476,6 +476,16 @@ describe('listas de destinatários (#lista)', () => {
         assert.match(sendings[0].text, /Ninguém para encaminhar: 👤 Fulano é este mesmo chat/);
     });
 
+    test('o chat do comando como @lid também fica de fora de uma lista que guarda o número', async () => {
+        const LID = '163200000000001@lid';
+        bot.client.lids.set(LID, OTHER.jid);
+        await bot.execute('/forward -add #amigos /Fulano/ /Ciclano/');
+        const sendings = await bot.execute('/forward #amigos', { quoted: quoted(), chat: LID });
+        const forwarded = (chatId) => para(sendings, chatId).filter(e => String(e.content).includes('Reunião às 10h'));
+        assert.equal(forwarded(LID).length + forwarded(OTHER.jid).length, 0, 'not back to the chat it came from');
+        assert.equal(forwarded(CICLANO.jid).length, 1);
+    });
+
     test('-dry com lista mostra os membros sem enviar', async () => {
         await bot.execute('/forward -add #amigos /Fulano/ -to a@b.com');
         const sendings = await bot.execute('/forward -dry #amigos');

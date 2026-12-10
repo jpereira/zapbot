@@ -127,6 +127,17 @@ async function messagesAbove(msg, positions) {
     return { messages: chosen.reverse() };
 }
 
+// The command's chat by both of its ids: a private chat comes as @lid while a list keeps the number (@c.us), or the
+// other way round. Only the user part (before the "@"): a group is itself
+async function chatUsers(chatId) {
+    const users = new Set([chatId.split('@')[0]].filter(Boolean));
+    if (/@(lid|c\.us)$/.test(chatId)) {
+        const [pair] = await client.getContactLidAndPhone([chatId]).catch(() => []);
+        for (const id of [pair?.lid, pair?.pn]) if (id) users.add(String(id).split('@')[0]);
+    }
+    return users;
+}
+
 // The resolved loose ones plus those from the lists, without repeats; over forward.maxRecipients, it does not send.
 // Whoever in a #list is the command's own chat (the conversation the message came from) stays out:
 // .ignored says who. The loose ones you typed always count.
@@ -134,8 +145,8 @@ async function recipients(msg, texts, lists) {
     const standalone = texts.length ? await resolveDestinations(msg, texts, { acceptsEmail: true }) : [];
     if (!standalone) return null;
 
-    const chatCurrent = String(msg.id?.remote ?? msg.from ?? '').split('@')[0];
-    const isOChat = (d) => Boolean(chatCurrent) && d.id?.split('@')[0] === chatCurrent;
+    const chatCurrent = await chatUsers(String(msg.id?.remote ?? msg.from ?? ''));
+    const isOChat = (d) => chatCurrent.has(d.id?.split('@')[0]);
     const ignored = lists.filter(d => isOChat(d) && !standalone.some(a => a.id === d.id));
 
     const everyValue = lists.filter(d => !ignored.includes(d));
