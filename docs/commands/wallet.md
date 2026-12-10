@@ -5,7 +5,7 @@ Solana. Each wallet is read every `wallets.intervalMin` minutes and each movemen
 `wallets.retentionDays`: received or sent, from where or to where, how much, of what coin or token, in US$, the fee,
 pending or confirmed. A new movement notifies in your private chat (or where the web says), from the least in US$
 of the wallet up; the first read only records the past. The web has the same, with filters, in
-[Crypto → Wallets](../web.md#crypto).
+[Finance → Wallets](../web.md#finance).
 
 | Option | Description |
 |---|---|
@@ -25,12 +25,18 @@ of the wallet up; the first read only records the past. The web has the same, wi
 /wallet -add 0x12b2C3d4E5f60718293A4b5C6d7E8f9012345678
 /wallet -add sol 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU Phantom
 /wallet
+/wallet Cold                         → only that one (the # stays the one of the full list)
+/wallet L1*                          → the ones whose name starts with L1
+/wallet /hot|phantom/                → by a regex (case ignored)
 /wallet -history 1 30
 /wallet -min 1 100
 /wallet -alert all off
 /wallet -check
 /wallet -rm 2
 ```
+
+Every option that takes a wallet takes the same: its `#` (`1`, `#1`), its name (whole first, then by its
+start), a name with `*` and `?`, a `/regex/`, or `all`.
 
 ```text
 🟠 *Cold* received *0.01 BTC* ($1,000.00) from bc1qar…5mdq (⏳ pending)
@@ -61,8 +67,8 @@ create a token called "USDC", so only a known token has a value: an ERC-20 the e
 prices); an ERC-20 the explorer does not price has no value (the notice says so), and one it marks as a scam is not
 even recorded. The symbol that comes from the chain is reduced to letters, digits and `. _ - $`.
 
-Each read also keeps the **tokens** of the wallet (ERC-20, SPL) with their price, for the web (Crypto > Wallets: the
-Tokens tab and the summary; Crypto > Report). A token marked as spam on the web does not notify.
+Each read also keeps the **tokens** of the wallet (ERC-20, SPL) with their price, for the web (Finance > Wallets: the
+Tokens tab and the summary; Finance > Report). A token marked as spam on the web does not notify.
 
 Every 6 hours the bot also reads the wallet's **approvals** (who may spend its tokens: an ERC-20 `approve`, a
 delegate on Solana), shown in the web's Approvals tab. With the alert on, a **new unlimited approval** notifies,

@@ -27,34 +27,20 @@
 a real WhatsApp Web session, as a *linked device* of your own account: no Business API, no monthly fee, and your
 messages stay on your server. You type commands in any chat and it answers (`/help`, `/show`, `/gpt`, `/qr`...).
 
-## 🆕 Features
+<p align="center">
+  <img src="docs/assets/web/flows-editor.png" alt="The web interface: a flow of automatic service open on its steps, with the simulator answering as the customer" width="900">
+</p>
 
-- 🖥️ **Web interface**: your history in a WhatsApp Web style page, with the deleted and edited messages, notes,
-  alerts, monitor, media, sounds, health and the log of the commands. [Web interface](docs/web.md)
-- 🕵️ **Deleted and edited messages**, statuses and removed reactions, shown again with the media. [`/show`](docs/commands/show.md)
-- 🤖 **ChatGPT**: questions, photos and PDFs, summaries, drawings, voice and text in pictures. [`/gpt`](docs/commands/gpt.md) · [`/draw`](docs/commands/draw.md)
-- 🎙️ **Speech to text** from any link, video or voice note, on your own server. [`/stt`](docs/commands/stt.md)
-- 🔊 **Stickers with sound**, from a spoken text, the video's own sound or a saved sound. [`/sticker`](docs/commands/sticker.md) · [`/sound`](docs/commands/sound.md)
-- 🔁 **Loops and conditions like bash**: `for`, `if`/`else`, regex and `-skip`, one command for each person of a group or a list. [`/for`](docs/commands/for.md)
-- 🔔 **Alerts** for words, prices, DeFi positions and contacts online. [`/watch`](docs/commands/watch.md) · [`/stocks`](docs/commands/stocks.md) · [`/monitor`](docs/commands/monitor.md)
-- 📅 **A message to your calendar**, as an `.ics` and a Google Calendar link. [`/calendar`](docs/commands/calendar.md)
-- 🔐 **Encrypted notes** with a password, opened only in your private chat. [`/notes`](docs/commands/notes.md#protected-tags--lock)
-- 🛡️ **Group moderation**: warnings, links, mass tags and banned words. [`/warn`](docs/commands/warn.md) · [`/antilink`](docs/commands/antilink.md)
-- ⭐ **Limits per person** to share `/gpt` and other commands. [`/usage`](docs/commands/usage.md)
-- 🔌 **API and MCP** (experimental). [API and MCP](docs/api.md)
-
-```text
-/stt -sum https://youtu.be/XXXXXXXXXXX
-/sticker -txt Fodase! -a laugh
-/for $u in $USERS; do if $u =~ carlos|maria; then /me not you; else /me hi $u; fi; done
-/stocks MSTR -alert < 90
-/draw @me @this draw the two of us as pirates
-```
+**Running in five minutes** with Docker: [Installation](#installation). Then open the web page, scan the QR Code,
+and type `/help` in any chat.
 
 ## ✨ What it can do
 
 | | Skill | What it does | Try it |
 |---|---|---|---|
+| 🤖 | **Automatic service (Flows)** | Menus, questions with the answer checked, a human agent with the conversation mirrored, leads, AI from your FAQ and statistics, built and tested in the web, with five ready examples | [Flows](docs/flows.md) · [`/flow`](docs/commands/flow.md) |
+| ↪️ | **Forward everything** | Every message the bot receives goes to a contact, a group or an email (in batches), with who sent it; a reply goes back to the sender. The history is in the web | [`/bot +f`](docs/commands/bot.md) |
+| 🤝 | **Several bots in one group** | `/bot +i` makes this bot quiet where another one answers; `@bot /command` runs on the one you mention, `!/command` always runs yours | [`/bot +i`](docs/commands/bot.md) |
 | 🕵️ | **Recover what was erased** | Shows again the deleted and edited messages (and statuses, and removed reactions), with the original media | [`/show`](docs/commands/show.md) · `/show -e` · `/show -s` |
 | 🤖 | **Talk to ChatGPT** | Answers questions, reads photos and PDFs, transcribes voice notes, summarizes conversations, draws images and GIFs, turns text into voice and reads text in pictures | [`/gpt`](docs/commands/gpt.md) · [`/tldr`](docs/commands/tldr.md) · [`/draw`](docs/commands/draw.md) · [`/tts`](docs/commands/tts.md) · [`/ocr`](docs/commands/ocr.md) |
 | 📱 | **QR Codes** | Makes a QR Code from any text and reads one when you reply to its photo | [`/qr`](docs/commands/qr.md) |
@@ -75,6 +61,30 @@ messages stay on your server. You type commands in any chat and it answers (`/he
 | 🛡️ | **Yours, and safe** | Owner, admin and user roles per command, flood protection, anti-SSRF in downloads, backups, **encrypted notes**, QR Code login by e-mail, and English or Brazilian Portuguese | [`/bot`](docs/commands/bot.md) · [`/backup`](docs/commands/backup.md) · [`/set`](docs/commands/set.md) |
 
 All the commands, with their options and examples, are in [Commands](docs/commands/index.md).
+
+```text
+/stt -sum https://youtu.be/XXXXXXXXXXX
+/sticker -txt Fodase! -a laugh
+/for $u in $USERS; do if $u =~ carlos|maria; then /me not you; else /me hi $u; fi; done
+/stocks MSTR -alert < 90
+/draw @me @this draw the two of us as pirates
+```
+
+## 🤖 Flows: WhatsApp service without code
+
+Whoever writes to your number gets a service like a company's: a menu, questions, a booking, a human when needed.
+You build it in the web with cards or a canvas, try it in the simulator (nothing is sent), and turn it on.
+Five real examples come ready (off), from a pizzeria to an online store's after-sales:
+
+| | Example | What it shows |
+|---|---|---|
+| 🍕 | Pizzeria | A menu, the hours, the order with a person |
+| 💇 | Beauty salon | A booking with the date checked; the owner told |
+| 🦷 | Dental clinic | Health plan, reschedule, an emergency straight to the front desk |
+| 🏠 | Real estate | The lead qualified by budget, AI for doubts, a follow-up tomorrow |
+| 📦 | Online store | Tracking, exchange, the invoice, a returning customer greeted apart |
+
+Scenarios, a full conversation and every step in [Flows](docs/flows.md).
 
 ## ⭐ Pro: let friends use `/gpt` without emptying your credit
 
@@ -290,6 +300,8 @@ is made-up data. [All the screens and the settings](docs/web.md)
 | **Statistics**: charts, heatmap, rankings and the change against the last period | **Notes**: the tags, images, video, PDF, and the encrypted ones locked |
 | ![Monitor: online together and the timeline of a contact](docs/assets/web/monitor.png) | ![Media: every file kept, by kind, period and chat](docs/assets/web/gallery.png) |
 | **Monitor**: time online, who was online together and the habits | **Media**: every picture, video and audio kept, with the space each one takes |
+| ![Flows: a flow on its steps with the simulator](docs/assets/web/flows-editor.png) | ![Forwards: the cards, the destinations and the history of /bot +f](docs/assets/web/history-forwards.png) |
+| **Flows**: steps as cards or a canvas, and the simulator beside them | **Forwards**: what `/bot +f` sent, the replies that went back, per day |
 
 ## Demo
 

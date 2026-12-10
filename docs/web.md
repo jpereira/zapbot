@@ -143,19 +143,19 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 | Icon | Section | What it is for |
 |---|---|---|
 | 🏠 | Home | What the bot keeps: storage, counters, retention and the last 30 days |
-| 💬 | History | The chats and their messages, with the deleted and the edited ones marked |
-| 📝 | Notes | Everything of [`/notes`](commands/notes.md): tags, notes, images, protected tags |
-| 🔔 | Alerts | Price alerts and [`/watch`](commands/watch.md) rules, with their histories |
-| 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
-| 🪙 | Crypto | The [`/defi`](commands/defi.md) positions with their status and alerts, and the [`/wallet`](commands/wallet.md) wallets with their movements |
-| 🤖 | Flows | The [automatic service](flows.md): menus, questions, a human, forward and mirror, with a simulator and statistics |
-| ⚡ | Shortcuts | The [`/alias`](commands/alias.md) list |
-| ⏰ | Schedule | What [`/cron`](commands/cron.md) has scheduled |
-| 📊 | Statistics | Charts of the counters of [`/stats`](commands/stats.md) |
+| 💬 | History | The chats and their messages, with the deleted and the edited ones marked; the **Forwards** tab of [`/bot +f`](commands/bot.md) |
 | 🏴‍☠️ | Show | What [`/show`](commands/show.md) keeps (deleted, edited, reactions, statuses, channels) and who is muted |
 | 🖼️ | Media | Every picture, video, audio, sticker and document kept, by chat, kind and period, with the space |
+| 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
+| 🔎 | Watch | The [`/watch`](commands/watch.md) rules, their histories and a test of each rule |
+| ⚡ | Shortcuts | The [`/alias`](commands/alias.md) list, with the commands highlighted |
+| 📝 | Notes | Everything of [`/notes`](commands/notes.md): tags, notes, images, protected tags |
+| ⏰ | Schedule | What [`/cron`](commands/cron.md) has scheduled |
+| 📈 | Finance | Report, wallets, [`/defi`](commands/defi.md) positions and the price alerts, in tabs, with a PDF of all of it |
 | 🩺 | Health | WhatsApp, memory, the event loop, the periodic checks, the regex queue and the last errors |
-| ⚙️ | Settings | A panel for the web interface settings, then every other setting |
+| 🤖 | Flows | The [automatic service](flows.md): menus, questions, a human, forward and mirror, with a simulator and statistics |
+| 📊 | Statistics | Charts of the counters of [`/stats`](commands/stats.md) |
+| ⚙️ | Settings | Every setting, in tabs by subject, each with its tools |
 
 At the bottom of the bar, the buttons switch the **theme** (automatic, light, dark) and the **language** (English or
 Portuguese; it follows the bot's `zapbot.lang` until you pick another), and the last one signs out. The browser
@@ -299,13 +299,23 @@ Only what the bot has in the database is shown: the text of the common messages 
 `cache.messageRetentionDays` (3 days by default; up to 90), and the deleted, edited and reacted ones for their own
 retention ([`/cache`](commands/cache.md), [`/show`](commands/show.md)). To keep more history, raise those settings.
 
+### Forwards
+
+The **↪️ Forwards** tab, next to the chats, is the history of [`/bot +f`](commands/bot.md): cards (today, 7 and
+30 days, replies sent back, over the limit, failures, the email queue), the **destinations** (＋ adds one, 🗑️ stops
+it, with a Yes/No), the forwards **per day**, who and where from the most, and the **list** with filters (status,
+destination, kind, text). A message opens in its chat. It keeps `bot.forward.keepDays` (90).
+
+![The Forwards tab: the cards, the destinations, per day and the list](assets/web/history-forwards.png)
+
 ## Notes
 
 All the content of [`/notes`](commands/notes.md). The list of **tags** on the left has the description and how many
 notes each one has (`All notes` and `(no tag)` too) and a search box for the text of the notes. A click on a tag
 shows its notes as cards: the date, the alert, the text (the first line is the title, the links are clickable) and the
 **images** (click to open them big), with a **Download** link for the image or the file. **⬇ PDF** exports the tag (or
-all of them) as the same PDF of `/notes -pdf`, with the images.
+all of them) as the same PDF of `/notes -pdf`, with the images. A click on a note ticks it: **Select all** and
+**Delete selected** remove many with one confirmation (none, if one is of a locked tag).
 
 ![The notes of a tag, with an image, and the buttons to edit and delete](assets/web/notes.png)
 
@@ -344,37 +354,13 @@ tag stays out until you unlock it. A protected tag cannot be renamed here (`/not
 
 ![A protected tag, locked until you type its password](assets/web/notes-locked.png)
 
-## Alerts
+## Watch
 
-Two tables: the price alerts and the `/watch` rules (the monitored contacts have their own page, [Monitor](#monitor)).
-Each one has **＋ Add** and, in each row, ✏️ edit, ⧉ duplicate (the add form, filled with the row:
-change what differs and save) and 🗑️ delete. Shortcuts and Schedule have ⧉ too.
+The [`/watch`](commands/watch.md) rules have their own page, 🔎 **Watch** (the price alerts are a tab of
+[Finance](#finance); the monitored contacts, [Monitor](#monitor)). **＋ Add** and, in each row, ✏️ edit, ⧉ duplicate
+(the add form, filled with the row: change what differs and save) and 🗑️ delete. Shortcuts and Schedule have ⧉ too.
 
-![The two tables of the Alerts page](assets/web/alerts.png)
-
-### Price alerts
-
-The alerts of [`/stocks`](commands/stocks.md) and [`/crypto`](commands/crypto.md): symbol, rule (`BTC > 90000`), where
-it notifies and the message. A price keeps its cents (`6.20`). Adding or editing goes through the same code as the
-command, so the checks are the same: a symbol that does not exist, the price that cannot be read and the "already met"
-rule are refused with the same text. An edit keeps the date the alert was created.
-
-- **Ladders**: a rule with several values (`ETH < 3000, 2800, 2500`, see
-  [Ladders](commands/stocks.md#ladders-several-values)) shows each step (✅ the fired ones), the **progress** column
-  (`1/3` with a bar) and a track with the price of the last check among the steps. An edit keeps the ✅ of the steps
-  still in the rule.
-- **The form** shows, while you type, the steps with the price now (the ones already crossed are struck out: they are
-  left out) and the notice of the first step with the [variables](commands/stocks.md#message-in-the-notice) filled in.
-  **🪜 Generate steps** fills the rule from *from / to / every* (`3000`, `2500`, `250` → `3000, 2750, 2500`), and the
-  `$COIN`, `$VALUE`... buttons insert a variable into the message. **rearm %** is the `-rearm`.
-- **🧩 Group alike** joins the alerts with the same kind, symbol, direction, message and recipients into one ladder
-  (the oldest stays, with every step and the ✅ of each). It shows what it will do and asks Yes/No first.
-- While a form saves, it darkens under a progress bar and nothing can be clicked: a second click does not send it
-  again. This holds for every form of the page.
-
-![Editing an alert: the rule, the message and who is notified, with the contact search open](assets/web/alerts-edit.png)
-
-![The form to add an alert](assets/web/form-add.png)
+![The Watch page: the rules, where each one notifies and its matches](assets/web/watch.png)
 
 ### /watch rules
 
@@ -475,9 +461,15 @@ turns on the notices of the bot in this browser: an *online* alert arrives as a 
 forwards and the statistics of each flow. The list, the editor (cards or canvas), the simulator and everything
 else are in [Automatic service](flows.md).
 
-## Crypto
+![A flow open on its steps, with the simulator](assets/web/flows-editor.png)
 
-🪙 Three tabs (every table sorts by a click on a column header):
+Five [examples](flows.md#examples) come ready, **off**, with `🧪 Example ·` in the name.
+
+## Finance
+
+📈 Four tabs: **Report** (the default: what you have, with zoom on the chart and a ⬇ **PDF** of the whole of
+Finance), **Wallets**, **DeFi** and **🔔 Alerts** (the price alerts). 🙈 hides the values on the screen and in the PDF.
+Every table sorts by a click on a column header.
 
 - **DeFi**: two rows, 🏦 Loans (Aave, Morpho) and 💧 Liquidity (Orca, Project X, Liquidswap), each with
   its totals (net, supplied, to repay and the lowest HF; in range and the fees), and a card for each
@@ -572,6 +564,32 @@ else are in [Automatic service](flows.md).
 as `/defi -mask` does, to share the screen; the HF, LTV, oracle and liquidation prices, the range and
 the fees to collect stay.
 
+### Price alerts
+
+The alerts of [`/stocks`](commands/stocks.md) and [`/crypto`](commands/crypto.md): symbol, rule (`BTC > 90000`), where
+it notifies and the message. A price keeps its cents (`6.20`). Adding or editing goes through the same code as the
+command, so the checks are the same: a symbol that does not exist, the price that cannot be read and the "already met"
+rule are refused with the same text. An edit keeps the date the alert was created.
+🧪 tries one: the price now, its steps (the crossed ones apart) and the notice of the next step as it would go
+out; nothing is sent.
+
+- **Ladders**: a rule with several values (`ETH < 3000, 2800, 2500`, see
+  [Ladders](commands/stocks.md#ladders-several-values)) shows each step (✅ the fired ones), the **progress** column
+  (`1/3` with a bar) and a track with the price of the last check among the steps. An edit keeps the ✅ of the steps
+  still in the rule.
+- **The form** shows, while you type, the steps with the price now (the ones already crossed are struck out: they are
+  left out) and the notice of the first step with the [variables](commands/stocks.md#message-in-the-notice) filled in.
+  **🪜 Generate steps** fills the rule from *from / to / every* (`3000`, `2500`, `250` → `3000, 2750, 2500`), and the
+  `$COIN`, `$VALUE`... buttons insert a variable into the message. **rearm %** is the `-rearm`.
+- **🧩 Group alike** joins the alerts with the same kind, symbol, direction, message and recipients into one ladder
+  (the oldest stays, with every step and the ✅ of each). It shows what it will do and asks Yes/No first.
+- While a form saves, it darkens under a progress bar and nothing can be clicked: a second click does not send it
+  again. This holds for every form of the page.
+
+![Editing an alert: the rule, the message and who is notified, with the contact search open](assets/web/alerts-edit.png)
+
+![The form to add an alert](assets/web/form-add.png)
+
 ## Shortcuts
 
 The [`/alias`](commands/alias.md) list: the shortcut, the command, the description and the flags (🔇 quiet and 🔒 only
@@ -579,6 +597,9 @@ you), each a button that flips it right in the list (🔊 answers normally, 🔓
 refused, the old shortcut stays.
 
 ![The shortcuts](assets/web/aliases.png)
+
+The commands come **highlighted**: the command, its options, texts, `/regex/`, `#tags`, `$VARS`, `|` and
+`{/command}`; an unknown command or option, or a quote left open, in red.
 
 **▶️ Test** in the form: while you type, each stage of the command is **checked** (✅ ok, ❌ it does not exist, its
 options are wrong or it does not read a pipe, ⚠️ checked but not run here), and **▶️ Test** runs it as if you typed it
@@ -766,12 +787,18 @@ The notices and the service worker need the page on **https** (or on `localhost`
 
 ## Settings
 
-On top, a **panel only for the web interface** (the `zapbot.web.*` settings), so you adjust it without searching a long
-list. Below, the table with **all the other settings**.
+Every setting, in **tabs** by subject: ⚙️ General, 🧠 AI, 🎙️ Voice, 💰 Finance, 🗄️ Data, 🌐 Web, ✉️ Email,
+🔌 Integrations, 👥 Users and permissions, 🐞 Debug and ✏️ Changed (only what differs from the default). The filter
+searches every tab and says how many it finds in each. Each tab has its **tools**: try a key and list its models,
+the credit, listen to any voice of the engine with sliders (and copy the `/tts` line that makes the same audio), record and transcribe, test the RPCs, estimate the retention, a backup
+now, a ready `curl` and the MCP setup, a new API key, test `debug.filter`. The ⚙️ next to the title of each page
+opens its tab.
+
+![The AI tab: the keys, the models and their tests](assets/web/settings-ai.png)
 
 ### The web panel
 
-Four cards: **Access** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login and session** (`login`, `password`,
+The 🌐 **Web** tab: the device, the **Access** and the web interface, in cards: **Access** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login and session** (`login`, `password`,
 `totp`, `sessionHours`, `sessionTimeout`), **Screen** (`pageSize`, `refreshSeconds`) and **Warnings** (`warnAccess`,
 `warnChangedPhone`). Next to the title, the address to open the interface.
 
@@ -818,6 +845,8 @@ and `bot.login` cannot be changed here.
 
 - **Only with the password**: every request but the page and the login needs the session. The session is a random
   token in an `HttpOnly` + `SameSite=Strict` cookie, kept in memory, and lasts `zapbot.web.sessionHours`.
+- **"I'm not a robot"** on the login (`zapbot.web.humanCheck`, on): before each attempt the browser solves a small
+  proof of work (about a second), so a script cannot try passwords in bulk. Nothing external, no captcha service.
 - **5 wrong passwords block the address for 15 minutes**, and every failure and every login is logged with the login
   name that was tried (never the password).
 - **You are warned in WhatsApp**: a wrong password (of the login or of a protected tag) sends `⚠️ ZapBot-Web: wrong
@@ -941,6 +970,22 @@ Done: the bot in your pocket, with nothing exposed. A few cautions:
 - Through `serve`, every access comes from the server's own address, and that's what shows in the
   notices and in the block after 5 wrong passwords (see *Behind a proxy* in [Security](#security)).
 - Had enough? `sudo tailscale serve --https=443 off` (or `tailscale serve reset`) turns it off.
+
+### Every instance on its own port, with a real certificate
+
+Instead of `tailscale serve`, the bot's own nginx can answer `https://<machine>.<your-tailnet>.ts.net:<port>` with
+Tailscale's certificate (Let's Encrypt: no warning on any device of the tailnet). Turn on **MagicDNS** and
+**HTTPS certificates** in the Tailscale admin (DNS page), then, once, on the host:
+
+```bash
+sudo install -m 755 scripts/tailscale-cert.sh /usr/local/sbin/zapbot-tailscale-cert.sh
+sudo /usr/local/sbin/zapbot-tailscale-cert.sh
+echo '17 5 * * 1 root /usr/local/sbin/zapbot-tailscale-cert.sh >> /var/log/zapbot-tailscale-cert.log 2>&1' \
+  | sudo tee /etc/cron.d/zapbot-tailscale-cert
+```
+
+The certificate goes to `/var/lib/zapbot-tailscale-cert`, which every instance mounts: a new one has it from its
+first boot. The weekly run only asks a new one near the end of the 90 days, and reloads the nginx of each instance.
 
 ## Questions and problems
 

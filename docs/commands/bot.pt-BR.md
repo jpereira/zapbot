@@ -410,6 +410,57 @@ até o intervalo acabar:
 - Os mesmos limites são os settings `bot.flood.maxCommandRepeated` (`0` desliga) e `bot.flood.intervalCommand` (em
   segundos). Veja [Settings](../settings.md).
 
+## Vários bots no mesmo chat (`+i`)
+
+Dois bots num grupo (ou o seu bot no privado com outro) respondem os comandos um do outro. O `+i` deixa este quieto
+ali; o outro continua respondendo.
+
+```text
+/bot +i                              → este grupo (ou chat): nenhum comando roda aqui, nem os seus
+/bot +i 2h                           → o mesmo, por 2 horas (30m, 1d...)
+/bot +i +5521999990000               → uma pessoa (outro bot): os comandos dela em todo chat, e os seus no privado com ela
+/bot +i /Grupo Dev/                  → um grupo, de qualquer lugar
+/bot +i list                         → quem está ignorado, e até quando
+/bot -i                              → volta a escutar (no privado: o chat ou a pessoa dele)
+```
+
+Num chat ignorado só passam `/bot +i`, `-i` e `+i list` (os seus e os dos admins), então dá sempre para desfazer.
+Dois jeitos de ainda falar com um bot ali:
+
+```text
+!/ping                               → o seu, sempre roda (os outros bots não leem "!/" como comando)
+@ZapBot /help                        → roda só no bot mencionado
+```
+
+Um admin que ignora o próprio privado com o bot recebe uma pergunta antes (Sim/Não, `-y` pula). A página
+**Settings › Usuários e permissões** mostra os 🙉 ignorados.
+
+## Encaminhar tudo (`+f`)
+
+Toda mensagem que o bot recebe também vai para alguém, com quem mandou no topo. Um **reply** numa mensagem
+encaminhada volta para quem mandou, sem nada a mais (texto, áudio, documento, qualquer coisa): você responde de onde estiver.
+
+```text
+/bot +f /Maria Silva/                → os privados, para a Maria
+/bot +f $me                          → para você
+/bot +f /Maria/ -in /Família/        → aquele grupo também
+/bot +f eu@exemplo.com               → por e-mail, em lote
+/bot +f list                         → para quem, com os números de 7 dias e a fila de e-mail
+/bot +f stats 30d                    → encaminhadas, respostas devolvidas, cortadas, falhas; quem e de onde
+/bot -f /Maria Silva/                → para (-f all para tudo)
+```
+
+```text
+↪️ *Ana Souza* (+5521999990011) · privado
+Sábado ainda está de pé?
+```
+
+- Nunca vão: as suas, as do próprio bot, as do destino (sem loop), status, canais e os chats do `+i`.
+- `bot.forward.prefix` é a linha do topo (`{name}`, `{number}`, `{chat}`, `{time}`; `off`: nenhuma).
+- `bot.forward.maxPerMinute` (10) por chat e destino; o resto vira uma linha "+N mensagens".
+- Para e-mail nada vai uma a uma (o servidor SMTP bloquearia): um e-mail a cada `bot.forward.emailMinutes` (15).
+- O histórico (e os destinos, pela página) fica em **Histórico › Encaminhamentos** da [interface web](../web.md#encaminhamentos).
+
 ## Recusando ligações
 
 A conta do bot toca como qualquer outra. Com o `call.reject` ligado, o bot **recusa** as ligações de voz e de

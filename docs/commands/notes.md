@@ -56,6 +56,7 @@ Notes saved in the database, valid for any chat (group or private). Each one has
 /notes -r all -yes
 /notes -u 3 buy bread and milk            → replaces the text of #3
 /notes -u #3 #home buy bread\nand milk         → replaces the text and moves it to #home
+/notes buy bread and milk                       → as a reply to the bot's 📝 #3: replaces the text of #3
 /notes -m #home #house                           → renames #home to #house
 /notes -d #home Home stuff                     → description of #home
 /notes -v 76                                   → #76 with the image, if it has one

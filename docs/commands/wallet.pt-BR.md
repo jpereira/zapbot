@@ -5,7 +5,7 @@ Polygon e Solana. Cada carteira é lida a cada `wallets.intervalMin` minutos e c
 `wallets.retentionDays`: recebido ou enviado, de onde ou para onde, quanto, de qual moeda ou token, em US$, a taxa,
 pendente ou confirmado. Um movimento novo avisa no seu privado (ou onde a web disser), a partir do mínimo em US$ da
 carteira; a primeira leitura só registra o passado. A web tem o mesmo, com filtros, em
-[Cripto → Carteiras](../web.md#cripto).
+[Finanças → Carteiras](../web.md#finanças).
 
 | Opção | Descrição |
 |---|---|
@@ -25,12 +25,18 @@ carteira; a primeira leitura só registra o passado. A web tem o mesmo, com filt
 /wallet -add 0x12b2C3d4E5f60718293A4b5C6d7E8f9012345678
 /wallet -add sol 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU Phantom
 /wallet
+/wallet Fria                         → só essa (o # continua o da lista inteira)
+/wallet L1*                          → as que o nome começa com L1
+/wallet /quente|phantom/             → por uma regex (sem diferenciar maiúsculas)
 /wallet -history 1 30
 /wallet -min 1 100
 /wallet -alert all off
 /wallet -check
 /wallet -rm 2
 ```
+
+Toda opção que recebe uma carteira aceita o mesmo: o `#` (`1`, `#1`), o nome (inteiro primeiro, depois pelo
+começo), um nome com `*` e `?`, uma `/regex/`, ou `all`.
 
 ```text
 🟠 *Fria* recebeu *0.01 BTC* ($1,000.00) de bc1qar…5mdq (⏳ pendente)
@@ -61,8 +67,8 @@ um token chamado "USDC", então só um token conhecido tem valor: um ERC-20 que 
 DefiLlama precifica); um ERC-20 que o explorer não precifica fica sem valor (o aviso diz isso), e um que ele marca
 como golpe nem é registrado. O símbolo que vem da rede fica só com letras, números e `. _ - $`.
 
-Cada leitura também guarda os **tokens** da carteira (ERC-20, SPL) com o preço, para a web (Cripto > Carteiras: a aba
-Tokens e o resumo; Cripto > Relatório). Um token marcado como spam na web não avisa.
+Cada leitura também guarda os **tokens** da carteira (ERC-20, SPL) com o preço, para a web (Finanças > Carteiras: a aba
+Tokens e o resumo; Finanças > Relatório). Um token marcado como spam na web não avisa.
 
 A cada 6 horas o bot lê também as **aprovações** da carteira (quem pode gastar os tokens dela: um `approve` ERC-20,
 um delegado na Solana), mostradas na aba Aprovações da web. Com o alerta ligado, uma **aprovação ilimitada nova**

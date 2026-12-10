@@ -413,6 +413,57 @@ commands until the interval ends:
 - The same limits are the settings `bot.flood.maxCommandRepeated` (`0` turns it off) and `bot.flood.intervalCommand` (in
   seconds). See [Settings](../settings.md).
 
+## Several bots in one chat (`+i`)
+
+Two bots in a group (or your bot in the private chat with another one) answer each other's commands. `+i` makes
+this one quiet there; the other one keeps answering.
+
+```text
+/bot +i                              → this group (or chat): no command runs here, yours neither
+/bot +i 2h                           → the same, for 2 hours (30m, 1d...)
+/bot +i +5521999990000               → a person (another bot): their commands anywhere, and yours in the chat with them
+/bot +i /Dev Group/                  → a group, from anywhere
+/bot +i list                         → who is ignored, and until when
+/bot -i                              → listens again (in a private chat: the chat or the person of it)
+```
+
+In an ignored chat only `/bot +i`, `-i` and `+i list` pass (yours and the admins'), so you can always undo it.
+Two ways to still reach a bot there:
+
+```text
+!/ping                               → yours, always runs (the other bots do not take "!/" as a command)
+@ZapBot /help                        → runs only on the bot you mention
+```
+
+An admin ignoring their own private chat with the bot is asked first (Yes/No, `-y` skips it). The page
+**Settings › Users and permissions** shows the 🙉 ignored ones.
+
+## Forward everything (`+f`)
+
+Every message the bot receives also goes to someone, with who sent it on top. A **reply** to a forwarded message
+goes back to the sender, plain (text, audio, a document, anything): you answer from wherever you are.
+
+```text
+/bot +f /Maria Silva/                → the private chats, to Maria
+/bot +f $me                          → to you
+/bot +f /Maria/ -in /Family/         → that group too
+/bot +f me@example.com               → by email, in batches
+/bot +f list                         → to whom, with the counts of 7 days and the email queue
+/bot +f stats 30d                    → forwarded, replies sent back, over the limit, failures; who and where from
+/bot -f /Maria Silva/                → stops (-f all stops everything)
+```
+
+```text
+↪️ *Ana Souza* (+5521999990011) · private
+Are we still on for Saturday?
+```
+
+- Never forwarded: yours, the bot's own, the destination's own (no loop), statuses, channels and the chats of `+i`.
+- `bot.forward.prefix` is the line on top (`{name}`, `{number}`, `{chat}`, `{time}`; `off`: none).
+- `bot.forward.maxPerMinute` (10) per chat and destination; the rest becomes one "+N messages" line.
+- To an email nothing goes one by one (the SMTP server would block it): one email every `bot.forward.emailMinutes` (15).
+- The history (and the destinations, from the page) is in **History › Forwards** of the [web interface](../web.md#forwards).
+
 ## Rejecting calls
 
 The bot's account rings like any other. With `call.reject` on, the bot **rejects** incoming voice and video

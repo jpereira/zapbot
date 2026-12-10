@@ -21,7 +21,7 @@ const PASSWORD = 'demo-password-123';
 
 const bot = require('../tests/helpers/bot');
 
-const PAIRS = [["Oi! Vamos no cinema sábado?", "Hi! Want to go to the movies on Saturday?"], ["Bora! Qual filme?", "Sure! Which movie?"], ["O novo do Villeneuve, sessão das 19h30", "The new Villeneuve, the 7:30 pm showing"], ["Fechado 🍿", "Deal 🍿"], ["Olha onde fui hoje!", "Look where I went today!"], ["o código do wifi é 8842-1190, não passa pra ninguém", "the wifi code is 8842-1190, do not share it"], ["Chego às 19h15 na porta do cinema, ok?", "I will be at the cinema door at 7:15 pm, ok?"], ["Chego às 19h na porta do cinema", "I will be at the cinema door at 7 pm"], ["Almoço domingo na casa da vovó, 13h!", "Sunday lunch at grandma and grandpa, 1 pm!"], ["Levo a sobremesa", "I will bring dessert"], ["Eu levo o refri 🥤", "I will bring the soda 🥤"], ["Mandei o contrato por e-mail", "I emailed the contract"], ["Recebi, valeu!", "Got it, thanks!"], ["Bom dia, pessoal! Reunião do condomínio na quinta, 19h.", "Good morning, everyone! Building meeting on Thursday, 7 pm."], ["Lembrete: o boleto de novembro vence dia 28 e já está no portal.", "Reminder: the November invoice is due on the 28th and is already on the portal."], ["Obrigada! Alguém sabe se o boleto aceita pix?", "Thanks! Does anyone know if the invoice accepts pix?"], ["Aceita sim, é só usar o pix copia e cola do portal.", "It does, just use the pix copy and paste on the portal."], ["Condomínio Solar", "Solar Building"], ["Síndico Paulo", "Manager Paul"], ["Administração", "Management"], ["Dona Marta", "Mrs. Marta"], ["Família Souza", "Souza Family"], ["Mãe", "Mom"], ["Fulano de Tal", "John Doe"], ["Coisas para cozinhar no fim de semana", "Things to cook on the weekend"], ["Projetos e ideias soltas", "Projects and loose ideas"], ["Bolo de cenoura\\nCenoura, ovos, óleo e açúcar; cobertura de chocolate. https://example.com/bolo-de-cenoura", "Carrot cake\\nCarrots, eggs, oil and sugar; chocolate frosting. https://example.com/carrot-cake"], ["Risoto de limão siciliano\\nArroz arbóreo, caldo de legumes, limão e parmesão.", "Lemon risotto\\nArborio rice, vegetable stock, lemon and parmesan."], ["App para dividir a conta do bar\\nUsar o Pix copia-e-cola e um QR Code por pessoa.", "App to split the bar tab\\nUse the Pix copy-and-paste and one QR Code per person."], ["Automatizar o relatório mensal com o /cron", "Automate the monthly report with /cron"], ["Renovar o seguro do carro até dia 30", "Renew the car insurance by the 30th"], ["Senha do wifi da casa: exemplo-1234", "House wifi password: example-1234"], ["PIN do cartão (exemplo): 0000", "Card PIN (example): 0000"], ["Cotação do dólar", "Dollar quote"], ["Bitcoin em uma linha", "Bitcoin in one line"], ["Abre a tag protegida #cofre", "Opens the protected tag #vault"], ["Texto respondido, falado com uma batida", "A replied text, spoken over a beat"], ["Hora de vender?", "Time to sell?"], ["Bom dia! ☀️", "Good morning! ☀️"], ["Bom domingo, família! ☀️", "Happy Sunday, family! ☀️"], ["Pagar o condomínio", "Pay the building fee"], ["chatstate offline (confirmar no aplicativo)", "chatstate offline (confirm in the app)"], ["/pix|ted/i", "/pix|wire/i"], ["#cofre", "#vault"], ["#receitas", "#recipes"], ["Bom dia", "Good morning"], ["esquece o que eu falei", "forget what I said"], ["Vou atrasar uns 20 minutos", "I will be about 20 minutes late"], ["Roteiros e lugares para conhecer", "Itineraries and places to visit"], ["Lisboa em maio: Alfama, Belém e um pastel de nata por dia", "Lisbon in May: Alfama, Belém and one custard tart a day"], ["receitas", "recipes"], ["ideias", "ideas"], ["cofre", "vault"], ["boleto", "invoice"], ["promoção", "sale"], ["viagens", "travel"], ["/dolar", "/dollar"], ["sem horário (privacidade)", "no time (privacy)"]];
+const PAIRS = [["Gatilho", "Trigger"], ["Salão", "Beauty salon"], ["Família", "Family"], ["Chego às 19h", "I get there at 7pm"], ["Pode me ligar?", "Can you call me?"], ["Olha a foto da praia!", "Look at the beach photo!"], ["contrato.pdf", "contract.pdf"], ["vídeo", "video"], ["Oi! Vamos no cinema sábado?", "Hi! Want to go to the movies on Saturday?"], ["Bora! Qual filme?", "Sure! Which movie?"], ["O novo do Villeneuve, sessão das 19h30", "The new Villeneuve, the 7:30 pm showing"], ["Fechado 🍿", "Deal 🍿"], ["Olha onde fui hoje!", "Look where I went today!"], ["o código do wifi é 8842-1190, não passa pra ninguém", "the wifi code is 8842-1190, do not share it"], ["Chego às 19h15 na porta do cinema, ok?", "I will be at the cinema door at 7:15 pm, ok?"], ["Chego às 19h na porta do cinema", "I will be at the cinema door at 7 pm"], ["Almoço domingo na casa da vovó, 13h!", "Sunday lunch at grandma and grandpa, 1 pm!"], ["Levo a sobremesa", "I will bring dessert"], ["Eu levo o refri 🥤", "I will bring the soda 🥤"], ["Mandei o contrato por e-mail", "I emailed the contract"], ["Recebi, valeu!", "Got it, thanks!"], ["Bom dia, pessoal! Reunião do condomínio na quinta, 19h.", "Good morning, everyone! Building meeting on Thursday, 7 pm."], ["Lembrete: o boleto de novembro vence dia 28 e já está no portal.", "Reminder: the November invoice is due on the 28th and is already on the portal."], ["Obrigada! Alguém sabe se o boleto aceita pix?", "Thanks! Does anyone know if the invoice accepts pix?"], ["Aceita sim, é só usar o pix copia e cola do portal.", "It does, just use the pix copy and paste on the portal."], ["Condomínio Solar", "Solar Building"], ["Síndico Paulo", "Manager Paul"], ["Administração", "Management"], ["Dona Marta", "Mrs. Marta"], ["Família Souza", "Souza Family"], ["Mãe", "Mom"], ["Fulano de Tal", "John Doe"], ["Coisas para cozinhar no fim de semana", "Things to cook on the weekend"], ["Projetos e ideias soltas", "Projects and loose ideas"], ["Bolo de cenoura\\nCenoura, ovos, óleo e açúcar; cobertura de chocolate. https://example.com/bolo-de-cenoura", "Carrot cake\\nCarrots, eggs, oil and sugar; chocolate frosting. https://example.com/carrot-cake"], ["Risoto de limão siciliano\\nArroz arbóreo, caldo de legumes, limão e parmesão.", "Lemon risotto\\nArborio rice, vegetable stock, lemon and parmesan."], ["App para dividir a conta do bar\\nUsar o Pix copia-e-cola e um QR Code por pessoa.", "App to split the bar tab\\nUse the Pix copy-and-paste and one QR Code per person."], ["Automatizar o relatório mensal com o /cron", "Automate the monthly report with /cron"], ["Renovar o seguro do carro até dia 30", "Renew the car insurance by the 30th"], ["Senha do wifi da casa: exemplo-1234", "House wifi password: example-1234"], ["PIN do cartão (exemplo): 0000", "Card PIN (example): 0000"], ["Cotação do dólar", "Dollar quote"], ["Bitcoin em uma linha", "Bitcoin in one line"], ["Abre a tag protegida #cofre", "Opens the protected tag #vault"], ["Texto respondido, falado com uma batida", "A replied text, spoken over a beat"], ["Hora de vender?", "Time to sell?"], ["Bom dia! ☀️", "Good morning! ☀️"], ["Bom domingo, família! ☀️", "Happy Sunday, family! ☀️"], ["Pagar o condomínio", "Pay the building fee"], ["chatstate offline (confirmar no aplicativo)", "chatstate offline (confirm in the app)"], ["/pix|ted/i", "/pix|wire/i"], ["#cofre", "#vault"], ["#receitas", "#recipes"], ["Bom dia", "Good morning"], ["esquece o que eu falei", "forget what I said"], ["Vou atrasar uns 20 minutos", "I will be about 20 minutes late"], ["Roteiros e lugares para conhecer", "Itineraries and places to visit"], ["Lisboa em maio: Alfama, Belém e um pastel de nata por dia", "Lisbon in May: Alfama, Belém and one custard tart a day"], ["receitas", "recipes"], ["ideias", "ideas"], ["cofre", "vault"], ["boleto", "invoice"], ["promoção", "sale"], ["viagens", "travel"], ["/dolar", "/dollar"], ["sem horário (privacidade)", "no time (privacy)"]];
 
 // The pictures are made in English by default: the invented data is written in Portuguese below and translated here
 // (to the database and to the page) unless LANG_UI=pt
@@ -226,6 +226,30 @@ async function main() {
     await bot.setSetting('zapbot.web.login', USER);
     await bot.setSetting('zapbot.web.password', PASSWORD);
     await bot.setSetting('zapbot.web.url', 'http://192.168.1.253:3200');
+    // Flows: the five examples, as on the first boot (off, "🧪 Example ·"); one of them on, with conversations
+    await bot.setSetting('flows.examples', []);
+    await bot.src('flows/examples').loadFlowExamples();
+    // /bot +f: two destinations and a history of forwards (made up names and numbers)
+    await bot.setSetting('bot.forward', ['5521999990004@c.us', 'jorge@exemplo.com|120363000000000001@g.us']);
+    {
+        const now = Date.now();
+        const rows = [
+            ['out', '5521999990011@c.us', 'Ana Souza', '5521999990011', 'Ana Souza', '5521999990004@c.us', 'chat', 'Oi! Vamos no cinema sábado?', 2],
+            ['back', '5521999990004@c.us', 'Lourival Vieira', '5521999990004', 'Lourival Vieira', '5521999990011@c.us', 'chat', 'Bora! Qual filme?', 3],
+            ['out', '5521999990012@c.us', 'Carlos Lima', '5521999990012', 'Carlos Lima', '5521999990004@c.us', 'document', 'contrato.pdf', 40],
+            ['out', '5521999990013@c.us', 'Beatriz Rocha', '5521999990013', 'Beatriz Rocha', '5521999990004@c.us', 'ptt', '', 95],
+            ['emailed', '120363000000000001@g.us', 'Família', '5521999990014', 'Marcos Dias', 'jorge@exemplo.com', 'image', 'Olha a foto da praia!', 180],
+            ['dropped', '5521999990012@c.us', 'Carlos Lima', '5521999990012', 'Carlos Lima', '5521999990004@c.us', 'chat', 'ok', 41],
+            ['out', '5521999990011@c.us', 'Ana Souza', '5521999990011', 'Ana Souza', '5521999990004@c.us', 'chat', 'Chego às 19h', 60 * 26],
+            ['out', '5521999990015@c.us', 'Paula Martins', '5521999990015', 'Paula Martins', '5521999990004@c.us', 'chat', 'Pode me ligar?', 60 * 50],
+            ['failed', '5521999990016@c.us', 'Rafael Costa', '5521999990016', 'Rafael Costa', '5521999990004@c.us', 'video', 'vídeo', 60 * 75]
+        ];
+        for (let day = 3; day < 14; day++) for (let i = 0; i < (day * 7) % 5 + 1; i++) rows.push(['out', '5521999990011@c.us', 'Ana Souza', '5521999990011', 'Ana Souza', '5521999990004@c.us', 'chat', 'Bom dia!', day * 1440 + i * 30]);
+        for (const [kind, origin, originName, sender, senderName, dest, type, preview, minutes] of rows) {
+            await bot.dbRun(`INSERT INTO forward_log (at, kind, origin, origin_name, sender, sender_name, dest, type, preview) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [now - minutes * 60_000, kind, origin, tr(originName), sender, senderName, dest, type, tr(preview)]);
+        }
+    }
     process.env.ZAPBOT_WEB_ENABLED = 'true'; // the Settings page shows it as decided by the variable (🔧)
     bot.client.info = { wid: { _serialized: bot.OWNER.jid }, pushname: tr('Você') };
     await seed();
@@ -369,9 +393,9 @@ async function main() {
     await page.waitForSelector('.lockpanel');
     await shot('notes-locked');
 
-    /* alerts */
-    await view('alerts');
-    await page.waitForSelector('table');
+    /* Finance › Alerts (the price alerts) */
+    await page.evaluate(() => window.show('finance', 'alerts'));
+    await page.waitForSelector('.section table');
     await shot('alerts', 940);
     await rowButton(0, 'BTC', '✏️');
     await page.waitForSelector('.modal');
@@ -383,22 +407,54 @@ async function main() {
     await page.waitForSelector('.modal');
     await shot('form-add');
     await closeModal();
-    await rowButton(1, 'boleto', '📜');
+    /* Watch: the /watch rules, the history of one, the test of a rule */
+    await view('watch');
+    await page.waitForSelector('.section table');
+    await shot('watch', 900);
+    await rowButton(0, 'boleto', '📜');
     await page.waitForSelector('.modal.wide table');
     await shot('alerts-watch-history', 860);
     await closeModal();
     // ✏️ on a /watch rule: it is tried on the last messages, with the part that matched
-    await rowButton(1, 'boleto', '✏️');
+    await rowButton(0, 'boleto', '✏️');
     await page.waitForSelector('.try-sample', { timeout: 15000 });
     await shot('alerts-watch-test', 900);
     await closeModal();
-    await rowButton(1, 'boleto', '📜');
+    await rowButton(0, 'boleto', '📜');
     await page.waitForSelector('.modal.wide table');
     // a click on a match opens its chat at the message, outlined, with the rule and the part that matched
     await page.evaluate(() => document.querySelector('.modal.wide a.link').click());
     await page.waitForSelector('.bubble.watched');
     await wait(600);
     await shot('history-watch', 940);
+
+    /* History › Forwards (/bot +f): the cards, the destinations, per day and the list */
+    await view('history');
+    await page.waitForSelector('.history-tabs');
+    await page.evaluate(() => [...document.querySelectorAll('.history-tabs .settings-tab')][1].click());
+    await page.waitForSelector('.history-forwards .kpis');
+    await wait(500);
+    await shot('history-forwards', 1500);
+    await page.evaluate(() => [...document.querySelectorAll('.history-tabs .settings-tab')][0].click());
+    await wait(300);
+
+    /* Flows: the list (the examples), a flow open on its steps with the simulator, and the drawing */
+    await view('flows');
+    await page.waitForSelector('table');
+    await shot('flows', 760);
+    await clickText('a.link', 'Salão');
+    await page.waitForSelector('.sim-panel');
+    await wait(500);
+    for (const text of ['2', EN ? '12/20' : '20/12', 'b', 'Ana Souza']) {
+        await page.type('.sim-input input', text);
+        await page.click('.sim-input button');
+        await wait(450);
+    }
+    await shot('flows-editor', 1100);
+    await page.evaluate(() => document.querySelector('.sim-log')?.scrollIntoView({ block: 'center' }));
+    await page.evaluate((w) => [...document.querySelectorAll('.flow-tabs .btn, .flow-tabs button')].find(b => b.textContent.includes(w))?.click(), tr('Gatilho'));
+    await wait(400);
+    await shot('flows-trigger', 860);
 
     /* the monitor: a card per contact, with the habits of one open */
     await view('monitor');
@@ -507,14 +563,17 @@ async function main() {
     await shot('health-qr', 900);
     Object.assign(bot.state, { ready: true, waitingQr: false, qr: null });
 
-    /* settings: the panel of the web interface on top, then the rest */
+    /* settings: in tabs (⚙️ General, 🧠 AI, 🎙️ Voice, 💰 Finance, 🗄️ Data, 🌐 Web, ✉️ Email, 👥 Users...) */
+    const settingsTab = async (n) => {
+        await page.evaluate((i) => [...document.querySelectorAll('.settings-tab')][i].click(), n);
+        await wait(600);
+    };
     await view('settings');
-    await page.waitForSelector('.webpanel');
+    await page.waitForSelector('.settings-tabs');
+    await shot('settings-table', 900);
+    await settingsTab(5); // 🌐 Web: the device, the access and the web interface
+    await page.waitForSelector('#accesspanel');
     await shot('settings', 900);
-    // the email: the buttons that fill in a provider, the SMTP and the IMAP, and the test
-    await page.evaluate(() => { const panel = document.getElementById('mailpanel'); document.querySelector('#content .page').scrollTop = panel.offsetTop - 20; });
-    await wait(300);
-    await shot('settings-mail', 900);
     // 2FA from the page: the QR Code of the authenticator app and the code to turn it on
     await page.evaluate(() => [...document.querySelectorAll('#accesspanel .btn')].find(b => /Turn it on|Ligar/.test(b.textContent)).click());
     await page.waitForSelector('dialog .totp-qr');
@@ -522,10 +581,14 @@ async function main() {
     await shot('totp', 860);
     await page.evaluate(() => document.querySelector('dialog .modal-actions .btn:not(.on)').click());
     await wait(200);
-    await page.evaluate(() => { document.querySelector('#content .page').scrollTop = 0; });
-    await page.evaluate(() => { document.querySelector('#content .page').scrollTop = document.querySelector('.webpanel').offsetHeight + 120; });
-    await wait(300);
-    await shot('settings-table', 760);
+    await settingsTab(6); // ✉️ Email: the buttons that fill in a provider, the SMTP and the IMAP, and the test
+    await page.waitForSelector('#mailpanel');
+    await shot('settings-mail', 900);
+    await settingsTab(1); // 🧠 AI: the keys, the models and their tests
+    await shot('settings-ai', 900);
+    await settingsTab(2); // 🎙️ Voice: listen to a voice, record and transcribe
+    await shot('settings-voice', 900);
+    await settingsTab(0);
 
     /* the light theme */
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);

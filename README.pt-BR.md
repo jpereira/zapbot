@@ -27,34 +27,20 @@ em cima de uma sessão real do WhatsApp Web, como um *aparelho conectado* da sua
 mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em qualquer chat e ele responde
 (`/help`, `/show`, `/gpt`, `/qr`...).
 
-## 🆕 Funcionalidades
+<p align="center">
+  <img src="docs/assets/web/pt-BR/flows-editor.png" alt="A interface web: um fluxo de atendimento automático aberto nas etapas, com o simulador respondendo como o cliente" width="900">
+</p>
 
-- 🖥️ **Interface web**: o seu histórico numa página no estilo do WhatsApp Web, com as mensagens apagadas e editadas,
-  notas, alertas, monitor, mídias, sons, saúde e o registro dos comandos. [Interface web](docs/web.pt-BR.md)
-- 🕵️ **Mensagens apagadas e editadas**, status e reações removidas, reexibidos com a mídia. [`/show`](docs/commands/show.pt-BR.md)
-- 🤖 **ChatGPT**: perguntas, fotos e PDFs, resumos, desenhos, voz e texto em imagens. [`/gpt`](docs/commands/gpt.pt-BR.md) · [`/draw`](docs/commands/draw.pt-BR.md)
-- 🎙️ **Fala em texto** de qualquer link, vídeo ou áudio de voz, no seu próprio servidor. [`/stt`](docs/commands/stt.pt-BR.md)
-- 🔊 **Figurinhas com som**, de um texto falado, do som do próprio vídeo ou de um som salvo. [`/sticker`](docs/commands/sticker.pt-BR.md) · [`/sound`](docs/commands/sound.pt-BR.md)
-- 🔁 **Loops e condições como no bash**: `for`, `if`/`else`, regex e `-skip`, um comando para cada pessoa de um grupo ou de uma lista. [`/for`](docs/commands/for.pt-BR.md)
-- 🔔 **Alertas** de palavras, preços, posições DeFi e contatos online. [`/watch`](docs/commands/watch.pt-BR.md) · [`/stocks`](docs/commands/stocks.pt-BR.md) · [`/monitor`](docs/commands/monitor.pt-BR.md)
-- 📅 **De uma mensagem para a agenda**, como `.ics` e um link do Google Agenda. [`/calendar`](docs/commands/calendar.pt-BR.md)
-- 🔐 **Notas criptografadas** com senha, abertas só no seu privado. [`/notes`](docs/commands/notes.pt-BR.md#tags-protegidas--lock)
-- 🛡️ **Moderação de grupo**: avisos, links, marcação em massa e palavras proibidas. [`/warn`](docs/commands/warn.pt-BR.md) · [`/antilink`](docs/commands/antilink.pt-BR.md)
-- ⭐ **Limites por pessoa** para dividir o `/gpt` e outros comandos. [`/usage`](docs/commands/usage.pt-BR.md)
-- 🔌 **API e MCP** (experimental). [API e MCP](docs/api.pt-BR.md)
-
-```text
-/stt -sum https://youtu.be/XXXXXXXXXXX
-/sticker -txt Fodase! -a risada
-/for $u in $USERS; do if $u =~ carlos|maria; then /me menos vocês; else /me oi $u; fi; done
-/stocks MSTR -alert < 90
-/draw @me @this desenhe nós dois como piratas
-```
+**No ar em cinco minutos** com Docker: [Instalação](#instalação). Depois abra a página web, leia o QR Code
+e digite `/help` em qualquer chat.
 
 ## ✨ O que ele faz
 
 | | Habilidade | O que faz | Experimente |
 |---|---|---|---|
+| 🤖 | **Atendimento automático (Fluxos)** | Menus, perguntas com a resposta conferida, um atendente com a conversa espelhada, leads, IA a partir do seu FAQ e estatísticas, montados e testados na web, com cinco exemplos prontos | [Fluxos](docs/flows.pt-BR.md) · [`/flow`](docs/commands/flow.pt-BR.md) |
+| ↪️ | **Encaminhar tudo** | Toda mensagem que o bot recebe vai para um contato, um grupo ou um e-mail (em lote), com quem mandou; um reply volta para quem mandou. O histórico fica na web | [`/bot +f`](docs/commands/bot.pt-BR.md) |
+| 🤝 | **Vários bots no mesmo grupo** | `/bot +i` deixa este bot quieto onde outro responde; `@bot /comando` roda no mencionado, `!/comando` sempre roda o seu | [`/bot +i`](docs/commands/bot.pt-BR.md) |
 | 🕵️ | **Recuperar o que foi apagado** | Reexibe as mensagens apagadas e editadas (e os status, e as reações removidas), com a mídia original | [`/show`](docs/commands/show.pt-BR.md) · `/show -e` · `/show -s` |
 | 🤖 | **Conversar com o ChatGPT** | Responde perguntas, lê fotos e PDFs, transcreve notas de voz, resume conversas, desenha imagens e GIFs, transforma texto em voz e lê o texto de figuras | [`/gpt`](docs/commands/gpt.pt-BR.md) · [`/tldr`](docs/commands/tldr.pt-BR.md) · [`/draw`](docs/commands/draw.pt-BR.md) · [`/tts`](docs/commands/tts.pt-BR.md) · [`/ocr`](docs/commands/ocr.pt-BR.md) |
 | 📱 | **QR Codes** | Gera um QR Code de qualquer texto e lê um quando você responde a foto dele | [`/qr`](docs/commands/qr.pt-BR.md) |
@@ -75,6 +61,30 @@ mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em
 | 🛡️ | **Seu, e seguro** | Papéis de dono, admin e usuário por comando, proteção contra flood, anti-SSRF nos downloads, backups, **notas cifradas**, login do QR Code por e-mail, em inglês ou português do Brasil | [`/bot`](docs/commands/bot.pt-BR.md) · [`/backup`](docs/commands/backup.pt-BR.md) · [`/set`](docs/commands/set.pt-BR.md) |
 
 Todos os comandos, com as opções e os exemplos, estão em [Comandos](docs/commands/index.pt-BR.md).
+
+```text
+/stt -sum https://youtu.be/XXXXXXXXXXX
+/sticker -txt Fodase! -a risada
+/for $u in $USERS; do if $u =~ carlos|maria; then /me menos vocês; else /me oi $u; fi; done
+/stocks MSTR -alert < 90
+/draw @me @this desenhe nós dois como piratas
+```
+
+## 🤖 Fluxos: atendimento no WhatsApp sem código
+
+Quem escreve para o seu número recebe um atendimento de empresa: um menu, perguntas, um agendamento, uma pessoa
+quando precisa. Você monta na web com cartões ou num canvas, testa no simulador (nada é enviado) e liga.
+Cinco exemplos reais vêm prontos (desligados), de uma pizzaria ao pós-venda de uma loja online:
+
+| | Exemplo | O que mostra |
+|---|---|---|
+| 🍕 | Pizzaria | Um menu, o horário, o pedido com uma pessoa |
+| 💇 | Salão de beleza | Um agendamento com a data conferida; a dona avisada |
+| 🦷 | Clínica odontológica | Convênio, remarcar, a urgência direto para a recepção |
+| 🏠 | Imobiliária | O lead qualificado pelo orçamento, IA para dúvidas, retorno no dia seguinte |
+| 📦 | Loja online | Rastreio, troca, nota fiscal, cliente que volta recebido de outro jeito |
+
+Cenários, uma conversa completa e todas as etapas em [Fluxos](docs/flows.pt-BR.md).
 
 ## ⭐ Pro: deixe os amigos usarem o `/gpt` sem esvaziar o seu crédito
 
@@ -289,6 +299,8 @@ Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.pt-BR
 | **Estatísticas**: gráficos, mapa de calor, rankings e a variação contra o período anterior | **Notas**: as tags, imagens, vídeo, PDF, e as criptografadas travadas |
 | ![Monitor: online juntos e a linha do tempo de um contato](docs/assets/web/pt-BR/monitor.png) | ![Mídias: todo arquivo guardado, por tipo, período e conversa](docs/assets/web/pt-BR/gallery.png) |
 | **Monitor**: tempo online, quem ficou online junto e os hábitos | **Mídias**: toda foto, vídeo e áudio guardado, com o espaço de cada um |
+| ![Fluxos: um fluxo nas etapas com o simulador](docs/assets/web/pt-BR/flows-editor.png) | ![Encaminhamentos: os cartões, os destinos e o histórico do /bot +f](docs/assets/web/pt-BR/history-forwards.png) |
+| **Fluxos**: etapas em cartões ou num canvas, e o simulador ao lado | **Encaminhamentos**: o que o `/bot +f` enviou, as respostas que voltaram, por dia |
 
 ## Demonstração
 

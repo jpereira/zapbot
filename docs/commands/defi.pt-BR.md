@@ -63,7 +63,7 @@ Para a Liquidswap (`liquidswap` ou `liqswp`):
 Para o Morpho:
 
 ```text
-/defi morpho                   → as carteiras cadastradas (sem nenhuma: a do MORPHO_WALLET_ADDRESS)
+/defi morpho                   → as carteiras cadastradas (e as do /wallet com posição)
 /defi morpho -w <0x...>   → cadastra a carteira
 /defi morpho -w <0x...> -n Carteira Empre   → com um nome
 ```
@@ -71,7 +71,7 @@ Para o Morpho:
 Para o Aave:
 
 ```text
-/defi aave                     → as carteiras cadastradas (sem nenhuma: a do AAVE_WALLET_ADDRESS)
+/defi aave                     → as carteiras cadastradas (e as do /wallet com posição)
 /defi aave -f               → os detalhes (risco, APY, colateral, eMode, isolation mode)
 /defi aave -w <0x...> -n CarteiraX   → cadastra a carteira (e já mostra a posição)
 ```
@@ -240,10 +240,12 @@ chave privada.
 
 Cadastre a carteira com `/defi morpho -wallet <0x...>` (o bot confere na API antes de guardar): ela
 entra no `/defi`, no `-l` e no `-rm`, junto com as outras. O `-alert` não vale para o Morpho, que
-não tem faixa. Sem nenhuma carteira cadastrada, o `/defi morpho` consulta a do
-`MORPHO_WALLET_ADDRESS` no `config/default.env` (ou a do setting `defi.morpho.wallet`, que vale quando a
-variável está vazia). A resposta fica 30 segundos em memória: repetir o comando nesse intervalo não
+não tem faixa. As carteiras do [`/wallet`](wallet.md) são a agenda do `/defi`: cada uma com posição aberta
+vira um cadastro sozinha (🔗), então uma carteira salva lá não precisa de mais nada aqui. A resposta fica 30 segundos em memória: repetir o comando nesse intervalo não
 consulta a API de novo.
+
+Cada posição mostra também os **juros**: o que o fornecido rende e o que a dívida custa, com o APY, e o
+líquido por ano e por mês. É o custo do empréstimo, não o saldo: o `-mask` (e o 🙈 da web) deixa à mostra.
 
 ```text
 🦋 MORPHO · cbBTC/USDC · Base
@@ -315,8 +317,8 @@ que foi emprestado, o Health Factor e a posição líquida, em cada rede do sett
 `defi.base.rpc` (os padrões são públicos e limitam as consultas). Só leitura: o bot não pede nem usa
 chave privada.
 
-A carteira vem do cadastro (`/defi aave -wallet <0x...>`, que já mostra a posição) ou, sem nenhum,
-do `AAVE_WALLET_ADDRESS` (ou do setting `defi.aave.wallet`). A resposta de cada rede fica 30
+A carteira vem do cadastro (`/defi aave -wallet <0x...>`, que já mostra a posição) ou das carteiras
+do [`/wallet`](wallet.md) (🔗, sozinha, quando uma tem posição). A resposta de cada rede fica 30
 segundos em memória.
 
 ```text

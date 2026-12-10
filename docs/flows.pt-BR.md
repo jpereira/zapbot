@@ -10,6 +10,75 @@ Um fluxo tem um **gatilho** (quando começa), **etapas** (o que manda, pergunta 
 comercial, atalhos, expiração). Cada conversa que passa por um fluxo é uma **sessão**: a etapa em que espera, as
 **variáveis** que coletou e a situação. Cada passo fica registrado, e é de lá que saem as estatísticas.
 
+![Um fluxo aberto nas etapas, com o simulador respondendo como o cliente](assets/web/pt-BR/flows-editor.png)
+
+## Comece em três minutos
+
+1. Abra a [interface web](web.md), 🤖 **Fluxos**. Cinco [exemplos](#exemplos) já estão lá, **desligados**,
+   com `🧪 Exemplo ·` no nome.
+2. Clique num deles: as etapas à esquerda, o **simulador** à direita. Digite como o cliente faria; nada é enviado.
+3. Troque os textos e as opções, e escolha quem é avisado (as ações 👤 e 🔔 começam sem ninguém: ou seja, você).
+4. 💾 **Salve** e **ligue**. Quem mandar uma das palavras dele para o bot no privado cai no fluxo.
+
+```text
+/flow -l              → os fluxos, ligados e desligados, com os números de hoje
+/flow -test #3        → percorra o fluxo #3 você mesmo, no WhatsApp
+/flow -on #3          → liga (o mesmo que a chave na web)
+```
+
+## Exemplos
+
+Casos reais de negócios que atendem no WhatsApp o dia inteiro, do pequeno ao complexo. Cada um tem as próprias
+palavras, então não disputam um "oi". O código está em [`src/flows/examples.js`](https://github.com/jpereira/zapbot/blob/main/src/flows/examples.js).
+
+| Exemplo | Tamanho | O que mostra |
+|---|---|---|
+| 🍕 Pizzaria | pequeno | Um menu, o horário e o endereço, e o pedido com uma pessoa (a ponte) |
+| 💇 Salão de beleza | médio | Um agendamento: serviço, dia (data conferida), período e nome; o lead salvo, a dona avisada |
+| 🦷 Clínica odontológica | grande | Agendar com convênio, carteirinha e especialidade; remarcar ou cancelar; urgência vai direto para a recepção |
+| 🏠 Imobiliária | complexo | Comprar, alugar ou anunciar: o orçamento qualifica o lead (quente: corretor na hora; frio: retorno amanhã), financiamento, dúvidas respondidas pela IA a partir de um FAQ, nota |
+| 📦 Loja online | complexo | Pós-venda: rastreio, troca ou devolução (7 dias de arrependimento), nota fiscal por e-mail, cliente que volta recebido de outro jeito, fora do horário, nota |
+
+Os **modelos** do ＋ **Novo fluxo** são pontos de partida menores ([`src/flows/templates.js`](https://github.com/jpereira/zapbot/blob/main/src/flows/templates.js)): 🛒 Vendas,
+🛠️ Suporte, ❓ FAQ com IA, 🌙 Fora do horário, ↪️ Encaminhar fotos, 👁️ Espelhar VIPs.
+
+## Cenários
+
+| Você quer | Tipo | Etapas e ações | Comece por |
+|---|---|---|---|
+| Responder as mesmas perguntas o dia todo (horário, endereço, preços) | 💬 | 📋 Menu → 💬 Mensagem, de volta ao menu | 🍕 Pizzaria |
+| Agendar sem vai e vem | 💬 | 📋 Menu → ❓ Pergunta (data) → 📇 Lead → 🔔 Avisar | 💇 Salão de beleza |
+| Separar quem é urgente de quem pode esperar | 💬 | 📋 Menu → 👤 Atendente para o urgente, ❓ Perguntas para o resto | 🦷 Clínica odontológica |
+| Qualificar o lead antes do vendedor gastar tempo | 💬 | ❓ Pergunta (número) → 🔀 Condição → 🏷️ Etiqueta, 👤 Atendente ou ⏰ Lembrar depois | 🏠 Imobiliária |
+| Tirar dúvidas pelo seu próprio FAQ, não pela internet | 💬 | 🧠 IA com as suas instruções; `#` chama uma pessoa | ❓ FAQ com IA |
+| Dizer "estamos fechados, voltamos às 9" só à noite | 💬 | Gatilho *fora do horário* → 🏁 Fim | 🌙 Fora do horário |
+| Toda foto de um grupo em outro grupo, sem ninguém digitar nada | ⚡ | Gatilho *tipo: foto* → ↪️ Encaminhar | ↪️ Encaminhar fotos |
+| Ver o que os melhores clientes dizem, sem estar no chat | ⚡ | Gatilho *de: estas pessoas* → 🔁 Espelhar (👁️ cópia) | 👁️ Espelhar VIPs |
+| Pedido da loja pago: o cliente avisado | ⚡ | 🌐 Webhook (o seu sistema responde `reply`) | em branco |
+
+### Uma conversa, do lado do cliente
+
+O 💇 Salão de beleza, no celular da cliente (o bot responde como o seu número):
+
+```text
+Cliente: oi, dá pra marcar um corte?
+Bot:     Oi Ana! 💇 Que bom te ver por aqui. Qual serviço você quer agendar?
+         1. Corte  2. Escova  3. Coloração  4. Manicure e pedicure  5. Outro (falar com a gente)
+Cliente: 1
+Bot:     Para qual dia? (ex.: 15/12)
+Cliente: amanhã
+Bot:     Me manda só a data, tipo 15/12 🙂
+Cliente: 20/12
+Bot:     Qual período?  A. Manhã (9h–12h)  B. Tarde (13h–18h)  C. Noite (18h–20h)
+Cliente: b
+Bot:     E o seu nome completo?
+Cliente: Ana Souza
+Bot:     Prontinho, Ana Souza! ✅ Pedimos Corte para 20/12 (Tarde (13h–18h)). Confirmamos o horário exato por aqui em breve.
+```
+
+E no seu celular, na mesma hora: `💇 Novo pedido de horário: Corte · 20/12 · Tarde (13h–18h) · Ana Souza (+5521999990011)`. O lead fica em
+**Leads** (CSV), e as **Estatísticas** mostram onde as pessoas desistem.
+
 ## O caminho de uma mensagem
 
 Uma mensagem que não é comando passa, nesta ordem:

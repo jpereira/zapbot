@@ -64,7 +64,7 @@ For Liquidswap (`liquidswap` or `liqswp`):
 For Morpho:
 
 ```text
-/defi morpho                   → the registered wallets (with none: MORPHO_WALLET_ADDRESS's)
+/defi morpho                   → the registered wallets (and the ones of /wallet with a position)
 /defi morpho -w <0x...>   → registers the wallet
 /defi morpho -w <0x...> -n Loan Wallet   → with a name
 ```
@@ -72,7 +72,7 @@ For Morpho:
 For Aave:
 
 ```text
-/defi aave                     → the registered wallets (with none: AAVE_WALLET_ADDRESS's)
+/defi aave                     → the registered wallets (and the ones of /wallet with a position)
 /defi aave -f               → the details (risk, APY, collateral, eMode, isolation mode)
 /defi aave -w <0x...> -n WalletX   → registers the wallet (and shows the position)
 ```
@@ -241,10 +241,13 @@ nor uses a private key.
 
 Register the wallet with `/defi morpho -wallet <0x...>` (the bot checks the API before saving): it
 shows up in `/defi`, `-l` and `-rm`, along with the others. `-alert` doesn't apply to Morpho, which
-has no range. With no registered wallet, `/defi morpho` queries the one in `MORPHO_WALLET_ADDRESS` in
-`config/default.env` (or the one in the `defi.morpho.wallet` setting, which applies when the variable is
-empty). The response is kept in memory for 30 seconds: repeating the command in that interval doesn't
+has no range. The wallets of [`/wallet`](wallet.md) are the address book of `/defi`: each one with an open
+position becomes a registration by itself (🔗), so a wallet saved there needs nothing else here. The response is kept in memory for 30 seconds: repeating the command in that interval doesn't
 query the API again.
+
+Each position also shows its **interest**: what the supply earns and what the debt costs, with the APY,
+and the net by year and by month. It is the cost of the loan, not the balance: `-mask` (and 🙈 in the web)
+keeps it visible.
 
 ```text
 🦋 MORPHO · cbBTC/USDC · Base
@@ -317,7 +320,7 @@ borrowed, the Health Factor and the net position, on each network in the `defi.a
 for nor uses a private key.
 
 The wallet comes from the registration (`/defi aave -wallet <0x...>`, which already shows the
-position) or, with none, from `AAVE_WALLET_ADDRESS` (or the `defi.aave.wallet` setting). Each
+position) or from the wallets of [`/wallet`](wallet.md) (🔗, by itself, when one has a position). Each
 network's response is kept in memory for 30 seconds.
 
 ```text

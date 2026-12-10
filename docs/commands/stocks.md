@@ -174,7 +174,7 @@ fires). Only the bot owner (and the
   and `crypto.alert.max`.
 - With `-rm` and several numbers, if any doesn't exist, none is removed (the bot says which ones are
   missing). The numbers are the ones from the list before removing.
-- A paused alert (`-pause`, or the ⏸️ in [Web > Alerts](../web.md#alerts)) stays in the list, but out of the
+- A paused alert (`-pause`, or the ⏸️ in [Web > Finance > Alerts](../web.md#price-alerts)) stays in the list, but out of the
   check until `-resume` (or the ▶️).
 - Alerts are kept in the `price_alerts` table and survive restarts.
 
@@ -201,7 +201,7 @@ where each step fires once. The fired steps stay in the list with ✅, and the a
 - `-rearm <%>`: a fired step is armed again when the price goes that far back from it (`-rearm 2`:
   2% above it in a `<`, 2% below it in a `>`). An alert with `-rearm` never ends: remove or pause it.
 - The list shows the steps (`~$3,000.00~ ✅ · *$2,800.00* · *$2,500.00* (1/3)`);
-  [Web > Alerts](../web.md#alerts) also draws a bar with the price among the steps.
+  [Web > Finance > Alerts](../web.md#price-alerts) also draws a bar with the price among the steps.
 
 ### Message in the notice
 
@@ -250,7 +250,7 @@ ETH dropped to $2,800.00 (step 2/3, next $2,500.00)
 ...
 ```
 
-An unknown `$WORD` stays as typed. The form of [Web > Alerts](../web.md#alerts) shows the notice of the
+An unknown `$WORD` stays as typed. The form of [Web > Finance > Alerts](../web.md#price-alerts) shows the notice of the
 first step while you type.
 
 ### Notify another chat or by email

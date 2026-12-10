@@ -9,6 +9,75 @@ A flow has a **trigger** (when it starts), **steps** (what it sends, asks and do
 hours, shortcuts, expiry). Each conversation going through a flow is a **session**: the step it waits at, the
 **variables** it collected and its status. Every step is recorded, and that is where the statistics come from.
 
+![A flow open on its steps, with the simulator answering as the customer](assets/web/flows-editor.png)
+
+## Start in three minutes
+
+1. Open the [web interface](web.md), 🤖 **Flows**. Five [examples](#examples) are already there, **off**, with
+   `🧪 Example ·` in the name.
+2. Click one: the steps on the left, the **simulator** on the right. Type as the customer would; nothing is sent.
+3. Change the texts and the options, and pick who is told (the 👤 and 🔔 actions start with nobody: that means you).
+4. 💾 **Save** and turn it **on**. Whoever writes one of its words to the bot in a private chat gets the flow.
+
+```text
+/flow -l              → the flows, on and off, with today's numbers
+/flow -test #3        → walk through flow #3 yourself, in WhatsApp
+/flow -on #3          → on (the same as the switch in the web)
+```
+
+## Examples
+
+Real cases of businesses that answer on WhatsApp all day, from small to complex. Each one has its own words, so
+they do not fight over a "hi". The source is in [`src/flows/examples.js`](https://github.com/jpereira/zapbot/blob/main/src/flows/examples.js).
+
+| Example | Size | What it shows |
+|---|---|---|
+| 🍕 Pizzeria | small | A menu, the hours and the address, and the order with a person (the bridge) |
+| 💇 Beauty salon | medium | A booking: service, day (a date checked), period and name; the lead saved, the owner told |
+| 🦷 Dental clinic | large | Booking with health plan, card and specialty; reschedule or cancel; an emergency goes straight to the front desk |
+| 🏠 Real estate | complex | Buy, rent or list: the budget qualifies the lead (hot: a broker now; cold: a follow-up tomorrow), financing, doubts answered by AI from a FAQ, a rating |
+| 📦 Online store | complex | After-sales: tracking, exchange or return (7 days to regret), the invoice by email, a returning customer greeted apart, out of hours, a rating |
+
+The **models** of ＋ **New flow** are shorter starting points ([`src/flows/templates.js`](https://github.com/jpereira/zapbot/blob/main/src/flows/templates.js)): 🛒 Sales,
+🛠️ Support, ❓ FAQ with AI, 🌙 Out of hours, ↪️ Forward photos, 👁️ Mirror VIPs.
+
+## Scenarios
+
+| You want | Kind | Steps and actions | Start from |
+|---|---|---|---|
+| Answer the same questions all day (hours, address, prices) | 💬 | 📋 Menu → 💬 Message, back to the menu | 🍕 Pizzeria |
+| Take bookings without a back-and-forth | 💬 | 📋 Menu → ❓ Question (date) → 📇 Lead → 🔔 Notify | 💇 Beauty salon |
+| Sort who is urgent and who can wait | 💬 | 📋 Menu → 👤 Human for the urgent, ❓ Questions for the rest | 🦷 Dental clinic |
+| Qualify leads before a salesperson spends time | 💬 | ❓ Question (number) → 🔀 Condition → 🏷️ Tag, 👤 Human or ⏰ Remind me later | 🏠 Real estate |
+| Answer doubts from your own FAQ, not the internet | 💬 | 🧠 AI with your instructions; `#` calls a person | ❓ FAQ with AI |
+| Say "we're closed, back at 9" only at night | 💬 | Trigger *out of business hours* → 🏁 End | 🌙 Out of hours |
+| Every photo of a group in another group, no one typing anything | ⚡ | Trigger *kind: photo* → ↪️ Forward | ↪️ Forward photos |
+| See what your best customers say, without being in the chat | ⚡ | Trigger *from: these people* → 🔁 Mirror (👁️ copy) | 👁️ Mirror VIPs |
+| An order of your shop paid: the customer told | ⚡ | 🌐 Webhook (your system answers `reply`) | blank |
+
+### A conversation, from the customer's side
+
+The 💇 Beauty salon, on the customer's phone (the bot answers as your number):
+
+```text
+Customer: hi, can I book a haircut?
+Bot:      Hi Ana! 💇 Nice to see you. Which service do you want to book?
+          1. Haircut  2. Blow-dry  3. Coloring  4. Manicure and pedicure  5. Something else (talk to us)
+Customer: 1
+Bot:      Which day? (e.g. 12/15)
+Customer: tomorrow
+Bot:      Just the date, like 12/15 🙂
+Customer: 12/20
+Bot:      Which time of day?  A. Morning (9–12)  B. Afternoon (1–6 pm)  C. Evening (6–8 pm)
+Customer: b
+Bot:      And your full name?
+Customer: Ana Souza
+Bot:      All set, Ana Souza! ✅ We asked for Haircut on 12/20 (Afternoon (1–6 pm)). We confirm the exact time here soon.
+```
+
+And on your phone, at the same moment: `💇 New booking request: Haircut · 12/20 · Afternoon (1–6 pm) · Ana Souza (+15555550123)`. The lead is in
+**Leads** (CSV), and **Statistics** shows where people give up.
+
 ## How a message goes
 
 A message that is not a command goes, in this order:

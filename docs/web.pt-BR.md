@@ -144,19 +144,19 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 | Ícone | Seção | Para que serve |
 |---|---|---|
 | 🏠 | Início | O que o bot guarda: armazenamento, contadores, retenção e os últimos 30 dias |
-| 💬 | Histórico | As conversas e suas mensagens, com as apagadas e as editadas marcadas |
-| 📝 | Notas | Tudo do [`/notes`](commands/notes.md): tags, notas, imagens, tags protegidas |
-| 🔔 | Alertas | Alertas de preço e regras do [`/watch`](commands/watch.md), com seus históricos |
-| 👀 | Monitor | Os contatos do [`/monitor`](commands/monitor.md): presença, tempo online, quem ficou online junto e hábitos |
-| 🪙 | Cripto | As posições do [`/defi`](commands/defi.md) com o status e os alertas, e as carteiras do [`/wallet`](commands/wallet.md) com os movimentos |
-| 🤖 | Fluxos | O [atendimento automático](flows.md): menus, perguntas, um humano, encaminhar e espelhar, com simulador e estatísticas |
-| ⚡ | Atalhos | A lista do [`/alias`](commands/alias.md) |
-| ⏰ | Agenda | O que o [`/cron`](commands/cron.md) tem agendado |
-| 📊 | Estatísticas | Gráficos dos contadores do [`/stats`](commands/stats.md) |
+| 💬 | Histórico | As conversas e suas mensagens, com as apagadas e as editadas marcadas; a aba **Encaminhamentos** do [`/bot +f`](commands/bot.md) |
 | 🏴‍☠️ | Show | O que o [`/show`](commands/show.md) guarda (apagadas, editadas, reações, status, canais) e quem está silenciado |
 | 🖼️ | Mídias | Toda foto, vídeo, áudio, figurinha e documento guardado, por conversa, tipo e período, com o espaço |
+| 👀 | Monitor | Os contatos do [`/monitor`](commands/monitor.md): presença, tempo online, quem ficou online junto e hábitos |
+| 🔎 | Watch | As regras do [`/watch`](commands/watch.md), seus históricos e um teste de cada regra |
+| ⚡ | Atalhos | A lista do [`/alias`](commands/alias.md), com os comandos realçados |
+| 📝 | Notas | Tudo do [`/notes`](commands/notes.md): tags, notas, imagens, tags protegidas |
+| ⏰ | Agenda | O que o [`/cron`](commands/cron.md) tem agendado |
+| 📈 | Finanças | Relatório, carteiras, posições do [`/defi`](commands/defi.md) e os alertas de preço, em abas, com um PDF de tudo |
 | 🩺 | Saúde | WhatsApp, memória, o event loop, as checagens periódicas, a fila de regex e os últimos erros |
-| ⚙️ | Settings | Um painel dos settings da interface web e, depois, todos os outros settings |
+| 🤖 | Fluxos | O [atendimento automático](flows.md): menus, perguntas, um humano, encaminhar e espelhar, com simulador e estatísticas |
+| 📊 | Estatísticas | Gráficos dos contadores do [`/stats`](commands/stats.md) |
+| ⚙️ | Settings | Todos os settings, em abas por assunto, cada uma com as suas ferramentas |
 
 Embaixo da barra, os botões trocam o **tema** (automático, claro, escuro) e o **idioma** (inglês ou português; ele
 segue o `zapbot.lang` do bot até você escolher outro), e o último sai. O navegador lembra o tema, o idioma e a ordem
@@ -301,13 +301,23 @@ Só aparece o que o bot tem no banco: o texto das mensagens comuns fica por `cac
 padrão; até 90), e as apagadas, editadas e com reação pela retenção própria de cada uma
 ([`/cache`](commands/cache.md), [`/show`](commands/show.md)). Para guardar mais histórico, aumente esses settings.
 
+### Encaminhamentos
+
+A aba **↪️ Encaminhamentos**, ao lado das conversas, é o histórico do [`/bot +f`](commands/bot.md): cartões (hoje,
+7 e 30 dias, respostas devolvidas, cortadas pelo limite, falhas, a fila de e-mail), os **destinos** (＋ adiciona,
+🗑️ para, com Sim/Não), os encaminhamentos **por dia**, quem e de onde mais, e a **lista** com filtros (status,
+destino, tipo, texto). Uma mensagem abre na conversa dela. Guarda `bot.forward.keepDays` (90).
+
+![A aba Encaminhamentos: os cartões, os destinos, por dia e a lista](assets/web/pt-BR/history-forwards.png)
+
 ## Notas
 
 Todo o conteúdo do [`/notes`](commands/notes.md). A lista de **tags** da esquerda tem a descrição e quantas notas cada
 uma tem (`Todas as notas` e `(sem tag)` também) e uma caixa para buscar o texto das notas. Um clique numa tag mostra as
 notas dela como cartões: a data, o alerta, o texto (a primeira linha é o título, os links são clicáveis) e as
 **imagens** (clique para abrir em tamanho grande), com um link **Baixar** para a imagem ou o arquivo. **⬇ PDF** exporta
-a tag (ou todas) no mesmo PDF do `/notes -pdf`, com as imagens.
+a tag (ou todas) no mesmo PDF do `/notes -pdf`, com as imagens. Um clique numa nota a marca: **Selecionar todas** e
+**Apagar selecionadas** removem várias com uma confirmação (nenhuma, se uma for de tag trancada).
 
 ![As notas de uma tag, com uma imagem, e os botões de editar e apagar](assets/web/pt-BR/notes.png)
 
@@ -346,38 +356,14 @@ protegida não pode ser renomeada aqui (o `/notes -move` no WhatsApp faz isso).
 
 ![Uma tag protegida, travada até você digitar a senha](assets/web/pt-BR/notes-locked.png)
 
-## Alertas
+## Watch
 
-Duas tabelas: os alertas de preço e as regras do `/watch` (os contatos monitorados têm a própria página,
-[Monitor](#monitor)). Cada uma tem **＋ Adicionar** e, em cada linha, ✏️ editar,
-⧉ duplicar (o formulário de adicionar, já preenchido com a linha: mude o que for diferente e salve) e
-🗑️ apagar. Atalhos e Agenda também têm o ⧉.
+As regras do [`/watch`](commands/watch.md) têm página própria, 🔎 **Watch** (os alertas de preço são uma aba de
+[Finanças](#finanças); os contatos monitorados, [Monitor](#monitor)). **＋ Adicionar** e, em cada linha, ✏️ editar,
+⧉ duplicar (o formulário de adicionar, preenchido com a linha: mude o que difere e salve) e 🗑️ apagar. Atalhos e
+Agenda também têm ⧉.
 
-![As duas tabelas da página de Alertas](assets/web/pt-BR/alerts.png)
-
-### Alertas de preço
-
-Os alertas do [`/stocks`](commands/stocks.md) e do [`/crypto`](commands/crypto.md): símbolo, regra (`BTC > 90000`), para
-quem avisa e a mensagem. Um preço mantém os centavos (`6.20`). Adicionar ou editar passa pelo mesmo código do comando,
-então as checagens são as mesmas: um símbolo que não existe, o preço que não dá para ler e a regra "já atendida" são
-recusados com o mesmo texto. Uma edição mantém a data em que o alerta foi criado.
-
-- **Escadas**: uma regra com vários valores (`ETH < 3000, 2800, 2500`, veja
-  [Escadas](commands/stocks.md#escadas-vários-valores)) mostra cada degrau (✅ os disparados), a coluna **progresso**
-  (`1/3` com uma barra) e uma trilha com o preço da última verificação entre os degraus. Uma edição mantém o ✅ dos
-  degraus que continuam na regra.
-- **O formulário** mostra, enquanto você digita, os degraus com o preço de agora (os já cruzados aparecem riscados:
-  ficam de fora) e o aviso do primeiro degrau com as [variáveis](commands/stocks.md#mensagem-no-aviso) preenchidas.
-  **🪜 Gerar degraus** preenche a regra a partir de *de / até / a cada* (`3000`, `2500`, `250` → `3000, 2750, 2500`),
-  e os botões `$COIN`, `$VALUE`... inserem uma variável na mensagem. **rearmar %** é o `-rearm`.
-- **🧩 Agrupar parecidos** junta os alertas com o mesmo tipo, símbolo, direção, mensagem e destino em uma escada
-  (fica o mais antigo, com todos os degraus e o ✅ de cada um). Mostra o que vai fazer e pergunta Sim/Não antes.
-- Enquanto um formulário salva, ele escurece sob uma barra de progresso e nada pode ser clicado: um segundo clique
-  não envia de novo. Vale para todos os formulários da página.
-
-![Editando um alerta: a regra, a mensagem e quem é avisado, com a busca de contatos aberta](assets/web/pt-BR/alerts-edit.png)
-
-![O formulário para adicionar um alerta](assets/web/pt-BR/form-add.png)
+![A página Watch: as regras, onde cada uma avisa e as ocorrências](assets/web/pt-BR/watch.png)
 
 ### Regras do /watch
 
@@ -478,9 +464,15 @@ liga os avisos do bot neste navegador: um alerta de *online* chega como notifica
 espelhada, encaminhamentos e as estatísticas de cada fluxo. A lista, o editor (cartões ou canvas), o simulador e
 todo o resto estão em [Atendimento automático](flows.md).
 
-## Cripto
+![Um fluxo aberto nas etapas, com o simulador](assets/web/pt-BR/flows-editor.png)
 
-🪙 Três abas (toda tabela ordena com um clique no título de uma coluna):
+Cinco [exemplos](flows.md#exemplos) vêm prontos, **desligados**, com `🧪 Exemplo ·` no nome.
+
+## Finanças
+
+📈 Quatro abas: **Relatório** (a padrão: o que você tem, com zoom no gráfico e um ⬇ **PDF** de Finanças inteira),
+**Carteiras**, **DeFi** e **🔔 Alertas** (os alertas de preço). 🙈 esconde os valores na tela e no PDF. Toda tabela
+ordena com um clique no título da coluna.
 
 - **DeFi**: duas linhas, 🏦 Empréstimos (Aave, Morpho) e 💧 Liquidez (Orca, Project X, Liquidswap), cada
   uma com os totais (líquido, fornecido, para quitar e o menor HF; na faixa e as taxas), e um cartão para
@@ -572,6 +564,32 @@ todo o resto estão em [Atendimento automático](flows.md).
 `*`, como o `/defi -mask`, para compartilhar a tela; o HF, o LTV, os preços do oráculo e de liquidação, a
 faixa e as taxas a coletar ficam.
 
+### Alertas de preço
+
+Os alertas do [`/stocks`](commands/stocks.md) e do [`/crypto`](commands/crypto.md): símbolo, regra (`BTC > 90000`), para
+quem avisa e a mensagem. Um preço mantém os centavos (`6.20`). Adicionar ou editar passa pelo mesmo código do comando,
+então as checagens são as mesmas: um símbolo que não existe, o preço que não dá para ler e a regra "já atendida" são
+recusados com o mesmo texto. Uma edição mantém a data em que o alerta foi criado.
+🧪 testa um: o preço agora, os degraus (os já cruzados à parte) e o aviso do próximo degrau como sairia; nada é
+enviado.
+
+- **Escadas**: uma regra com vários valores (`ETH < 3000, 2800, 2500`, veja
+  [Escadas](commands/stocks.md#escadas-vários-valores)) mostra cada degrau (✅ os disparados), a coluna **progresso**
+  (`1/3` com uma barra) e uma trilha com o preço da última verificação entre os degraus. Uma edição mantém o ✅ dos
+  degraus que continuam na regra.
+- **O formulário** mostra, enquanto você digita, os degraus com o preço de agora (os já cruzados aparecem riscados:
+  ficam de fora) e o aviso do primeiro degrau com as [variáveis](commands/stocks.md#mensagem-no-aviso) preenchidas.
+  **🪜 Gerar degraus** preenche a regra a partir de *de / até / a cada* (`3000`, `2500`, `250` → `3000, 2750, 2500`),
+  e os botões `$COIN`, `$VALUE`... inserem uma variável na mensagem. **rearmar %** é o `-rearm`.
+- **🧩 Agrupar parecidos** junta os alertas com o mesmo tipo, símbolo, direção, mensagem e destino em uma escada
+  (fica o mais antigo, com todos os degraus e o ✅ de cada um). Mostra o que vai fazer e pergunta Sim/Não antes.
+- Enquanto um formulário salva, ele escurece sob uma barra de progresso e nada pode ser clicado: um segundo clique
+  não envia de novo. Vale para todos os formulários da página.
+
+![Editando um alerta: a regra, a mensagem e quem é avisado, com a busca de contatos aberta](assets/web/pt-BR/alerts-edit.png)
+
+![O formulário para adicionar um alerta](assets/web/pt-BR/form-add.png)
+
 ## Atalhos
 
 A lista do [`/alias`](commands/alias.md): o atalho, o comando, a descrição e as flags (🔇 silencioso e 🔒 só você),
@@ -580,6 +598,9 @@ Adicionar e editar usam as mesmas checagens do `/alias`: um nome que é comando 
 recusada, o atalho antigo fica.
 
 ![Os atalhos](assets/web/pt-BR/aliases.png)
+
+Os comandos aparecem **realçados**: o comando, as opções, textos, `/regex/`, `#tags`, `$VARS`, `|` e
+`{/comando}`; um comando ou opção que não existe, ou uma aspa aberta, em vermelho.
 
 **▶️ Testar** no formulário: enquanto você digita, cada estágio do comando é **checado** (✅ ok, ❌ não existe, as opções
 estão erradas ou não lê um pipe, ⚠️ checado mas não roda aqui), e **▶️ Testar** roda como se você digitasse no seu
@@ -770,12 +791,18 @@ puro o painel avisa.
 
 ## Settings
 
-No topo, um **painel só da interface web** (os settings `zapbot.web.*`), para você ajustá-la sem procurar numa lista
-longa. Abaixo, a tabela com **todos os outros settings**.
+Todos os settings, em **abas** por assunto: ⚙️ Geral, 🧠 IA, 🎙️ Voz, 💰 Finanças, 🗄️ Dados, 🌐 Web, ✉️ E-mail,
+🔌 Integrações, 👥 Usuários e permissões, 🐞 Debug e ✏️ Alterados (só o que difere do padrão). O filtro procura em
+todas as abas e diz quantos acha em cada uma. Cada aba tem as suas **ferramentas**: testar uma chave e listar os
+modelos, o crédito, ouvir qualquer voz do motor com sliders (e copiar a linha do `/tts` que faz o mesmo áudio), gravar e transcrever, testar os RPCs, estimar a retenção, um backup
+agora, o `curl` pronto e a configuração do MCP, uma nova chave da API, testar o `debug.filter`. O ⚙️ ao lado do título
+de cada página abre a aba dela.
+
+![A aba IA: as chaves, os modelos e os testes](assets/web/pt-BR/settings-ai.png)
 
 ### O painel da web
 
-Quatro cartões: **Acesso** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login e sessão** (`login`, `password`,
+A aba 🌐 **Web**: o aparelho, o **Acesso** e a interface web, em cartões: **Acesso** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login e sessão** (`login`, `password`,
 `totp`, `sessionHours`, `sessionTimeout`), **Tela** (`pageSize`, `refreshSeconds`) e **Avisos** (`warnAccess`, `warnChangedPhone`). Ao lado
 do título, o endereço para abrir a interface.
 
@@ -822,6 +849,9 @@ muda aqui.
 
 - **Só com a senha**: toda requisição, menos a página e o login, precisa da sessão. A sessão é um token aleatório num
   cookie `HttpOnly` + `SameSite=Strict`, guardado na memória, e dura `zapbot.web.sessionHours`.
+- **"Não sou um robô"** no login (`zapbot.web.humanCheck`, ligado): antes de cada tentativa o navegador resolve uma
+  pequena prova de trabalho (cerca de um segundo), então um script não testa senhas em massa. Nada externo, sem
+  serviço de captcha.
 - **5 senhas erradas bloqueiam o endereço por 15 minutos**, e toda falha e todo login ficam no log com o nome de login
   que foi tentado (nunca a senha).
 - **Você é avisado no WhatsApp**: uma senha errada (do login ou de uma tag protegida) manda `⚠️ ZapBot-Web: senha errada
@@ -947,6 +977,22 @@ Pronto: o bot no bolso, sem expor nada. Uns cuidados:
 - Pelo `serve`, todo acesso chega do endereço do próprio servidor, e é ele que aparece nos avisos e
   no bloqueio de 5 senhas erradas (veja *Atrás de um proxy* em [Segurança](#segurança)).
 - Cansou? `sudo tailscale serve --https=443 off` (ou `tailscale serve reset`) desliga.
+
+### Cada instância na sua porta, com certificado de verdade
+
+Em vez do `tailscale serve`, o nginx do próprio bot pode atender `https://<máquina>.<sua-tailnet>.ts.net:<porta>` com
+o certificado do Tailscale (Let's Encrypt: sem aviso em nenhum aparelho da tailnet). Ligue o **MagicDNS** e os
+**HTTPS certificates** no painel do Tailscale (página DNS) e, uma vez, no host:
+
+```bash
+sudo install -m 755 scripts/tailscale-cert.sh /usr/local/sbin/zapbot-tailscale-cert.sh
+sudo /usr/local/sbin/zapbot-tailscale-cert.sh
+echo '17 5 * * 1 root /usr/local/sbin/zapbot-tailscale-cert.sh >> /var/log/zapbot-tailscale-cert.log 2>&1' \
+  | sudo tee /etc/cron.d/zapbot-tailscale-cert
+```
+
+O certificado vai para `/var/lib/zapbot-tailscale-cert`, que toda instância monta: uma nova já tem desde o primeiro
+boot. A execução semanal só pede um novo perto do fim dos 90 dias, e recarrega o nginx de cada instância.
 
 ## Dúvidas e problemas
 
