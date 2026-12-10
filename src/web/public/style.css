@@ -1452,3 +1452,9 @@ input[type=time]::-webkit-calendar-picker-indicator { display: none; }
 .dtp-preview { color: var(--muted); font-size: 13px; text-align: center; }
 .dtp-actions { display: flex; gap: 6px; align-items: center; }
 .dtp-gap { flex: 1; }
+
+/* 👁 the eye of the password fields (app.js revealablePasswords) */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap > input { width: 100%; box-sizing: border-box; padding-right: 38px; }
+.pw-wrap > .pw-eye, .login .pw-wrap > .pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; line-height: 0; font-weight: normal; }
+.pw-wrap > .pw-eye:hover { color: var(--text, inherit); background: rgba(127, 127, 127, .15); }
