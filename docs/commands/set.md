@@ -73,8 +73,8 @@ adds items and `-rm` removes them, leaving the rest alone. Items go through the 
 On a key that isn't a list (`show.max`, `debug.enabled`...), `-append` and `-rm` are refused: change
 the value with `/set <key> <value>` or go back to the default with `/set -reset <key>` (`-r`).
 
-Only the owner changes `bot.admins` and `bot.users` (including with `-append`, `-rm` and `-reset`):
-an extra admin can't give themselves (or others) that access. In them, besides the number, the
+`bot.admins` and `bot.users` are changed by you and the extra admins (also with `-append`, `-rm` and
+`-reset`); an admin can't take themselves out of `bot.admins`. In them, besides the number, the
 contact name (`/Jorge Pereira/`) or the mention works: the bot stores the phone number and shows the
 name next to it ([Extra admins](bot.md#extra-admins)). `bot.users` also accepts groups (stores the
 id and shows `👥 Name`) and `true`/`false` ([Users](bot.md#users)).

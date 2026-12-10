@@ -485,13 +485,18 @@ describe('permissões', () => {
         assert.deepEqual(bot.getSetting('bot.admins'), []);
     });
 
-    test('bot.admins: só o dono altera (nem o próprio admin extra)', async () => {
-        await bot.setSetting('bot.admins', ['5521911111111']);
-        for (const line of ['/set -a bot.admins 5521922222222', '/set -rm bot.admins 5521911111111', '/set -r bot.admins', '/set bot.admins 5521922222222']) {
-            assert.deepEqual(await bot.reply(line, { de: OTHER.jid }), ['⛔ Só o dono do bot altera o *bot.admins*.'], line);
+    test('bot.admins: o admin extra altera como o dono, mas não se tira de lá', async () => {
+        await bot.setSetting('bot.admins', [OTHER.user]);
+        const de = OTHER.jid;
+        for (const line of [`/set -rm bot.admins ${OTHER.user}`, '/set -r bot.admins', '/set bot.admins 5521922222222']) {
+            assert.deepEqual(await bot.reply(line, { de }), ['⛔ Você não pode se tirar dos admins (só o dono ou outro admin).'], line);
         }
-        assert.deepEqual(bot.getSetting('bot.admins'), ['5521911111111']);
-        assert.match((await bot.reply('/set bot.admins', { de: OTHER.jid }))[0], /⚙️ \*bot\.admins\*/, 'ver pode');
+        assert.deepEqual(bot.getSetting('bot.admins'), [OTHER.user]);
+        assert.match((await bot.reply('/set -a bot.admins 5521922222222', { de }))[0], /^✅/);
+        assert.match((await bot.reply('/set -rm bot.admins 5521922222222', { de }))[0], /^✅/, 'another admin: yes');
+        assert.deepEqual(bot.getSetting('bot.admins'), [OTHER.user]);
+        assert.match((await bot.reply('/set bot.admins', { de }))[0], /⚙️ \*bot\.admins\*/, 'ver pode');
+        assert.match((await bot.reply(`/set -rm bot.admins ${OTHER.user}`))[0], /^✅/, 'the owner: yes');
     });
 
     test('comando liberado (role user) funciona para os outros', async () => {
@@ -534,9 +539,10 @@ describe('permissões', () => {
         assert.match((await bot.reply('/set -a bot.users email'))[0], /❌ O \*bot\.users\* é de pessoas e grupos: .*não um e-mail/);
     });
 
-    test('bot.users: só o dono altera', async () => {
-        await bot.setSetting('bot.admins', ['5521911111111']);
-        assert.deepEqual(await bot.reply('/set bot.users true', { de: OTHER.jid }), ['⛔ Só o dono do bot altera o *bot.users*.']);
+    test('bot.users: o admin extra também altera', async () => {
+        await bot.setSetting('bot.admins', [OTHER.user]);
+        await bot.setSetting('bot.users', []);
+        assert.deepEqual(await bot.reply('/set bot.users true', { de: OTHER.jid }), ['✅ *bot.users* = true (todos)']);
     });
 
     test('/bot +a|-a|+u|-u: a lista deste chat, com ✅ em quem entrou e 🗑️ em quem saiu; grupo não vira admin', async () => {
@@ -562,10 +568,11 @@ describe('permissões', () => {
         assert.match(r, /^\*Usuários\* \(2\)\n• 🗣️ \+u · 👤 Fulano · \+5521911111111 · só em 👥 Família\n• 🤖 dono 🗣️ \+u · 👤 Dono · \+5521900000000 ✅/);
         assert.ok(r.endsWith(CAPTION_OWNER));
 
-        // Owner only (not even an extra admin)
+        // An extra admin manages the lists too, but never takes themselves out of the admins
         await bot.setSetting('bot.admins', ['5521911111111']);
-        assert.deepEqual(await bot.reply('/bot +a /Fulano/', { de: OTHER.jid }), ['⛔ Só o dono do bot adiciona e tira admins.']);
-        assert.deepEqual(await bot.reply('/bot -u /Fulano/', { de: OTHER.jid }), ['⛔ Só o dono do bot adiciona e tira usuários.']);
+        assert.deepEqual(await bot.reply('/bot -a /Fulano/', { de: OTHER.jid }), ['⛔ Você não pode se tirar dos admins (só o dono ou outro admin).']);
+        assert.deepEqual(bot.getSetting('bot.admins'), ['5521911111111']);
+        assert.match((await bot.reply('/bot -u /Fulano/', { de: OTHER.jid }))[0], /🗑️/);
     });
 
     test('/bot +u de uma pessoa num grupo: vale só nele; no privado, ela fica sabendo onde pode', async () => {
@@ -753,7 +760,7 @@ describe('permissões', () => {
         await bot.setSetting('bot.users', ['all']);
         assert.equal((await bot.reply('/bot -lu'))[0], '🔓 *Comandos:* todos usam os comuns\n' +
             '⚠️ _Atenção: qualquer pessoa pode executar os comandos comuns do bot, em qualquer chat. ' +
-            'Para restringir: /set bot.users false (e depois /bot +u para liberar alguns)._');
+            'Para restringir: /bot -u all (e depois /bot +u para liberar alguns)._');
         assert.doesNotMatch((await bot.reply('/bot'))[0], /Usuários/, 'no status, sem ninguém nas listas, sem a lista');
     });
 
@@ -1069,8 +1076,8 @@ describe('/bot -list-commands|-lc', () => {
 
         await bot.setSetting('bot.users', []);
         assert.match((await bot.reply('/bot -lc /Camila Gama/', P))[0], /\n🚫 Não é usuário nem admin/);
-        // an extra admin (Fulano) does not look at others
-        assert.deepEqual(await bot.reply('/bot -lc /Camila Gama/', { de: bot.OTHER.jid }), ['⛔ Só o dono do bot adiciona e tira usuários.']);
+        // an extra admin (Fulano) sees it too
+        assert.match((await bot.reply('/bot -lc /Camila Gama/', { de: bot.OTHER.jid }))[0], /\n🚫 Não é usuário nem admin/);
     });
 
     test('lista os comandos por nível: usuário, admin delegável, admin e dono', async () => {

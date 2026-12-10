@@ -1,6 +1,6 @@
 # `/warn` · admin
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /warn` ([Delegating](index.md#delegating-an-admin-command)).
 
 Groups only (anywhere else it replies `Only usable inside groups.`). Adds a **warning** to someone in the

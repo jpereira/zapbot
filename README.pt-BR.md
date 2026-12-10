@@ -409,12 +409,12 @@ ou `/help -r` para agrupar por role.
 `/<comando> -h` mostra a ajuda de um. Quem digita e cada comando têm um nível: **owner > admin > user**. A coluna **Role** diz o mínimo
 para usar cada comando:
 
-- `owner`: você, a conta pareada ao bot. Só você mexe em quem tem acesso (`/bot +a`, `+u`, `+cmd`).
-- `admin`: os admins extras (`/bot +a <pessoa>`) e você. Um comando `admin` marcado como
-  **delegável** o dono pode liberar a um usuário ou a um grupo. Ex.: `/bot +u +cmd /gpt`, digitado
+- `owner`: você, a conta pareada ao bot (`/backup`, `/flow`, `/wallet`, `/web`...).
+- `admin`: os admins extras (`/bot +a <pessoa>`) e você; os dois mexem em quem tem acesso (`/bot +a`,
+  `+u`, `+cmd`). Um comando `admin` marcado como **delegável** pode ser liberado a um usuário ou a um grupo. Ex.: `/bot +u +cmd /gpt`, digitado
   no grupo, libera só o `/gpt` ali. Quem recebe vê só o chat atual e não altera nada (trocar o
   modelo do `/gpt`, apagar estatísticas...).
-- `user`: quem estiver no `bot.users` (`/bot +u <pessoa|grupo>`, ou todos com `/set bot.users true`).
+- `user`: quem estiver no `bot.users` (`/bot +u <pessoa|grupo>`, ou todos com `/bot +u all`).
   Por padrão, só você usa comandos.
 
 O `/whois` diz o seu nível
@@ -506,7 +506,7 @@ e deixe o bot do seu jeito:
 | [`/unblock`](https://jpereira.github.io/zapbot/pt-BR/commands/unblock/) | | `admin` | Desbloqueia uma pessoa: pelo nome, pelo número, pelo nº da lista do `/block` ou respondendo uma mensagem |
 | [`/unmute`](https://jpereira.github.io/zapbot/pt-BR/commands/unmute/) | | `admin` | Desfaz o silêncio do `/mute`: pelo nome, pelo nº da lista, respondendo um aviso ou todos (`-all`) |
 | [`/uptime`](https://jpereira.github.io/zapbot/pt-BR/commands/uptime/) | | `user` | Tempo de execução e de conexão |
-| [`/usage`](https://jpereira.github.io/zapbot/pt-BR/commands/usage/) | | `user` | Os seus limites de uso (definidos pelo dono com o `/bot +limit`): usados, restantes e quando renovam; `-l` mostra as suas últimas chamadas |
+| [`/usage`](https://jpereira.github.io/zapbot/pt-BR/commands/usage/) | | `user` | Os seus limites de uso (definidos com o `/bot +limit`): usados, restantes e quando renovam; `-l` mostra as suas últimas chamadas |
 | [`/version`](https://jpereira.github.io/zapbot/pt-BR/commands/version/) | | `user` | Versão do bot (mesmo banner do `/uptime`) |
 | [`/walissu`](https://jpereira.github.io/zapbot/pt-BR/commands/walissu/) | | `user` | Piada: Walissu CVE BOT: marca 2 membros com uma CVE aleatória |
 | [`/wallet`](https://jpereira.github.io/zapbot/pt-BR/commands/wallet/) | | `owner` | Acompanha carteiras (Bitcoin, Ethereum e L2s, Solana) como um explorer: cada movimento de entrada ou saída (de/para, quanto, US$) guardado e avisado |

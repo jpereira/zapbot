@@ -416,10 +416,6 @@ function commandsByLevel() {
  * the +cmd rule leaves them and, for whoever has something only in a group, what they use there.
  */
 async function commandsOfPerson(msg, whoText, chat) {
-    if (!msg.fromMe) {
-        await msg.reply(t('adm.bot.ownerOnlyUsers'));
-        return;
-    }
     const items = await textItems(msg, 'bot.users', whoText, chat);
     if (!items) return;
 
@@ -640,15 +636,48 @@ async function changeLimits(msg, items, limit, commands, chat) {
     await msg.reply(lines.join('\n'));
 }
 
+/*
+ * +u all / -u all (any too): the whole bot.users at once. "Everyone" cannot live with names in the list (true is
+ * alone), so the users there (and their +cmd and +limit) go: with someone there, a Yes/No first (-y skips it).
+ */
+async function everyone(msg, on, { chatId, yes }) {
+    const current = getSetting('bot.users');
+    if (on && current.includes('all')) return msg.reply(t('adm.bot.everyoneAlready'));
+    if (!on && !current.includes('all')) return msg.reply(t('adm.bot.everyoneNot'));
+    if (on && current.length && !yes) {
+        const seconds = CONFIRM_IGNORE_MS / 1000;
+        const scope = await chatScope({ chatId, isGroup: chatId.endsWith('@g.us') });
+        const list = (await Promise.all(current.slice(0, 8).map(i => describeItem(i, scope)))).join(', ') + (current.length > 8 ? '…' : '');
+        const question = await msg.reply(t('adm.bot.everyoneAsk', { n: current.length, list, seconds }));
+        const confirmed = await waitConfirmation(chatId, {
+            ms: CONFIRM_IGNORE_MS,
+            author: author(msg),
+            onExpire: () => completeNotice(msg, question, t('adm.bot.ignoreExpired', { seconds }))
+        });
+        if (confirmed === false) await msg.reply(t('adm.bot.nothingChangedShort'));
+        if (!confirmed) return null;
+    }
+    if (on) {
+        for (const i of current) {
+            await recordRule(i, null);
+            for (const c of limitsOf(i).keys()) await recordLimit(i, c, null);
+        }
+    }
+    await setSetting('bot.users', on ? ['all'] : []);
+    printInfo(`/bot: bot.users ${on ? 'all' : 'nobody'}`);
+    return msg.reply(t(on ? 'adm.bot.everyoneOn' : 'adm.bot.everyoneOff'));
+}
+
 async function runShortcut(msg, text, chatCurrent, info = {}) {
     const { op, cmd, limit, reset, all: everyValue, who } = readShortcut(text);
     info.op = op;
     const key = SHORTCUT_LIST[op?.letter ?? 'u'];
     const chat = { ...chatCurrent, all: everyValue };
 
-    // Owner only: an extra admin promotes nobody (not even themselves)
-    if (!msg.fromMe) {
-        await msg.reply(t(key === 'bot.admins' ? 'adm.bot.ownerOnlyAdmins' : 'adm.bot.ownerOnlyUsers'));
+
+    // +u all|any: everyone uses the common commands (bot.users true); -u all|any: only you and the admins again
+    if (op?.letter === 'u' && !cmd && !limit && !reset && /^(?:all|any)(?:\s+-y(?:es)?)?$/i.test(who)) {
+        await everyone(msg, op.sign === '+', { chatId: chatCurrent.chatId, yes: /-y/i.test(who) });
         return;
     }
 
@@ -699,6 +728,13 @@ async function runShortcut(msg, text, chatCurrent, info = {}) {
         : await chatItems(msg, key, chat);
     if (!items) return;
     info.items = items;
+
+    // The owner and the admins manage both lists; an admin never takes themselves out of bot.admins (the owner is
+    // the bot's account: in no list, nobody removes it)
+    if (key === 'bot.admins' && op?.sign === '-' && !msg.fromMe && chatCurrent.senderNumber && items.includes(chatCurrent.senderNumber)) {
+        await msg.reply(t('adm.bot.notYourself'));
+        return;
+    }
 
     if (reset) {
         await resetUser(msg, items, chat);
@@ -1119,7 +1155,7 @@ async function handleFlood(value) {
     });
 }
 
-async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
+async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup, senderNumber }) {
     args = removeOptionMask(args);
     // +i|-i [who...]: ignores or listens again (setting bot.ignore, src/botIgnore.js); before the parser, which
     // splits /ZapBot Grupo Dev/ in words
@@ -1139,7 +1175,7 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup }) {
         return;
     }
     if (SHORTCUT.test(String(args ?? ''))) {
-        await handleShortcut(msg, String(args).trim(), { chatId, isGroup });
+        await handleShortcut(msg, String(args).trim(), { chatId, isGroup, senderNumber });
         return;
     }
 

@@ -22,7 +22,7 @@ module.exports = {
             opts: ['a'],
             signs: ['+', '-'],
             values: ['[person...]'],
-            desc: 'Adds (+a) and removes (-a) admins, who use all commands: /name/, @mention, or +number (not a group). Without a parameter, the person of the private chat where the command was typed. Owner only.',
+            desc: 'Adds (+a) and removes (-a) admins, who use the admin commands: /name/, @mention, or +number (not a group). Without a parameter, the person of the private chat where the command was typed. The owner and the admins; an admin cannot take themselves out.',
             ex: ['/bot +a /Jorge Pereira/', '/bot -a'],
             cron: false
         },
@@ -30,15 +30,15 @@ module.exports = {
             opts: ['u'],
             signs: ['+', '-'],
             values: ['[person|group...]'],
-            desc: 'Adds (+u) and removes (-u) users for common commands: people, in any chat, and groups, anyone inside them. Typed in a group, the +u of a person applies only in that group (in private, they cannot use it). With nobody, the current chat: the group or the person of the private chat. Owner only.',
-            ex: ['/bot +u /Maria Lucia/ /Family Group/', '/bot -u'],
+            desc: 'Adds (+u) and removes (-u) users for common commands: people, in any chat, and groups, anyone inside them. Typed in a group, the +u of a person applies only in that group (in private, they cannot use it). With nobody, the current chat: the group or the person of the private chat. The owner and the admins. +u all (or any): everyone, in any chat (it replaces the list: with someone there, it asks first; -y skips); -u all: only you and the admins again.',
+            ex: ['/bot +u /Maria Lucia/ /Family Group/', '/bot -u', '/bot +u all', '/bot -u all'],
             cron: false
         },
         {
             opts: ['cmd'],
             signs: ['+', '-'],
             values: ['<commands>'],
-            desc: 'The commands of a user (comma between them). With +u, it sets: +u +cmd /a,/b, only those; +u -cmd /a, all but that one. Alone, +cmd allows and -cmd removes (whoever is not a user gets in with only those); +cmd all allows all again. In the list, below the person: → Apenas: ... /help and /whois always go through. Owner only.',
+            desc: 'The commands of a user (comma between them). With +u, it sets: +u +cmd /a,/b, only those; +u -cmd /a, all but that one. Alone, +cmd allows and -cmd removes (whoever is not a user gets in with only those); +cmd all allows all again. In the list, below the person: → Apenas: ... /help and /whois always go through. The owner and the admins.',
             ex: [
                 '/bot +cmd /stocks,/crypto +u /Sofia Izabel/',
                 '/bot -cmd /meme /Fulano/',

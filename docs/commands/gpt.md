@@ -1,6 +1,6 @@
 # `/gpt` · admin
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /gpt` ([Delegating](index.md#delegating-an-admin-command)).
 Whoever gets it can ask questions and use `-voice`: `-model`, `-audio`, `-img`, `-gif`, `-prices` and
 `-usage`, `-u` are for the owner and admins.

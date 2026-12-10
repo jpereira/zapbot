@@ -113,8 +113,12 @@ function formatValueSetting(value, sep = ', ', secret = false) {
 // The value after the key, as typed (with the line breaks and without the outer quotes)
 const valueRaw = (args, key) => args.slice(args.indexOf(key) + key.length).trim().replace(/^(["'])([\s\S]*)\1$/, '$2');
 
-// Keys that only the owner changes, even if an extra admin uses /set
-const SO_O_OWNER = ['bot.admins', 'bot.users'];
+/*
+ * bot.admins: an admin changes it like the owner, but never takes themselves out of it (the owner is the bot's
+ * account, in no list). keeps: the next value still has whoever typed, when they are in it now.
+ */
+const keepsSelf = (msg, key, senderNumber, next) => msg.fromMe || key !== 'bot.admins' || !senderNumber ||
+    !getSetting('bot.admins').includes(senderNumber) || (Array.isArray(next) && next.includes(senderNumber));
 
 // People lists: accept the contact name besides the number, and show the name
 const PEOPLE = ['bot.admins', 'bot.users', 'flows.direct'];
@@ -205,7 +209,7 @@ const showItems = async (key, items) => (PEOPLE.includes(key) ? Promise.all(item
  * (show: items → texts), to hide the phone of whoever is not in the group.
  */
 async function changeList(msg, options) {
-    const { key, raw, append, see = `/set ${key}`, answer: reply = null } = options;
+    const { key, raw, append, see = `/set ${key}`, answer: reply = null, senderNumber = null } = options;
     const show = options.show ?? ((items) => showItems(key, items));
     const schema = SETTINGS_SCHEMA[key];
     const option = append ? '-append' : '-rm';
@@ -245,6 +249,10 @@ async function changeList(msg, options) {
     let value;
     try {
         const fresh = append ? [...current, ...change] : current.filter(i => !change.includes(i));
+        if (!keepsSelf(msg, key, senderNumber, fresh)) {
+            await msg.reply(t('adm.bot.notYourself'));
+            return;
+        }
         value = await setSetting(key, fresh);
     } catch (e) {
         await msg.reply(t('adm.set.invalid', { key, error: e.message }));
@@ -264,7 +272,7 @@ async function changeList(msg, options) {
     }));
 }
 
-async function cmdSet({ msg, opts, args, chatId }) {
+async function cmdSet({ msg, opts, args, chatId, senderNumber }) {
     await dbReady;
     // /set key=value (zapbot.lang=pt_BR) counts as /set key value
     const equal = String(args ?? '').match(/^([\w.]+)\s*=\s*(.*)$/s);
@@ -273,12 +281,6 @@ async function cmdSet({ msg, opts, args, chatId }) {
         opts = { ...opts, argv: [equal[1], equal[2]] };
     }
 
-    // The option key (-reset, -append, -rm) or the 1st word
-    const keyTarget = opts.opt.reset ?? opts.opt.append ?? opts.opt.rm ?? opts.argv[0];
-    if (SO_O_OWNER.includes(keyTarget) && !msg.fromMe && (opts.opt.reset || opts.opt.append || opts.opt.rm || opts.argv.length > 1)) {
-        await msg.reply(t('adm.set.ownerOnly', { key: keyTarget }));
-        return;
-    }
 
     if (opts.given.has('append') || opts.given.has('rm')) {
         const append = opts.given.has('append');
@@ -291,7 +293,7 @@ async function cmdSet({ msg, opts, args, chatId }) {
             if (raw === null) return;
         }
 
-        await changeList(msg, { key, raw, append });
+        await changeList(msg, { key, raw, append, senderNumber });
         return;
     }
 
@@ -304,6 +306,10 @@ async function cmdSet({ msg, opts, args, chatId }) {
             return;
         }
 
+        if (!keepsSelf(msg, key, senderNumber, schema.default)) {
+            await msg.reply(t('adm.bot.notYourself'));
+            return;
+        }
         await setSetting(key, schema.default);
         const value = key === 'zapbot.client.userAgent'
             ? `\`${schema.default}\` → \`${getSetting(key)}\``
@@ -393,6 +399,10 @@ async function cmdSet({ msg, opts, args, chatId }) {
     // would still show the quoted /set <key> <value>)
     const say = (text) => schema.secret ? client.sendMessage(chatId, text, { linkPreview: false }) : msg.reply(text);
     try {
+        if (key === 'bot.admins' && !keepsSelf(msg, key, senderNumber, validateSetting(key, raw))) {
+            await msg.reply(t('adm.bot.notYourself'));
+            return;
+        }
         const value = await setSetting(key, raw);
         printInfo(`Setting '${key}' changed to ${schema.secret ? formatValueSetting(value, ', ', true) : JSON.stringify(value)}`);
         const notice = ['monitor.pool', 'monitor.max'].includes(key)

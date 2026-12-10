@@ -228,7 +228,7 @@ describe('/bot', () => {
 
     test('sem opção: o status (o mesmo do -status), com o estado no topo e quem usa', async () => {
         const [r] = await bot.reply('/bot');
-        assert.match(r, /^📊 \*Status do ZapBot .*\n_.*_\n\n▶️ \*Bot:\* ativo\n🔓 \*Comandos:\* todos usam os comuns\n⚠️ .*\/set bot\.users false/);
+        assert.match(r, /^📊 \*Status do ZapBot .*\n_.*_\n\n▶️ \*Bot:\* ativo\n🔓 \*Comandos:\* todos usam os comuns\n⚠️ .*\/bot -u all/);
         assert.match(r, /\n💾 \*Último backup:\* nenhum\n\n🔕 Status diário desligado\./);
         assert.match(r, /\n\nℹ️ _Mais informações em \/bot -h_$/);
         // The same as -status (the time and the messages, which count the command itself, separately)

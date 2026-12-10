@@ -1,6 +1,6 @@
 # `/screenshot` `/ss` · admin
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /screenshot` ([Delegating](index.md#delegating-an-admin-command)). It opens pages from **your
 server**, so it is not for everyone by default.
 

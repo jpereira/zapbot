@@ -66,7 +66,7 @@ The level is the highest one that applies **in the chat where you typed it**:
 | 🤖 owner | It's the bot's account: uses everything |
 | 👑 +a | Is an admin (`/bot +a`): uses everything |
 | 🗣️ +u | Is a user (`/bot +u`): uses the regular commands in any chat, and the `admin` role ones the owner delegates (`+cmd`) |
-| 🗣️ everyone | Everyone is allowed (`/set bot.users true`) |
+| 🗣️ everyone | Everyone is allowed (`/bot +u all`) |
 | 🗣️ +u by group | The group where you typed is allowed: everyone there uses the regular ones, only inside it |
 | 🗣️ +u in this group | The person is a user only in this group (the `/bot +u` typed in it) |
 | 🚫 no permission here (only in 👥 …) | The person is a user only in other groups: here, the bot ignores their commands |

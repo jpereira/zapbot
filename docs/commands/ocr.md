@@ -1,6 +1,6 @@
 # `/ocr` · user
 
-Role `admin`: only you and the extra admins. The owner can grant it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /ocr` ([Delegating](index.md#delegating-an-admin-command)).
 
 Reads the text in a **photo** and replies with it. Reply to the photo, or send the photo with `/ocr` as

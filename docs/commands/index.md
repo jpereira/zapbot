@@ -168,12 +168,13 @@ level needed to use it:
 | Role | Who uses it |
 |---|---|
 | `user` | Any of the three: the regular commands (`/get`, `/weather`, `/sticker`...) |
-| `admin` | The admins and the owner (`/set`, `/alias`, `/backup`...) |
-| `admin` · delegable | The admins and the owner, and the owner can **delegate** it to a user (or a group) by naming the command in a `+cmd` ("Only"): `/bot +u +cmd /gpt` |
-| `owner` | Only the owner (no command today; the `/bot` options that change who has access are owner-only) |
+| `admin` | The admins and the owner (`/set`, `/alias`, `/cron`...) |
+| `admin` · delegable | The admins and the owner, who can **delegate** it to a user (or a group) by naming the command in a `+cmd` ("Only"): `/bot +u +cmd /gpt` |
+| `owner` | Only the owner: `/backup`, `/cache`, `/contacts`, `/debug`, `/flow`, `/wallet` and `/web` |
 
-Only the owner changes who has access: `+a`/`-a`, `+u`/`-u`, `+cmd`/`-cmd`, `-reset`, `-passwd`, and
-`-flush-email`. An extra admin doesn't promote anyone, not even themselves. If someone tries a
+The owner and the extra admins change who has access: `+a`/`-a`, `+u`/`-u`, `+cmd`/`-cmd` and `+limit`.
+An admin can't take themselves out of the admins, and nobody removes the owner (the paired account is
+in no list). `/bot -reset`, `-passwd` and `-flush-email` are the owner's. If someone tries a
 command above their level, nothing happens in the chat; with [debug](debug.md) on, you get a notice
 at `PHONE_NUMBER`:
 
@@ -184,7 +185,7 @@ at `PHONE_NUMBER`:
 `user` commands belong to whoever is in the `bot.users` setting, which **defaults to `false`**: only
 you (and the extra admins) use commands. With `/bot +u /Maria Lucia/ /Family Group/`, those people
 (in any chat) and those groups (any member, inside the group) can use them too; a person's `/bot +u`
-typed in a group only applies in that group; with `/set bot.users true`, everyone. `/bot +cmd` /
+typed in a group only applies in that group; with `/bot +u all`, everyone. `/bot +cmd` /
 `-cmd` limits each user's commands. See [Users](bot.md#users). To find out your level (or, as
 owner or admin, someone else's), use [`/whois`](whois.md). Anyone who isn't an admin has
 [flood protection](bot.md#flood-protection): the same command, at most 3 times in 2 seconds by
@@ -194,7 +195,7 @@ default (`bot.flood.maxCommandRepeated` and `bot.flood.intervalCommand`).
 
 A **delegable** `admin` command (the Summary table marks them) falls under the user rule only if
 it's named in a `+cmd` ("Only"). `-cmd` ("All, except") and `bot.users = true` do **not** unlock it,
-and `/bot +cmd` rejects a command the owner doesn't delegate (`/set`, `/bot`...).
+and `/bot +cmd` rejects a command that is not delegable (`/set`, `/bot`...).
 
 ```text
 /bot +u +cmd /gpt                 → typed in the Familia group: everyone there uses only /gpt
@@ -362,7 +363,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/unblock`](unblock.md) | | `admin` | Unblocks a person: by name, by number, by the `/block` list number, or by replying to a message |
 | [`/unmute`](unmute.md) | | `admin` | Undoes the `/mute` silence: by name, by list number, by replying to a notice, or all (`-all`) |
 | [`/uptime`](uptime.md) | | `user` | Run time and connection time |
-| [`/usage`](usage.md) | | `user` | Your usage limits (set by the owner with `/bot +limit`): used, left and when they renew; `-l` shows your last calls |
+| [`/usage`](usage.md) | | `user` | Your usage limits (set with `/bot +limit`): used, left and when they renew; `-l` shows your last calls |
 | [`/version`](version.md) | | `user` | Bot version (same banner as `/uptime`) |
 | [`/walissu`](walissu.md) | | `user` | Joke: Walissu CVE BOT: tags 2 members with a random CVE |
 | [`/wallet`](wallet.md) | | `owner` | Watches wallets (Bitcoin, Ethereum and L2s, Solana) like an explorer: each movement in or out (from/to, how much, US$) kept and notified |

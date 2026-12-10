@@ -73,8 +73,8 @@ Nas chaves que são listas (`bot.admins`, `bot.users`, `commands.disabled`, `cry
 Numa chave que não é lista (`show.max`, `debug.enabled`...), o `-append` e o `-rm` são recusados:
 troque o valor com `/set <chave> <valor>` ou volte ao padrão com `/set -reset <chave>` (`-r`).
 
-O `bot.admins` e o `bot.users` só o dono altera (inclusive com `-append`, `-rm` e `-reset`): um
-admin extra não pode se dar (nem dar a outros) esse acesso. Neles, além do número, vale o nome do
+O `bot.admins` e o `bot.users` são alterados por você e pelos admins extras (também com `-append`, `-rm`
+e `-reset`); um admin não pode se tirar do `bot.admins`. Neles, além do número, vale o nome do
 contato (`/Jorge Pereira/`) ou a menção: o bot guarda o telefone e mostra o nome ao lado
 ([Admins extras](bot.md#admins-extras)). O `bot.users` aceita também grupos (guarda o id e mostra
 `👥 Nome`) e `true`/`false` ([Usuários](bot.md#usuários)).

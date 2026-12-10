@@ -1,6 +1,6 @@
 # `/stats` · admin
 
-Role `admin`: only you and the extra admins. The owner grants it to a person or group with
+Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /stats` ([Delegating](index.md#delegating-an-admin-command)).
 Whoever receives it sees only the current chat and deletes nothing: `-l`, `/chat/`, `-me`, `-flush`
 and `-flush-all` are for the owner and extra admins.
