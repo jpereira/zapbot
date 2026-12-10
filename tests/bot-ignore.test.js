@@ -128,3 +128,12 @@ test('/bot +i 2h: for a while; the list shows until when; then it no longer coun
     await bot.setSetting('bot.ignore', [`${bot.GROUP}~${Date.now() - 1000}`]);
     assert.ok((await bot.reply('/ping', { de: bot.OTHER.jid })).length);
 });
+
+test('-i with nobody in the private chat of an ignored person: the number goes (before: "not ignored")', async () => {
+    await bot.setSetting('bot.admins', [bot.OTHER.user]);
+    await bot.setSetting('bot.ignore', [bot.OTHER.user]);
+    assert.deepEqual(await bot.reply('/help', { chat: bot.OTHER.jid, de: bot.OTHER.jid }), [], 'ignored: nothing');
+    assert.match((await bot.reply('/bot -i', { chat: bot.OTHER.jid, de: bot.OTHER.jid }))[0], /Volto a escutar/);
+    assert.deepEqual(bot.getSetting('bot.ignore'), []);
+    assert.ok((await bot.reply('/ping', { chat: bot.OTHER.jid, de: bot.OTHER.jid })).length);
+});

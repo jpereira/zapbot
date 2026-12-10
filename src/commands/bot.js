@@ -982,6 +982,14 @@ async function handleIgnore(msg, value, { chatId, isGroup, off }) {
         const me = client.info?.wid?.user;
         targets = items.split(',').filter(Boolean).map(x => x === me && !(off && I.entries().includes(me)) ? chatId : x);
     }
+    // -i with nobody in a private chat: the chat, or the person of that chat (their number, ignored anywhere), whichever
+    // is ignored; before, only the chat was tried and "not ignored" came with the number still ignored
+    if (off && !rest && !isGroup) {
+        const phone = chatId.endsWith('@lid') ? (await resolveLidToPhone(chatId).catch(() => null))?.split('@')[0] : chatId.split('@')[0];
+        const ignored = I.entries();
+        const found = [chatId, phone].filter(x => x && ignored.includes(I.entryOf(x)));
+        if (found.length) targets = found;
+    }
     if (targets.includes(client.info?.wid?._serialized) && !isGroup) return t('adm.bot.ignoreSelf');
     // an admin ignoring their own private chat with the bot: only /bot -i passes there after. Asks first
     if (!off && !rest && !isGroup && !msg.fromMe && !yes) {
