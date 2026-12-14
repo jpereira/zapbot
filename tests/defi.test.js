@@ -1052,8 +1052,6 @@ describe('/defi morpho', () => {
         assert.equal(call.cfg.body.variables.wallet, WALLET);
         assert.match(call.cfg.body.query, /c8453: userByAddress\(address: \$wallet, chainId: 8453\)/);
         assert.equal(call.cfg.timeout, 15000);
-        assert.ok(bot.logs.some(l => l.includes('[MORPHO] Querying wallet 0x7445...97C4')));
-        assert.ok(bot.logs.some(l => l.includes('[MORPHO] Total borrowed: $5,171,721.19')));
     });
 
     test('-mask: os juros (o custo do empréstimo) continuam visíveis; os saldos viram *', async () => {
@@ -1430,8 +1428,6 @@ describe('/defi aave', () => {
             '📤 *BORROWED*\n\n💵 *USDC*\n`300,000.00 USDC`\n`$300,000.00`');
         assert.equal(base, '🌐 *Base*\n\nNet: `$1,000.00`\nHealth Factor: `∞`\n\n📥 *SUPPLIED*\n\n💵 *USDC*\n`1,000.00 USDC`\n`$1,000.00`');
         assert.match(footer, /^👛 Carteira: `0x12…5678`\n🌐 Redes: `Ethereum, Base`\n🕐 Atualizado: `\d\d:\d\d:\d\d`$/);
-        assert.ok(bot.logs.some(l => l.includes('[AAVE] Querying wallet 0x1234...5678')));
-        assert.ok(bot.logs.some(l => l.includes('[AAVE] Ethereum: Health Factor 1.62')));
     });
 
     test('-full numa rede: risco, APY, colateral, modo da dívida, eMode e isolation mode', async () => {

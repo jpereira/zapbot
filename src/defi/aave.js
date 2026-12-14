@@ -32,7 +32,7 @@
 const { ErrorEvm, addressesAbiList, uintList, multicall, textInWord } = require('./evm');
 const { addressAbi, address, isAddressEvm, uintAbi, uintFrom } = require('./hyperevm');
 const { t } = require('../i18n');
-const { printError, printInfo } = require('../log');
+const { printDebug, printError } = require('../log');
 const { envOuSetting, getSetting } = require('../settings');
 
 const CACHE_MS = 30000;
@@ -163,7 +163,7 @@ async function readNetwork(id, wallet) {
     const network = NETWORKS[id];
     const url = envOuSetting(network.env, network.setting);
     const label = `RPC da ${network.name}`;
-    printInfo(`[AAVE] Chain: ${network.name}`);
+    printDebug(`[AAVE] Chain: ${network.name}`);
 
     const c = await networkContracts(id, url, label);
     const user = addressAbi(wallet);
@@ -349,7 +349,7 @@ async function positionsAave(wallet) {
 
     const ids = getSetting('defi.aave.chains').map(Number);
     const start = Date.now();
-    printInfo(`[AAVE] Querying wallet ${abbreviate(wallet)}`);
+    printDebug(`[AAVE] Querying wallet ${abbreviate(wallet)}`);
 
     const results = await Promise.all(ids.map(async (id) => {
         if (!NETWORKS[id]) {
@@ -381,11 +381,11 @@ async function positionsAave(wallet) {
     const networks = results.map(r => r.position).filter(Boolean);
     for (const r of networks) {
         const hf = Number.isFinite(r.hf) ? r.hf.toFixed(2) : '∞';
-        printInfo(`[AAVE] ${r.network}: ${r.provided.length} supplied, ${r.debts.length} borrowed`);
-        printInfo(`[AAVE] ${r.network}: Health Factor ${hf}`);
-        printInfo(`[AAVE] ${r.network}: Net position $${r.netUsd.toFixed(2)}`);
+        printDebug(`[AAVE] ${r.network}: ${r.provided.length} supplied, ${r.debts.length} borrowed`);
+        printDebug(`[AAVE] ${r.network}: Health Factor ${hf}`);
+        printDebug(`[AAVE] ${r.network}: Net position $${r.netUsd.toFixed(2)}`);
     }
-    printInfo(`[AAVE] Query finished in ${Date.now() - start}ms`);
+    printDebug(`[AAVE] Query finished in ${Date.now() - start}ms`);
 
     const when = Math.min(...results.filter(r => !r.failure).map(r => r.when));
     return { wallet, networks, failures, when };

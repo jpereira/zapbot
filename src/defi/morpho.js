@@ -31,7 +31,7 @@ const axios = require('axios');
 
 const { isAddressEvm } = require('./hyperevm');
 const { t } = require('../i18n');
-const { printError, printInfo } = require('../log');
+const { printDebug, printError } = require('../log');
 const { getSetting } = require('../settings');
 
 const API_TIMEOUT_MS = 15000;
@@ -337,7 +337,7 @@ async function positionsMorpho(wallet) {
     if (saved && Date.now() - saved.when < CACHE_MS) return { ...saved, wallet, doCache: true };
 
     const start = Date.now();
-    printInfo(`[MORPHO] Querying wallet ${abbreviate(wallet)}`);
+    printDebug(`[MORPHO] Querying wallet ${abbreviate(wallet)}`);
 
     let data;
     try {
@@ -393,10 +393,10 @@ async function positionsMorpho(wallet) {
     const usd = (v) =>
         `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const foundAlt5 = open.length === 1 ? 'posição encontrada' : 'posições encontradas';
-    printInfo(`[MORPHO] ${open.length} ${foundAlt5}`);
-    printInfo(`[MORPHO] Total supplied: ${usd(result.totals.provided)}`);
-    printInfo(`[MORPHO] Total borrowed: ${usd(result.totals.borrowed)}`);
-    printInfo(`[MORPHO] Query finished in ${Date.now() - start}ms`);
+    printDebug(`[MORPHO] ${open.length} ${foundAlt5}`);
+    printDebug(`[MORPHO] Total supplied: ${usd(result.totals.provided)}`);
+    printDebug(`[MORPHO] Total borrowed: ${usd(result.totals.borrowed)}`);
+    printDebug(`[MORPHO] Query finished in ${Date.now() - start}ms`);
 
     return { ...result, doCache: false };
 }
