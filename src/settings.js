@@ -1176,6 +1176,10 @@ const SETTINGS_SCHEMA = {
         default: false,
         type: 'boolean',
     },
+    'zapbot.web.captcha': {
+        default: false,
+        type: 'boolean',
+    },
     'zapbot.web.enabled': {
         default: true,
         type: 'boolean',

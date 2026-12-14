@@ -77,6 +77,8 @@ const TEXTS = {
         docsOf: (cmd) => `${cmd} in the documentation`,
         chatsFailed: 'The chats could not be loaded.',
         notRobot: "I'm not a robot", notRobotFirst: 'Check "I\'m not a robot".', notRobotFailed: 'The robot check failed: try again.',
+        captchaFirst: 'Type the characters of the image.', captchaFailed: 'The characters did not match: try the new image.',
+        captchaType: 'The characters of the image', captchaNew: 'Another image',
         pageHint: {
             history: '💬 Every conversation the bot saw, like WhatsApp Web, with the deleted and edited messages marked. Search a chat on the left, or every chat at once.',
             notes: '📝 The notes saved with /notes, by #tag, for any chat; a tag can have a password, and a note can have a reminder (-alert).',
@@ -173,6 +175,8 @@ const TEXTS = {
         docsOf: (cmd) => `${cmd} na documentação`,
         chatsFailed: 'Não foi possível carregar as conversas.',
         notRobot: 'Não sou um robô', notRobotFirst: 'Marque "Não sou um robô".', notRobotFailed: 'A verificação de robô falhou: tente de novo.',
+        captchaFirst: 'Digite os caracteres da imagem.', captchaFailed: 'Os caracteres não conferem: tente a nova imagem.',
+        captchaType: 'Os caracteres da imagem', captchaNew: 'Outra imagem',
         pageHint: {
             history: '💬 Todas as conversas que o bot viu, como no WhatsApp Web, com as mensagens apagadas e editadas em destaque. Busque um chat à esquerda, ou em todos de uma vez.',
             notes: '📝 As anotações salvas com /notes, por #tag, para qualquer chat; uma tag pode ter senha, e uma nota pode ter lembrete (-alert).',
@@ -489,9 +493,8 @@ function sha256Bytes(text) {
     h.forEach((x, i) => new DataView(out.buffer).setUint32(i * 4, x >>> 0));
     return out;
 }
-async function solveHuman() {
-    const challenge = await (await fetch('/api/challenge', { credentials: 'same-origin' })).json();
-    if (challenge.off) return null;
+// The work of a challenge (it runs while the person types the image); a newer image stops the older one
+async function solveHuman(challenge, stale = () => false) {
     const full = Math.floor(challenge.bits / 8);
     const rest = challenge.bits % 8;
     for (let nonce = 0; ; nonce++) {
@@ -499,7 +502,10 @@ async function solveHuman() {
         let ok = true;
         for (let i = 0; i < full && ok; i++) ok = hash[i] === 0;
         if (ok && (rest === 0 || (hash[full] >> (8 - rest)) === 0)) return { id: challenge.id, nonce: String(nonce) };
-        if (nonce % 5000 === 4999) await new Promise(r => setTimeout(r, 0)); // the page keeps answering
+        if (nonce % 5000 === 4999) {
+            await new Promise(r => setTimeout(r, 0)); // the page keeps answering
+            if (stale()) return null;
+        }
     }
 }
 
@@ -516,22 +522,47 @@ function showLogin(message = '') {
     const codeInput = el('input', { type: 'text', inputmode: 'numeric', maxlength: '7', placeholder: T.code, autocomplete: 'one-time-code', class: state.needsCode ? '' : 'hidden' });
     const error = el('div', { class: 'error' }, message);
     const submit = el('button', { type: 'submit' }, T.enter);
-    // "I'm not a robot": checked, the browser proves it (a small work) at each attempt
-    const robot = el('input', { type: 'checkbox' });
-    const robotBox = state.humanCheck ? el('label', { class: 'not-robot' }, robot, el('span', {}, `🤖 ${T.notRobot}`)) : null;
+    /*
+     * Before each attempt, a challenge of the server (it works once, so each attempt takes a new one):
+     * "I'm not a robot" (zapbot.web.humanCheck): a box to tick, and a small work the browser does meanwhile;
+     * the captcha (zapbot.web.captcha): the characters of an image made by the server, typed (with the work too
+     * when both are on). The work starts as soon as the challenge arrives, while the person types.
+     */
+    const guarded = state.humanCheck || state.captcha;
+    const robot = state.captcha
+        ? el('input', { type: 'text', class: 'captcha-input', placeholder: T.captchaType, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '8', 'aria-label': T.captchaType })
+        : el('input', { type: 'checkbox' });
+    const picture = el('img', { class: 'captcha-img', alt: T.notRobot, width: '220', height: '70' });
+    let challenge = null;
+    const newChallenge = async () => {
+        const mine = challenge = { id: null, pow: null };
+        if (state.captcha) { robot.value = ''; picture.removeAttribute('src'); }
+        const fresh = await fetch('/api/challenge', { credentials: 'same-origin' }).then(r => r.json()).catch(() => null);
+        if (challenge !== mine) return;
+        if (!fresh || fresh.off) { challenge = null; return; }
+        mine.id = fresh.id;
+        if (fresh.image) picture.src = fresh.image;
+        if (fresh.bits) mine.pow = solveHuman(fresh, () => challenge !== mine);
+    };
+    const another = el('button', { type: 'button', class: 'captcha-new', title: T.captchaNew, 'aria-label': T.captchaNew, onclick: () => { newChallenge(); robot.focus(); } }, '🔄');
+    const robotBox = state.captcha
+        ? el('div', { class: 'not-robot captcha' }, el('div', { class: 'captcha-title' }, `🤖 ${T.notRobot}`), el('div', { class: 'captcha-row' }, picture, another), robot)
+        : state.humanCheck ? el('label', { class: 'not-robot not-robot-check' }, robot, el('span', {}, `🤖 ${T.notRobot}`)) : null;
+    if (guarded) newChallenge();
     // One attempt at a time (Enter or the button): the fields and the button locked, a progress bar until the bot
     // answers and the screen is loaded; a failure (wrong password, no connection) unlocks it with the reason
     let busy = false;
     const lock = (on) => {
         busy = on;
-        for (const x of [userInput, input, codeInput, submit, robot]) x.disabled = on;
+        for (const x of [userInput, input, codeInput, submit, robot, another]) x.disabled = on;
         submit.classList.toggle('busy', on);
         submit.textContent = on ? T.signingIn : T.enter;
     };
     const form = el('form', { onsubmit: async (event) => {
         event.preventDefault();
         if (busy) return;
-        if (state.humanCheck && !robot.checked) { error.textContent = T.notRobotFirst; return; }
+        if (state.captcha && !robot.value.trim()) { error.textContent = T.captchaFirst; robot.focus(); return; }
+        if (!state.captcha && state.humanCheck && !robot.checked) { error.textContent = T.notRobotFirst; return; }
         lock(true);
         error.textContent = '';
         const bar = progressBar(T.signingIn, () => { lock(false); error.textContent = T.cancelled; });
@@ -539,7 +570,8 @@ function showLogin(message = '') {
         let ok = false;
         try {
             // each attempt its own proof (a challenge works once)
-            const human = state.humanCheck ? await solveHuman() : null;
+            const proof = challenge?.pow ? await challenge.pow : null;
+            const human = guarded ? { id: challenge?.id, ...proof, ...(state.captcha ? { answer: robot.value } : {}) } : null;
             const body = JSON.stringify({ login: userInput.value, password: input.value, code: codeInput.value, human });
             const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
             if (bar.cancelled) { ok = true; return; }
@@ -549,7 +581,7 @@ function showLogin(message = '') {
                 return;
             }
             const answer = await response.json().catch(() => ({}));
-            error.textContent = response.status === 429 ? T.blocked(answer.minutes ?? 15) : answer.error === 'human' ? T.notRobotFailed : T.wrong;
+            error.textContent = response.status === 429 ? T.blocked(answer.minutes ?? 15) : answer.error === 'human' ? (state.captcha ? T.captchaFailed : T.notRobotFailed) : T.wrong;
             if (answer.needsCode) { state.needsCode = true; codeInput.classList.remove('hidden'); }
         } catch {
             error.textContent = T.loginFailed;
@@ -557,7 +589,10 @@ function showLogin(message = '') {
             bar.done();
             if (!ok) {
                 lock(false);
-                input.select();
+                // the challenge was used: a new one (a new image); a wrong image, the cursor in it
+                if (guarded) newChallenge();
+                if (state.captcha && error.textContent === T.captchaFailed) robot.focus();
+                else input.select();
             }
         }
     } }, el('div', { class: 'brand' }, el('h1', {}, el('img', { src: '/logo.png', alt: 'ZapBot', class: 'login-logo' })), state.label ? el('div', { class: 'instance-label' }, state.label) : null,
@@ -1073,6 +1108,7 @@ async function start() {
     state.refreshSeconds = session.refreshSeconds ?? 15;
     state.needsCode = Boolean(session.needsCode);
     state.humanCheck = Boolean(session.humanCheck);
+    state.captcha = Boolean(session.captcha);
     state.version = session.version ?? '';
     // the label of this instance (zapbot.web.label; another Docker instance: its name), to tell the bots apart
     state.label = session.label ?? '';
@@ -3162,7 +3198,7 @@ async function showStats(content, days = 30) {
  */
 const WEB_GROUPS = [
     ['🔌', 'webAccess', ['zapbot.web.enabled', 'zapbot.web.host', 'zapbot.web.port', 'zapbot.web.url', 'zapbot.web.trustProxy']],
-    ['🔐', 'webLogin', ['zapbot.web.login', 'zapbot.web.password', 'zapbot.web.totp', 'zapbot.web.humanCheck', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout']],
+    ['🔐', 'webLogin', ['zapbot.web.login', 'zapbot.web.password', 'zapbot.web.totp', 'zapbot.web.humanCheck', 'zapbot.web.captcha', 'zapbot.web.sessionHours', 'zapbot.web.sessionTimeout']],
     ['🖥️', 'webScreen', ['zapbot.web.label', 'zapbot.web.pageSize', 'zapbot.web.refreshSeconds']],
     ['🔔', 'webAlerts', ['zapbot.web.warnAccess', 'zapbot.web.warnChangedPhone', 'zapbot.web.alertsLogOnly']]
 ];

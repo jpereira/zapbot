@@ -22,6 +22,7 @@ const path = require('path');
 const { isIP } = require('net');
 const { pipeline } = require('stream/promises');
 const zlib = require('zlib');
+const captcha = require('./captcha'); // through the object: the tests stand in for the image
 
 const { dbReady } = require('../db');
 const { printError, printInfo } = require('../log');
@@ -229,21 +230,28 @@ function readJson(req, max = MAX_BODY) {
 const shown = (user) => String(typeof user === 'string' ? user : '').replace(/[^\P{C}]/gu, '').slice(0, 40);
 
 /*
- * "I'm not a robot" (zapbot.web.humanCheck): before each login the browser asks for a challenge and finds a nonce
- * whose sha256(salt:nonce) starts with HUMAN_BITS zero bits (about a second in a browser): one try of a password costs
- * that work. Each challenge works once, for a few minutes. Nothing external.
+ * Before each login the browser asks for a challenge, which works once, for a few minutes:
+ * - "I'm not a robot" (zapbot.web.humanCheck, on): a nonce to find, whose sha256(salt:nonce) starts with HUMAN_BITS
+ *   zero bits (about a second in a browser);
+ * - the captcha (zapbot.web.captcha, off): an image with characters to type (src/web/captcha.js, made here, nothing
+ *   external); a wrong answer takes a new image.
  */
 const HUMAN_BITS = 18;
 const HUMAN_TTL_MS = 5 * 60 * 1000;
 const challenges = new Map();
-function newChallenge() {
+const humanCheckOn = () => Boolean(getSetting('zapbot.web.humanCheck'));
+const captchaOn = () => Boolean(getSetting('zapbot.web.captcha'));
+
+async function newChallenge() {
     const now = Date.now();
     for (const [id, c] of challenges) if (now - c.at > HUMAN_TTL_MS) challenges.delete(id);
     while (challenges.size >= 1000) challenges.delete(challenges.keys().next().value);
     const id = crypto.randomBytes(12).toString('hex');
     const salt = crypto.randomBytes(16).toString('hex');
-    challenges.set(id, { salt, at: now });
-    return { id, salt, bits: HUMAN_BITS };
+    const work = humanCheckOn();
+    const { answer, image } = captchaOn() ? await captcha.captchaImage() : {};
+    challenges.set(id, { salt, work, answer, at: now });
+    return { id, ...(work ? { salt, bits: HUMAN_BITS } : {}), ...(image ? { image, length: answer.length } : {}) };
 }
 function zeroBits(hash, bits) {
     for (let i = 0; i < Math.floor(bits / 8); i++) if (hash[i] !== 0) return false;
@@ -254,6 +262,8 @@ function humanOk(proof) {
     if (!c) return false;
     challenges.delete(proof.id);
     if (Date.now() - c.at > HUMAN_TTL_MS) return false;
+    if (c.answer && !captcha.sameAnswer(proof.answer, c.answer)) return false;
+    if (!c.work) return true;
     const nonce = String(proof.nonce ?? '');
     if (!/^\d{1,12}$/.test(nonce)) return false;
     return zeroBits(crypto.createHash('sha256').update(`${c.salt}:${nonce}`).digest(), HUMAN_BITS);
@@ -263,7 +273,7 @@ async function login(req, res) {
     const address = clientAddress(req);
     const { login: user, password, code, human } = (await readJson(req)) ?? {};
     // without the proof the attempt is not even tried (it does not count as a wrong password)
-    if (getSetting('zapbot.web.humanCheck') && !humanOk(human)) return sendJson(res, 400, { error: 'human' });
+    if ((humanCheckOn() || captchaOn()) && !humanOk(human)) return sendJson(res, 400, { error: 'human' });
     const entry = attemptFor(attempts, address, BLOCK_MS);
     if (!entry || entry.active) return sendJson(res, 429, { error: 'busy' });
     if (entry.until > Date.now()) {
@@ -496,9 +506,9 @@ const toSeconds = (value) => {
 async function api(req, res, url) {
     const route = url.pathname;
     if (route === '/api/session') {
-        return sendJson(res, 200, { setup: webSetup.needsSetup(), authenticated: Boolean(sessionOf(req)), humanCheck: Boolean(getSetting('zapbot.web.humanCheck')), lang: getSetting('zapbot.lang'), pageSize: getSetting('zapbot.web.pageSize'), refreshSeconds: getSetting('zapbot.web.refreshSeconds'), needsCode: Boolean(getSetting('zapbot.web.totp')), version: versionWithCommit(), label: webLabel() });
+        return sendJson(res, 200, { setup: webSetup.needsSetup(), authenticated: Boolean(sessionOf(req)), humanCheck: humanCheckOn(), captcha: captchaOn(), lang: getSetting('zapbot.lang'), pageSize: getSetting('zapbot.web.pageSize'), refreshSeconds: getSetting('zapbot.web.refreshSeconds'), needsCode: Boolean(getSetting('zapbot.web.totp')), version: versionWithCommit(), label: webLabel() });
     }
-    if (route === '/api/challenge') return sendJson(res, 200, getSetting('zapbot.web.humanCheck') ? newChallenge() : { off: true });
+    if (route === '/api/challenge') return sendJson(res, 200, humanCheckOn() || captchaOn() ? await newChallenge() : { off: true });
     if (route === '/api/login' && req.method === 'POST') {
         if (webSetup.needsSetup()) return sendJson(res, 409, { error: 'setup' });
         return login(req, res);

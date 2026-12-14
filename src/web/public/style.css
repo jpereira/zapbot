@@ -1341,8 +1341,14 @@ code.hl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size
 .page-cmd a { color: inherit; text-decoration: none; }
 .page-cmd a:hover { text-decoration: underline; color: var(--accent, #00a884); }
 /* login: "I'm not a robot" */
-.not-robot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--grid); border-radius: 8px; cursor: pointer; font-size: 14px; }
-.not-robot input { width: 18px; height: 18px; margin: 0; }
+.not-robot { display: grid; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--grid); border-radius: 8px; font-size: 14px; }
+.not-robot-check { display: flex; align-items: center; cursor: pointer; }
+.not-robot-check input { width: 18px; height: 18px; margin: 0; }
+.captcha-row { display: flex; align-items: center; gap: 8px; }
+.captcha-img { width: 220px; height: 70px; border-radius: 6px; background: var(--header); flex: none; max-width: calc(100% - 44px); object-fit: contain; }
+.login .captcha-new { padding: 6px 8px; background: transparent; color: inherit; font-size: 18px; line-height: 1; border: 1px solid var(--line); }
+.login .captcha-input { text-transform: uppercase; letter-spacing: 3px; font-family: ui-monospace, Menlo, monospace; }
+.login .captcha-input::placeholder { text-transform: none; letter-spacing: normal; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .note.selectable { cursor: pointer; }
 .note.selectable:has(.note-select:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 /* Health › Commands: the most used (its line has the counts and the times) wider than the others */
