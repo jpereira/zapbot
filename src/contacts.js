@@ -90,6 +90,9 @@ async function resolveLidToPhone(lidJid) {
  */
 const GROUP_NAME_TTL_MS = 10 * 60 * 1000;
 const groupNameCache = new Map();
+// A lookup in WhatsApp that a message waits for: past this, the message goes on without the name
+const LOOKUP_MS = 5000;
+const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms, null).unref?.())]);
 
 async function resolveGroupName(chatId, { maxAge = GROUP_NAME_TTL_MS } = {}) {
     if (!chatId?.endsWith('@g.us')) return null;
@@ -97,18 +100,15 @@ async function resolveGroupName(chatId, { maxAge = GROUP_NAME_TTL_MS } = {}) {
     const cache = groupNameCache.get(chatId);
     if (cache && Date.now() - cache.at < maxAge) return cache.name;
 
-    const chat = await client.getChatById(chatId).catch((err) => {
+    // First the subject in WhatsApp Web's memory (one evaluate, at once). getChatById only when it is not there: for a
+    // group it asks the servers for the metadata (seconds, or it hangs), and this runs before every message's command.
+    const stored = await groupInStoreName(chatId);
+    const inStore = typeof stored === 'string' && stored.trim() ? stored : null;
+    const chat = inStore ? null : await within(client.getChatById(chatId), LOOKUP_MS).catch((err) => {
         if (isDebugMode()) printDebug(`[GROUP] getChatById failed for ${chatId}: ${err?.message || err}`);
         return null;
     });
-
-    // getChatById builds the group's full model and breaks for some groups (@lid);
-    // in that case we read the subject straight from the WhatsApp Web collections.
-    const name =
-        chat?.groupMetadata?.subject ||
-        chat?.name ||
-        (await groupInStoreName(chatId)) ||
-        null;
+    const name = inStore || chat?.groupMetadata?.subject || chat?.name || null;
 
     if (name) groupNameCache.set(chatId, { name, at: Date.now() });
     return name;
@@ -138,18 +138,19 @@ async function resolvePrivateName(chatId) {
     }
     const name = contacts.map(scheduleName).find(Boolean) || contacts.map(contactName).find(Boolean) || null;
 
-    if (name) privateNameCache.set(chatId, { name, at: Date.now() });
+    // a contact with no name is kept too: otherwise each of their messages asks WhatsApp again
+    privateNameCache.set(chatId, { name, at: Date.now() });
     return name;
 }
 
 async function resolveChannelName(chatId) {
     if (!isChannel(chatId)) return null;
-    const channel = await client.getChatById(chatId).catch(() => null);
+    const channel = await within(client.getChatById(chatId), LOOKUP_MS).catch(() => null);
     return channel?.name || null;
 }
 
 async function groupInStoreName(chatId) {
-    if (!client.pupPage) return null;
+    if (typeof client.pupPage?.evaluate !== 'function') return null;
 
     return client.pupPage.evaluate((id) => {
         const { Chat, GroupMetadata } = window.require('WAWebCollections');

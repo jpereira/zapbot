@@ -174,6 +174,26 @@ describe('contatos', () => {
         assert.equal(await contacts.resolveGroupName('120363000000000099@g.us'), null);
     });
 
+    test('group name: WhatsApp Web memory first; getChatById (asks the servers) only without it, and never waits forever', async () => {
+        const original = { page: bot.client.pupPage, getChatById: bot.client.getChatById };
+        let asked = 0;
+        try {
+            bot.client.pupPage = { evaluate: async () => 'Na memória' };
+            bot.client.getChatById = async () => { asked++; return { groupMetadata: { subject: 'Do servidor' } }; };
+            assert.equal(await contacts.resolveGroupName('120363000000000077@g.us', { maxAge: 0 }), 'Na memória');
+            assert.equal(asked, 0, 'no server lookup when the memory has it');
+            // not in memory and the server hangs: the message goes on without the name, after the time limit
+            bot.client.pupPage = { evaluate: async () => null };
+            bot.client.getChatById = () => new Promise(() => {});
+            const started = Date.now();
+            assert.equal(await contacts.resolveGroupName('120363000000000078@g.us', { maxAge: 0 }), null);
+            assert.ok(Date.now() - started < 6000);
+        } finally {
+            bot.client.pupPage = original.page;
+            bot.client.getChatById = original.getChatById;
+        }
+    });
+
     test('menções cruas viram o nome do contato', async () => {
         assert.equal(await contacts.resolveMentions(`oi @${OTHER.user}`, [OTHER.jid]), 'oi @Fulano');
 
