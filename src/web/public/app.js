@@ -1137,10 +1137,10 @@ async function show(view, tab = null) {
         else if (view === 'stats') await showStats(content);
         else if (view === 'show') await showSpy(content);
         else if (view === 'monitor') await showMonitor(content);
-        else if (view === 'flows') await showFlows(content); // src/web/public/flows.js
+        else if (view === 'flows') await lazyScript('/flows.js').then(() => showFlows(content)); // src/web/public/flows.js
         else if (view === 'forward') await showForward(content); // src/web/public/forward.js
         else if (view === 'groups') await showGroups(content); // src/web/public/groups.js
-        else if (view === 'finance') await showCrypto(content, tab); // src/web/public/crypto.js: DeFi, Wallets, Report, Alerts
+        else if (view === 'finance') await lazyScript('/crypto.js').then(() => showCrypto(content, tab)); // src/web/public/crypto.js: DeFi, Wallets, Report, Alerts
         else if (view === 'gallery') await showGallery(content);
         else if (view === 'health') await showHealth(content);
         else if (['watch', 'aliases', 'schedule', 'settings'].includes(view)) await showList(content, view);
@@ -4539,3 +4539,21 @@ function revealablePasswords(root = document) {
 }
 new MutationObserver(() => revealablePasswords()).observe(document.documentElement, { childList: true, subtree: true });
 revealablePasswords();
+
+/*
+ * The two biggest screens (Finance, ~140 KB; Flows, ~60 KB) are not run on opening the page: index.html only
+ * prefetches them (in the background, with their version), and they run the first time their screen opens.
+ */
+const lazyLoads = new Map();
+function lazyScript(path) {
+    if (!lazyLoads.has(path)) {
+        lazyLoads.set(path, new Promise((resolve, reject) => {
+            const hint = document.querySelector(`link[rel=prefetch][href^="${path}"]`);
+            const script = el('script', { src: hint?.getAttribute('href') ?? path });
+            script.onload = resolve;
+            script.onerror = () => { lazyLoads.delete(path); script.remove(); reject(new Error(`${path}: not loaded`)); };
+            document.body.append(script);
+        }));
+    }
+    return lazyLoads.get(path);
+}

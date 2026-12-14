@@ -94,6 +94,35 @@ describe('password and session', () => {
         assert.equal((await get('/')).headers.get('cache-control'), 'no-store');
     });
 
+    test('the page asks for its scripts by version: cached for good (immutable), brotli when taken; an old version revalidates', async () => {
+        const html = await (await get('/')).text();
+        const scripts = [...html.matchAll(/src="(\/[\w.-]+\.js)\?v=([\w-]+)"/g)];
+        assert.ok(scripts.length >= 5, 'every script of the page with its version');
+        assert.match(html, /href="\/style\.css\?v=[\w-]+"/);
+        // Finance and Flows: only prefetched (run when their screen opens), with their version too
+        for (const lazy of ['crypto', 'flows']) {
+            assert.match(html, new RegExp(`<link rel="prefetch" href="/${lazy}\\.js\\?v=[\\w-]+" as="script">`));
+            assert.doesNotMatch(html, new RegExp(`<script src="/${lazy}\\.js`));
+        }
+        const [, file, version] = scripts[0];
+        const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'web', 'public', file.slice(1)), 'utf8');
+        const current = await fetch(`${base}${file}?v=${version}`, { headers: { 'accept-encoding': 'br' } });
+        assert.equal(current.headers.get('cache-control'), 'private, max-age=31536000, immutable');
+        assert.equal(current.headers.get('content-encoding'), 'br');
+        assert.equal(await current.text(), source);
+        assert.equal((await fetch(`${base}${file}?v=old`)).headers.get('cache-control'), 'no-cache');
+    });
+
+    test('a big JSON answer goes gzipped when the browser takes it; a small one as is', async () => {
+        const { cookie } = await login();
+        const big = await fetch(base + '/api/lists/settings', { headers: { cookie, 'accept-encoding': 'gzip' } });
+        assert.equal(big.status, 200);
+        assert.equal(big.headers.get('content-encoding'), 'gzip');
+        assert.ok(Array.isArray((await big.json()).rows ?? []), 'fetch inflates it back');
+        const small = await fetch(base + '/api/session', { headers: { cookie, 'accept-encoding': 'gzip' } });
+        assert.equal(small.headers.get('content-encoding'), null);
+    });
+
     test('the right password sets an HttpOnly SameSite=Strict cookie that opens the API; logout closes it', async () => {
         const { r, cookie } = await login();
         assert.equal(r.status, 200);

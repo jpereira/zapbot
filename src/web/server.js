@@ -174,11 +174,27 @@ function securityHeaders(res) {
         "connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 }
 
+// Past this, an answer goes gzipped (when the browser takes it): the lists of tens of KB, from a phone far away
+const JSON_GZIP_FROM = 8 * 1024;
+
 function sendJson(res, status, body) {
-    const text = JSON.stringify(body);
+    const text = Buffer.from(JSON.stringify(body));
     // The version on every answer: a page opened before a deploy notices it and reloads (src/web/public/app.js)
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'X-ZapBot-Version': encodeURIComponent(versionWithCommit()) });
-    res.end(text);
+    const headers = { 'Content-Type': 'application/json; charset=utf-8', 'X-ZapBot-Version': encodeURIComponent(versionWithCommit()) };
+    const gzip = text.length >= JSON_GZIP_FROM && /\bgzip\b/.test(String(res.req?.headers?.['accept-encoding'] ?? ''));
+    if (!gzip) {
+        res.writeHead(status, { ...headers, 'Content-Length': text.length });
+        return res.end(text);
+    }
+    zlib.gzip(text, { level: 6 }, (err, zipped) => {
+        if (res.headersSent) return res.end();
+        if (err) {
+            res.writeHead(status, { ...headers, 'Content-Length': text.length });
+            return res.end(text);
+        }
+        res.writeHead(status, { ...headers, 'Content-Length': zipped.length, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+        return res.end(zipped);
+    });
 }
 
 function readJson(req, max = MAX_BODY) {
@@ -919,33 +935,53 @@ async function handle(req, res) {
         const agent = String(req.headers['user-agent'] ?? '').replace(/[^\P{C}]/gu, '').slice(0, 100);
         notifyWeb('access', { address: clientAddress(req), agent }).catch(() => {});
     }
-    if (file[0] !== 'index.html') return sendAsset(req, res, file);
+    if (file[0] !== 'index.html') return sendAsset(req, res, file, url.searchParams.get('v'));
     const page = await fs.readFile(path.join(PUBLIC_DIR, file[0]), 'utf8');
+    // The scripts and the style with their version (/app.js?v=<hash>): cached for good, a deploy changes the address
+    const versioned = await Promise.all([...page.matchAll(/(?:src|href)="(\/[\w.-]+\.(?:js|css))"/g)]
+        .filter(([, asset]) => STATIC[asset]).map(async ([, asset]) => [asset, (await loadAsset(STATIC[asset][0])).version]));
+    let html = page;
+    for (const [asset, version] of versioned) html = html.replace(`="${asset}"`, `="${asset}?v=${version}"`);
     // The title of the tab tells which version is running: "ZapBot 1.0.25 (devel) (git+454e038/HEAD)"
-    const body = Buffer.from(page.replace('<title>ZapBot</title>', `<title>ZapBot ${escapeHtml(versionWithCommit())}</title>`));
+    const body = Buffer.from(html.replace('<title>ZapBot</title>', `<title>ZapBot ${escapeHtml(versionWithCommit())}</title>`));
     res.writeHead(200, { 'Content-Type': file[1], 'Content-Length': body.length });
     return res.end(req.method === 'HEAD' ? undefined : body);
 }
 
-// app.js and style.css: read once (they only change with a new deploy, which restarts the process), gzipped when the
-// browser takes it, and revalidated by ETag (no-cache: a 304 instead of ~130 KB on every load, a deploy still shows at once)
+/*
+ * The scripts, the style and the icons: read once (they only change with a deploy, which restarts the process), kept
+ * compressed (brotli, else gzip, as the browser takes it). Asked by the versioned address the page writes
+ * (/app.js?v=<hash>): cached by the browser for a year, without asking again (a deploy changes the hash, so the
+ * address). Without it, or with an old one: revalidated by ETag (a 304).
+ */
 const assets = new Map();
-async function sendAsset(req, res, [name, type]) {
+async function loadAsset(name) {
     if (!assets.has(name)) {
         const raw = await fs.readFile(path.join(PUBLIC_DIR, name));
-        assets.set(name, { raw, gzip: zlib.gzipSync(raw), etag: `"${crypto.createHash('sha1').update(raw).digest('base64url')}"` });
+        const text = /\.(js|css|webmanifest)$/.test(name);
+        const version = crypto.createHash('sha1').update(raw).digest('base64url').slice(0, 12);
+        assets.set(name, {
+            raw, version, etag: `"${version}"`,
+            gzip: text ? zlib.gzipSync(raw, { level: 9 }) : null,
+            br: text ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }) : null
+        });
     }
-    const { raw, gzip, etag } = assets.get(name);
-    res.setHeader('Cache-Control', 'no-cache');
+    return assets.get(name);
+}
+
+async function sendAsset(req, res, [name, type], askedVersion = null) {
+    const { raw, gzip, br, etag, version } = await loadAsset(name);
+    res.setHeader('Cache-Control', askedVersion === version ? 'private, max-age=31536000, immutable' : 'no-cache');
     res.setHeader('ETag', etag);
     res.setHeader('Vary', 'Accept-Encoding');
     if (req.headers['if-none-match'] === etag) {
         res.writeHead(304);
         return res.end();
     }
-    const zipped = /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
-    const body = zipped ? gzip : raw;
-    res.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length, ...(zipped ? { 'Content-Encoding': 'gzip' } : {}) });
+    const accepts = String(req.headers['accept-encoding'] ?? '');
+    const encoding = br && /\bbr\b/.test(accepts) ? 'br' : gzip && /\bgzip\b/.test(accepts) ? 'gzip' : null;
+    const body = encoding === 'br' ? br : encoding === 'gzip' ? gzip : raw;
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length, ...(encoding ? { 'Content-Encoding': encoding } : {}) });
     return res.end(req.method === 'HEAD' ? undefined : body);
 }
 

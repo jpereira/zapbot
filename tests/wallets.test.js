@@ -967,9 +967,10 @@ describe('Crypto in the web', () => {
         assert.deepEqual((await json('/api/crypto/defi')).positions, []);
     });
 
-    test('the page loads crypto.js', async () => {
+    test('the page prefetches crypto.js and app.js runs it when the Finance screen opens', async () => {
         const html = await (await fetch(`${base}/`)).text();
-        assert.ok(html.indexOf('/flows.js') < html.indexOf('/crypto.js'));
+        assert.match(html, /<link rel="prefetch" href="\/crypto\.js\?v=[\w-]+" as="script">/);
+        assert.match(await (await fetch(`${base}/app.js`)).text(), /lazyScript\('\/crypto\.js'\)\.then\(\(\) => showCrypto\(content, tab\)\)/);
         assert.match(await (await fetch(`${base}/crypto.js`)).text(), /async function showCrypto\(content, tab = null\)/);
     });
 });

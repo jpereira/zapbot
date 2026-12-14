@@ -184,9 +184,10 @@ describe('/api/flows', () => {
         }
     });
 
-    test('the page loads flows.js after app.js', async () => {
+    test('the page prefetches flows.js and app.js runs it when the Flows screen opens', async () => {
         const html = await (await fetch(`${base}/`)).text();
-        assert.ok(html.indexOf('/app.js') < html.indexOf('/flows.js'));
+        assert.match(html, /<link rel="prefetch" href="\/flows\.js\?v=[\w-]+" as="script">/);
+        assert.match(await (await fetch(`${base}/app.js`)).text(), /lazyScript\('\/flows\.js'\)\.then\(\(\) => showFlows\(content\)\)/);
         const js = await fetch(`${base}/flows.js`);
         assert.equal(js.status, 200);
         assert.match(await js.text(), /async function showFlows\(content\)/);

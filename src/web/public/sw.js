@@ -4,9 +4,10 @@
  *  - offline: the page itself and the notes the server marked X-Offline (never a protected tag) answer from the cache
  *    when the network fails; online, everything comes from the network first (a deploy shows at once)
  */
-const SHELL = 'zb-shell-v2';
+const SHELL = 'zb-shell-v3';
 const DATA = 'zb-data';
-const SHELL_FILES = ['/', '/app.js', '/flows.js', '/crypto.js', '/style.css', '/manifest.webmanifest', '/logo.png', '/icon-192.png'];
+const SHELL_FILES = ['/', '/app.js', '/flows.js', '/forward.js', '/groups.js', '/crypto.js', '/settings.js', '/datepicker.js', '/style.css',
+    '/manifest.webmanifest', '/logo.png', '/icon-192.png'];
 const OFFLINE_DATA = /^\/api\/(?:session|notes\/tags|notes|notes\/media)$/;
 
 self.addEventListener('install', (event) => {
@@ -22,7 +23,12 @@ self.addEventListener('activate', (event) => {
 async function networkFirst(request, cacheName, keep) {
     try {
         const response = await fetch(request);
-        if (response.ok && keep(response)) (await caches.open(cacheName)).put(request, response.clone());
+        if (response.ok && keep(response)) {
+            const cache = await caches.open(cacheName);
+            // a script of a new version (/app.js?v=<new>): the old one leaves, so the cache does not grow at each deploy
+            if (new URL(request.url).search) await cache.delete(request, { ignoreSearch: true });
+            await cache.put(request, response.clone());
+        }
         return response;
     } catch (err) {
         const cached = await caches.match(request);
