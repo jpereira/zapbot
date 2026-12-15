@@ -138,7 +138,7 @@ const HANDLERS = {
 
 // manage({ section: 'sound', op, ... }) → the result, or { ok: false, error }
 async function manageSound(op, body) {
-    const handler = HANDLERS[op];
+    const handler = Object.hasOwn(HANDLERS, String(op)) ? HANDLERS[op] : null;
     if (!handler) return fail('not allowed');
     try {
         return await handler(body);

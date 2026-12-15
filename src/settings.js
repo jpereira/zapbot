@@ -93,7 +93,8 @@ const isPiperVoice = (v) => /^[a-z]{2,3}_[A-Z]{2}-[^-\s]+-(x_low|low|medium|high
 // What each setting does: in the catalog of the language of the bot (src/locales/*/settings.js)
 const settingDesc = (key) => t(`setting.desc.${key}`);
 
-const SETTINGS_SCHEMA = {
+// No prototype: a typed key like "constructor" or "__proto__" is not a setting (SETTINGS_SCHEMA[key] is undefined)
+const SETTINGS_SCHEMA = Object.assign(Object.create(null), {
     'alias.examples': {
         default: [],
         type: 'list',
@@ -1273,7 +1274,7 @@ const SETTINGS_SCHEMA = {
         default: true,
         type: 'boolean',
     }
-};
+});
 
 const settings = new Map();
 

@@ -91,7 +91,7 @@ async function showSummary() {
  * @param {{ kind: string, q?: string, person?: string, before?: number }} o
  */
 async function showItems({ kind, q = '', person: number = '', before = null }) {
-    const k = KINDS[kind];
+    const k = Object.hasOwn(KINDS, String(kind)) ? KINDS[kind] : null;
     if (!k) return null;
     const where = [k.where];
     const params = [];
@@ -139,7 +139,7 @@ const MAX_DELETE = 500;
  * one (id) or several of the same kind (ids, the ones selected on the page)
  */
 async function deleteShowItem({ kind, id, ids }) {
-    const k = KINDS[kind];
+    const k = Object.hasOwn(KINDS, String(kind)) ? KINDS[kind] : null;
     if (!k) return { ok: false, error: 'kind: deleted, status, channels, edited or reactions' };
     const list = [...new Set((Array.isArray(ids) ? ids : [id]).filter(v => v !== undefined && v !== null && v !== ''))];
     if (!list.length || list.length > MAX_DELETE) return { ok: false, error: `ids: 1 to ${MAX_DELETE} items` };

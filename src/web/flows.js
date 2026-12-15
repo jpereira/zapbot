@@ -232,6 +232,7 @@ const OPS = {
 };
 
 async function manageFlow(op, body) {
+    if (!Object.hasOwn(OPS, String(op))) return { ok: false, error: `unknown operation: ${op}` };
     try {
         return await OPS[op](body);
     } catch (err) {

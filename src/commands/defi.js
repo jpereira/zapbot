@@ -1302,8 +1302,9 @@ function listText(positions, end, endPool = end) {
 async function handleHf(msg, which, argv, positions) {
     const n = Number(String(which).replace('#', ''));
     const value = String(argv[0] ?? '').replace(',', '.').toLowerCase();
-    const p = Number.isInteger(n) ? positions[n - 1] : null;
-    if (!p) return msg.reply(t('defi.hfUsage'));
+    if (!Number.isInteger(n) || n < 1) return msg.reply(t('defi.hfUsage'));
+    const p = positions[n - 1];
+    if (!p) return msg.reply(t('defi.positionNotFound', { n }));
     if (!['aave', 'morpho'].includes(p.protocol)) return msg.reply(t('defi.hfOnlyLending', { desc: describe(p) }));
     if (value === 'off' || value === '0') {
         await dbRun('UPDATE defi_positions SET alert_hf = NULL, hf_notified = 0 WHERE id = ?', [p.id]);

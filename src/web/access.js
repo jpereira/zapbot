@@ -195,7 +195,7 @@ const OPS = {
 };
 
 async function manageAccess(op, body = {}) {
-    const run = OPS[op];
+    const run = Object.hasOwn(OPS, String(op)) ? OPS[op] : null; // not an inherited name ("constructor")
     if (!run) return fail(`unknown operation: ${op}`);
     try {
         return await run(body);

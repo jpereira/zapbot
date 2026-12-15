@@ -110,7 +110,7 @@ async function deleteAlias(body) {
 // 🔇/🔊 and 🔒/🔓 in the list: flips -q or -p of one shortcut
 const ALIAS_FLAGS = { quiet: 'quiet', ownerOnly: 'owner_only' };
 async function toggleAlias(body) {
-    const column = ALIAS_FLAGS[body.flag];
+    const column = Object.hasOwn(ALIAS_FLAGS, String(body.flag)) ? ALIAS_FLAGS[body.flag] : null;
     if (!column) throw new ManageError('flag: quiet or ownerOnly');
     const name = str(body.id, 'shortcut', { max: 60 });
     if (!await dbGet('SELECT 1 FROM command_aliases WHERE name = ?', [name])) throw new ManageError('shortcut: not found');

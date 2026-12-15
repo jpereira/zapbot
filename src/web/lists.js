@@ -177,7 +177,7 @@ async function aliases() {
  */
 function choicesOf(key, current) {
     const own = SETTINGS_SCHEMA[key]?.options;
-    const known = KNOWN_CHOICES[key]?.();
+    const known = Object.hasOwn(KNOWN_CHOICES, String(key)) ? KNOWN_CHOICES[key]() : undefined;
     const list = Array.isArray(own) ? own : known;
     if (!list) return null;
     // a list setting (several at once): every value saved stays among the choices

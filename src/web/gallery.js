@@ -136,7 +136,7 @@ async function gallery({ chat = '', kind = '', sound = '', from = null, to = nul
     }
 
     // The kind filters the page, not the totals (the chips show every kind)
-    const types = KIND_TYPES[kind];
+    const types = Object.hasOwn(KIND_TYPES, String(kind)) ? KIND_TYPES[kind] : null;
     const all = (types ? rows.filter(r => types.includes(r.type)) : rows).map(r => item(r, files.get(fileOf(r))));
     // the stickers: how many have their audio, and only those (or only the others) when asked
     const stickers = all.filter(i => i.kind === 'sticker');
