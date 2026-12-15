@@ -731,7 +731,10 @@ describe('Crypto in the web', () => {
         assert.ok(p.pct > (10000 / (v0 + flows)) * 100 && p.pct < (10000 / v0) * 100 * (1 + 1e-6), `Modified Dietz between the bounds: ${p.pct}`);
         assert.equal(pf.series[0].usd.toFixed(2), v0.toFixed(2));
         assert.equal(pf.series.at(-1).usd, 100000);
-        assert.deepEqual([pf.high, pf.low.toFixed(2)], [100000, v0.toFixed(2)]);
+        // the low: v0, unless UTC midnight fell between the out (2 h ago) and the in (1 h ago): then that day closed with 0
+        const day = (ago) => Math.floor((Date.now() - ago) / DAY);
+        const low = day(3_600_000) === day(7_200_000) ? v0 : 0;
+        assert.deepEqual([pf.high, pf.low.toFixed(2)], [100000, low.toFixed(2)]);
 
         // 24 h: the balance of 24 h ago at the price of 24 h ago; the flows at the close of their hour
         const d = pf.change24h;
