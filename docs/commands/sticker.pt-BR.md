@@ -29,6 +29,7 @@ qualidade e, se ainda não couber, sugere um trecho menor com `-ss` e `-es`.
 (reply num link)                 /sticker
 (reply num vídeo)                /sticker -ss 12            → de 0:12 a 0:18
 (reply num link)                 /sticker -ss 10 -es 13     → de 0:10 a 0:13
+(carrossel do Instagram)         /sticker -photo 2 https://www.instagram.com/p/...  → a 2ª foto
 (reply num vídeo)                /sticker -ss 01:10 -es 01:13 → de 1:10 a 1:13
 (reply num vídeo)                /sticker -ss -10           → começa 10 s antes do fim (6 s)
 /sticker https://www.instagram.com/p/XXXXXXXX/

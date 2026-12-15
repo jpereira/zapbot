@@ -403,7 +403,7 @@ removed.
 ```text
 /alias name2 Checking Orca {/defi orca}\n Checking Prjx {/defi prjx}
 /alias goodmorning -d "Morning summary" Good morning! ☀️ {/weather Recife}\nExchange: {/stocks USD EUR}\nCrypto: {/crypto BTC ETH}
-/alias wallet {/defi orca}\n{/defi prjx}\n{/defi morpho}\n{/defi aave}
+/alias portfolio {/defi orca}\n{/defi prjx}\n{/defi morpho}\n{/defi aave}
 /alias risk Critical CVEs: {/cve -highscore}
 ```
 

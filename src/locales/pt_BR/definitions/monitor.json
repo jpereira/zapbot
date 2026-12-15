@@ -5,7 +5,7 @@
   "ex": [
     "/monitor -a /Jorge Chip L200/",
     "/monitor -r 1",
-    "/monitor -l."
+    "/monitor -l"
   ],
   "cmd_opts": [
     {

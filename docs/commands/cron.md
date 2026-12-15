@@ -195,7 +195,7 @@ around it are removed. It works in any `/cron` text, with or without commands, o
 ```
 
 To run the same text whenever you want, without scheduling it, save it as a
-[text alias](alias.md#text-with-commands): `/alias wallet {/defi orca}\n{/defi prjx}`.
+[text alias](alias.md#text-with-commands): `/alias portfolio {/defi orca}\n{/defi prjx}`.
 
 `-test <no.>` builds the item now and shows here how it would go out, without sending it to the
 destination or changing the time:

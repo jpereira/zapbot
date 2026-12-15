@@ -486,7 +486,7 @@ Or with `/set`:
 ```text
 /set call.reject on
 /set call.message I don't take calls here, send a message or an audio 🙏
-/set -a call.allow /Maria Lucia/
+/set -a call.allow +5521999999999
 /set call.message off                 → rejects in silence
 ```
 

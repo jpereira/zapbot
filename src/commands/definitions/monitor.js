@@ -9,7 +9,7 @@ module.exports = {
     usage: '/monitor [-add <contact> [-alert] | -alert <contact> | -rm <id, contact or all> | -list [contact]]',
     summary: 'Monitors contacts, one at a time',
     help: '👀 Monitors up to monitor.max contacts, one at a time, in random order and waiting 1 to 15 s between checks. The minimum interval per contact is monitor.pool seconds (default: 300 s). Keeps up to monitor.maxRecords distinct times per contact (default: 30), without guaranteeing every access or a cache update. More contacts and short intervals may contribute to a WhatsApp block; no interval guarantees safety. /set monitor.enabled false pauses without deleting.',
-    ex: ['/monitor -a /Jorge Chip L200/', '/monitor -r 1', '/monitor -l.'],
+    ex: ['/monitor -a /Jorge Chip L200/', '/monitor -r 1', '/monitor -l'],
     cmd_opts: [
         {
             opts: ['add', 'a'],

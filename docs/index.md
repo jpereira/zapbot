@@ -147,7 +147,7 @@ Help, usage and errors never count, you and the admins have no limit, and the hi
 ```text
 /alias money -d "Shows the dollar price" /stocks USD     → registers the shortcut
 /money                                                  → runs /stocks USD
-/alias wallet Orca {/defi orca}\n Prjx {/defi prjx}     → one text, several commands
+/alias portfolio Orca {/defi orca}\n Prjx {/defi prjx}  → one text, several commands
 ```
 
 The bot shows the command that was called before the result. Shortcuts follow the permissions of the commands

@@ -19,7 +19,7 @@ O jeito mais fácil: **Settings › ✉️ E-mail** na [interface web](web.md) (
 [Primeiros passos](web.md#primeira-configuração-em-poucos-cliques)). Um botão preenche o servidor do **Gmail,
 Yahoo, iCloud ou Zoho**; você digita o login, a senha de app, o remetente e quem recebe, e **🔌 Testar a conexão**
 confere o login no SMTP sem mandar nada (**✉️ Mandar um e-mail de teste** manda um). Fica salvo no banco, como
-`/set zapbot.email.*`: **sem arquivo para editar, e vale na hora** (o SMTP é refeito, sem reiniciar).
+os settings `zapbot.email.*`: **sem arquivo para editar, e vale na hora** (o SMTP é refeito, sem reiniciar).
 
 ![O e-mail pela web: um botão por provedor, o SMTP e o IMAP, e o teste](assets/web/pt-BR/settings-mail.png)
 
