@@ -1,6 +1,6 @@
 # Warns when a new yt-dlp version comes out (/get depends on it, and the sites change
-# all the time). The image installs the latest on each build; what is missing is knowing when
-# rebuild. Every day it checks PyPI and, if the version is new, opens an issue
+# all the time). The image pins it (YT_DLP_VERSION in docker/app/Dockerfile); what is missing is knowing
+# when to bump it. Every day it checks PyPI and, if the version is new, opens an issue
 # "yt-dlp X disponível" (one per version) and closes the previous version's.
 name: yt-dlp
 
@@ -37,10 +37,10 @@ jobs:
 
           nova="$(gh issue create -R "$REPO" --title "$titulo" --body "Saiu o [yt-dlp ${versao}](https://pypi.org/project/yt-dlp/${versao}/) ([notas](https://github.com/yt-dlp/yt-dlp/releases)).
 
-          A imagem instala a última versão a cada build. Para o \`/get\` usar esta:
+          A imagem fixa a versão: troque o \`YT_DLP_VERSION\` do \`docker/app/Dockerfile\` para \`${versao}\` e refaça a imagem:
 
           \`\`\`bash
-          docker compose -f docker/docker-compose.yml build --no-cache zapbot
+          docker compose -f docker/docker-compose.yml build zapbot
           docker compose -f docker/docker-compose.yml up -d --force-recreate zapbot
           \`\`\`
 
