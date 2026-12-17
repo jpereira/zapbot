@@ -154,13 +154,13 @@ module.exports = {
         morpho: {
             name: 'Morpho',
             usage: '/defi morpho [-mask]  or  /defi morpho -wallet <0x...> [-name <name>]',
-            help: 'Position, loans, and risk on Morpho (on Base and the networks in the setting defi.morpho.chains): collateral, debt, Health Rate, LTV, LLTV, and liquidation price of each market, and the vaults. Register the wallet (-wallet); without a registration, the one in MORPHO_WALLET_ADDRESS (or the setting defi.morpho.wallet) is used.',
+            help: 'Position, loans, and risk on Morpho (on Base and the networks in the setting defi.morpho.chains): collateral, debt, Health Rate, LTV, LLTV, and liquidation price of each market, and the vaults. Register the wallet first (-wallet).',
             ex: ['/defi morpho', '/defi morpho -w <0x...>']
         },
         aave: {
             name: 'Aave',
             usage: '/defi aave [-full] [-mask]  or  /defi aave -wallet <0x...> [-name <name>] [-full]',
-            help: 'Position and risk on Aave V3, read on-chain from the official contracts (Ethereum and Base, setting defi.aave.chains): what was supplied and borrowed, the Health Factor of each network, and the net position. With -full, the details: LTV, liquidation threshold, available borrows, APY, what is collateral, eMode, and isolation mode. Register the wallet (-wallet); without a registration, the one in AAVE_WALLET_ADDRESS (or the setting defi.aave.wallet) is used.',
+            help: 'Position and risk on Aave V3, read on-chain from the official contracts (Ethereum and Base, setting defi.aave.chains): what was supplied and borrowed, the Health Factor of each network, and the net position. With -full, the details: LTV, liquidation threshold, available borrows, APY, what is collateral, eMode, and isolation mode. Register the wallet first (-wallet).',
             ex: ['/defi aave', '/defi aave -f', '/defi aave -w <0x...> -n Wallet X']
         }
     }

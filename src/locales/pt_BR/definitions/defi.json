@@ -206,7 +206,7 @@
     },
     "morpho": {
       "usage": "/defi morpho [-mask]  ou  /defi morpho -wallet <0x...> [-name <nome>]",
-      "help": "Posição, empréstimos e risco no Morpho (na Base e nas redes do setting defi.morpho.chains): colateral, dívida, Health Rate, LTV, LLTV e preço de liquidação de cada mercado, e os vaults. Cadastre a carteira (-wallet); sem cadastro, vale a do MORPHO_WALLET_ADDRESS (ou do setting defi.morpho.wallet).",
+      "help": "Posição, empréstimos e risco no Morpho (na Base e nas redes do setting defi.morpho.chains): colateral, dívida, Health Rate, LTV, LLTV e preço de liquidação de cada mercado, e os vaults. Cadastre a carteira antes (-wallet).",
       "ex": [
         "/defi morpho",
         "/defi morpho -w <0x...>"
@@ -214,7 +214,7 @@
     },
     "aave": {
       "usage": "/defi aave [-full] [-mask]  ou  /defi aave -wallet <0x...> [-name <nome>] [-full]",
-      "help": "Posição e risco no Aave V3, lidos on-chain nos contratos oficiais (Ethereum e Base, setting defi.aave.chains): o fornecido e o emprestado, o Health Factor de cada rede e a posição líquida. Com -full, os detalhes: LTV, liquidation threshold, available borrows, APY, o que é colateral, eMode e isolation mode. Cadastre a carteira (-wallet); sem cadastro, vale a do AAVE_WALLET_ADDRESS (ou do setting defi.aave.wallet).",
+      "help": "Posição e risco no Aave V3, lidos on-chain nos contratos oficiais (Ethereum e Base, setting defi.aave.chains): o fornecido e o emprestado, o Health Factor de cada rede e a posição líquida. Com -full, os detalhes: LTV, liquidation threshold, available borrows, APY, o que é colateral, eMode e isolation mode. Cadastre a carteira antes (-wallet).",
       "ex": [
         "/defi aave",
         "/defi aave -f",
