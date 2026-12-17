@@ -143,3 +143,24 @@ index 62de539..7d9be31 100644
                      if (state != 'UNPAIRED' && state != 'UNPAIRED_IDLE') {
                          clearInterval(window.codeInterval);
                          return;
+diff --git a/node_modules/whatsapp-web.js/src/util/Puppeteer.js b/node_modules/whatsapp-web.js/src/util/Puppeteer.js
+index 54df700..4aaf494 100644
+--- a/node_modules/whatsapp-web.js/src/util/Puppeteer.js
++++ b/node_modules/whatsapp-web.js/src/util/Puppeteer.js
+@@ -17,7 +17,15 @@ async function exposeFunctionIfAbsent(page, name, fn) {
+     if (exist) {
+         return;
+     }
+-    await page.exposeFunction(name, fn);
++    // zapbot patch: two navigations in a row (a logout, the login page) run inject() at the same time: both see
++    // no window[name] and the second exposeFunction rejects with "already exists", which crashed the process.
++    // Puppeteer already has the binding, and it comes back on every new document: nothing to do.
++    try {
++        await page.exposeFunction(name, fn);
++    } catch (err) {
++        if (/already exists/i.test(err?.message ?? '')) return;
++        throw err;
++    }
+ }
+ 
+ module.exports = { exposeFunctionIfAbsent };

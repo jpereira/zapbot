@@ -25,7 +25,8 @@ test('patches reais são aplicados sem repositório, repetíveis e recusam arqui
     const files = [
         'node_modules/tr46/index.js',
         'node_modules/whatwg-url/lib/url-state-machine.js',
-        'node_modules/whatsapp-web.js/src/Client.js'
+        'node_modules/whatsapp-web.js/src/Client.js',
+        'node_modules/whatsapp-web.js/src/util/Puppeteer.js'
     ];
     for (const file of files) {
         const destination = path.join(root, file);
@@ -47,6 +48,8 @@ test('patches reais são aplicados sem repositório, repetíveis e recusam arqui
     assert.match(content[2], /pathname\.startsWith\('\/login'\)[\s\S]*BackendEventBus\.socketState/);
     // two navigations in a row after the QR Code: the first one's evaluate in a gone page does not crash the process
     assert.match(content[2], /framenavigated[\s\S]*try \{[\s\S]*Execution context was destroyed[\s\S]*throw err;/);
+    // two inject() at the same time (a logout): the 2nd exposeFunction "already exists" does not crash the process
+    assert.match(content[3], /exposeFunction\(name, fn\);\n    \} catch \(err\) \{\n        if \(\/already exists\/i/);
     applyPatches(root);
     assert.deepEqual(files.map(a => fs.readFileSync(path.join(root, a), 'utf8')), content);
     fs.writeFileSync(path.join(root, files[0]), 'arquivo incompatível\n');
