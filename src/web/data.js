@@ -371,8 +371,12 @@ async function contactBadge(id) {
 async function contactProfile(id) {
     if (id === STATUS) return { id, name: 'Status', kind: 'status' };
     if (!/^[\w.+-]+@(?:c\.us|lid|g\.us|newsletter)$/.test(id)) return null;
+    const person = !id.endsWith('@g.us') && !id.endsWith('@newsletter');
+    // no private chat (only a status of theirs, or a group): what they sent somewhere (the name), the chat not
     const stored = await dbGet(`SELECT chat_name, sender_name, sender_number, from_me FROM messages
-        WHERE chat_id = ? ORDER BY from_me, timestamp DESC, id DESC LIMIT 1`, [id]);
+        WHERE chat_id = ? ORDER BY from_me, timestamp DESC, id DESC LIMIT 1`, [id])
+        ?? (person ? await dbGet(`SELECT NULL AS chat_name, sender_name, sender_number, 0 AS from_me FROM messages
+            WHERE from_me = 0 AND (sender_jid = ? OR sender_number = ?) ORDER BY timestamp DESC, id DESC LIMIT 1`, [id, digits(id)]) : null);
     if (!stored) return null;
     if (id.endsWith('@g.us') || id.endsWith('@newsletter')) {
         const chat = client.pupPage ? await withTimeout(client.getChatById(id).catch(() => null), NAME_TIMEOUT_MS) : null;

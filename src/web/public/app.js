@@ -714,6 +714,13 @@ function messageNode(message) {
     }
 }
 
+// The name of who sent (a status, a group message): a click opens their contact, like the avatar of a chat
+function senderLink(message, label) {
+    if (message.fromMe || !message.senderNumber) return label;
+    const info = { id: `${message.senderNumber}@c.us`, name: message.sender || `+${message.senderNumber}` };
+    return el('button', { type: 'button', class: 'sender-link', title: T.contact.title, onclick: (event) => { event.stopPropagation(); showContact(info); } }, label);
+}
+
 function messageNodeUnsafe(message) {
     // "X's security code changed": a centered notice, not a bubble
     if (message.notice) {
@@ -728,10 +735,10 @@ function messageNodeUnsafe(message) {
     const mark = watched?.find(h => h.start != null);
     const bubble = el('div', { class: `bubble${watched ? ' watched' : ''}` },
         isStatus ? el('header', { class: 'status-meta' },
-            el('strong', { class: 'status-author' }, author),
+            el('strong', { class: 'status-author' }, senderLink(message, author)),
             el('time', { datetime: new Date(message.at).toISOString() }, fmtFull(message.at)))
             : state.info?.isGroup && !message.fromMe && message.sender
-                ? el('div', { class: 'sender' }, message.sender) : null,
+                ? el('div', { class: 'sender' }, senderLink(message, message.sender)) : null,
         message.quoted ? el('div', { class: 'quote' }, message.quoted.missing
             ? el('i', {}, T.quotedGone)
             : [el('div', { class: 'qwho' }, message.quoted.fromMe ? T.you : (message.quoted.sender ?? '')), el('div', { class: 'qtext' }, `${message.quoted.deleted ? '🗑️ ' : ''}${message.quoted.body || `[${message.quoted.type}]`}`)]) : null,

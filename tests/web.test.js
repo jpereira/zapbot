@@ -452,6 +452,15 @@ describe('chats and messages', () => {
         assert.equal(group.status, 200, 'a group has details too');
         assert.equal((await group.json()).kind, 'group');
         assert.equal((await get('/api/contact?chat=5521999999998%40c.us', cookie)).status, 404);
+        // only a status of theirs (no private chat): the contact still opens, with the name and the last status
+        await bot.dbRun(`INSERT INTO messages (id, chat_id, chat_name, is_group, sender_name, sender_number, body, type, timestamp, from_me)
+            VALUES ('ST1', 'status@broadcast', 'Status', 0, 'Cláudio Jardineiro', '5521977771234', 'a piscina', 'image', 5000, 0)`);
+        const onlyStatus = await get('/api/contact?chat=5521977771234%40c.us', cookie);
+        assert.equal(onlyStatus.status, 200);
+        const fromStatus = await onlyStatus.json();
+        assert.equal(fromStatus.name, 'Cláudio Jardineiro');
+        assert.equal(fromStatus.phone, '+5521977771234');
+        assert.equal(fromStatus.lastStatus?.id, 'ST1');
 
         const offline = await profile();
         assert.equal(offline.name, 'Fulano (perfil)');
