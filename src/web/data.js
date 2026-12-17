@@ -413,16 +413,37 @@ async function contactProfile(id) {
     };
 }
 
+/*
+ * The photo of a channel (@newsletter): WhatsApp's photo lookup, the same one of the contacts; when it gives nothing,
+ * the picture kept in the channel's metadata (a full URL, or a path on WhatsApp's media server)
+ */
+async function channelPhotoUrl(id) {
+    const url = await client.getProfilePicUrl(id).catch(() => undefined);
+    if (url) return url;
+    const pic = await client.pupPage.evaluate(async (channelId) => {
+        const chat = await window.WWebJS.getChat(channelId, { getAsModel: false }).catch(() => null);
+        const meta = chat?.newsletterMetadata;
+        if (!meta) return null;
+        const collections = window.require('WAWebCollections');
+        const store = collections.NewsletterMetadataCollection || collections.WAWebNewsletterMetadataCollection;
+        await store?.update?.(chat.id)?.catch?.(() => null);
+        const value = (m) => m?.url || m?.directPath || (typeof m === 'string' ? m : null);
+        return value(meta.picture) || value(meta.preview) || null;
+    }, id).catch(() => null);
+    if (!pic) return undefined;
+    return /^https?:\/\//.test(pic) ? pic : `https://pps.whatsapp.net${pic.startsWith('/') ? '' : '/'}${pic}`;
+}
+
 /** The profile photo of a chat (a JPEG), from the contacts cache or from WhatsApp; null without one */
 const noPhotos = new Map();     // key → when it had no photo
 const NO_PHOTO_TTL_MS = 30 * 60 * 1000;
 
 async function chatPhoto(chatId, { fresh = false } = {}) {
     const asked = String(chatId ?? '');
-    if (!/^[\w.+-]+@(?:c\.us|lid|g\.us)$/.test(asked)) return null;
+    if (!/^[\w.+-]+@(?:c\.us|lid|g\.us|newsletter)$/.test(asked)) return null;
     // a LID (WhatsApp's own id) by its phone when it is known: the photo and its cache are the phone's
     const id = asked.endsWith('@lid') ? (await withTimeout(resolveLidToPhone(asked).catch(() => null), NAME_TIMEOUT_MS)) ?? asked : asked;
-    const key = id.endsWith('@g.us') ? id.split('@')[0] : digits(id);
+    const key = id.endsWith('@g.us') || id.endsWith('@newsletter') ? id.split('@')[0] : digits(id);
     if (!key) return null;
     const cached = path.join(CONTACTS_DIR, `${key}.jpg`);
     if (await fs.pathExists(cached)) return fs.readFile(cached);
@@ -432,7 +453,7 @@ async function chatPhoto(chatId, { fresh = false } = {}) {
     if (fresh) noPhotos.delete(key);
     else if (Date.now() - (noPhotos.get(key) ?? 0) < NO_PHOTO_TTL_MS) return null;
 
-    const source = { getProfilePicUrl: () => client.getProfilePicUrl(id) };
+    const source = { getProfilePicUrl: () => (id.endsWith('@newsletter') ? channelPhotoUrl(id) : client.getProfilePicUrl(id)) };
     const { photo } = await withTimeout(contactPhoto(source, key), 15000) ?? {};
     if (!photo) noPhotos.set(key, Date.now());
     return photo ?? null;

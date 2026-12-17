@@ -2119,6 +2119,20 @@ describe('the web interface: mute a /watch rule, the chat of a schedule, clear a
         assert.equal((await json('/api/show')).counts.edited, 0);
     });
 
+    test('the photo of a channel (@newsletter): served like a contact\'s, by the channel id', async () => {
+        const { chatPhoto, resetNames } = bot.src('web/data');
+        resetNames();
+        fs.mkdirSync(CONTACTS_DIR, { recursive: true });
+        const file = path.join(CONTACTS_DIR, '120363000000000777.jpg');
+        fs.writeFileSync(file, 'CHANNELJPEG');
+        try {
+            assert.equal(String(await chatPhoto('120363000000000777@newsletter')), 'CHANNELJPEG');
+            assert.equal(await chatPhoto('x@broadcast'), null, 'other kinds of id: none');
+        } finally {
+            fs.rmSync(file, { force: true });
+        }
+    });
+
     test('the cache of the home: the parts picked (media, temporary, contact photos), or everything with the confirmation; the notes stay', async () => {
         const put = (dir, name) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name), 'x'); return path.join(dir, name); };
         const media = put(MEDIA_DIR, 'cache-test.jpg');
