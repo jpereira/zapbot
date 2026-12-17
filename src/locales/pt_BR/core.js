@@ -84,8 +84,6 @@ module.exports = {
     'imap.noReply': 'sem resposta em {s}s',
     'imap.notConfigured': 'não configurado',
     'imap.notConfiguredVars': 'QRCODE_EMAIL_IMAP_HOST, QRCODE_EMAIL_SMTP_USER e _PASS não configurados no config/default.env',
-    'imap.e': ' e ',
-    'imap.folderNotFound': 'pasta {folders} não encontrada',
     'email.pause': 'SMTP em pausa por falha de autenticação anterior (mais {min} min)',
     'email.when': '📅 Quando',
     'email.number': '📱 Número',

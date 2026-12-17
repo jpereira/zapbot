@@ -117,7 +117,7 @@ src/
   schedule.js             /cron: leitura, lista e envio na hora
   notes.js              /notes: anotações, #tags (e a descrição), imagens, o PDF do -export e o -alert (aviso numa data/hora, uma vez)
   diagnostics.js        /bot -test: a bateria de testes (cache, disco, banco, WhatsApp, internet, velocidade, SMTP...)
-  imap.js               /bot -flush-email: cliente IMAP mínimo (conta e esvazia Sent e Trash)
+  imap.js               /bot -flush-email: cliente IMAP mínimo (apaga as mensagens do [ZapBot]; lê as respostas do QR)
   textCommands.js    os {/comando} e o \n no texto (o /cron e o /alias): conferidos ao criar e rodados no envio
   media.js              /get e /sticker: os argumentos do ffmpeg, o recorte da figurinha (sharp) e a prévia do link
   stickerText.js       /sticker -txt: os quadros em PNG (sharp) e o WebP animado (ffmpeg)

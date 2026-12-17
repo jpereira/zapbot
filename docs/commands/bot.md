@@ -40,7 +40,7 @@ users and the daily delivery), the versions of what it uses
 | `-flood` | `[off\|on\|<N>[/<seconds>]]`: the [flood protection](#flood-protection). Without a value, shows it; `off` turns it off; `on` brings back the defaults (3 times in 2 seconds); `N` changes the maximum and `N/S` also the interval in seconds |
 | `-passwd`, `-pw` | `<password\|off>`: owner only. Sets the password for `-login` (min. 8 characters; only the scrypt hash is stored in the database, in the `bot.login` setting). With `off`, turns login off |
 | `-login`, `-lo` | `<password>`: for outsiders, in private only. With the right password, the person goes into `bot.admins` and the owner is notified by WhatsApp and email. 5 wrong tries, 15 min blocked. The password is deleted from the message database. To revoke: `/bot -a +number` |
-| `-flush-email`, `-fe` | connects to the email IMAP (needs `QRCODE_EMAIL_IMAP_HOST`) and shows how many messages are in Sent and Trash; with `-yes` (or `-y`), deletes them all. Only the owner deletes. The other options are refused. See [Cleaning the email](#cleaning-the-email) |
+| `-flush-email`, `-fe` | connects to the email IMAP (needs `QRCODE_EMAIL_IMAP_HOST`) and shows how many bot messages (`[ZapBot]` in the subject) are in the Inbox, Sent, Drafts and Trash; with `-yes` (or `-y`), deletes only those. Only the owner deletes. The other options are refused. See [Cleaning the email](#cleaning-the-email) |
 | `-mask`, `-m` | Obfuscates phone numbers in the output of this run. E.g.: `+55219****44` |
 
 Use `/bot -list-users -mask` to show names with obfuscated phone numbers. The mask keeps the first
@@ -697,21 +697,22 @@ right then, what's wrong: full disk, slow internet, wrong SMTP password, WhatsAp
 
 ## Cleaning the email
 
-The bot sends emails (QR Code, alerts, `/cron`...) and they stay in Sent. `-flush-email` shows how
-much space that takes and cleans it.
+The bot sends emails (QR Code, alerts, `/cron`...) and they pile up in the mailbox. `-flush-email`
+counts and deletes **only the bot's**: `[ZapBot]` in the subject (the replies to them too), in the
+Inbox, Sent, Drafts and Trash. The rest of the mailbox stays.
 
 ```text
 /bot -fe
-📧 Mailbox: 128 in Sent and 14 in Trash
-💡 /bot -fe -yes to delete everything
+📧 Mailbox: 205 [ZapBot] messages (Inbox 3 · Sent 128 · Draft 74 · Trash 0)
+💡 /bot -fe -yes deletes them (only them: the rest of the mailbox stays)
 
 /bot -fe -yes
 ⏳ Cleaning the mailbox, please wait.        (edited when done)
-🧹 Mailbox cleaned: 128 in Sent and 14 in Trash (142 in total)
+🧹 Mailbox cleaned: 205 [ZapBot] messages deleted (Inbox 3 · Sent 128 · Draft 74 · Trash 0)
 ```
 
-- Without `true`, it only counts; with `true`, it deletes everything from Sent and then from Trash
-  (permanently). Only the owner deletes.
+- Without `-yes`, it only counts (read-only); with `-yes`, it deletes them for good. Only the owner
+  deletes.
 - It only works with `QRCODE_EMAIL_IMAP_HOST` in `config/default.env` (e.g.: `imap.mail.yahoo.com`); without
   it the bot warns that it isn't configured. The login is the SMTP one (`QRCODE_EMAIL_SMTP_USER` and
   `_PASS`). The connection is IMAP with SSL (port 993). It's IMAP because POP3 only sees the inbox,

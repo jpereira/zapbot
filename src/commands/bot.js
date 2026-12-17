@@ -949,7 +949,8 @@ async function reset(msg, { chatId, full: complete, sim: yes = false }) {
     await msg.reply(t('adm.bot.resetDone', { n: users, state: botState() }));
 }
 
-// -flush-email: counts the Sent and Trash messages; with -yes (-y), deletes everything (owner only)
+// -flush-email: counts the bot's messages ([ZapBot]) in the Inbox, Sent, Drafts and Trash; with -yes (-y), deletes
+// only them (owner only)
 async function cleanEmail(msg, { erase: remove }) {
     if (remove && !msg.fromMe) {
         await msg.reply(t('adm.bot.flushOwner'));
@@ -958,11 +959,11 @@ async function cleanEmail(msg, { erase: remove }) {
 
     const notice = remove ? await msg.reply(t('adm.bot.flushing')) : null;
     try {
-        const { sent, trash } = await boxes({ erase: remove });
-        printInfo(`/bot -flush-email${remove ? ' -yes' : ''}: Sent ${sent}, Trash ${trash}`);
-        const text = remove
-            ? t('adm.bot.flushed', { sent, trash, total: sent + trash })
-            : t('adm.bot.flushCount', { sent, trash });
+        const found = await boxes({ erase: remove });
+        const list = found.map(f => `${f.folder} ${f.count}`).join(' · ');
+        const total = found.reduce((sum, f) => sum + f.count, 0);
+        printInfo(`/bot -flush-email${remove ? ' -yes' : ''}: ${list}`);
+        const text = t(remove ? 'adm.bot.flushed' : 'adm.bot.flushCount', { list, total });
         await (remove ? completeNotice(msg, notice, text) : msg.reply(text));
     } catch (err) {
         const text = t('adm.bot.flushFail', { error: err.message });

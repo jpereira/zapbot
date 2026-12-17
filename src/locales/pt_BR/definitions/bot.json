@@ -292,7 +292,7 @@
         "fe"
       ],
       "values": [],
-      "desc": "Conecta no IMAP do e-mail (QRCODE_EMAIL_IMAP_HOST, com o login do SMTP) e mostra quantas mensagens há em Sent e Trash. Com -yes (-y), apaga todas as de Sent e Trash e conclui mostrando quantas foram limpas (⏳ enquanto limpa). Só o dono apaga. Sozinho: as outras opções são recusadas.",
+      "desc": "Conecta no IMAP do e-mail (QRCODE_EMAIL_IMAP_HOST, com o login do SMTP) e mostra quantas mensagens do bot ([ZapBot] no assunto) há em Inbox, Sent, Drafts e Trash. Com -yes (-y), apaga só essas (o resto da caixa fica) e conclui mostrando quantas foram limpas (⏳ enquanto limpa). Só o dono apaga. Sozinho: as outras opções são recusadas.",
       "ex": [
         "/bot -fe",
         "/bot -fe -yes"

@@ -167,7 +167,7 @@ module.exports = {
         {
             opts: ['flush-email', 'fe'],
             values: [],
-            desc: 'Connects to the email IMAP (QRCODE_EMAIL_IMAP_HOST, with the SMTP login) and shows how many messages there are in Sent and Trash. With -yes (-y), deletes all those in Sent and Trash and finishes by showing how many were cleaned (⏳ while cleaning). Only the owner deletes. Alone: the other options are refused.',
+            desc: 'Connects to the email IMAP (QRCODE_EMAIL_IMAP_HOST, with the SMTP login) and shows how many bot messages ([ZapBot] in the subject) there are in the Inbox, Sent, Drafts and Trash. With -yes (-y), deletes only those (the rest of the mailbox stays) and finishes by showing how many were cleaned (⏳ while cleaning). Only the owner deletes. Alone: the other options are refused.',
             ex: ['/bot -fe', '/bot -fe -yes'],
             cron: 'dono'
         },

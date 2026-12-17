@@ -41,7 +41,7 @@ usuários e o envio diário), as versões do que ele usa
 | `-flood` | `[off\|on\|<N>[/<segundos>]]`: a [proteção contra flood](#proteção-contra-flood). Sem valor, mostra; `off` desliga; `on` volta aos padrões (3 vezes em 2 segundos); `N` muda o máximo e `N/S` também o intervalo em segundos |
 | `-passwd`, `-pw` | `<senha\|off>`: só o dono. Define a senha do `-login` (mín. 8 caracteres; só o hash scrypt fica no banco, no setting `bot.login`). Com `off`, desliga o login |
 | `-login`, `-lo` | `<senha>`: para quem é de fora, só no privado. Com a senha certa, a pessoa entra no `bot.admins` e o dono é avisado por WhatsApp e e-mail. Erra 5 vezes, fica 15 min bloqueada. A senha é apagada do banco de mensagens. Para revogar: `/bot -a +número` |
-| `-flush-email`, `-fe` | conecta no IMAP do e-mail (precisa de `QRCODE_EMAIL_IMAP_HOST`) e mostra quantas mensagens há em Sent e Trash; com `-yes` (ou `-y`), apaga todas. Só o dono apaga. As outras opções são recusadas. Veja [Limpar o e-mail](#limpar-o-e-mail) |
+| `-flush-email`, `-fe` | conecta no IMAP do e-mail (precisa de `QRCODE_EMAIL_IMAP_HOST`) e mostra quantas mensagens do bot (`[ZapBot]` no assunto) há em Inbox, Sent, Drafts e Trash; com `-yes` (ou `-y`), apaga só essas. Só o dono apaga. As outras opções são recusadas. Veja [Limpar o e-mail](#limpar-o-e-mail) |
 | `-mask`, `-m` | Ofusca telefones na saída desta execução. Ex.: `+55219****44` |
 
 Use `/bot -list-users -mask` para exibir nomes com telefones ofuscados. A máscara mantém os cinco
@@ -690,21 +690,21 @@ hora, o que está ruim: disco cheio, internet lenta, senha do SMTP errada, Whats
 
 ## Limpar o e-mail
 
-O bot manda e-mails (QR Code, alertas, `/cron`...) e eles ficam em Sent. O `-flush-email` mostra
-quanto isso ocupa e limpa.
+O bot manda e-mails (QR Code, alertas, `/cron`...) e eles se acumulam na caixa. O `-flush-email`
+conta e apaga **só os do bot**: `[ZapBot]` no assunto (e as respostas a eles), em Inbox, Sent,
+Drafts e Trash. O resto da caixa fica.
 
 ```text
 /bot -fe
-📧 *Caixa de e-mail:* 128 em Sent e 14 em Trash
-💡 /bot -fe -yes para apagar tudo
+📧 *Caixa de e-mail:* 205 mensagens do [ZapBot] (Inbox 3 · Sent 128 · Draft 74 · Trash 0)
+💡 /bot -fe -yes apaga essas (só elas: o resto da caixa fica)
 
 /bot -fe -yes
 ⏳ Limpando a caixa de e-mail, aguarde.        (editada ao concluir)
-🧹 *E-mail limpo:* 128 em Sent e 14 em Trash (142 no total)
+🧹 *E-mail limpo:* 205 mensagens do [ZapBot] apagadas (Inbox 3 · Sent 128 · Draft 74 · Trash 0)
 ```
 
-- Sem `true`, só conta; com `true`, apaga tudo de Sent e depois de Trash (de forma definitiva). Só o
-  dono apaga.
+- Sem `-yes`, só conta (só leitura); com `-yes`, apaga de forma definitiva. Só o dono apaga.
 - Só funciona com `QRCODE_EMAIL_IMAP_HOST` no `config/default.env` (ex.: `imap.mail.yahoo.com`); sem ele o
   bot avisa que não está configurado. O login é o do SMTP (`QRCODE_EMAIL_SMTP_USER` e `_PASS`). A
   conexão é IMAP com SSL (porta 993). É IMAP porque o POP3 só vê a caixa de entrada, sem Sent nem

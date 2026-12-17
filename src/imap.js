@@ -1,5 +1,6 @@
 /*
- * Email inbox (/bot -flush-email): counts and deletes the Sent and Trash messages.
+ * Email inbox (/bot -flush-email): counts and deletes the bot's messages ([ZapBot] in the subject) in the
+ * Inbox, Sent, Drafts and Trash.
  * Minimal IMAP client over TLS (POP3 only sees the Inbox, without Sent or Trash).
  * Only works with QRCODE_EMAIL_IMAP_HOST (port 993); the login is the same as SMTP's.
  */
@@ -60,9 +61,10 @@ function open(host, port) {
     });
 }
 
-// Sent and Trash: by the \Sent/\Trash attribute (RFC 6154) or, without it, by the common name
+// Sent, Drafts and Trash: by the \Sent/\Drafts/\Trash attribute (RFC 6154) or, without it, by the common name
 const NAMES = {
     sent: /^(\[Gmail\]\/)?(Sent( Mail| Items| Messages)?|Enviados?|Itens Enviados)$/i,
+    drafts: /^(\[Gmail\]\/)?(Drafts?|Rascunhos?)$/i,
     trash: /^(\[Gmail\]\/)?(Trash|Bin|Deleted( Items| Messages)?|Lixeira|Itens Excluídos)$/i
 };
 
@@ -81,16 +83,23 @@ function findFolders(linesList) {
     return foundAlt3;
 }
 
-async function messagesIn(cmd, folder) {
-    const lines = await cmd(`STATUS ${quotes(folder)} (MESSAGES)`);
-    return Number(lines.join('\n').match(/MESSAGES (\d+)/i)?.[1] ?? 0);
+// The bot's messages: every email it sends has "[ZapBot]" in the subject (and the replies to them too)
+const MARK = '[ZapBot]';
+
+// The UIDs of the bot's messages in the folder already selected
+async function botMessages(cmd) {
+    const found = (await cmd(`UID SEARCH SUBJECT ${quotes(MARK)}`)).join(' ').match(/^\* SEARCH ?([\d ]*)/m)?.[1] ?? '';
+    return found.trim().split(/\s+/).filter(Boolean).map(Number).filter(Number.isSafeInteger);
 }
 
-async function empty(cmd, folder) {
-    await cmd(`SELECT ${quotes(folder)}`);
-    await cmd('STORE 1:* +FLAGS.SILENT (\\Deleted)');
-    await cmd('EXPUNGE');
-    await cmd('CLOSE');
+// Deletes only those UIDs: UID EXPUNGE (UIDPLUS) does not touch other messages already marked \Deleted
+async function erase(cmd, uids, uidplus) {
+    for (let i = 0; i < uids.length; i += 500) {
+        const set = uids.slice(i, i + 500).join(',');
+        await cmd(`UID STORE ${set} +FLAGS.SILENT (\\Deleted)`);
+        if (uidplus) await cmd(`UID EXPUNGE ${set}`);
+    }
+    if (!uidplus) await cmd('EXPUNGE');
 }
 
 /** Only connects and logs in (the IMAP item of /bot -test), touching nothing. */
@@ -107,36 +116,37 @@ async function check() {
 }
 
 /**
- * Connects, counts the Sent and Trash messages and, with `erase`, empties both (Sent first).
- * @returns {Promise<{sent: number, trash: number}>} how many messages there were in each
+ * Connects and counts the bot's messages ([ZapBot] in the subject) in the Inbox, Sent, Drafts and Trash (those that
+ * exist); with `erase`, deletes only them. Nothing else in the mailbox is touched.
+ * @returns {Promise<Array<{folder: string, count: number}>>} how many there were in each folder
  */
 async function boxes({ erase: remove = false } = {}) {
     if (!boxConfigured()) {
         throw new Error(t('imap.notConfiguredVars'));
     }
 
-    const { cmd, close } = await open(process.env.QRCODE_EMAIL_IMAP_HOST.trim(), 993);
+    const { cmd, close } = await module.exports.open(process.env.QRCODE_EMAIL_IMAP_HOST.trim(), 993);
     try {
         await cmd(`LOGIN ${quotes(process.env.QRCODE_EMAIL_SMTP_USER)} ${quotes(process.env.QRCODE_EMAIL_SMTP_PASS)}`);
+        const uidplus = /\bUIDPLUS\b/i.test((await cmd('CAPABILITY')).join(' '));
         const folders = findFolders(await cmd('LIST "" "*"'));
-        if (!folders.sent || !folders.trash) {
-            throw new Error(t('imap.folderNotFound', { folders: [!folders.sent && 'Sent', !folders.trash && 'Trash'].filter(Boolean).join(t('imap.e')) }));
-        }
-
-        const sent = await messagesIn(cmd, folders.sent);
-        const trash = await messagesIn(cmd, folders.trash);
-        if (remove) {
-            if (sent) await empty(cmd, folders.sent);
-            if (trash) await empty(cmd, folders.trash);
+        const result = [];
+        for (const folder of ['INBOX', folders.sent, folders.drafts, folders.trash].filter(Boolean)) {
+            await cmd(`${remove ? 'SELECT' : 'EXAMINE'} ${quotes(folder)}`);
+            const uids = await botMessages(cmd);
+            if (remove && uids.length) await erase(cmd, uids, uidplus);
+            await cmd('CLOSE');
+            result.push({ folder: folder === 'INBOX' ? 'Inbox' : folder, count: uids.length });
         }
         await cmd('LOGOUT').catch(() => {});
-        return { sent, trash };
+        return result;
     } finally {
         close();
     }
 }
 
 module.exports = {
+    open,
     findFolders,
     boxConfigured,
     boxes,
