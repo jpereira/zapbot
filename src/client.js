@@ -69,6 +69,25 @@ function sendToSelf(message, attempt) {
     });
 }
 
+/*
+ * The same notice to every bot admin (bot.admins) in their private chat, besides the bot's own account: the
+ * admins also learn when the bot starts or reconnects. A number without WhatsApp or a send that fails only goes
+ * to the log; the others still get it.
+ */
+async function messageToAdmins(message) {
+    const { getSetting } = require('./settings');
+    const own = phoneBotJid().split('@')[0];
+    for (const phone of getSetting('bot.admins').filter(p => p !== own)) {
+        const wid = await client.getNumberId(phone).catch(() => null);
+        if (!wid) {
+            printError(`messageToAdmins: ${maskPhones(phone)} is not on WhatsApp`);
+            continue;
+        }
+        await client.sendMessage(wid._serialized, message)
+            .catch(err => printError(`messageToAdmins: ${maskPhones(phone)} failed:`, err.message));
+    }
+}
+
 async function sendWaitingToSelf() {
     for (const { message, at } of waitingToSelf.splice(0)) {
         if (Date.now() - at <= SELF_WAIT_MS) await messageToSelf(message);
@@ -339,6 +358,7 @@ function marksStartCleanup() {
 
 module.exports = {
     client,
+    messageToAdmins,
     sendWaitingToSelf,
     completeNotice,
     botConsumeSending,

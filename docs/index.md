@@ -447,8 +447,9 @@ Where to start:
   `/tmp/zapbot-heartbeat.json`; Docker's `HEALTHCHECK` marks the container as `unhealthy` if the
   file stops being updated. See [Container health](operation.md#container-health-heartbeat).
 - **Startup notice**: when it's ready, the bot sends
-  `🤖 ZapBot <version> (git+<commit>/<tag or HEAD>) started.` to `PHONE_NUMBER` (the commit is
-  the one of the code that's running; see [`/version`](commands/version.md)).
+  `🤖 ZapBot <version> (git+<commit>/<tag or HEAD>) started.` to `PHONE_NUMBER` and to each
+  admin (`bot.admins`), in their private chat (the commit is the one of the code that's running; see
+  [`/version`](commands/version.md)).
 - **Email alerts**: crash, outage, reconnection, authentication failure and other events also go by
   email, through the same SMTP as the QR Code (see [Email alerts](emails.md#email-alerts)).
   Enabled by default (setting `zapbot.email.alerts`).

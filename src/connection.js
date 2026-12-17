@@ -6,7 +6,7 @@ const qrcode = require('qrcode');
 const qrcodeTerminal = require('qrcode-terminal');
 
 const { state } = require('./state');
-const { client, messageToSelf, sendWaitingToSelf } = require('./client');
+const { client, messageToAdmins, messageToSelf, sendWaitingToSelf } = require('./client');
 const { dbReady } = require('./db');
 const { fillMentionsOld } = require('./mentions');
 const { t } = require('./i18n');
@@ -611,9 +611,12 @@ client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
     printSuccess(`🤖 ZapBot ${versionWithCommit()} ready! Reporting to ${process.env.PHONE_NUMBER}`);
     const { isWebRunning, webUrl } = require('./web/server'); // here: it loads the client and the database, like this file
     const web = isWebRunning() ? `\n${t('connection.web', { url: webUrl() })}${require('./web/alert').logOnlyNotice()}` : '';
-    messageToSelf(`${t('connection.initialized', { version: versionWithCommit(), notices })}${web}`)
+    const initialized = `${t('connection.initialized', { version: versionWithCommit(), notices })}${web}`;
+    messageToSelf(initialized)
         // then the notices that came while it was not ready (an access to the web page during the boot)
-        .then(() => sendWaitingToSelf());
+        .then(() => sendWaitingToSelf())
+        // and the same notice to the admins (bot.admins), in their private chat
+        .then(() => messageToAdmins(initialized));
 
     alertPerEmail({ key: jaStayedReady ? 'connection.reconnectedTitle' : 'connection.startedTitle' },
         [jaStayedReady ? (dropReason ? t('connection.connectedAgainOutage', { reason: dropReason }) : t('connection.connectedAgain')) : t('connection.connected'),

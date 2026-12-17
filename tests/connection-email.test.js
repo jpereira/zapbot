@@ -84,7 +84,17 @@ describe('eventos de conexão', () => {
         assert.match(emails[0].text, /Conectado ao WhatsApp\.\nSó você \(e os admins\) usa comandos/);
 
         bot.state.lastOutage = 'NAVIGATION';
+        // the admins get the same notice in their private chat (the bot's own number, if listed, only once)
+        const ADMIN = '5521977776666';
+        bot.createContact(`${ADMIN}@c.us`, 'Admin');
+        await bot.setSetting('bot.admins', [ADMIN, process.env.PHONE_NUMBER, '5521911110000']);
+        bot.client.sent.length = 0;
         await emit('ready');
+        for (let i = 0; i < 50 && !bot.logs.some(l => /messageToAdmins/.test(l)); i++) await new Promise(setImmediate);
+        assert.deepEqual(bot.client.sent.map(s => s.chatId), [`${process.env.PHONE_NUMBER}@c.us`, `${ADMIN}@c.us`]);
+        assert.equal(bot.client.sent[1].content, bot.client.sent[0].content);
+        assert.ok(bot.logs.some(l => /messageToAdmins: .* is not on WhatsApp/.test(l)), 'a number without WhatsApp only goes to the log');
+        await bot.setSetting('bot.admins', []);
         assert.match(emails[1].subject, /🔄 Reconectado/);
         assert.match(emails[1].text, /a queda foi: NAVIGATION/);
         assert.equal(bot.state.lastOutage, null);
