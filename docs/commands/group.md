@@ -28,9 +28,10 @@ and standalone commands remain available.
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /group` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). **Shows and changes the group** where
-you typed it: name, description, photo and who can send messages, edit the info and add people. To change
-anything, **your account has to be an admin of the group**. The invite link is in [`/invite`](invite.md).
+In a group, or in your private chat with the group first (`/group /Family/ ...`, as in the section below).
+**Shows and changes the group** where you typed it: name, description, photo and who can send messages, edit
+the info and add people. To change anything, **your account has to be an admin of the group**. The invite link
+is in [`/invite`](invite.md).
 
 | Option | Value | Description |
 |---|---|---|

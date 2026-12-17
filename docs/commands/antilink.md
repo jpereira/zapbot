@@ -3,10 +3,10 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /antilink` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). **Deletes the links** sent by people
-who are not admins of the group. It is configured per group and is **off by default**. For the bot to delete
-other people's messages, **your account has to be an admin of the group**; without it, the links stay (and
-`/antilink` warns about it).
+In a group, or in your private chat with the group first (`/antilink /Family/ ...`, as in
+[`/group`](group.md#from-the-private-chat)). **Deletes the links** sent by people who are not admins of the
+group. It is configured per group and is **off by default**. For the bot to delete other people's messages,
+**your account has to be an admin of the group**; without it, the links stay (and `/antilink` warns about it).
 
 ```text
 /antilink [-off|-delete|-warn|-remove] [-allow <domain>] [-deny <domain>]

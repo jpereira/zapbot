@@ -1,7 +1,7 @@
 /*
  * /invite command: the group invite link (the bot must be an admin of it).
- *   /invite        → o link current
- *   /invite -revoke → invalida o link current e gera outro
+ *   /invite         → the current link
+ *   /invite -revoke → invalidates the current link and makes a new one
  */
 
 const { t } = require('../i18n');

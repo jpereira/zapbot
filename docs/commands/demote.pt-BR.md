@@ -3,8 +3,9 @@
 Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /demote` ([Delegando](index.md#delegando-um-comando-admin)).
 
-Só em grupos (fora deles responde `Apenas utilizado dentro de grupos.`). Tira o admin de pessoas do grupo. O bot é a
-sua conta, então **a sua conta precisa ser admin do grupo**; senão o bot avisa e não muda nada.
+Num grupo, ou no seu privado com o grupo primeiro (`/demote /Família/ ...`, como em
+[`/group`](group.md#pelo-privado)). Tira o admin de pessoas do grupo. O bot é a sua conta, então **a sua conta
+precisa ser admin do grupo**; senão o bot avisa e não muda nada.
 
 ```text
 /demote [/contato/|@menção|+número]...

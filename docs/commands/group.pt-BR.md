@@ -29,10 +29,10 @@ de `/group` e os comandos avulsos continuam disponíveis.
 Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /group` ([Delegando](index.md#delegando-um-comando-admin)).
 
-Só em grupos (fora deles responde `Só utilizável dentro de grupos.`). **Mostra e muda o grupo** onde você
-digitou: nome, descrição, foto e quem pode mandar mensagem, editar as informações e adicionar pessoas. Para
-mudar qualquer coisa, **a sua conta precisa ser admin do grupo**. O link de convite está no
-[`/invite`](invite.md).
+Num grupo, ou no seu privado com o grupo primeiro (`/group /Família/ ...`, como em a seção abaixo). **Mostra e
+muda o grupo** onde você digitou: nome, descrição, foto e quem pode mandar mensagem, editar as informações e
+adicionar pessoas. Para mudar qualquer coisa, **a sua conta precisa ser admin do grupo**. O link de convite
+está no [`/invite`](invite.md).
 
 | Opção | Valor | Descrição |
 |---|---|---|

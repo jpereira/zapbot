@@ -3,9 +3,9 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /demote` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). Removes the admin of people in the group. The bot is
-your account, so **your account has to be an admin of the group**; otherwise the bot says so and
-changes nothing.
+In a group, or in your private chat with the group first (`/demote /Family/ ...`, as in
+[`/group`](group.md#from-the-private-chat)). Removes the admin of people in the group. The bot is your
+account, so **your account has to be an admin of the group**; otherwise the bot says so and changes nothing.
 
 ```text
 /demote [/contact/|@mention|+number]...

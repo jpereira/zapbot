@@ -3,10 +3,11 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /antibadword` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). **Deletes the messages** from people who
-are not admins of the group that have a word (or phrase) from the group's list. It is configured per group
-and is **off by default**. For the bot to delete other people's messages, **your account has to be an admin
-of the group**; without it, the messages stay (and `/antibadword` warns about it).
+In a group, or in your private chat with the group first (`/antibadword /Family/ ...`, as in
+[`/group`](group.md#from-the-private-chat)). **Deletes the messages** from people who are not admins of the
+group that have a word (or phrase) from the group's list. It is configured per group and is **off by
+default**. For the bot to delete other people's messages, **your account has to be an admin of the group**;
+without it, the messages stay (and `/antibadword` warns about it).
 
 ```text
 /antibadword [-off|-delete|-warn|-remove] [-add <word>] [-rm <word>] [-list]

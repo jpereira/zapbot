@@ -3,10 +3,10 @@
 Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /warn` ([Delegando](index.md#delegando-um-comando-admin)).
 
-Só em grupos (fora deles responde `Só utilizável dentro de grupos.`). Soma um **aviso** a alguém do grupo,
-com um motivo se quiser. Quando a pessoa chega no limite (setting `warn.max`, **3** por padrão), o bot a
-**remove** do grupo e zera a contagem. Para remover, **a sua conta precisa ser admin do grupo**; senão o bot
-avisa e diz que não conseguiu remover.
+Num grupo, ou no seu privado com o grupo primeiro (`/warn /Família/ ...`, como em
+[`/group`](group.md#pelo-privado)). Soma um **aviso** a alguém do grupo, com um motivo se quiser. Quando a
+pessoa chega no limite (setting `warn.max`, **3** por padrão), o bot a **remove** do grupo e zera a contagem.
+Para remover, **a sua conta precisa ser admin do grupo**; senão o bot avisa e diz que não conseguiu remover.
 
 ```text
 /warn [/contato/|@menção|+número] [motivo]

@@ -3,10 +3,11 @@
 Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /antitag` ([Delegando](index.md#delegando-um-comando-admin)).
 
-Só em grupos (fora deles responde `Só utilizável dentro de grupos.`). **Apaga as mensagens** de quem não é
-admin do grupo que marcam muita gente de uma vez, o abuso de "marcar todo mundo". É configurado por grupo e
-vem **desligado**. Para o bot apagar mensagens dos outros, **a sua conta precisa ser admin do grupo**; sem
-isso as mensagens ficam (e o `/antitag` avisa).
+Num grupo, ou no seu privado com o grupo primeiro (`/antitag /Família/ ...`, como em
+[`/group`](group.md#pelo-privado)). **Apaga as mensagens** de quem não é admin do grupo que marcam muita gente
+de uma vez, o abuso de "marcar todo mundo". É configurado por grupo e vem **desligado**. Para o bot apagar
+mensagens dos outros, **a sua conta precisa ser admin do grupo**; sem isso as mensagens ficam (e o `/antitag`
+avisa).
 
 ```text
 /antitag [-off|-delete|-warn|-remove] [-min <n>]

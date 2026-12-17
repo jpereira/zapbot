@@ -3,9 +3,10 @@
 Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /antilink` ([Delegando](index.md#delegando-um-comando-admin)).
 
-Só em grupos (fora deles responde `Só utilizável dentro de grupos.`). **Apaga os links** mandados por quem
-não é admin do grupo. Fica configurado por grupo e vem **desligado**. Para o bot apagar a mensagem dos
-outros, **a sua conta precisa ser admin do grupo**; sem isso os links ficam (e o `/antilink` avisa).
+Num grupo, ou no seu privado com o grupo primeiro (`/antilink /Família/ ...`, como em
+[`/group`](group.md#pelo-privado)). **Apaga os links** mandados por quem não é admin do grupo. Fica
+configurado por grupo e vem **desligado**. Para o bot apagar a mensagem dos outros, **a sua conta precisa ser
+admin do grupo**; sem isso os links ficam (e o `/antilink` avisa).
 
 ```text
 /antilink [-off|-delete|-warn|-remove] [-allow <domínio>] [-deny <domínio>]

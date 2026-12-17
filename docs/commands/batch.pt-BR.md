@@ -104,4 +104,5 @@ Com `-dry` (ou `-d`), nada roda; ele só mostra como separou:
   (ex.: `/ascii`) sai inteira, numa mensagem à parte depois do resumo.
 - Cada bloco leva só o texto dele: uma mídia ou a mensagem respondida do `/batch` não passam para os
   comandos de dentro.
-- Máximo de 50 blocos; `/batch` dentro de `/batch` é recusado.
+- Máximo de 50 blocos; um `/batch` ou [`/for`](for.md) dentro de um `/batch` é recusado,
+  também numa etapa de pipe ou num alias.

@@ -3,10 +3,11 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /antitag` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). **Deletes the messages** from people who
-are not admins of the group that tag lots of people at once, the "tag everyone" abuse. It is configured per
-group and is **off by default**. For the bot to delete other people's messages, **your account has to be an
-admin of the group**; without it, the messages stay (and `/antitag` warns about it).
+In a group, or in your private chat with the group first (`/antitag /Family/ ...`, as in
+[`/group`](group.md#from-the-private-chat)). **Deletes the messages** from people who are not admins of the
+group that tag lots of people at once, the "tag everyone" abuse. It is configured per group and is **off by
+default**. For the bot to delete other people's messages, **your account has to be an admin of the group**;
+without it, the messages stay (and `/antitag` warns about it).
 
 ```text
 /antitag [-off|-delete|-warn|-remove] [-min <n>]

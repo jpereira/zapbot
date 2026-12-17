@@ -3,10 +3,10 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /goodbye` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). The message the bot sends in
-private to whoever leaves the group (or is removed): it doesn't go to the group, the person is no
-longer there. It is **per group**, and it only exists where you turned it on. See
-also [`/welcome`](welcome.md).
+In a group, or in your private chat with the group first (`/goodbye /Family/ ...`, as in
+[`/group`](group.md#from-the-private-chat)). The message the bot sends in private to whoever leaves the group
+(or is removed): it doesn't go to the group, the person is no longer there. It is **per group**, and it only
+exists where you turned it on. See also [`/welcome`](welcome.md).
 
 ```text
 /goodbye [-on|-off|-test|-t] [<text>]

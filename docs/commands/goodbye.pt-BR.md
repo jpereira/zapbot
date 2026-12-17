@@ -3,9 +3,10 @@
 Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /goodbye` ([Delegando](index.md#delegando-um-comando-admin)).
 
-Só em grupos (fora deles responde `Apenas utilizado dentro de grupos.`). A mensagem que o bot manda
-no privado de quem sai do grupo (ou é removido): não vai para o grupo, a pessoa já não está lá. Vale **por grupo**, e só existe onde você ligou. Veja também
-[`/welcome`](welcome.md).
+Num grupo, ou no seu privado com o grupo primeiro (`/goodbye /Família/ ...`, como em
+[`/group`](group.md#pelo-privado)). A mensagem que o bot manda no privado de quem sai do grupo (ou é
+removido): não vai para o grupo, a pessoa já não está lá. Vale **por grupo**, e só existe onde você ligou.
+Veja também [`/welcome`](welcome.md).
 
 ```text
 /goodbye [-on|-off|-test|-t] [<texto>]

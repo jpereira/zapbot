@@ -3,9 +3,10 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /welcome` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). The message the bot sends in
-the group when someone joins (by invite link or added by an admin). It is **per group**, and it only exists where you turned it on. See
-also [`/goodbye`](goodbye.md).
+In a group, or in your private chat with the group first (`/welcome /Family/ ...`, as in
+[`/group`](group.md#from-the-private-chat)). The message the bot sends in the group when someone joins (by
+invite link or added by an admin). It is **per group**, and it only exists where you turned it on. See also
+[`/goodbye`](goodbye.md).
 
 ```text
 /welcome [-on|-off|-test|-t] [<text>]

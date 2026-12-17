@@ -3,9 +3,9 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /members` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`): lists the members, one
-per line as `+number - name`, with 👑 owner and ⭐ admin. A number WhatsApp hides shows as
-`(hidden number)`; a contact it can't name, as `Unknown`.
+In a group, or in your private chat with the group first (`/members /Family/`, as in
+[`/group`](group.md#from-the-private-chat)): lists the members, one per line as `+number - name`, with 👑 owner
+and ⭐ admin. A number WhatsApp hides shows as `(hidden number)`; a contact it can't name, as `Unknown`.
 
 ```text
 /members

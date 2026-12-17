@@ -3,10 +3,10 @@
 Role `admin`: só você e os admins extras. Você ou um admin libera a uma pessoa ou grupo com
 `/bot +u +cmd /antibadword` ([Delegando](index.md#delegando-um-comando-admin)).
 
-Só em grupos (fora deles responde `Só utilizável dentro de grupos.`). **Apaga as mensagens** de quem não é
-admin do grupo que têm uma palavra (ou frase) da lista do grupo. É configurado por grupo e vem
-**desligado**. Para o bot apagar mensagens dos outros, **a sua conta precisa ser admin do grupo**; sem isso
-as mensagens ficam (e o `/antibadword` avisa).
+Num grupo, ou no seu privado com o grupo primeiro (`/antibadword /Família/ ...`, como em
+[`/group`](group.md#pelo-privado)). **Apaga as mensagens** de quem não é admin do grupo que têm uma palavra
+(ou frase) da lista do grupo. É configurado por grupo e vem **desligado**. Para o bot apagar mensagens dos
+outros, **a sua conta precisa ser admin do grupo**; sem isso as mensagens ficam (e o `/antibadword` avisa).
 
 ```text
 /antibadword [-off|-delete|-warn|-remove] [-add <palavra>] [-rm <palavra>] [-list]

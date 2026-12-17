@@ -3,10 +3,11 @@
 Role `admin`: only you and the extra admins. You or an admin can grant it to a person or group with
 `/bot +u +cmd /warn` ([Delegating](index.md#delegating-an-admin-command)).
 
-Groups only (anywhere else it replies `Only usable inside groups.`). Adds a **warning** to someone in the
-group, with a reason if you want. When the person reaches the limit (setting `warn.max`, **3** by
-default), the bot **removes them** from the group and zeroes the count. To remove, **your account has to be
-an admin of the group**; otherwise the bot warns and says it could not remove.
+In a group, or in your private chat with the group first (`/warn /Family/ ...`, as in
+[`/group`](group.md#from-the-private-chat)). Adds a **warning** to someone in the group, with a reason if you
+want. When the person reaches the limit (setting `warn.max`, **3** by default), the bot **removes them** from
+the group and zeroes the count. To remove, **your account has to be an admin of the group**; otherwise the bot
+warns and says it could not remove.
 
 ```text
 /warn [/contact/|@mention|+number] [reason]
