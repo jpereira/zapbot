@@ -175,7 +175,7 @@ Dollar price!
   gets an error on creation.
 - The command is checked on creation (and on `-edit`): one that doesn't exist or doesn't run in
   `/cron` gives an error right away, not at send time.
-- If the command fails at send time, the message goes out anyway, with `⚠️ /crypto falhou` in its
+- If the command fails at send time, the message goes out anyway, with `⚠️ /crypto failed` in its
   place (that text is the same in both languages).
 - Outside the braces, nothing runs: a text that starts with `/` is still just text.
 

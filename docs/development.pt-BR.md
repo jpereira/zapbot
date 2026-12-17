@@ -96,7 +96,7 @@ src/
   settings.js           SETTINGS_SCHEMA, getSetting/setSetting e a validação dos valores persistidos
   botConfig.js          os comandos (src/commands/commands.js) carregados e conferidos no boot
   roles.js              os roles dos comandos (USER, ADMIN, OWNER) e o mais restrito de vários
-  execute.js           o que todo comando faz antes do handler: ler as opções, o que cada um pode (role e outrosChats) e o contexto
+  execute.js           o que todo comando faz antes do handler: ler as opções, o que cada um pode (role e otherChats) e o contexto
   client.js            cliente do whatsapp-web.js, a marca dos envios do bot e o concluirAviso (o "Processando…" ou a pergunta viram a conclusão)
   connection.js            QR Code, eventos de conexão, reinício e watchdog
   backup.js             backup do banco (/backup): criação, diário, retenção e restauração
@@ -409,19 +409,19 @@ Cada entrada segue este formato:
         { opts: ['audio', 'a'], values: [], desc: '...' },                // flag
         { opts: ['startSec', 'ss'], values: ['<time>'], desc: '...' },   // opção com valor
         { argv: ['<url>'], desc: '...' },                                 // argumento posicional (só doc)
-        { opts: ['a'], sinais: ['+', '-'], values: ['[x]'], desc: '...' }, // par +a/-a numa linha (só doc)
+        { opts: ['a'], signs: ['+', '-'], values: ['[x]'], desc: '...' }, // par +a/-a numa linha (só doc)
         { opts: ['add'], values: ['<x>'], desc: '...', cron: false },      // opcional; não roda num {/comando} do /cron
         { opts: ['flush'], desc: '...', role: OWNER },                     // opcional; só o dono, mesmo delegado
-        { opts: ['chat'], values: ['<x>'], desc: '...', outrosChats: true } // opcional; só o chat atual para quem recebeu
+        { opts: ['chat'], values: ['<x>'], desc: '...', otherChats: true } // opcional; só o chat atual para quem recebeu
     ],
-    estrito: true,                     // opcional; opção desconhecida é erro (em vez de ir para o argv)
-                                       // ('primeira': só a PRIMEIRA palavra desconhecida, como /gpt -price)
+    strict: true,                      // opcional; opção desconhecida é erro (em vez de ir para o argv)
+                                       // ('first': só a PRIMEIRA palavra desconhecida, como /gpt -price)
     mask: true,                        // opcional; aceita o -mask (telefones ofuscados na saída)
-    digitando: false,                  // opcional; sem o "digitando..." (para os que respondem na hora)
-    argumentosLivres: true,            // opcional; o resto é texto livre, sem ler opções (/alias, /batch)
+    typing: false,                     // opcional; sem o "digitando..." (para os que respondem na hora)
+    freeArguments: true,               // opcional; o resto é texto livre, sem ler opções (/alias, /batch)
     cron: true,                        // opcional; true = roda num {/comando} do texto do /cron
     role: USER,                        // o nível mínimo: USER, ADMIN (admins e o dono) ou OWNER (só o dono)
-    delegavel: true,                   // opcional; num ADMIN, o dono pode liberar a um usuário (/bot +cmd)
+    isDelegable: true,                 // opcional; num ADMIN, o dono pode liberar a um usuário (/bot +cmd)
     disabled: false                    // opcional; true = o bot ignora o comando
 }
 ```
@@ -433,25 +433,25 @@ Cada entrada segue este formato:
   se quem cria o item for o dono (o `/bot -flush-email`).
 - `role` é o nível mínimo de quem usa, e as pessoas têm o mesmo nome (`src/roles.js`): `OWNER` (o
   dono, a conta pareada ao bot), `ADMIN` (os do `bot.admins`, `/bot +a`) e `USER` (os do
-  `bot.users`, `/bot +u`). Um comando `ADMIN` com `delegavel: true` o dono ainda pode liberar a um
+  `bot.users`, `/bot +u`). Um comando `ADMIN` com `isDelegable: true` o dono ainda pode liberar a um
   usuário com o `/bot +cmd`; sem a marca, só admins e o dono usam. Um atalho do `/alias` ou o `/me`
   com vários `{/comando}` fica com o role mais alto dos alvos. Veja
   [Permissões](commands/index.md#permissões-role).
 - Duas marcas no `cmd_opts` dizem o que um usuário que recebeu o comando não faz, conferidas em
   `src/execute.js` antes do handler (e também dentro de um `{/comando}`): `role: ADMIN` (a opção
   exige este nível, ou `OWNER`: trocar o modelo do `/gpt`, apagar dados...) e
-  `outrosChats: true` (a opção, ou o argumento `{ argv }`, olha outros chats). A resposta é a mesma
+  `otherChats: true` (a opção, ou o argumento `{ argv }`, olha outros chats). A resposta é a mesma
   em todos: `⛔ Apenas o dono do bot (ou um admin) pode ...`. A tabela da doc sai dessas marcas:
   `node scripts/generate-docs.js` (o teste confere se está atualizada).
-- Todo comando digitado mostra o "digitando..." enquanto roda (`comDigitando`, no
+- Todo comando digitado mostra o "digitando..." enquanto roda (`withTyping`, no
   `src/execute.js`): vários baixam, consultam ou perguntam ao ChatGPT, e sem isso o chat parece
   parado. O aviso é reenviado a cada 3 s até o comando acabar, porque uma resposta do meio (o
-  "⏳ Limpando a caixa de e-mail..." do `/bot -fe true`) o apaga. `digitando: false` desliga nos que respondem na hora
+  "⏳ Limpando a caixa de e-mail..." do `/bot -fe true`) o apaga. `typing: false` desliga nos que respondem na hora
   (`/ping`, `/help`...).
 - `{ argv: ['-N'], numero: true }` faz o parser ler o `-10` como `opts.numero` (o 1º; um segundo é
-  desconhecido), em vez de mandá-lo para o `argv`. Com `estrito: true`, uma opção desconhecida
+  desconhecido), em vez de mandá-lo para o `argv`. Com `strict: true`, uma opção desconhecida
   não chega ao handler: o `execute.js` responde `❌ Opção desconhecida: -x` com a sintaxe. Com
-  `estrito: 'primeira'` (`/gpt`, `/tldr` e `/draw`), só a **primeira** palavra desconhecida que parece uma
+  `strict: 'first'` (`/gpt`, `/tldr` e `/draw`), só a **primeira** palavra desconhecida que parece uma
   opção (`/gpt -price`) é recusada, com a dica de usar o `-h` em vez da sintaxe; as outras fazem parte
   do texto.
 - Alterar `help`, `usage`, `aliases`, descrições, `role` ou `disabled` não exige código: basta
@@ -468,18 +468,18 @@ Cada entrada segue este formato:
     ficam juntos; senão, a frase vai embaixo do nome;
   - o `ex` do comando vem no fim, no máximo 3, um por linha (`Ex: /defi` e, abaixo, os outros); sem `ex`
     no comando, usa os das opções.
-- `sinais: ['+', '-']` mostra o par numa linha só no `-h` (`+a, -a`), em vez do `-a` em Opções e
+- `signs: ['+', '-']` mostra o par numa linha só no `-h` (`+a, -a`), em vez do `-a` em Opções e
   do `+a` em Argumentos, longe um do outro. O parser continua lendo só o `-a`: o `+a` chega em
   `argv`, e o handler trata (como o `/bot +a`).
-- `protocolos` (no comando) dá uma ajuda para cada protocolo, como no `/defi`:
-  `{ orca: { nome: 'Orca', usage: '...', help: '...' } }`, e cada opção diz de quais é
-  (`protocolos: ['orca']`; sem a lista, vale para todos). O `/defi orca -help` (ou
+- `protocols` (no comando) dá uma ajuda para cada protocolo, como no `/defi`:
+  `{ orca: { name: 'Orca', usage: '...', help: '...' } }`, e cada opção diz de quais é
+  (`protocols: ['orca']`; sem a lista, vale para todos). O `/defi orca -help` (ou
   `/help defi orca`) mostra o `usage` e o `help` do protocolo e só as opções que valem nele; o
   `/defi -help` mostra todas, agrupadas (` > Orca`, ` > Project X e Morpho`, ` > Todos`).
 - Os textos (`usage`, `help` e `desc`) aceitam template string com as constantes de
   `src/constants.js` (`` `... em ${CACHE_DIR}` ``): a ajuda mostra o caminho real (ex.: o `/cache -h`).
 - Uma opção igual em mais de um comando vira uma constante em `definitions/_options.js`
-  (`OPCAO_ALERTA_TO`, do `/stocks` e do `/crypto`), para a descrição ficar num lugar só.
+  (`OPTION_ALERT_TO`, do `/stocks` e do `/crypto`), para a descrição ficar num lugar só.
 - Com `disabled: true` o comando não é carregado: o bot não responde a ele nem aos aliases, e ele
   some do `/help`. No boot aparece nos logs `Disabled N callers (...)`. Para desativar sem rebuild,
   use o setting `commands.disabled` (`/set commands.disabled noffa`).

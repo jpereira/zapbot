@@ -765,7 +765,7 @@ also warns when there's a new version of `yt-dlp` and `whatsapp-web.js`.
   [GitHub](https://github.com/wwebjs/whatsapp-web.js/releases). Since the bot uses a pinned commit of
   `main` (in `package.json`), the new commits on `main` after it also show up. The lookups are cached
   for 6 h; without internet (or with the API down), the line comes out without the note. To update
-  `yt-dlp`, rebuild the image (`docker compose build --no-cache zapbot`).
+  `yt-dlp`, change `YT_DLP_VERSION` in `docker/app/Dockerfile` and rebuild the image.
 - A program that doesn't respond in 5 s (or doesn't exist, like `yt-dlp` outside Docker) shows up as
   _not found_.
 - **Load** is the average number of processes in the system queue over 1, 5 and 15 minutes.

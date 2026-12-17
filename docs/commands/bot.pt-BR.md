@@ -758,7 +758,7 @@ problema. Ele também avisa quando há versão nova do `yt-dlp` e do `whatsapp-w
   [GitHub](https://github.com/wwebjs/whatsapp-web.js/releases). Como o bot usa um commit fixado do
   `main` (no `package.json`), aparecem também os commits novos do `main` depois dele. As consultas
   ficam guardadas por 6 h; sem internet (ou com a API fora do ar), a linha sai sem a nota. Para
-  atualizar o `yt-dlp`, refaça a imagem (`docker compose build --no-cache zapbot`).
+  atualizar o `yt-dlp`, troque o `YT_DLP_VERSION` no `docker/app/Dockerfile` e refaça a imagem.
 - Um programa que não responde em 5 s (ou não existe, como o `yt-dlp` fora do Docker) aparece como
   _não encontrado_.
 - **Carga** é a média de processos na fila do sistema em 1, 5 e 15 minutos.

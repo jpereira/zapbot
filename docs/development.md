@@ -96,7 +96,7 @@ src/
   settings.js           SETTINGS_SCHEMA, getSetting/setSetting and validation of persisted values
   botConfig.js          the commands (src/commands/commands.js) loaded and checked at boot
   roles.js              the command roles (USER, ADMIN, OWNER) and the most restrictive of several
-  execute.js           what every command does before the handler: read the options, what each one can do (role and outrosChats) and the context
+  execute.js           what every command does before the handler: read the options, what each one can do (role and otherChats) and the context
   client.js            whatsapp-web.js client, the mark on the bot's sent messages and concluirAviso (the "Processing…" notice or the question becomes the conclusion)
   connection.js            QR Code, connection events, restart and watchdog
   backup.js             database backup (/backup): creation, daily, retention and restore
@@ -413,19 +413,19 @@ loop back). Each entry follows this format:
         { opts: ['audio', 'a'], values: [], desc: '...' },                // flag
         { opts: ['startSec', 'ss'], values: ['<time>'], desc: '...' },   // option with a value
         { argv: ['<url>'], desc: '...' },                                 // positional argument (doc only)
-        { opts: ['a'], sinais: ['+', '-'], values: ['[x]'], desc: '...' }, // +a/-a pair on one line (doc only)
+        { opts: ['a'], signs: ['+', '-'], values: ['[x]'], desc: '...' }, // +a/-a pair on one line (doc only)
         { opts: ['add'], values: ['<x>'], desc: '...', cron: false },      // optional; doesn't run in a /cron {/command}
         { opts: ['flush'], desc: '...', role: OWNER },                     // optional; owner only, even if delegated
-        { opts: ['chat'], values: ['<x>'], desc: '...', outrosChats: true } // optional; only the current chat for whoever received it
+        { opts: ['chat'], values: ['<x>'], desc: '...', otherChats: true } // optional; only the current chat for whoever received it
     ],
-    estrito: true,                     // optional; unknown option is an error (instead of going to argv)
-                                       // ('primeira': only an unknown FIRST word, like /gpt -price)
+    strict: true,                      // optional; unknown option is an error (instead of going to argv)
+                                       // ('first': only an unknown FIRST word, like /gpt -price)
     mask: true,                        // optional; accepts -mask (obfuscated phone numbers in the output)
-    digitando: false,                  // optional; no "typing..." (for the ones that reply right away)
-    argumentosLivres: true,            // optional; the rest is free text, no options read (/alias, /batch)
+    typing: false,                     // optional; no "typing..." (for the ones that reply right away)
+    freeArguments: true,               // optional; the rest is free text, no options read (/alias, /batch)
     cron: true,                        // optional; true = runs in a {/command} in the /cron text
     role: USER,                        // the minimum level: USER, ADMIN (admins and the owner) or OWNER (owner only)
-    delegavel: true,                   // optional; on an ADMIN, the owner can grant it to a user (/bot +cmd)
+    isDelegable: true,                 // optional; on an ADMIN, the owner can grant it to a user (/bot +cmd)
     disabled: false                    // optional; true = the bot ignores the command
 }
 ```
@@ -438,25 +438,25 @@ loop back). Each entry follows this format:
   creates the item is the owner (`/bot -flush-email`).
 - `role` is the minimum level of whoever uses it, and people have the same names (`src/roles.js`):
   `OWNER` (the owner, the account paired to the bot), `ADMIN` (the ones in `bot.admins`, `/bot +a`)
-  and `USER` (the ones in `bot.users`, `/bot +u`). An `ADMIN` command with `delegavel: true` can
+  and `USER` (the ones in `bot.users`, `/bot +u`). An `ADMIN` command with `isDelegable: true` can
   still be granted by the owner to a user with `/bot +cmd`; without the mark, only admins and the
   owner use it. An `/alias` shortcut or `/me` with several `{/command}` gets the highest role among
   the targets. See [Permissions](commands/index.md#permissions-role).
 - Two marks in `cmd_opts` say what a user who was granted the command can't do, checked in
   `src/execute.js` before the handler (and also inside a `{/command}`): `role: ADMIN` (the option
   requires this level, or `OWNER`: changing the `/gpt` model, deleting data...) and
-  `outrosChats: true` (the option, or the `{ argv }` argument, looks at other chats). The reply is
+  `otherChats: true` (the option, or the `{ argv }` argument, looks at other chats). The reply is
   the same in all of them: `⛔ Only the bot owner (or an admin) can ...`. The doc table comes
   from these marks: `node scripts/generate-docs.js` (the test checks that it's up to date).
-- Every typed command shows "typing..." while it runs (`comDigitando`, in `src/execute.js`):
+- Every typed command shows "typing..." while it runs (`withTyping`, in `src/execute.js`):
   several download, query or ask ChatGPT, and without it the chat looks stuck. The notice is resent
   every 3 s until the command finishes, because a message in the middle (the "⏳ Cleaning the mailbox..." from
-  `/bot -fe true`) clears it. `digitando: false` turns it off for the ones that reply right away
+  `/bot -fe true`) clears it. `typing: false` turns it off for the ones that reply right away
   (`/ping`, `/help`...).
 - `{ argv: ['-N'], numero: true }` makes the parser read `-10` as `opts.numero` (the 1st; a second
-  one is unknown), instead of sending it to `argv`. With `estrito: true`, an unknown option doesn't
+  one is unknown), instead of sending it to `argv`. With `strict: true`, an unknown option doesn't
   reach the handler: `execute.js` replies `❌ Unknown option: -x` with the syntax. With
-  `estrito: 'primeira'` (`/gpt`, `/tldr` and `/draw`), only an unknown **first** word that looks like an
+  `strict: 'first'` (`/gpt`, `/tldr` and `/draw`), only an unknown **first** word that looks like an
   option (`/gpt -price`) is rejected, with a hint to use `-h` instead of the syntax; later ones
   are part of the text.
 - Changing `help`, `usage`, `aliases`, descriptions, `role` or `disabled` doesn't require code:
@@ -472,19 +472,19 @@ loop back). Each entry follows this format:
     otherwise the sentence goes below the name;
   - the `ex` of the command comes at the end, at most 3, one per line (`Ex: /defi` and, below it, the
     others); without a command `ex`, the options' are used.
-- `sinais: ['+', '-']` shows the pair on a single line in `-h` (`+a, -a`), instead of `-a` in
+- `signs: ['+', '-']` shows the pair on a single line in `-h` (`+a, -a`), instead of `-a` in
   Options and `+a` in Arguments, far from each other. The parser still reads only `-a`: `+a`
   arrives in `argv`, and the handler deals with it (like `/bot +a`).
-- `protocolos` (on the command) gives a help for each protocol, as in `/defi`:
-  `{ orca: { nome: 'Orca', usage: '...', help: '...' } }`, and each option says which ones it
-  belongs to (`protocolos: ['orca']`; without the list, it applies to all). `/defi orca -help` (or
+- `protocols` (on the command) gives a help for each protocol, as in `/defi`:
+  `{ orca: { name: 'Orca', usage: '...', help: '...' } }`, and each option says which ones it
+  belongs to (`protocols: ['orca']`; without the list, it applies to all). `/defi orca -help` (or
   `/help defi orca`) shows the protocol's `usage` and `help` and only the options that apply to it;
   `/defi -help` shows all of them, grouped (` > Orca`, ` > Project X and Morpho`, ` > All`).
 - The texts (`usage`, `help` and `desc`) accept template strings with the constants from
   `src/constants.js` (`` `... em ${CACHE_DIR}` ``): the help shows the real path (e.g. the
   `/cache -h`).
 - An option that's the same in more than one command becomes a constant in `definitions/_options.js`
-  (`OPCAO_ALERTA_TO`, from `/stocks` and `/crypto`), so the description lives in one place only.
+  (`OPTION_ALERT_TO`, from `/stocks` and `/crypto`), so the description lives in one place only.
 - With `disabled: true` the command isn't loaded: the bot doesn't respond to it or to its aliases,
   and it disappears from `/help`. At boot it shows up in the logs as `Disabled N callers (...)`. To
   disable without a rebuild, use the `commands.disabled` setting (`/set commands.disabled noffa`).

@@ -93,7 +93,7 @@ initialize failed: net::ERR_NAME_NOT_RESOLVED at https://web.whatsapp.com/
 - Um e-mail só, na primeira falha (`❌ Falha ao reiniciar`); com a internet fora, ele também falha, e
   o `🔄 Reconectado` diz quanto tempo o bot ficou sem conseguir conectar e quantas tentativas
   falharam.
-- Enquanto tenta, o heartbeat continua batendo, com o estado `reconectando (N falhas seguidas)`:
+- Enquanto tenta, o heartbeat continua batendo, com o estado `reconnecting (N consecutive failures)`:
   reiniciar o container não traria a internet de volta.
 - Se a página abrir mas a conexão não terminar em 3 minutos (a rede caiu no meio), o bot reinicia o
   cliente. Esperando alguém ler o QR Code, não.
@@ -133,12 +133,12 @@ adicione ao serviço `zapbot` o label `autoheal=true`:
 | Um comando não responde | Veja nos logs se aparece `executed unknown command`: o nome está errado ou o comando está desativado (`commands.disabled`, ou `disabled: true` na definição do comando). Dos outros, só aparece com o [`/debug`](commands/debug.md) ligado. |
 | `docker ps` mostra `(unhealthy)` | O bot parou de gravar o heartbeat. Veja o motivo com `docker inspect --format '{{json .State.Health}}' zapbot` e os logs; reinicie com `docker compose -f docker/docker-compose.yml restart zapbot`. Veja [Saúde do container](#saúde-do-container-heartbeat). |
 | `make test`: `No such built-in module: node:sqlite` | Node antigo: os testes precisam do Node 22.13+. |
-| `Motivo 'LOGOUT' exige ação manual` | Sessão desconectada pelo celular. Reinicie o container para gerar novo QR. |
-| `Motivo 'CONFLICT' ...` | O WhatsApp Web foi aberto em outro lugar com a mesma sessão, ou há dois containers rodando. |
+| `Reason 'LOGOUT' needs manual action` | Sessão desconectada pelo celular. Reinicie o container para gerar novo QR. |
+| `Reason 'CONFLICT' needs manual action` | O WhatsApp Web foi aberto em outro lugar com a mesma sessão, ou há dois containers rodando. |
 | `browser is already running` | Lock antigo do Chromium; o entrypoint limpa no boot e, num reinício, o bot mata o Chromium órfão sozinho (`Matando o Chromium órfão`). Persistindo, reinicie o container. |
 | Nenhum comando responde a outra pessoa | O `bot.users` vem `false`: só você usa comandos até `/bot +u <pessoa\|grupo>` (alguns, veja [Usuários](commands/bot.md#usuários)) ou `/bot +u all` (todos). Os comandos `owner` e `admin` continuam só seus, a não ser para quem estiver no `bot.admins` (`/bot +a <pessoa>`, veja [Admins extras](commands/bot.md#admins-extras)). Veja [Permissões](commands/index.md#permissões-role). |
 | Liberei o `/gpt` (ou outro `admin`) e a pessoa ou o grupo não consegue usar | O `admin` só entra numa lista "Apenas": `/bot +u +cmd /gpt` (no grupo) ou `/bot +u +cmd /gpt /Grupo/`. Quem já usa todos os comuns não ganha um `admin` com o `+cmd`; liste os comandos dele (`+cmd /stocks,/gpt`). Um `owner` (`/set`, `/bot`...) não se delega. Veja [Delegando](commands/index.md#delegando-um-comando-admin). |
-| `/get` falha em algum site | O site mudou; refaça o build (`--no-cache`) para pegar o yt-dlp mais recente. A versão em uso aparece no `/bot -info`. |
+| `/get` falha em algum site | O site mudou e o yt-dlp precisa de atualização. A imagem fixa a versão (`YT_DLP_VERSION` no `docker/app/Dockerfile`; uma issue abre no GitHub quando sai uma nova): troque e refaça o build. A versão em uso aparece no `/bot -info`. |
 
 ---
 

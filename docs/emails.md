@@ -76,7 +76,7 @@ every legitimate bot email. If an email "from ZapBot" asks you to scan a QR and 
 missing or different, **it's a scam**: scanning someone else's QR connects *your* account to
 *their* device.
 
-- **Don't use the `.env.example` value**: it's public in the repository.
+- **Don't use the `config/example.env` value**: it's public in the repository.
 - Pick something personal and hard to guess, and change it if you suspect a leak.
 
 ## Email alerts
@@ -101,12 +101,12 @@ events also go by email, through the same SMTP as the QR Code (`QRCODE_EMAIL_SMT
 | `[ZapBot] 💾 Backup failed` | The database [daily backup](commands/backup.md#automatic-backup) failed (e.g. disk full) |
 | `[ZapBot] 💾 Backup sending failed` | The daily file was saved locally, but sending it to `backup.to` failed |
 | `[ZapBot] 💥 Crash` | Unhandled exception or rejected promise (with the stack). The process exits and Docker brings it back up |
-| `[ZapBot] 🛑 Bot encerrado` | `docker stop`/`restart` or Ctrl+C (SIGTERM/SIGINT) |
+| `[ZapBot] 🛑 Bot stopped` | `docker stop`/`restart` or Ctrl+C (SIGTERM/SIGINT) |
 | `[ZapBot] 🔑 New admin by password` | Someone became admin with [`/bot -login`](commands/bot.md) (the owner is also warned on WhatsApp). Not subject to the 5-minute rule |
 | `[ZapBot] 🚨 Login blocked` | Someone got the `/bot -login` password wrong too many times and was blocked. Not subject to the 5-minute rule |
 
 The subjects follow the bot's language (`zapbot.lang`, English by default; the table shows the
-English ones). Crash and shutdown are the exception: `💥 Crash` and `🛑 Bot encerrado` always go like
+English ones). Crash and shutdown are the exception: `💥 Crash` and `🛑 Bot stopped` always go like
 that.
 
 Each email carries the time, the masked number, the version with the commit that's running

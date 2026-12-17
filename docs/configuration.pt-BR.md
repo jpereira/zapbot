@@ -38,8 +38,8 @@ imagem (Debian): Chromium em `/usr/bin/chromium` (ou no `PUPPETEER_EXECUTABLE_PA
 
 O idioma do bot é o setting `zapbot.lang`: `en_US` (padrão) ou `pt_BR` (`/set zapbot.lang pt_BR`).
 Ele traduz a ajuda (`-h` e `/help`) e também as respostas, os avisos, os erros, as datas e os
-números do bot (`11/12/2026` e `1,234` em `en_US`; `12/11/2026` e `1.234` em `pt_BR`). As
-descrições que o `/set` mostra de cada setting ainda estão em português.
+números do bot (`11/12/2026` e `1,234` em `en_US`; `12/11/2026` e `1.234` em `pt_BR`) e as
+descrições que o `/set` mostra de cada setting.
 
 ## Serviços externos
 
@@ -111,11 +111,6 @@ A página de Settings da interface mostra, só para leitura, os settings que uma
 |---|---|---|
 | `APTOS_API_KEY` | `aptoslabs_...` | Chave da API da Aptos ([Geomi](https://geomi.dev/docs/start)) usada pelo [`/defi liquidswap`](commands/defi.md#api-da-aptos). Opcional: sem ela, vale o limite anônimo por IP. Se estiver vazia, o bot usa o setting `defi.aptos.apikey`. |
 
-## Morpho (opcional)
-
-| Variável | Exemplo | Descrição |
-|---|---|---|
-
 ## GIPHY (opcional)
 
 | Variável | Exemplo | Descrição |
@@ -130,8 +125,8 @@ A página de Settings da interface mostra, só para leitura, os settings que uma
 3. Dê um nome ao app (ex.: `zapbot`) e uma descrição curta, aceite os termos e confirme.
 4. A chave aparece no Dashboard. Copie e configure de um dos jeitos:
    - no `config/default.env`: `GIPHY_API_KEY=suachave` (vale no próximo start), ou
-   - pelo WhatsApp, sem reiniciar: `/set giphy.api.key suachave` (o `GIPHY_API_KEY` do `.env`, se
-     existir, tem prioridade).
+   - pelo WhatsApp, sem reiniciar: `/set giphy.api.key suachave` (o `GIPHY_API_KEY` do
+     `config/default.env`, se existir, tem prioridade).
 
 A chave **beta** permite **100 chamadas por hora**, conforme a
 [documentação do GIPHY](https://developers.giphy.com/docs/api/). Quando a consulta falha, o comando
@@ -147,8 +142,8 @@ possível limite por IP.
 
 | Variável | Exemplo | Descrição |
 |---|---|---|
-| `STT_MODELS` | `all` | Desligado por padrão: só os modelos padrão (os da imagem). `all` baixa os 15 modelos do [`/stt`](commands/stt.md) (faster-whisper, ~20 GB) em segundo plano, então o `-model` e um `/set stt.model` nunca esperam download; ou uma lista, como `large-v3-turbo,medium` |
-| `TTS_VOICES` | `all` | Desligado por padrão. `all` baixa as 183 vozes do [`/tts`](commands/tts.md) (Piper, ~11 GB); ou ids, como `pt_BR-cadu-medium,en_US-ryan-high` |
+| `STT_MODELS` | `all` | Desligado por padrão: só os modelos padrão (os da imagem). `all` baixa todos os modelos do [`/stt`](commands/stt.md) (faster-whisper, ~20 GB) em segundo plano, então o `-model` e um `/set stt.model` nunca esperam download; ou uma lista, como `large-v3-turbo,medium` |
+| `TTS_VOICES` | `all` | Desligado por padrão. `all` baixa todas as vozes do [`/tts`](commands/tts.md) (Piper, ~12 GB); ou ids, como `pt_BR-cadu-medium,en_US-ryan-high` |
 | `STT_MODEL` | `large-v3` | O modelo que o `/stt` usa por padrão (o padrão do `stt.model`; um `/set` continua mudando). Padrão `large-v3`, o melhor, na imagem; o `large-v3-turbo` chega perto e é bem mais rápido. **Mudou e reiniciou o bot: o setting passa para o novo, e ele é baixado no início**; um `.env` sem mudança nunca desfaz um `/set` |
 | `TTS_VOICE_PT` | `pt_PT-tugão-medium` | A voz que o `/tts` usa em português por padrão (o padrão do `tts.voice.pt`): a tuga, na imagem. Mudou e reiniciou: o mesmo do `STT_MODEL` |
 | `TTS_VOICE_EN` | `en_US-lessac-high` | A voz que o `/tts` usa em inglês por padrão (o padrão do `tts.voice.en`). Mudou e reiniciou: o mesmo do `STT_MODEL` |
@@ -159,7 +154,7 @@ possível limite por IP.
 baixado na primeira vez que for usado, para o volume `zapbot_models` (`/app/models`: sobrevive a uma imagem nova, e
 toda [instância](operation.md) usa o mesmo, então um modelo é baixado uma vez só; enquanto uma instância baixa, as
 outras esperam). **Com
-`all`**, o bot baixa todos eles **em segundo plano** depois do início, um de cada vez (os menores primeiro): ~31 GB,
+`all`**, o bot baixa todos eles **em segundo plano** depois do início, um de cada vez (os menores primeiro): ~32 GB,
 cerca de 2 h, e daí nenhum `-model` ou voz espera. Um download nunca deixa o disco com menos de 5 GB livres (o log diz
 qual pulou), e a Saúde mostra os dos settings e uma contagem dos outros. O início lista todos os modelos que existem,
 com ✅ nos que já estão aqui:

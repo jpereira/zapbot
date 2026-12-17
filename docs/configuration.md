@@ -40,7 +40,7 @@ at `/venv/bin/yt-dlp`; the supported way to run it is the
 The bot's language is the `zapbot.lang` setting: `en_US` (default) or `pt_BR`
 (`/set zapbot.lang pt_BR`). It translates the help (`-h` and `/help`) and also the replies,
 alerts, errors, dates, and numbers of the bot (`11/12/2026` and `1,234` in `en_US`; `12/11/2026` and `1.234` in
-`pt_BR`). The descriptions that `/set` shows for each setting are still in Portuguese.
+`pt_BR`), and the descriptions that `/set` shows for each setting.
 
 ## External services
 
@@ -112,11 +112,6 @@ The page of Settings of the interface shows, as read-only, the settings that one
 |---|---|---|
 | `APTOS_API_KEY` | `aptoslabs_...` | Aptos API key ([Geomi](https://geomi.dev/docs/start)) used by [`/defi liquidswap`](commands/defi.md#aptos-api). Optional: without it, the anonymous per-IP limit applies. If empty, the bot uses the `defi.aptos.apikey` setting. |
 
-## Morpho (optional)
-
-| Variable | Example | Description |
-|---|---|---|
-
 ## GIPHY (optional)
 
 | Variable | Example | Description |
@@ -131,8 +126,8 @@ The page of Settings of the interface shows, as read-only, the settings that one
 3. Give the app a name (e.g., `zapbot`) and a short description, accept the terms and confirm.
 4. The key shows up in the Dashboard. Copy it and set it up in one of these ways:
    - in `config/default.env`: `GIPHY_API_KEY=suachave` (takes effect on the next start), or
-   - from WhatsApp, without restarting: `/set giphy.api.key suachave` (the `.env`
-     `GIPHY_API_KEY`, if present, takes priority).
+   - from WhatsApp, without restarting: `/set giphy.api.key suachave` (the
+     `GIPHY_API_KEY` of `config/default.env`, if present, takes priority).
 
 The **beta** key allows **100 calls per hour**, according to the
 [GIPHY documentation](https://developers.giphy.com/docs/api/). When the query fails, the command
@@ -148,8 +143,8 @@ rate limit by IP.
 
 | Variable | Example | Description |
 |---|---|---|
-| `STT_MODELS` | `all` | Off by default: only the default models (the image ones). `all` downloads the 15 [`/stt`](commands/stt.md) models (faster-whisper, ~20 GB) in the background, so `-model` and a `/set stt.model` never wait for a download; or a list, like `large-v3-turbo,medium` |
-| `TTS_VOICES` | `all` | Off by default. `all` downloads the 183 [`/tts`](commands/tts.md) voices (Piper, ~11 GB); or ids, like `pt_BR-cadu-medium,en_US-ryan-high` |
+| `STT_MODELS` | `all` | Off by default: only the default models (the image ones). `all` downloads every [`/stt`](commands/stt.md) model (faster-whisper, ~20 GB) in the background, so `-model` and a `/set stt.model` never wait for a download; or a list, like `large-v3-turbo,medium` |
+| `TTS_VOICES` | `all` | Off by default. `all` downloads every [`/tts`](commands/tts.md) voice (Piper, ~12 GB); or ids, like `pt_BR-cadu-medium,en_US-ryan-high` |
 | `STT_MODEL` | `large-v3` | The model `/stt` uses by default (the default of `stt.model`; a `/set` still changes it). Default `large-v3`, the best, in the image; `large-v3-turbo` is close to it and much faster. **Changed and the bot restarted, the setting takes the new one and it is downloaded at the start**; an unchanged `.env` never undoes a `/set` |
 | `TTS_VOICE_PT` | `pt_PT-tugão-medium` | The voice `/tts` uses for Portuguese by default (the default of `tts.voice.pt`): the tuga one, in the image. Changed and restarted, the same as `STT_MODEL` |
 | `TTS_VOICE_EN` | `en_US-lessac-high` | The voice `/tts` uses for English by default (the default of `tts.voice.en`). Changed and restarted, the same as `STT_MODEL` |
@@ -160,7 +155,7 @@ tuga voice) and `en_US-lessac-high` for `/tts`, so both answer from the first mi
 other model or voice is downloaded the first time it is used, to the `zapbot_models` volume (`/app/models`: it
 survives a new image, and every [instance](operation.md) shares it, so a model is downloaded once; while one instance
 downloads it, the others wait). **With `all`**, the bot downloads every one of them **in the background** after the start, one at a time (the
-smallest first): ~31 GB, about 2 h, and then no `-model` or voice ever waits. A download never leaves the disk with
+smallest first): ~32 GB, about 2 h, and then no `-model` or voice ever waits. A download never leaves the disk with
 less than 5 GB free (the log says which one it skipped), and Health shows the ones of the settings and a count of the
 others. The start lists every model that exists, with ✅ on the ones that are here:
 

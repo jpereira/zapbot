@@ -129,9 +129,9 @@ A="$(re "$atual")"
 hoje="$(date +%d/%m/%Y)"          # docs em português: "(de DD/MM/AAAA)"
 today_iso="$(date +%Y-%m-%d)"     # docs em inglês: "(from AAAA-MM-DD)"
 
-# The stable version: the vX.Y.Z right after a backtick, "checkout " or "versão: "
+# The stable version: the vX.Y.Z right after a backtick, "checkout ", "versão: " or "version: "
 # (the "Node.js: v24.9.0" of /bot -info, for example, stays as is)
-STABLE_BEFORE='(?:(?<=`)|(?<=checkout )|(?<=versão: ))'
+STABLE_BEFORE='(?:(?<=`)|(?<=checkout )|(?<=versão: )|(?<=version: ))'
 
 # Release: the stable one becomes the current one (with the date) and the examples lose the "(devel)"
 CODE_RELEASE="

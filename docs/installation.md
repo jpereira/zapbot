@@ -64,7 +64,7 @@ The **stable version** is the latest release, currently `v1.0.29` (each one has 
 ```bash
 git fetch --tags
 git checkout v1.0.29
-git describe --tags        # checks the version: v1.0.21
+git describe --tags        # checks the version: v1.0.29
 docker compose -f docker/docker-compose.yml build zapbot
 docker compose -f docker/docker-compose.yml up -d --force-recreate zapbot
 ```

@@ -77,7 +77,7 @@ todo e-mail legítimo do bot. Se chegar um e-mail "do ZapBot" pedindo para você
 frase estiver ausente ou diferente, **é golpe**: escanear um QR de terceiros conecta a *sua* conta
 ao aparelho *deles*.
 
-- **Não use o valor do `.env.example`**: ele é público no repositório.
+- **Não use o valor do `config/example.env`**: ele é público no repositório.
 - Escolha algo pessoal e difícil de adivinhar, e troque se suspeitar de vazamento.
 
 ## Alertas por e-mail
@@ -102,12 +102,12 @@ Ligado por padrão; desligue com `/set zapbot.email.alerts off`. Sem `QRCODE_EMA
 | `[ZapBot] 💾 Backup falhou` | O [backup diário](commands/backup.md#backup-automático) do banco deu erro (ex.: disco cheio) |
 | `[ZapBot] 💾 Envio do backup falhou` | O arquivo diário foi salvo localmente, mas o envio para `backup.to` falhou |
 | `[ZapBot] 💥 Crash` | Exceção ou promise rejeitada sem tratamento (com o stack). O processo sai e o Docker sobe de novo |
-| `[ZapBot] 🛑 Bot encerrado` | `docker stop`/`restart` ou Ctrl+C (SIGTERM/SIGINT) |
+| `[ZapBot] 🛑 Bot stopped` | `docker stop`/`restart` ou Ctrl+C (SIGTERM/SIGINT) |
 | `[ZapBot] 🔑 Novo admin por senha` | Alguém virou admin com o [`/bot -login`](commands/bot.md) (o dono também é avisado no WhatsApp). Não segue a regra dos 5 minutos |
 | `[ZapBot] 🚨 Login bloqueado` | Alguém errou demais a senha do `/bot -login` e foi bloqueado. Não segue a regra dos 5 minutos |
 
 Os assuntos seguem o idioma do bot (`zapbot.lang`, inglês por padrão; a tabela mostra os em
-português). Crash e encerramento são a exceção: `💥 Crash` e `🛑 Bot encerrado` saem sempre assim.
+português). Crash e encerramento são a exceção: `💥 Crash` e `🛑 Bot stopped` saem sempre assim.
 
 Cada e-mail traz o horário, o número mascarado, a versão com o commit que está rodando
 (`X.Y.Z (git+4465374/vX.Y.Z)`, veja o [`/version`](commands/version.md)), o host, há quanto tempo
