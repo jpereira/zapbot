@@ -33,12 +33,21 @@ while :; do
     echo "$log" | grep -Eq 'Loaded [0-9]+ callers' && carregou=1
     echo "$log" | grep -Eq 'ZapBot .* ready!' && conectou=1
     # WhatsApp waiting for the QR Code: "ready!" only comes after someone reads it, waiting is pointless
-    echo "$log" | grep -Eq 'QR Code received' && pedeqr=1
+    # "QR Code received at" (terminal), "QR Code #N received at" (email) or "QR Code #N: waiting for" (every code,
+    # also with the QR emails paused or between reminders)
+    echo "$log" | grep -Eq 'QR Code (#[0-9]+ )?received|QR Code #[0-9]+: waiting for' && pedeqr=1
 
     [ "$conectou" = 1 ] && break
     [ "$carregou" = 1 ] && [ "$pedeqr" = 1 ] && break
-    [ $(($(date +%s) - inicio)) -ge "$PRAZO" ] && break
-    sleep 3
+    passou=$(($(date +%s) - inicio))
+    [ "$passou" -ge "$PRAZO" ] && break
+    # progress every ~10 s, so a slow start does not look stuck
+    if [ $((passou / 10)) -gt "${avisou:-0}" ]; then
+        avisou=$((passou / 10))
+        if [ "$carregou" = 1 ]; then etapa="comandos ok, esperando o WhatsApp conectar"; else etapa="esperando os comandos carregarem"; fi
+        echo "smoke: ${passou}s, $etapa..." >&2
+    fi
+    sleep 2
 done
 
 if [ "$carregou" != 1 ]; then
