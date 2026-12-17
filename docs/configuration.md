@@ -92,10 +92,9 @@ setting, which `gpt.pricing.auto` keeps up to date (see [Settings](settings.md))
 | `ZAPBOT_WEB_TRUST_PROXY` | | `true` or `false`, **over** the `zapbot.web.trustProxy` setting. The image's nginx turns it on (and adds `127.0.0.1` to `ZAPBOT_WEB_TRUSTED_PROXIES`). |
 | `ZAPBOT_WEB_TRUSTED_PROXIES` | `192.0.2.10` | Comma-separated IPs of reverse proxies that connect directly to the web interface. Used when `zapbot.web.trustProxy` is on. |
 
-In Docker the variables of `config/default.env` reach the container, and so do the ones of `docker/default.env`
-(which wins). Compose reads `ZAPBOT_WEB_BIND` and `ZAPBOT_WEB_PORT`, to publish the port, only from
-`docker/default.env`: put them there. `make` hands it to Compose (`--env-file docker/default.env`); running
-`docker compose` by hand, pass that option too. These variables are read when the bot starts: after changing one,
+In Docker the variables of `config/default.env` reach the container, and `make` also hands the file to Compose
+(`--env-file config/default.env`), which reads `ZAPBOT_WEB_BIND` and `ZAPBOT_WEB_PORT` from it to publish the
+port; running `docker compose` by hand, pass that option too. These variables are read when the bot starts: after changing one,
 `make deploy` again.
 
 The page of Settings of the interface shows, as read-only, the settings that one of these variables decides.

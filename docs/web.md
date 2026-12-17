@@ -64,7 +64,7 @@ WhatsApp, or `/web -login` and `/web -p`. `ZAPBOT_WEB_ENABLED="false"` in `confi
 
 The address of the links is `ZAPBOT_WEB_URL` (or `zapbot.web.url`): **in Docker, fill it in**, since the container
 does not know the IP of the server (the First steps warn when it is missing). By default only the machine itself
-reaches the web (`127.0.0.1`); `ZAPBOT_WEB_BIND=0.0.0.0` in `docker/default.env` opens it to the network, and then prefer
+reaches the web (`127.0.0.1`); `ZAPBOT_WEB_BIND=0.0.0.0` in `config/default.env` opens it to the network, and then prefer
 HTTPS ([Tailscale serve](#from-the-phone-over-the-internet-tailscale) or a proxy with a certificate).
 
 ### Change the password and turn on the 2FA, from the page
@@ -977,17 +977,17 @@ and `bot.login` cannot be changed here.
 In Docker the image already exposes the port `3200` and listens on every interface inside the container
 (`ZAPBOT_WEB_HOST=0.0.0.0`); the `docker/docker-compose.yml` publishes it only on the **host's** `127.0.0.1`
 (`127.0.0.1:3200:3200`). To reach it from another machine, use an SSH tunnel (`ssh -L 3200:127.0.0.1:3200 host`), an
-HTTPS reverse proxy in front, or, knowing the risk, `ZAPBOT_WEB_BIND=0.0.0.0` in `docker/default.env` (which is not in git).
+HTTPS reverse proxy in front, or, knowing the risk, `ZAPBOT_WEB_BIND=0.0.0.0` in `config/default.env`.
 Without it, `http://<server-ip>:3200` does not answer: the port is only on the server's own `127.0.0.1`.
 
 | Variable | Where | What it does |
 |---|---|---|
 | `ZAPBOT_WEB_ALERTS_LOG_ONLY` | `config/default.env` | `true`: the notices of the web only in the log (no private chat, email or push), over `zapbot.web.alertsLogOnly` |
 | `ZAPBOT_WEB_ENABLED` | `config/default.env` | `true` / `false`: turns the interface on or off, over `zapbot.web.enabled` |
-| `ZAPBOT_WEB_URL` | `config/default.env` or `docker/default.env` | The address shown in the startup message (the `zapbot.web.url` setting wins over it) |
+| `ZAPBOT_WEB_URL` | `config/default.env` or `config/default.env` | The address shown in the startup message (the `zapbot.web.url` setting wins over it) |
 | `ZAPBOT_WEB_HOST` | `config/default.env` | The address it listens on, over `zapbot.web.host` (the image sets `0.0.0.0`) |
-| `ZAPBOT_WEB_PORT` | `docker/default.env` | The port, over `zapbot.web.port`; in Compose the published port follows it |
-| `ZAPBOT_WEB_BIND` | `docker/default.env` | Compose only: where the host publishes the port (`127.0.0.1` by default) |
+| `ZAPBOT_WEB_PORT` | `config/default.env` | The port, over `zapbot.web.port`; in Compose the published port follows it |
+| `ZAPBOT_WEB_BIND` | `config/default.env` | Compose only: where the host publishes the port (`127.0.0.1` by default) |
 
 After changing one of them, run the deploy again: the variables are read when the bot starts.
 

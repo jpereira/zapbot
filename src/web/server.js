@@ -1017,7 +1017,7 @@ function webLabel() {
 }
 
 /**
- * The address to open the interface at: zapbot.web.url (or ZAPBOT_WEB_URL, which the docker/default.env sets), else the first
+ * The address to open the interface at: zapbot.web.url (or ZAPBOT_WEB_URL, from config/default.env), else the first
  * address of the machine with the port (inside Docker, set the url: the container does not know the server's IP).
  */
 function webUrl() {

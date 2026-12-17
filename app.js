@@ -27,14 +27,13 @@
  */
 
 /*
- * Environment variables, before any other module (several read process.env
- * on load). In Docker they already arrive through Compose's env_file and the file does not even
- * is in the image; outside it (node app.js), they come from the same file as Compose
- * uses: config/default.env (and the old config/.env, if it is still there: under it). dotenv never overrides a variable
- * that already exists.
+ * Environment variables, before any other module (several read process.env on load). In Docker they
+ * already arrive through Compose's env_file and the file is not even in the image; outside it (node app.js),
+ * they come from the same file Compose uses: config/default.env. dotenv never overrides a variable that
+ * already exists.
  */
 require('dotenv').config({
-    path: ['default.env', '.env'].map(name => require('path').join(__dirname, 'config', name)),
+    path: require('path').join(__dirname, 'config', 'default.env'),
     quiet: true
 });
 

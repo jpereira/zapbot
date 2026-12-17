@@ -91,10 +91,9 @@ A estimativa de custo do rodapé `-status` do `/gpt`, do `/tldr` e do `/draw` us
 | `ZAPBOT_WEB_TRUST_PROXY` | | `true` ou `false`, **por cima** do setting `zapbot.web.trustProxy`. O nginx da imagem a liga (e acrescenta `127.0.0.1` ao `ZAPBOT_WEB_TRUSTED_PROXIES`). |
 | `ZAPBOT_WEB_TRUSTED_PROXIES` | `192.0.2.10` | IPs dos proxies reversos que se conectam diretamente à interface web, separados por vírgula. Usada quando `zapbot.web.trustProxy` está ligado. |
 
-No Docker as variáveis do `config/default.env` chegam ao container, e as do `docker/default.env` também (e
-ganham). O Compose lê `ZAPBOT_WEB_BIND` e `ZAPBOT_WEB_PORT`, para publicar a porta, só do `docker/default.env`:
-coloque-as lá. O `make` passa o arquivo ao Compose (`--env-file docker/default.env`); rodando o `docker compose` na
-mão, passe essa opção também. Essas variáveis são lidas quando o bot inicia: depois de mudar uma, `make deploy` de
+No Docker as variáveis do `config/default.env` chegam ao container, e o `make` também passa o arquivo ao Compose
+(`--env-file config/default.env`), que lê dele o `ZAPBOT_WEB_BIND` e o `ZAPBOT_WEB_PORT` para publicar a porta;
+rodando o `docker compose` na mão, passe essa opção também. Essas variáveis são lidas quando o bot inicia: depois de mudar uma, `make deploy` de
 novo.
 
 A página de Settings da interface mostra, só para leitura, os settings que uma dessas variáveis decide.

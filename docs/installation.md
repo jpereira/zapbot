@@ -10,7 +10,7 @@
 You don't need Node, Chromium, ffmpeg or yt-dlp installed: everything ships inside the image.
 
 Run `docker compose version` before starting. Compose must support
-`env_file.required` for the optional `docker/default.env` file.
+`env_file.required` for the optional `config/<instance>.env` file.
 
 ## Installation (Docker)
 

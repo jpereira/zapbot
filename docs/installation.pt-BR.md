@@ -10,7 +10,7 @@
 Não é preciso ter Node, Chromium, ffmpeg ou yt-dlp instalados: tudo vai dentro da imagem.
 
 Confira `docker compose version` antes de começar. O Compose precisa aceitar
-`env_file.required` para o arquivo `docker/default.env` opcional.
+`env_file.required` para o arquivo `config/<instância>.env` opcional.
 
 ## Instalação (Docker)
 

@@ -1484,7 +1484,7 @@ describe('the address the bot tells you at start', () => {
             }
 
             process.env.ZAPBOT_WEB_URL = 'http://192.168.1.253:3200/';
-            assert.equal(webUrl(), 'http://192.168.1.253:3200', 'the env (docker/default.env), without the final slash');
+            assert.equal(webUrl(), 'http://192.168.1.253:3200', 'the env (ZAPBOT_WEB_URL), without the final slash');
             await bot.setSetting('zapbot.web.url', 'https://zap.example.com/');
             assert.equal(webUrl(), 'https://zap.example.com', 'the setting wins');
             await assert.rejects(bot.setSetting('zapbot.web.url', 'zap.example.com'), /invalid|inválida|URL/i);
