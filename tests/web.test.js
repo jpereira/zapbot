@@ -81,6 +81,19 @@ describe('password and session', () => {
         assert.equal((await get('/../package.json')).status, 404);
     });
 
+    test('every script of index.html is served as JavaScript and kept by the service worker (offline)', async () => {
+        const html = fs.readFileSync(path.join(bot.ROOT, 'src/web/public/index.html'), 'utf8');
+        const sw = fs.readFileSync(path.join(bot.ROOT, 'src/web/public/sw.js'), 'utf8');
+        const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+        assert.ok(scripts.length > 5);
+        for (const src of scripts) {
+            const res = await get(src);
+            assert.equal(res.status, 200, src);
+            assert.match(String(res.headers.get('content-type')), /javascript/, src);
+            assert.ok(sw.includes(`'${src}'`), `${src} in the SHELL_FILES of sw.js`);
+        }
+    });
+
     test('app.js and style.css: gzipped, revalidated by ETag (304 when unchanged); the page itself is never cached', async () => {
         const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'web', 'public', 'app.js'), 'utf8');
         const first = await fetch(base + '/app.js', { headers: { 'accept-encoding': 'gzip' } });

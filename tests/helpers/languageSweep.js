@@ -70,9 +70,14 @@ const ONLY = { en_US: onlyIn('en_US', 'pt_BR'), pt_BR: onlyIn('pt_BR', 'en_US') 
 const other = (lang) => (lang === 'en_US' ? 'pt_BR' : 'en_US');
 
 // The sentences of the wrong language in a text (none: [])
+// What never goes in a reply: a value that did not exist, or a catalog key not translated (the keys with a dot)
+const JUNK = /\b(?:undefined|NaN)\b|\[object \w+\]|Invalid Date/;
+const KEYS = new Set(Object.keys(catalogs.en_US).filter(k => /^[a-z]\w*\.[\w.]+$/i.test(k) && k.split('.').length > 2));
 function wrong(text, lang) {
     const t = fold(text);
-    return ONLY[other(lang)].filter(p => t.includes(p));
+    const junk = String(text).match(JUNK)?.[0];
+    const key = String(text).match(/\b[a-z]\w*(?:\.\w+){2,}\b/gi)?.find(k => KEYS.has(k));
+    return [...(junk ? [`junk: ${junk}`] : []), ...(key ? [`raw key: ${key}`] : []), ...ONLY[other(lang)].filter(p => t.includes(p))];
 }
 
 // Every example of a command (the command's and the options'), its -h and the bare command
