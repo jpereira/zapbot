@@ -139,13 +139,13 @@ async function replyTarget(msg, quotedMsg) {
         )[0];
         const nameGroup = header.match(/^👥\s+\*?(?:Grupo|Group):\*?\s*(.+)$/m)?.[1]?.trim();
         if (nameGroup) {
-            const target = await resolveOrChoose(msg, nameGroup, { type: 'grupo' });
+            const target = await resolveOrChoose(msg, nameGroup, { type: 'group' });
             return target ? group(target.id) : null;
         }
         const number = header.match(/^📱\s+\*?(?:Número|Number):\*?\s*\+(\d{10,15})\s*$/m)?.[1];
         if (number) return person(number);
         const name = header.match(/^👤\s+\*?(?:Nome|Name):\*?\s*(.+)$/m)?.[1]?.trim();
-        if (name) return resolveOrChoose(msg, name, { type: 'contato' });
+        if (name) return resolveOrChoose(msg, name, { type: 'contact' });
     }
 
     if (!quotedMsg.fromMe) {

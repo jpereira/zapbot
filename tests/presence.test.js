@@ -263,7 +263,7 @@ test('aguarda dados tardios no LID canônico sem repetir assinatura', async () =
     assert.equal(data.presenceId, lid);
     assert.equal(data.presenceData.lastSeen, 1792006744);
     assert.equal(data.dataChangedDuringQuery, true);
-    assert.equal(data.queryStatus, 'dados mudaram durante a consulta');
+    assert.equal(data.queryStatus, 'the data changed during the query');
     assert.ok(data.elapsedMs >= 9000);
 });
 
@@ -278,7 +278,7 @@ test('solicitação sem resposta encerra com status explícito e sem nova assina
     }), bot.OTHER.jid, undefined, pageClock());
     assert.equal(calls, 1);
     assert.equal(data.presenceData.lastSeen, null);
-    assert.equal(data.queryStatus, 'sem dados recebidos até o fim da consulta');
+    assert.equal(data.queryStatus, 'no data received by the end of the query');
     assert.equal(data.dataChangedDuringQuery, false);
     assert.ok(data.elapsedMs >= 15000 && data.elapsedMs <= 25000);
 });
@@ -311,7 +311,7 @@ test('horário já em cache aguarda resposta e não é declarado atualizado', as
     }), bot.OTHER.jid, undefined, pageClock());
     assert.equal(data.presenceData.lastSeen, 1792006744);
     assert.equal(data.dataChangedDuringQuery, false);
-    assert.equal(data.queryStatus, 'dados em cache; atualização não confirmada');
+    assert.equal(data.queryStatus, 'cached data; the update is not confirmed');
     assert.ok(data.elapsedMs >= 15000);
 });
 

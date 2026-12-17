@@ -304,7 +304,7 @@ async function cmdLeave({ msg, opts }) {
                 continue;
             }
         } else {
-            target = await resolveOrChoose(msg, item, { type: 'grupo' });
+            target = await resolveOrChoose(msg, item, { type: 'group' });
             if (!target) continue;  // the error was already replied
         }
         if (!targets.some(a => a.id === target.id)) targets.push(target);

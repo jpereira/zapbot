@@ -110,8 +110,8 @@ function comboError(command, opts) {
 function optionsError(command, opts) {
     if (!opts.unknown.length) return comboError(command, opts);
     const list = opts.unknown.join(' ');
-    // /gpt and /tldr (strict: 'primeira') only suggest the help; the others show the syntax
-    if (command.strict === 'primeira') return t('run.optionUnknownHelp', { list, cmd: command.cmd });
+    // /gpt and /tldr (strict: 'first') only suggest the help; the others show the syntax
+    if (command.strict === 'first') return t('run.optionUnknownHelp', { list, cmd: command.cmd });
     return t('run.optionUnknownSyntax', { list, syntax: getCommandSyntax(command.cmd) });
 }
 

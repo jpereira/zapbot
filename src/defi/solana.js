@@ -99,7 +99,7 @@ function addressPda(seeds, program) {
             .digest();
         if (!inCurve(hash)) return base58Encode(hash);
     }
-    throw new Error('nenhum bump gerou um endereço fora da curva');
+    throw new Error('no bump made an address off the curve');
 }
 
 /**

@@ -40,12 +40,12 @@ describe('heartbeat', () => {
     test('ainda não conectado (boot, QR Code): o processo vivo basta', async () => {
         bot.state.ready = false;
         bot.client.getState = async () => { throw new Error('não deveria perguntar'); };
-        assert.deepEqual(await matchHeart(), { healthy: true, state: 'aguardando conexão' });
-        assert.equal(readHeartbeat().state, 'aguardando conexão');
+        assert.deepEqual(await matchHeart(), { healthy: true, state: 'waiting for the connection' });
+        assert.equal(readHeartbeat().state, 'waiting for the connection');
 
         // Between one connect attempt and another (internet down): stays alive, and says how many have failed
         bot.state.attempts = 2;
-        assert.deepEqual(await matchHeart(), { healthy: true, state: 'reconectando (2 falhas seguidas)' });
+        assert.deepEqual(await matchHeart(), { healthy: true, state: 'reconnecting (2 consecutive failures)' });
     });
 
     test('conectado sem CONNECTED: não bate; na 3ª seguida avisa e reinicia', async (t) => {
@@ -85,14 +85,14 @@ describe('heartbeat', () => {
         assert.deepEqual(await bot.waitWithClock(t, matchHeart()), { healthy: false, state: 'sem resposta em 10s' });
     });
 
-    test('reiniciando: bate por até 5 min; depois para', async (t) => {
+    test('restarting: beats por até 5 min; depois para', async (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
         bot.state.restarting = true;
 
-        assert.deepEqual(await matchHeart(), { healthy: true, state: 'reiniciando' });
+        assert.deepEqual(await matchHeart(), { healthy: true, state: 'restarting' });
         t.mock.timers.tick(5 * 60 * 1000 + 1);
-        assert.deepEqual(await matchHeart(), { healthy: false, state: 'reinício travado' });
-        assert.deepEqual(emails, [], 'reinício travado fica para o Docker');
+        assert.deepEqual(await matchHeart(), { healthy: false, state: 'restart stuck' });
+        assert.deepEqual(emails, [], 'a stuck restart is left to Docker');
 
         bot.state.restarting = false;
     });
@@ -122,10 +122,10 @@ describe('docker/app/healthcheck.js', () => {
     });
 
     test('heartbeat velho ou ausente: unhealthy (exit 1)', () => {
-        record(120, 'aguardando conexão');
+        record(120, 'waiting for the connection');
         const old = healthcheck();
         assert.equal(old.code, 1);
-        assert.match(old.output, /unhealthy: last heartbeat 120s ago \(aguardando conexão\); limit 90s/);
+        assert.match(old.output, /unhealthy: last heartbeat 120s ago \(waiting for the connection\); limit 90s/);
 
         fs.rmSync(HEARTBEAT_FILE);
         const absent = healthcheck();

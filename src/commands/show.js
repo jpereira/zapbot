@@ -145,7 +145,7 @@ function whereFor(t, ids) {
 let chatsLastList = [];
 
 // The chats with something in the cache (in status, the person), in the -l order
-function chatsDoCache() {
+function cachedChats() {
     const parts = Object.entries(TYPES).map(([type, t]) =>
         `SELECT ${t.doChat} AS chat_id, ${t.name} AS chat_name, ${t.group} AS is_group,
                 '${type}' AS type, ${t.when} AS "when"
@@ -238,7 +238,7 @@ async function chatsThatMatch(msg, text, chats, { number = true } = {}) {
  */
 async function resolveTarget(msg, text, { chats: yourChats } = {}) {
     // The mention counts even with nothing in the cache: the reply says there is nothing of theirs
-    const chats = yourChats ?? await chatsDoCache();
+    const chats = yourChats ?? await cachedChats();
     if (!chats.length && !/^@\d+$/.test(text)) {
         await msg.reply(tr('show.cacheEmpty'));
         return null;
@@ -270,8 +270,8 @@ async function resolveTarget(msg, text, { chats: yourChats } = {}) {
  * that match, with the full list no., and the calculations of only those.
  */
 async function listCache({ msg, chatId, filter }) {
-    const idsDoChat = await chatCurrentIds(chatId);
-    const allOsChats = await chatsDoCache();
+    const chatIds = await chatCurrentIds(chatId);
+    const allOsChats = await cachedChats();
 
     let chats = allOsChats;
     let ids = null;
@@ -328,7 +328,7 @@ async function listCache({ msg, chatId, filter }) {
             .filter(([type]) => c[type] > 0)
             .map(([type, t]) => `${t.listIcon} ${c[type]}`)
             .join(' · ');
-        const current = idsDoChat.includes(c.chat_id) ? tr('show.thisChat') : '';
+        const current = chatIds.includes(c.chat_id) ? tr('show.thisChat') : '';
         const n = chatsLastList.indexOf(c.chat_id) + 1;
         return tr('show.listLine', { n, chat: describeChat(c), counts: accounts, date: formatData(c.last), current });
     };

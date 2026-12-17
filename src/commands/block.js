@@ -92,7 +92,7 @@ async function listBlocked(msg) {
 async function readPerson(msg, text, quotedMsg, cmd) {
     if (text) {
         const d = await resolveOrChoose(msg, text, {
-            type: 'contato',
+            type: 'contact',
             noEmail: t('grp.block.noEmail', { cmd })
         });
         if (!d) return null;

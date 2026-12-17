@@ -105,7 +105,7 @@ function objectTagCommit(read, hash) {
 }
 
 // The tag of the last checkout in the reflog, if it went to this commit
-function tagDoReflog(read, commit, tags) {
+function reflogTag(read, commit, tags) {
     const lastLine = (read('logs/HEAD') ?? '').split('\n').filter(Boolean).at(-1) ?? '';
     const m = lastLine.match(/^[0-9a-f]{40} ([0-9a-f]{40}) .*\tcheckout: moving from .+ to (.+)$/);
     return m && m[1] === commit && tags.has(m[2]) ? m[2] : null;
@@ -134,13 +134,13 @@ function readGit(root = ROOT_DIR) {
 
     // The tag that points to this commit (direct, peeled, by object or by reflog)
     const tags = readTags(read, root);
-    const daTag = [...tags.entries()]
+    const fromTag = [...tags.entries()]
         .filter(([, t]) => t.ref === commit || t.commit === commit || objectTagCommit(read, t.ref) === commit)
         .map(([name]) => name)
         // More than one tag on the same commit: the higher version (v1.10.0 after v1.9.0)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-    return { commit, ref: daTag.at(-1) ?? tagDoReflog(read, commit, tags) ?? 'HEAD' };
+    return { commit, ref: fromTag.at(-1) ?? reflogTag(read, commit, tags) ?? 'HEAD' };
 }
 
 /**

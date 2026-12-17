@@ -32,7 +32,7 @@ module.exports = {
             desc: 'A duration, like in /cron (30m, 2h, 1d, 1h30m, 2d4h): the messages from that time until now; a number (300): the last 300 (max tldr.maxMsgs). Default: the last 100. Replying to a message (without a period or -c): from the replied message until now.'
         }
     ],
-    strict: 'primeira',
+    strict: 'first',
     isDelegable: true,
     role: ADMIN // delegable: spends the owner's API, current chat only
 };

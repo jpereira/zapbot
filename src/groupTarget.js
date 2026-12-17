@@ -37,7 +37,7 @@ async function groupTarget(msg, command, args) {
         await msg.reply(require('./i18n').t('grp.targetNotFound', { text: lead[4] }));
         return false;
     }
-    const group = await require('./destinations').resolveOrChoose(msg, lead[1] ?? lead[2] ?? lead[3], { type: 'grupo' });
+    const group = await require('./destinations').resolveOrChoose(msg, lead[1] ?? lead[2] ?? lead[3], { type: 'group' });
     return group ? { id: group.id, name: group.name, rest } : false;
 }
 

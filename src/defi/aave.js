@@ -146,11 +146,11 @@ async function networkContracts(id, url, label) {
 }
 
 // An answer that has to have come: otherwise, the contract is not what is expected
-// (ABI diferente, network errada...)
-function requireIt(r, oThat) {
+// (another ABI, the wrong network...)
+function requireIt(r, what) {
     if (!r?.ok || r.data.length < 66) {
         throw new ErrorEvm(t('defi.err.aaveDifferent'),
-            `${oThat}: chamada falhou ou veio vazia`);
+            `${what}: the call failed or came back empty`);
     }
     return r.data;
 }

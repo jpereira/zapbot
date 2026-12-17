@@ -175,7 +175,7 @@ async function runCommand(chatId, line, { chatName, isGroup, where = '/cron', wh
         }));
     } catch (err) {
         printError(`${where}: ${line} failed:`, err.message);
-        return { text: `⚠️ ${command.cmd} falhou`, mediaItems: [], failed: true };
+        return { text: t('cnt.failed', { cmd: command.cmd }), mediaItems: [], failed: true };
     }
 
     const texts = replies.filter(r => typeof r.content === 'string').map(r => r.content.trim());

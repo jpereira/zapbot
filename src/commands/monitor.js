@@ -17,7 +17,7 @@ const withoutDelimiters = text => String(text ?? '').trim()
     .replace(/^(?:\/([^/]*)\/|"([^"]*)"|'([^']*)')$/, '$1$2$3');
 
 async function resolvePerson(msg, text) {
-    const contact = await resolveOrChoose(msg, withoutDelimiters(text), { type: 'contato' });
+    const contact = await resolveOrChoose(msg, withoutDelimiters(text), { type: 'contact' });
     if (contact?.id.endsWith('@lid')) {
         contact.id = await resolveLidToPhone(contact.id) ?? contact.id;
     }

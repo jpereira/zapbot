@@ -11,7 +11,7 @@ const { commandPage, formatErrorCommand, commandUsage } = require('./base');
 const { completeNotice } = require('../client');
 const { BIN_FFMPEG, BIN_FFPROBE, BIN_YT, GET_MAX_CONCURRENT, TMP_DIR } = require('../constants');
 const { printDebug, printError, printInfo } = require('../log');
-const { STICKER_ANIMATED_MAX_BYTES, ATTEMPTS_STICKER, argsDoFfmpeg, applyPosShortcuts, fitSticker, readPosition, thumbnailDoLink } = require('../media');
+const { STICKER_ANIMATED_MAX_BYTES, ATTEMPTS_STICKER, buildFfmpegArgs, applyPosShortcuts, fitSticker, readPosition, linkThumbnail } = require('../media');
 const { getSetting, isDebugMode, stickerMeta } = require('../settings');
 const { t } = require('../i18n');
 const { WITHOUT_KEY, keyOpenAi, errorOpenAi, askOnChat, transcribeAudio } = require('../openaiChat');
@@ -509,7 +509,7 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
         const startFfmpeg = Date.now(); // every attempt of the sticker counts
 
         for (const attempt of attempts) {
-            const ffmpegArgs = argsDoFfmpeg(optsFfmpeg, originalFile, outputFile, attempt);
+            const ffmpegArgs = buildFfmpegArgs(optsFfmpeg, originalFile, outputFile, attempt);
             cmdFfmpeg = [BIN_FFMPEG, ...ffmpegArgs].join(' ');
 
             try {
@@ -1015,7 +1015,7 @@ function errorOnDownload(message, options) {
  */
 async function previewSticker(msg, quoted, notice, reason, pos) {
     try {
-        const thumb = await thumbnailDoLink(quoted);
+        const thumb = await linkThumbnail(quoted);
         if (!thumb) return false;
 
         printInfo(`/sticker: no video from the link (${reason.message}); using the preview`);

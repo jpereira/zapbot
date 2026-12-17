@@ -1103,7 +1103,7 @@ async function handleForward(msg, value, { off }) {
         const token = inMatch[1];
         const n = token.match(/^#(\d{1,4})$/);
         const g = n ? await require('./groups').groupByNumber(msg, n[1])
-            : /@g\.us$/.test(token) ? { id: token } : await resolveOrChoose(msg, withoutDelimiters(token), { type: 'grupo' });
+            : /@g\.us$/.test(token) ? { id: token } : await resolveOrChoose(msg, withoutDelimiters(token), { type: 'group' });
         if (!g) return n ? t('grp.leave.outOfList', { n: n[1] }) : null;
         group = g.id;
     }

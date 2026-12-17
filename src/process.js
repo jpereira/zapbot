@@ -37,7 +37,7 @@ function installClosing() {
             closing = true;
 
             printInfo(`🛑 ${signal} received, shutting down.`);
-            await leaveAlertBefore('🛑 Bot encerrado', `Sinal ${signal} (docker stop/restart ou Ctrl+C).`, 5000);
+            await leaveAlertBefore('🛑 Bot stopped', `Signal ${signal} (docker stop/restart or Ctrl+C).`, 5000);
             process.exit(0);
         });
     }

@@ -488,13 +488,13 @@ describe('encerramento', () => {
         assert.match(emails[0].text, /unhandledRejection\n\nError: deu ruim\n\s+at /);
     });
 
-    test('SIGTERM: e-mail "Bot encerrado" e saída com código 0', async (t) => {
+    test('SIGTERM: e-mail "Bot stopped" e saída com código 0', async (t) => {
         const outputs = install(t);
         process.emit('SIGTERM');
         await waitOutput(outputs);
 
         assert.deepEqual(outputs, [0]);
-        assert.equal(emails[0].subject, '[ZapBot] 🛑 Bot encerrado');
-        assert.match(emails[0].text, /Sinal SIGTERM/);
+        assert.equal(emails[0].subject, '[ZapBot] 🛑 Bot stopped');
+        assert.match(emails[0].text, /Signal SIGTERM/);
     });
 });

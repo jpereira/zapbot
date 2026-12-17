@@ -60,7 +60,7 @@ function applyPosShortcuts(opts) {
 /**
  * @param {object} [sticker]  the sticker attempt (ATTEMPTS_STICKER), with -st
  */
-function argsDoFfmpeg(opts, originalFile, outputFile, sticker = ATTEMPTS_STICKER[0]) {
+function buildFfmpegArgs(opts, originalFile, outputFile, sticker = ATTEMPTS_STICKER[0]) {
     const isSticker = opts.opt.sticker;  // -sticker  | -st
     const { factor } = POSITIONS[readPosition(opts.opt.pos) ?? 'center']; // -pos
     const isAudio   = opts.opt.audio;    // -audio    | -a
@@ -127,7 +127,7 @@ function argsDoFfmpeg(opts, originalFile, outputFile, sticker = ATTEMPTS_STICKER
 /*
  * Sticker from an image: 512x512 square crop framed in the MIDDLE
  * of the image, or at the top/bottom with -pos (without this WhatsApp Web converts without centering). WebP is already
- * sticker and goes as it is; videos go through ffmpeg (argsDoFfmpeg).
+ * sticker and goes as it is; videos go through ffmpeg (buildFfmpegArgs).
  */
 const STICKER_SIZE = 512;
 const STICKER_MAX_BYTES = 100 * 1024;          // WhatsApp limit: static sticker
@@ -162,7 +162,7 @@ async function fitSticker(media, pos = 'center') {
 }
 
 // The preview WhatsApp shows for the message link: the internal thumbnail or the external one
-async function thumbnailDoLink(quotedMsg) {
+async function linkThumbnail(quotedMsg) {
     let media = null;
 
     // First tries WhatsApp's own internal thumbnail
@@ -216,9 +216,9 @@ async function thumbnailDoLink(quotedMsg) {
 module.exports = {
     STICKER_ANIMATED_MAX_BYTES,
     ATTEMPTS_STICKER,
-    argsDoFfmpeg,
+    buildFfmpegArgs,
     fitSticker,
     applyPosShortcuts,
     readPosition,
-    thumbnailDoLink
+    linkThumbnail
 };

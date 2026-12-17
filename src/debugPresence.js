@@ -327,7 +327,7 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         const cmd = load('WAWebCmd')?.Cmd;
         if (typeof cmd?.openChatBottom === 'function') {
             openRequested = true;
-            await attempt('Cmd.openChatBottom (abre o contato na interface)',
+            await attempt('Cmd.openChatBottom (opens the contact in the interface)',
                 () => cmd.openChatBottom({ chat: chats.values().next().value }));
         }
     }
@@ -357,10 +357,10 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         signature(before.find(s => s.source === chosenSource.source)));
     const hasData = field('hasData');
     const queryStatus = dateChangedDuringQuery && hasData === true
-        ? 'dados mudaram durante a consulta'
+        ? 'the data changed during the query'
         : hasData === true || found
-            ? 'dados em cache; atualização não confirmada'
-            : 'sem dados recebidos até o fim da consulta';
+            ? 'cached data; the update is not confirmed'
+            : 'no data received by the end of the query';
     const lastSeenValue = found?.value ?? null;
     const number = typeof lastSeenValue === 'number' || /^\d+$/.test(String(lastSeenValue)) ? Number(lastSeenValue) : NaN;
     const data = number > 0 ? new Date(number < 1e12 ? number * 1000 : number) : null;
@@ -379,7 +379,7 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
     } catch (err) {
         ui.error = String(err.message ?? err).slice(0, 180);
     }
-    ui.note = 'Texto da interface: confirme o contato no cabeçalho; não é usado como timestamp.';
+    ui.note = 'Text of the interface: check the contact in the header; it is not used as a timestamp.';
     const state = properties(chosenSource?.data).map(p => p.chatstate ?? p.__x_chatstate)
         .find(v => v != null) ?? null;
     const stateProps = [state, state?.attributes, state?._values, state?._data].filter(Boolean);
@@ -407,9 +407,9 @@ async function diagnosePresence(chatId, { monitor = false } = {}) {
         lastSeenCandidates: candidates,
         before, sources, attempts, discoveredModules, ui, polls, elapsedMs: Date.now() - start,
         note: lastSeenValue == null
-            ? 'Last Seen não encontrado. Veja sources e attempts; null não significa offline.'
-            : 'Last Seen encontrado; confira a origem e compare com o aplicativo.',
-        ...(!chats.size ? { error: 'Chat não encontrado nas fontes consultadas' } : {})
+            ? 'Last Seen not found. See sources and attempts; null does not mean offline.'
+            : 'Last Seen found; check the source and compare with the app.',
+        ...(!chats.size ? { error: 'Chat not found in the sources queried' } : {})
     };
     if (!monitor) return result;
     // The scheduler needs the result, without repeating the internal templates in the debug.

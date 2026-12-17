@@ -62,21 +62,21 @@ async function evaluateHealth() {
     if (state.restarting) {
         restartingSince ??= Date.now();
         const locked = Date.now() - restartingSince > RESTART_MAX_MS;
-        return { healthy: !locked, state: locked ? 'reinício travado' : 'reiniciando' };
+        return { healthy: !locked, state: locked ? 'restart stuck' : 'restarting' };
     }
 
     restartingSince = null;
 
     if (!state.ready) {
         const status = state.attempts
-            ? `reconectando (${state.attempts} falhas seguidas)`
-            : 'aguardando conexão';
+            ? `reconnecting (${state.attempts} consecutive failures)`
+            : 'waiting for the connection';
         return { healthy: true, state: status };
     }
 
     try {
         const state = await getStateWithTimeout(GETSTATE_TIMEOUT_MS);
-        return { healthy: state === 'CONNECTED', state: String(state ?? 'desconhecido') };
+        return { healthy: state === 'CONNECTED', state: String(state ?? 'unknown') };
     } catch (err) {
         return { healthy: false, state: err.message };
     }
@@ -88,7 +88,7 @@ function recordHeartbeat(status) {
 
     fs.writeFileSync(temporary, JSON.stringify({
         epoch: Date.now(),
-        em: new Date().toISOString(),
+        at: new Date().toISOString(),
         state: status,
         pid: process.pid,
         version: packageJson.version

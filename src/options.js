@@ -77,7 +77,7 @@ function uniquePrefix(optionMap, name) {
  * number: true (in a cmd_opts entry) reads "-10" as `number` (the 1st; a 2nd is an error), instead
  * before sending it to argv;
  * strict: true (in the command) stores the unknown option in `unknown`, instead of sending it
- * to argv (the handler never sees it); 'primeira' only does that with the 1st word, if it looks like a
+ * to argv (the handler never sees it); 'first' only does that with the 1st word, if it looks like a
  * option (-letter), for the commands where the rest is free text (/gpt, /tldr).
  */
 function GetOptFromCommand(input, config = {}) {
@@ -131,9 +131,9 @@ function GetOptFromCommand(input, config = {}) {
 
         // An unknown option goes to argv (or, in a strict command, to `unknown`)
         if (!option) {
-            // strict: 'primeira' only refuses the 1st word (/gpt -price), since the rest is free text
+            // strict: 'first' only refuses the 1st word (/gpt -price), since the rest is free text
             // (the /gpt question); and only what looks like an option (-letter): "-2h" of /tldr and "-1" pass
-            const reject = config.strict === 'primeira' ? i === 0 && /^-[A-Za-z]/.test(token) : config.strict;
+            const reject = config.strict === 'first' ? i === 0 && /^-[A-Za-z]/.test(token) : config.strict;
             if (reject) unknown.push(token);
             else argv.push(normalizeArg(token));
             continue;

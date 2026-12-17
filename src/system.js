@@ -42,7 +42,7 @@ const ffmpegVersion = (line) => line?.match(/version\s+(\S+)/)?.[1] ?? line;
 
 // The whatsapp-web.js commit pinned in package.json ("github:wwebjs/whatsapp-web.js#58ddf15...")
 const wwebjsCommitComplete = () => String(packageJson.dependencies?.['whatsapp-web.js'] ?? '').split('#')[1] ?? null;
-const commitDoWwebjs = () => wwebjsCommitComplete()?.slice(0, 7) ?? null;
+const wwebjsCommit = () => wwebjsCommitComplete()?.slice(0, 7) ?? null;
 const wwebjsInstalled = () => {
     try {
         return require('whatsapp-web.js/package.json').version;
@@ -54,7 +54,7 @@ const wwebjsInstalled = () => {
 function wwebjsVersion() {
     const version = wwebjsInstalled();
     if (!version) return notFound();
-    const commit = commitDoWwebjs();
+    const commit = wwebjsCommit();
     return commit ? `${version} (commit ${commit})` : version;
 }
 

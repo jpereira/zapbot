@@ -7,7 +7,7 @@ const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { MessageMedia } = bot;
-const { argsDoFfmpeg, fitSticker, readPosition } = bot.src('media');
+const { buildFfmpegArgs, fitSticker, readPosition } = bot.src('media');
 
 beforeEach(async () => { await bot.restart(); });
 
@@ -20,7 +20,7 @@ test('lerPosicao: nomes em inglês, padrão center, inválido null', () => {
 
 test('vídeo: o crop do ffmpeg segue o -pos', () => {
     const filter = (pos) => {
-        const args = argsDoFfmpeg({ opt: { sticker: true, pos } }, 'in.mp4', 'out.webp');
+        const args = buildFfmpegArgs({ opt: { sticker: true, pos } }, 'in.mp4', 'out.webp');
         return args[args.indexOf('-vf') + 1];
     };
     assert.match(filter(undefined), /crop=512:512:\(in_w-512\)\*0\.5:\(in_h-512\)\*0\.5/);

@@ -6,6 +6,7 @@ module.exports = {
     'cnt.notExists': '❌ {{line}}: o {caller} não existe.',
     'cnt.aliasText': '❌ {{line}}: o alias {caller} é um texto e não roda dentro do {where}.',
     'cnt.notRuns': '❌ {{line}}: o {cmd} não roda dentro do {where}.\n💡 _Rodam: {list}._',
+    'cnt.failed': '⚠️ {cmd} falhou',
     'cnt.optionNotRuns': '❌ {{line}}: o -{opt} do {cmd} não roda dentro do {where}.',
     'cnt.gptVoice': '❌ {{line}}: a voz do ChatGPT (-gpt, ou tts.engine gpt) não roda dentro do {where}: gastaria a chave a cada envio.\n💡 _Use a voz local: {cmd} -local ..._',
     'cnt.notRunIn': '⚠️ {cmd} não roda no {where}',

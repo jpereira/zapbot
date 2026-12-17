@@ -275,18 +275,18 @@ async function resolveDestination(value, {
     }
 
     // Yourself: "me" / "eu" (a contact with exactly this name is reached by its number)
-    if (type !== 'grupo' && isWordMe(text)) return selfDestination();
+    if (type !== 'group' && isWordMe(text)) return selfDestination();
 
     // Mention: "@<id>" in the text, with the same id in msg.mentionedIds
-    const mention = type === 'grupo' ? null : text.match(/^@(\d+)$/);
+    const mention = type === 'group' ? null : text.match(/^@(\d+)$/);
     if (mention) return personMentioned(mention[1], mentions);
 
     // Email: "email" (the QRCODE_EMAIL_SMTP_TO) and/or addresses
-    const byEmail = type === 'grupo' ? null : readEmails(text);
+    const byEmail = type === 'group' ? null : readEmails(text);
     if (byEmail) return acceptsEmail ? byEmail : { error: withoutEmail };
 
     // Number: digits only, with + and separators
-    const digits = type === 'grupo' ? null : readNumber(text);
+    const digits = type === 'group' ? null : readNumber(text);
     if (digits !== null) {
         if (digits.length < 10 || digits.length > 15) {
             return { error: t('grp.dest.badNumber', { text }) };
@@ -309,8 +309,8 @@ async function resolveDestination(value, {
         printError(`[DESTINATION] lookup for "${text}" failed:`, err.message);
         return { error: t('grp.dest.searchFailed', { text, error: err.message }) };
     }
-    const contacts = type === 'grupo' ? [] : await withoutAsCopiesByLid(foundAlt6.contacts);
-    const groups = type === 'contato' ? [] : foundAlt6.groups;
+    const contacts = type === 'group' ? [] : await withoutAsCopiesByLid(foundAlt6.contacts);
+    const groups = type === 'contact' ? [] : foundAlt6.groups;
     const channels = acceptsChannel
         ? (await (client.getChannels ? client.getChannels() : client.getChats()))
             .filter(c => isChannel(c.id?._serialized) &&
@@ -335,7 +335,7 @@ async function resolveDestination(value, {
     if (candidates.length === 1) return candidates[0];
 
     if (!candidates.length) {
-        if (type) return { error: t('grp.dest.noneOfType', { type: t(type === 'grupo' ? 'grp.dest.typeGroup' : 'grp.dest.typeContact'), text }) };
+        if (type) return { error: t('grp.dest.noneOfType', { type: t(type === 'group' ? 'grp.dest.typeGroup' : 'grp.dest.typeContact'), text }) };
         return { error: t(acceptsChannel ? 'grp.dest.noneWithChannel' : 'grp.dest.none', { text, examples: example() }) };
     }
 
@@ -353,7 +353,7 @@ async function resolveDestination(value, {
  */
 async function resolveOrChoose(msg, value, o = {}) {
     // "me" typed by someone else (a bot.users admin): themselves, not the bot account
-    if (o.type !== 'grupo' && isWordMe(value) && msg && !msg.fromMe) {
+    if (o.type !== 'group' && isWordMe(value) && msg && !msg.fromMe) {
         const id = msg.author || msg.from;
         const phone = id?.endsWith('@lid') ? await resolveLidToPhone(id).catch(() => null) : id;
         if (phone) return { id: phone, name: await contactName(phone, phone.split('@')[0]), group: false };
