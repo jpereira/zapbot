@@ -312,7 +312,12 @@ client.on('qr', async (qr) => {
             '⚠️ QR received AFTER authentication.',
             `lastDisconnect=${state.lastOutage} restarting=${state.restarting} ready=${state.ready}`
         );
-        alertPerEmail(t('connection.sessionLostTitle'), t('connection.sessionLostBody', { reason: state.lastOutage ?? '-' }));
+        const lines = [
+            t('connection.sessionLostBody', { reason: state.lastOutage ?? '-' }),
+            t(emailEnabled ? 'connection.sessionLostEmail' : 'connection.sessionLostTerminal'),
+            web ? t('connection.qrPausedWeb', { url: webQrUrl() }) : null
+        ];
+        alertPerEmail(t('connection.sessionLostTitle'), lines.filter(Boolean).join('\n'));
     }
 
     if (!emailEnabled) {
@@ -431,7 +436,7 @@ client.on('qr', async (qr) => {
         if (info.messageId) qrEmails.ids.push(info.messageId);
 
         printInfo(
-            `QR Code #${qrEmailCounter} received at (${currentdatetimeday}) and sent to '${process.env.QRCODE_EMAIL_SMTP_TO}' (messageId=${info.messageId})`
+            `QR Code #${state.qr.count} received at (${currentdatetimeday}) and sent to '${process.env.QRCODE_EMAIL_SMTP_TO}' (email #${qrEmailCounter}, messageId=${info.messageId})`
         );
         if (web) printInfo(`QR Code #${state.qr.count}: also on the web: ${webQrUrl()}`);
     } catch (err) {

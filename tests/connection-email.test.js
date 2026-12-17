@@ -197,6 +197,9 @@ describe('eventos de conexão', () => {
         bot.state.authenticatedAt = Date.now();
         await emit('qr', 'codigo-qr-2');
         assert.match(emails[0].subject, /🔑 Sessão perdida: novo QR Code/);
+        // Without the QR email, it says where the QR is: the terminal
+        assert.match(emails[0].text ?? emails[0].html ?? '', /terminal \(docker logs\)/);
+        assert.doesNotMatch(emails[0].text ?? emails[0].html ?? '', /QRCODE_EMAIL_ENABLE/);
     });
 
     test('qr com a web ligada: no terminal e na web, com o endereço direto; QRCODE_WEB_ONLY=true deixa só a web', async () => {
