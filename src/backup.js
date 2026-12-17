@@ -401,14 +401,14 @@ async function checkBackupDaily(now = Date.now()) {
                 await sendBackupAutomatic(b, destination);
             } catch (err) {
                 printError('Sending the daily backup failed:', err.message);
-                await alertPerEmail(t('adm.backup.sendFailAlertSubject'),
+                await alertPerEmail({ key: 'adm.backup.sendFailAlertSubject' },
                     t('adm.backup.sendFailAlert', { name: b.name, error: err.message }));
             }
         }
         return b;
     } catch (err) {
         printError('Daily backup failed:', err.message);
-        alertPerEmail(t('adm.backup.failAlertSubject'), t('adm.backup.failAlert', { error: err.message }));
+        alertPerEmail({ key: 'adm.backup.failAlertSubject' }, t('adm.backup.failAlert', { error: err.message }));
         return null;
     } finally {
         doingBackup = false;

@@ -66,7 +66,7 @@ async function flushCopiesDebug() {
             } catch (err) {
                 if (current === generation) { paused = true; queue = []; }
                 // A copy failure goes only to the console. Copying the failure would create an endless saga.
-                require('./log').printError('Cópia dos logs pausada:', err.message);
+                require('./log').printError('Log copy paused:', err.message);
                 return;
             }
         }

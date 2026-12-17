@@ -55,7 +55,7 @@ function scheduleNewAttempt(reason, error) {
     // A single email, on the 1st failure (with the internet down, it does not even go out: the "Reconectado" counts the rest)
     if (state.attempts === 1) {
         reasonOriginal = reason;
-        alertPerEmail(t('connection.failureRestartTitle'), t('connection.failureRestartBody', { reason, error }));
+        alertPerEmail({ key: 'connection.failureRestartTitle' }, t('connection.failureRestartBody', { reason, error }));
     }
 
     printInfo(`♻️ Retrying to connect in ${wait / 1000}s (consecutive failures: ${state.attempts}).`);
@@ -129,7 +129,7 @@ async function watchBrowser() {
     if (!state.ready || state.restarting) return;
 
     if (!client.pupBrowser?.isConnected()) {
-        alertPerEmail(t('connection.browserCrashedTitle'), t('connection.browserCrashedBody'));
+        alertPerEmail({ key: 'connection.browserCrashedTitle' }, t('connection.browserCrashedBody'));
         await restartClient(t('connection.reasonBrowser'));
     }
 }
@@ -207,7 +207,7 @@ async function checkQrReplies(now = Date.now()) {
         if (old) {
             const lines = [t('connection.qrStaleBody', { word: require('./qrReplies').suggestion(old.kind)[0] }),
                 webShowsQr() && t('connection.qrPausedWeb', { url: webQrUrl() })];
-            await alertPerEmail(t('connection.qrStaleTitle'), lines.filter(Boolean).join('\n\n'), { force: true, required: true, inReplyTo: old });
+            await alertPerEmail({ key: 'connection.qrStaleTitle' }, lines.filter(Boolean).join('\n\n'), { force: true, required: true, inReplyTo: old });
         }
         if (!decision) return;
         qrReplies.handledUntil = decision.at;
@@ -218,7 +218,7 @@ async function checkQrReplies(now = Date.now()) {
             const lines = [t('connection.qrPausedBody'), webShowsQr() && t('connection.qrPausedWeb', { url: webQrUrl() }),
                 t('connection.qrPausedResume', { words: suggestion('resume').join(', ') })];
             // in the same conversation as the reply that asked for it
-            const info = await alertPerEmail(t('connection.qrPausedTitle'), lines.filter(Boolean).join('\n\n'), { force: true, required: true, inReplyTo: decision });
+            const info = await alertPerEmail({ key: 'connection.qrPausedTitle' }, lines.filter(Boolean).join('\n\n'), { force: true, required: true, inReplyTo: decision });
             if (info?.messageId) qrEmails.ids.push(info.messageId);
             pausedNoticeSent(info, { references: [...decision.references, decision.messageId], subject: decision.subject });
         } else if (decision.kind === 'resume' && paused) {
@@ -260,7 +260,7 @@ async function pausedReminder(now = Date.now()) {
         webShowsQr() && t('connection.qrPausedWeb', { url: webQrUrl() }),
         t('connection.qrPausedResume', { words: suggestion('resume').join(', ') })];
     printInfo(`QR Code emails paused: reminder #${n} (zapbot.email.qrPausedReminder ${every})`);
-    const info = await alertPerEmail(t('connection.qrPausedReminderTitle', { n }), lines.filter(Boolean).join('\n\n'),
+    const info = await alertPerEmail({ key: 'connection.qrPausedReminderTitle', vars: { n } }, lines.filter(Boolean).join('\n\n'),
         { force: true, required: true, replies: true, inReplyTo: qrEmails.pauseThread });
     // a "continue" to the reminder counts (an empty list already takes a reply to any QR email: kept empty)
     if (info?.messageId && qrEmails.ids.length) qrEmails.ids.push(info.messageId);
@@ -317,7 +317,7 @@ client.on('qr', async (qr) => {
             t(emailEnabled ? 'connection.sessionLostEmail' : 'connection.sessionLostTerminal'),
             web ? t('connection.qrPausedWeb', { url: webQrUrl() }) : null
         ];
-        alertPerEmail(t('connection.sessionLostTitle'), lines.filter(Boolean).join('\n'));
+        alertPerEmail({ key: 'connection.sessionLostTitle' }, lines.filter(Boolean).join('\n'));
     }
 
     if (!emailEnabled) {
@@ -339,7 +339,7 @@ client.on('qr', async (qr) => {
                 t('connection.qrPausedResume', { words: suggestion('resume').join(', ') })];
             // not in qrEmails.ids: while paused after a restart, a reply to any QR email counts (yesterday's notice too)
             const title = t('connection.qrStillPausedTitle');
-            const info = await alertPerEmail(title, lines.filter(Boolean).join('\n\n'), { force: true, required: true, replies: true });
+            const info = await alertPerEmail({ key: 'connection.qrStillPausedTitle' }, lines.filter(Boolean).join('\n\n'), { force: true, required: true, replies: true });
             pausedNoticeSent(info, { references: [], subject: `[ZapBot] ${title}` });
         } else await pausedReminder();
         printDebug(`QR Code #${state.qr.count}: no email (zapbot.email.qrPaused)`);
@@ -509,15 +509,15 @@ client.on('disconnected', async (reason) => {
 
     if (NOT_RESTART.has(String(reason))) {
         printError(`Reason '${reason}' needs manual action (another instance or revoked session). Not restarting in a loop.`);
-        alertPerEmail(t('connection.disconnectedManualTitle'), t('connection.disconnectedManualBody', { reason }));
+        alertPerEmail({ key: 'connection.disconnectedManualTitle' }, t('connection.disconnectedManualBody', { reason }));
         return;
     }
 
     if (LOGGED_OUT.has(String(reason))) {
         printInfo(`WhatsApp logged out (${reason}): restarting for a new QR Code`);
-        alertPerEmail(t('connection.logoutTitle'), t('connection.logoutBody', { reason }));
+        alertPerEmail({ key: 'connection.logoutTitle' }, t('connection.logoutBody', { reason }));
     } else {
-        alertPerEmail(t('connection.disconnectedTitle'), t('connection.disconnectedBody', { reason }));
+        alertPerEmail({ key: 'connection.disconnectedTitle' }, t('connection.disconnectedBody', { reason }));
     }
 
     await restartClient(`disconnected: ${reason}`);
@@ -529,7 +529,7 @@ client.on('disconnected', async (reason) => {
  */
 async function logoutWhatsApp(who = 'web') {
     printInfo(`WhatsApp: logout asked by ${who}`);
-    alertPerEmail(t('connection.logoutTitle'), t('connection.logoutBody', { reason: `logout (${who})` }));
+    alertPerEmail({ key: 'connection.logoutTitle' }, t('connection.logoutBody', { reason: `logout (${who})` }));
     state.ready = false;
     state.authenticatedAt = 0;
     state.lastOutage = 'LOGOUT';
@@ -568,7 +568,7 @@ function endSync() {
 
 client.on('auth_failure', msg => {
     printError('[WA] auth_failure:', msg);
-    alertPerEmail(t('connection.authFailureTitle'), `auth_failure: ${msg}`);
+    alertPerEmail({ key: 'connection.authFailureTitle' }, `auth_failure: ${msg}`);
 });
 
 // States in which WhatsApp Web stopped working for this session
@@ -576,7 +576,7 @@ const STATES_PROBLEM = new Set(['CONFLICT', 'UNPAIRED', 'UNPAIRED_IDLE', 'DEPREC
 
 client.on('change_state', state => {
     printInfo(`[WA STATE]=${state}`);
-    if (STATES_PROBLEM.has(state)) alertPerEmail(t('connection.stateTitle', { state }), t('connection.stateBody', { state }));
+    if (STATES_PROBLEM.has(state)) alertPerEmail({ key: 'connection.stateTitle', vars: { state } }, t('connection.stateBody', { state }));
 });
 
 let jaStayedReady = false;
@@ -615,7 +615,7 @@ client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
         // then the notices that came while it was not ready (an access to the web page during the boot)
         .then(() => sendWaitingToSelf());
 
-    alertPerEmail(t(jaStayedReady ? 'connection.reconnectedTitle' : 'connection.startedTitle'),
+    alertPerEmail({ key: jaStayedReady ? 'connection.reconnectedTitle' : 'connection.startedTitle' },
         [jaStayedReady ? (dropReason ? t('connection.connectedAgainOutage', { reason: dropReason }) : t('connection.connectedAgain')) : t('connection.connected'),
          outsidePer, ...listNotices].filter(Boolean).join('\n'));
     if (!jaStayedReady) {

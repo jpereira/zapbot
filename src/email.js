@@ -114,26 +114,29 @@ const smtpConfigured = () => ['QRCODE_EMAIL_SMTP_HOST', 'QRCODE_EMAIL_SMTP_USER'
 const escapeHtml = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /**
- * @param {string} event    title (goes in the subject), e.g.: '🔴 Desconectado'
+ * @param {string|{key: string, vars?: object}} event    title (goes in the subject), e.g.: { key: 'connection.disconnectedTitle' }
  * @param {string} details  free text (reason, stack...)
  * @param {object} [o]
  * @param {boolean} [o.force] ignores the minimum interval (crash, shutdown)
  */
 /*
+ * `event`: the title, or { key, vars } (then the log is in English, whatever the bot's language).
  * `inReplyTo`: { messageId, references, subject } of a message to answer in the same conversation (Re: its subject).
  * `replies`: the replies go to the mailbox the bot reads (Reply-To), as with `inReplyTo`.
  */
 async function alertPerEmail(event, details = '', { force = false, required = false, inReplyTo = null, replies = false } = {}) {
+    const title = typeof event === 'string' ? event : t(event.key, event.vars);
+    const logTitle = typeof event === 'string' ? event : t(event.key, event.vars, 'en_US');
     try {
         // Before the database loads, getSetting returns the default (on)
         if ((!required && !getSetting('zapbot.email.alerts')) || !smtpConfigured()) return;
 
         const now = Date.now();
-        if (!force && now - (lastAlertEmail.get(event) ?? 0) < ALERT_EMAIL_INTERVAL_MS) {
-            printInfo(`E-mail alert '${event}' not sent: repeated in less than 5 minutes.`);
+        if (!force && now - (lastAlertEmail.get(logTitle) ?? 0) < ALERT_EMAIL_INTERVAL_MS) {
+            printInfo(`E-mail alert '${logTitle}' not sent: repeated in less than 5 minutes.`);
             return;
         }
-        lastAlertEmail.set(event, now);
+        lastAlertEmail.set(logTitle, now);
 
         const when = new Date().toLocaleString(language() === 'pt_BR' ? 'pt-BR' : 'en-US', { timeZone: 'America/Sao_Paulo' });
         const phone = String(process.env.PHONE_NUMBER ?? '').split('@')[0].replace(/(\d{4})\d+(\d{4})$/, '$1XXXX$2');
@@ -149,16 +152,16 @@ async function alertPerEmail(event, details = '', { force = false, required = fa
         const thread = inReplyTo?.messageId ? {
             inReplyTo: inReplyTo.messageId,
             references: [...(inReplyTo.references ?? []), inReplyTo.messageId],
-            subject: /^\s*re\s*:/i.test(inReplyTo.subject ?? '') ? inReplyTo.subject : `Re: ${inReplyTo.subject || `[ZapBot] ${event}`}`
-        } : { subject: `[ZapBot] ${event}` };
+            subject: /^\s*re\s*:/i.test(inReplyTo.subject ?? '') ? inReplyTo.subject : `Re: ${inReplyTo.subject || `[ZapBot] ${title}`}`
+        } : { subject: `[ZapBot] ${title}` };
         const info = await transporter.sendMail({
             from: process.env.QRCODE_EMAIL_SMTP_FROM,
             to: process.env.QRCODE_EMAIL_SMTP_TO,
             replyTo: inReplyTo || replies ? replyBox() : undefined,
             ...thread,
-            text: `${event}\n\n${details}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}`,
+            text: `${title}\n\n${details}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}`,
             html: `
-                <h3>${escapeHtml(event)}</h3>
+                <h3>${escapeHtml(title)}</h3>
                 ${details ? `<pre style="background:#f8f8f8;border:1px solid #ddd;padding:12px;white-space:pre-wrap;">${escapeHtml(details)}</pre>` : ''}
                 <table style="border-collapse:collapse;">
                     ${lines.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;"><strong>${escapeHtml(k)}</strong></td><td>${escapeHtml(v)}</td></tr>`).join('')}
@@ -166,10 +169,10 @@ async function alertPerEmail(event, details = '', { force = false, required = fa
             `
         });
 
-        printInfo(`E-mail alert sent: ${event}`);
+        printInfo(`E-mail alert sent: ${logTitle}`);
         return info;
     } catch (err) {
-        printError(`E-mail alert '${event}' failed:`, err.message);
+        printError(`E-mail alert '${logTitle}' failed:`, err.message);
     }
 }
 

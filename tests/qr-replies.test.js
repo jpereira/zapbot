@@ -189,6 +189,9 @@ describe('pausing and resuming the QR emails', () => {
         assert.match(still()[0].text, /esperando o QR Code[\s\S]*responda a este e-mail com: continuar/);
         assert.equal(still()[0].replyTo, 'bot@teste');
         assert.ok(bot.logs.some(l => /⚠️ QR Code emails are paused/.test(l)));
+        // the email in the bot's language (pt-BR), the log in English
+        assert.ok(bot.logs.some(l => /E-mail alert sent: ⚠️ QR Code emails are still paused$/.test(l)));
+        assert.ok(!bot.logs.some(l => /alert sent: .*continuam pausados/.test(l)));
         t.mock.timers.tick(20_000);
         await emit('qr', 'qr-1b');
         assert.equal(still().length, 1, 'once per wait');

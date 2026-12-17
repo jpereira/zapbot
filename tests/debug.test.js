@@ -159,7 +159,7 @@ describe('/debug', () => {
                 assert.equal(bot.logs.length, 0);
                 release({});
                 await new Promise(r => setImmediate(r));
-                assert.match(textLogs(), /Alerta por e-mail enviado:.*Bot iniciado|Reconectado/);
+                assert.match(textLogs(), /E-mail alert sent: (🟢 Bot started|🔄 Reconnected)/);
             } finally {
                 for (const [k, value] of Object.entries(previous)) {
                     if (value === undefined) delete process.env[k];
@@ -369,7 +369,7 @@ describe('/debug', () => {
     });
 
     test('falha de envio pausa cópia; configurar permite retomar', async (t) => {
-        await configure('-on -copy-to -filter /marcador|Cópia dos logs/');
+        await configure('-on -copy-to -filter /marcador|Log copy/');
         const original = bot.client.sendMessage;
         const mock = t.mock.method(bot.client, 'sendMessage', async () => {
             throw new Error('sem conexão');
@@ -380,7 +380,7 @@ describe('/debug', () => {
         printDebug('marcador de novo');
         await flushCopiesDebug();
         assert.equal(mock.mock.calls.length, 1);
-        assert.match(textLogs(), /Cópia dos logs pausada/);
+        assert.match(textLogs(), /Log copy paused/);
         mock.mock.restore();
         assert.equal(bot.client.sendMessage, original);
         await configure('-copy-to');

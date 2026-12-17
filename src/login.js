@@ -71,8 +71,8 @@ async function tryLogin({ number, name, password, isGroup }) {
             tent.errors = 0;
             tent.until = Date.now() + BLOCK_MS;
             // to you: in your language, not the one of whoever tried
-            await inOwnerLanguage(() => notifyOwner(t('login.blockedTitle'),
-                t('login.blockedBody', { name, number, errors: MAX_ERRORS, min: BLOCK_MS / 60000 })));
+            await inOwnerLanguage(() => notifyOwner('login.blockedTitle', 'login.blockedBody',
+                { name, number, errors: MAX_ERRORS, min: BLOCK_MS / 60000 }));
         }
         printInfo(`/bot -login: wrong password from ${name} (+${number})`);
         return t('login.passwordWrong');
@@ -82,14 +82,16 @@ async function tryLogin({ number, name, password, isGroup }) {
     const admins = getSetting('bot.admins');
     if (admins.includes(number)) return t('login.alreadyAdmin');
     await setSetting('bot.admins', [...admins, number]);
-    await inOwnerLanguage(() => notifyOwner(t('login.newAdminTitle'), t('login.newAdminBody', { name, number })));
+    await inOwnerLanguage(() => notifyOwner('login.newAdminTitle', 'login.newAdminBody', { name, number }));
     return t('login.pronto');
 }
 
-async function notifyOwner(title, details) {
-    printInfo(`${title}: ${details.split('\n')[0]}`);
+// To the owner (WhatsApp and email) in their language; the log in English
+async function notifyOwner(titleKey, bodyKey, vars) {
+    const [title, details] = [t(titleKey), t(bodyKey, vars)];
+    printInfo(`${t(titleKey, {}, 'en_US')}: ${t(bodyKey, vars, 'en_US').split('\n')[0]}`);
     await messageToSelf(`${title}\n${details}`);
-    await alertPerEmail(title, details, { force: true });
+    await alertPerEmail({ key: titleKey }, details, { force: true });
 }
 
 module.exports = { checkPassword, createHash, definePassword, hideInDb, loginPassword, tryLogin };
