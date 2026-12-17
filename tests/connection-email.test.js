@@ -534,6 +534,37 @@ describe('encerramento', () => {
         assert.match(emails[0].text, /unhandledRejection\n\nError: deu ruim\n\s+at /);
     });
 
+    test('crash em loop: o mesmo crash manda um e-mail por hora, não um por reinício', async (t) => {
+        const file = require('path').join(process.env.ZAPBOT_CACHE_DIR, 'last-crash.json');
+        require('fs').rmSync(file, { force: true });
+        t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+        const crash = async (message) => {
+            const outputs = install(t); // a new process (Docker brings it up again)
+            process.emit('unhandledRejection', new Error(message));
+            await waitOutput(outputs);
+        };
+        await crash('window[x] already exists');
+        await crash('window[x] already exists');
+        await crash('window[x] already exists');
+        assert.equal(emails.length, 1);
+        assert.ok(bot.logs.some(l => /Crash email not sent: the same crash .*2 skipped/.test(l)));
+
+        // another crash: an email at once
+        await crash('outra coisa');
+        assert.equal(emails.length, 2);
+
+        // the file keeps only the last one: the first again is new, then repeats
+        await crash('window[x] already exists');
+        await crash('window[x] already exists');
+        assert.equal(emails.length, 3);
+        // after the hour: an email again, saying how many it skipped
+        t.mock.timers.tick(61 * 60_000);
+        await crash('window[x] already exists');
+        assert.equal(emails.length, 4);
+        assert.match(emails[3].text, /Repeated 1 more time\(s\) since .*without email\.\n\nunhandledRejection/);
+        require('fs').rmSync(file, { force: true });
+    });
+
     test('SIGTERM: e-mail "Bot stopped" e saída com código 0', async (t) => {
         const outputs = install(t);
         process.emit('SIGTERM');
