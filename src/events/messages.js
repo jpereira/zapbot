@@ -326,6 +326,14 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
             require('../botForward').onMessage({ msg, chatId, isGroup: Boolean(isGroup), chatName, senderJid, senderNumber, senderName, messageAt })
                 .catch(err => printError('/bot +f:', err.message));
         }
+        // /away: the automatic reply, the forward and the inbox of the period (src/away.js); does not hold the rest
+        if (!msg.fromMe && !isStatus && !isChannel && await require('../away').isOn()) {
+            const quotedMe = isGroup && msg.hasQuotedMsg && msg._data?.quotedParticipant
+                ? await mentionsMe([msg._data.quotedParticipant]) : false;
+            const mentioned = Boolean(isGroup) && (quotedMe || await mentionsMe(msg.mentionedIds));
+            require('../away').onMessage({ msg, chatId, isGroup: Boolean(isGroup), chatName, senderJid, senderNumber, senderName, messageAt,
+                mentioned, body: messageBody });
+        }
 
         // The location body contains the base64 thumbnail, not text or a command.
         const written = msgType === 'location' ? '' : joinContinuedLines(withoutInvisible(messageBody).trim());

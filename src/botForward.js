@@ -171,7 +171,8 @@ async function deliver(dest, prefix, body, event) {
     try {
         const sent = await require('./commands/forward').sendOnChat(dest, { ...body, text });
         if (event) {
-            await logEvent({ ...event, dest, kind: 'out', sentIds: sent.map(m => m?.id?.id).filter(Boolean) });
+            // noReply (/away with forwardReply off): no ids, so a reply to it does not go back to origin
+            await logEvent({ ...event, dest, kind: 'out', sentIds: event.noReply ? [] : sent.map(m => m?.id?.id).filter(Boolean) });
             logLine(`↪️ ${event.senderName || event.sender || '?'} (${event.originName || event.origin}) → ${dest}`);
         }
     } catch (err) {
@@ -255,4 +256,4 @@ const flushEmails = () => Promise.all([...emailQueues.keys()].map(dest => {
     return flushEmail(dest);
 }));
 
-module.exports = { add, clear, emailQueue, entries, entryOf, flushEmails, isEmail, onMessage, onReply, remove, reset };
+module.exports = { add, clear, deliver, emailQueue, entries, entryOf, flushEmails, isEmail, onMessage, onReply, remove, reset };

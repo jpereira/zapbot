@@ -603,6 +603,16 @@ const HANDLERS = {
     // the direct contacts
     flow: Object.fromEntries(['add', 'save', 'toggle', 'delete', 'duplicate', 'import', 'simulate', 'check', 'close', 'closeBridge', 'deleteMedia', 'directAdd', 'directRemove']
         .map(op => [op, async (body) => noteResult(await require('./flows').manageFlow(op, body))])),
+    // 🏖️ Away: the /away period from the form, end it, a digest now, the inbox seen, the AI summary of a conversation
+    away: Object.fromEntries(['save', 'stop', 'digest', 'seen', 'summarize'].map(op => [op, async (body) => {
+        const { AwayError, manageAway } = require('./away');
+        try {
+            return await manageAway(op, body);
+        } catch (err) {
+            if (err instanceof AwayError) throw new ManageError(err.message);
+            throw err;
+        }
+    }])),
     push: {
         subscribe: async (body, token, req) => pushResult(() => webPush.subscribe({ ...body, agent: req?.agent })),
         unsubscribe: async (body) => pushResult(() => webPush.unsubscribe(body.endpoint)),

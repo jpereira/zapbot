@@ -1468,3 +1468,26 @@ input[type=time]::-webkit-calendar-picker-indicator { display: none; }
 /* the name of who sent a status or a group message: opens the contact */
 .sender-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .sender-link:hover, .sender-link:focus-visible { text-decoration: underline; }
+
+/* 🏖️ Away (src/web/public/away.js) */
+.away-card { display: flex; flex-direction: column; gap: 12px; margin: 10px 0; }
+.away-card.away-on { border-color: var(--accent, #00a884); }
+.away-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.away-state { font-weight: 700; font-size: 16px; }
+.away-text { margin: 0; padding: 10px 14px; border-left: 3px solid var(--accent, #00a884); background: var(--bg); border-radius: 0 8px 8px 0; white-space: pre-wrap; }
+.away-rules { margin: 0; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.away-rules .chips { margin-left: 6px; }
+.away-preview { margin-top: 8px; }
+.away-bubble { margin-top: 4px; padding: 8px 12px; border-radius: 10px; background: var(--out, #005c4b); color: #fff; white-space: pre-wrap; max-width: 90%; }
+.away-chats { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.away-chat { padding: 8px 12px; }
+.away-chat.urgent { border-color: var(--deleted); }
+.away-chat-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.away-chat-head .grow { flex: 1; min-width: 0; }
+.away-msgs { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 2px 50px; }
+.away-msg { padding: 6px 10px; border-radius: 8px; background: var(--bg); }
+.away-msg.urgent { outline: 1px solid var(--deleted); }
+.away-msg.seen { opacity: .7; }
+.away-msg-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.away-marks { display: inline-flex; gap: 4px; margin-left: auto; }
+.away-msg-text { cursor: pointer; white-space: pre-wrap; word-break: break-word; }

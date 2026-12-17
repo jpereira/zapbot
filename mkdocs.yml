@@ -121,6 +121,7 @@ nav:
       - /antilink: commands/antilink.md
       - /antitag: commands/antitag.md
       - /ascii: commands/ascii.md
+      - /away: commands/away.md
       - /backup: commands/backup.md
       - /batch: commands/batch.md
       - /bills: commands/bills.md

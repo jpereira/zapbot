@@ -113,7 +113,8 @@ async function main() {
             await page.evaluate(n => document.querySelectorAll('#content button')[n]?.click(), b.i);
             await settle();
             await scan();
-            for (const error of refusals) {
+            // a code (one word: "ai", "smtp") is translated by the page, not shown as it came: not looked for
+            for (const error of refusals.filter(e => !/^[a-z]\w*$/i.test(e))) {
                 const shown = await page.evaluate(e => document.body.innerText.includes(e.slice(0, 40)), error);
                 if (!error || !shown) report('refusal not shown', error || '(no error text)');
             }

@@ -111,7 +111,7 @@ describe('push notices', () => {
         const ok = await manage({ section: 'push', op: 'subscribe', endpoint: PUSH, keys: b.keys, kinds: ['watch', 'nonsense'] });
         assert.deepEqual(ok.body.kinds, ['watch']);
         const info = await json(`/api/push?endpoint=${encodeURIComponent(PUSH)}`);
-        assert.deepEqual([info.devices, info.subscription.kinds, info.kinds], [1, ['watch'], ['monitor', 'watch', 'price', 'web', 'connection']]);
+        assert.deepEqual([info.devices, info.subscription.kinds, info.kinds], [1, ['watch'], ['monitor', 'watch', 'price', 'web', 'connection', 'away']]);
 
         network.responder('post', 'push.example.net', network.http({ status: 201, data: '' }));
         const sent = await manage({ section: 'push', op: 'test', endpoint: PUSH, title: '🔔', text: 'oi' });

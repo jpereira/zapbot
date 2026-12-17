@@ -34,6 +34,7 @@ const { cmdAntibadword } = require('./antibadword');
 const { cmdAntilink } = require('./antilink');
 const { cmdAntitag } = require('./antitag');
 const { cmdAscii } = require('./ascii');
+const { cmdAway } = require('./away');
 const { cmdHelp } = require('./help');
 const { cmdInvite } = require('./invite');
 const { cmdOcr } = require('./ocr');
@@ -86,6 +87,7 @@ const HANDLERS = {
     '/antilink': cmdAntilink,
     '/antitag': cmdAntitag,
     '/ascii': cmdAscii,
+    '/away': cmdAway,
     '/backup': cmdBackup,
     '/batch': cmdBatch,
     '/bills': cmdBills,

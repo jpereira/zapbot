@@ -440,6 +440,7 @@ e deixe o bot do seu jeito:
 | [`/antilink`](https://jpereira.github.io/zapbot/pt-BR/commands/antilink/) | | `admin` · delegável | Apaga links de quem não é admin do grupo |
 | [`/antitag`](https://jpereira.github.io/zapbot/pt-BR/commands/antitag/) | | `admin` · delegável | Apaga mensagens de quem não é admin que marcam muita gente |
 | [`/ascii`](https://jpereira.github.io/zapbot/pt-BR/commands/ascii/) | | `user` | O texto em letras grandes de ASCII, num bloco que cabe na tela do celular |
+| [`/away`](https://jpereira.github.io/zapbot/pt-BR/commands/away/) | | `admin` | Resposta automática na sua ausência, com encaminhamento e resumos |
 | [`/backup`](https://jpereira.github.io/zapbot/pt-BR/commands/backup/) | | `owner` | Backup diário local e envio por `backup.to`; lista, detalha, restaura, envia e apaga o banco |
 | [`/batch`](https://jpereira.github.io/zapbot/pt-BR/commands/batch/) | | `admin` | Executa vários comandos de uma mensagem só, em sequência (cada linha que começa com um comando abre um bloco), e responde um resumo; `-stop` e `-dry` |
 | [`/bills`](https://jpereira.github.io/zapbot/pt-BR/commands/bills/) | | `user` | Piada: sorteia 2 membros para "pagar um boleto" |

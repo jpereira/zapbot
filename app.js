@@ -133,6 +133,7 @@ startBackup();
 startPricesAutomatic();
 startMonitor();
 startReopenings();
+require('./src/away').startAway();
 startApi();
 startWeb();
 startModels();

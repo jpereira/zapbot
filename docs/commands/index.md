@@ -253,10 +253,10 @@ and a shortcut's name doesn't go in `+cmd`.
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins and the owner; never delegable) (22):
+**admin** (admins and the owner; never delegable) (23):
 
-[`/alias`](alias.md), [`/batch`](batch.md), [`/block`](block.md), [`/bot`](bot.md),
-[`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
+[`/alias`](alias.md), [`/away`](away.md), [`/batch`](batch.md), [`/block`](block.md),
+[`/bot`](bot.md), [`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
 [`/forward`](forward.md), [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md),
 [`/monitor`](monitor.md), [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md),
 [`/set`](set.md), [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md),
@@ -299,6 +299,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/antilink`](antilink.md) | | `admin` · delegable | Deletes links sent by non-admins in the group |
 | [`/antitag`](antitag.md) | | `admin` · delegable | Deletes messages from non-admins that tag lots of people |
 | [`/ascii`](ascii.md) | | `user` | The text in big ASCII letters, in a block that fits a phone screen |
+| [`/away`](away.md) | | `admin` | Automatic reply while you are away, with forwarding and digests |
 | [`/backup`](backup.md) | | `owner` | Daily local backup and delivery through `backup.to`; lists, details, restores, sends, and deletes the database |
 | [`/batch`](batch.md) | | `admin` | Runs several commands from a single message, in sequence (each line that starts with a command opens a block), and replies with a summary; `-stop` and `-dry` |
 | [`/bills`](bills.md) | | `user` | Joke: draws 2 members to "pay a invoice" |

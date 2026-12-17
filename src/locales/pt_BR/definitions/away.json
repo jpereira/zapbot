@@ -1,0 +1,70 @@
+{
+  "summary": "Resposta automática na sua ausência, com encaminhamento e resumos",
+  "usage": "/away [início] [fim] [texto]  ou  /away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-repeat|-inbox|-test|-history <...>",
+  "help": "Igual à resposta de férias dos clientes de e-mail: do início (sem ele: agora) até o fim (sem ele: até o -off), quem te escreve no privado, ou te menciona num grupo, recebe o texto. No máximo uma resposta por pessoa a cada hora (setting away.everyMinutes; -every): 100 mensagens das 01:00 às 01:59 recebem uma resposta, uma nova às 02:00 recebe outra. Toda mensagem do período fica guardada para a web (🏖️ Ausência) e o /away -inbox, respondida ou não. Data sem hora é o começo do dia (no fim: o dia em que você volta). O texto aceita {name} (o primeiro nome de quem escreveu), {return} (\"dia 05/01 (em 3 dias)\") e {until} (a data e a hora do fim). Quem responder com a palavra de urgência (URGENTE, URGENT...) te alcança no WhatsApp, por e-mail e no celular. Sem nada, mostra o status.",
+  "ex": [
+    "/away 20/12 05/01 Fora até {until}, {name}. Urgente? Responda URGENTE.",
+    "/away 05/01 18h Em viagem, respondo quando voltar.",
+    "/away",
+    "/away -off"
+  ],
+  "cmd_opts": [
+    {
+      "argv": ["[início] [fim] [texto]"],
+      "desc": "O período e a resposta: duas datas são o início e o fim, uma é o fim (começa agora), nenhuma começa agora sem fim. 25/12, 25/12 18h, amanhã, sexta 8h, +3d. Sem texto: um padrão.",
+      "ex": ["/away 20/12 05/01 De férias até {until}.", "/away +2h Em reunião, volto {return}."]
+    },
+    { "opts": ["off"], "values": [], "desc": "Encerra a ausência agora: o recado volta, o resumo chega no seu privado e o resumo final vai por e-mail." },
+    { "opts": ["edit"], "values": ["<texto>"], "desc": "Troca o texto da resposta, mantendo o período.", "ex": ["/away -edit Volto na segunda, {name}!"] },
+    {
+      "opts": ["every"],
+      "values": ["<tempo|once>"],
+      "desc": "No máximo uma resposta por pessoa (por chat) a cada esse tempo: 30m, 1h, 4h, 1d. once: uma por pessoa no período inteiro, como no Gmail. As mensagens do meio ficam guardadas, só não são respondidas.",
+      "ex": ["/away -every 4h", "/away -every once"]
+    },
+    {
+      "opts": ["skip"],
+      "values": ["<pessoas/grupos...|-rm ...|off>"],
+      "desc": "Nunca responde nem encaminha esses (contatos, grupos, números): as mensagens deles só ficam guardadas. -rm tira alguns, off limpa a lista.",
+      "ex": ["/away -skip /Família/ /Mãe/", "/away -skip -rm /Mãe/", "/away -skip off"]
+    },
+    {
+      "opts": ["groups"],
+      "values": ["<grupos...|all>"],
+      "desc": "Em grupo, só uma menção a você é respondida: com uma lista, só nesses grupos. all: em todos os grupos (o padrão).",
+      "ex": ["/away -groups /Trabalho/ /Condomínio/", "/away -groups all"]
+    },
+    { "opts": ["contacts"], "values": ["<on|off>"], "desc": "on: no privado, só os contatos salvos na sua agenda recebem a resposta (um desconhecido não descobre que o número está ativo)." },
+    {
+      "opts": ["forward"],
+      "values": ["<pessoas/grupos/e-mails...|off>"],
+      "desc": "Quem te cobre: o que chega vai também para esses (um e-mail junta as mensagens e manda uma a cada bot.forward.emailMinutes). off para.",
+      "ex": ["/away -forward /Bruno/ chefe@empresa.com", "/away -forward off"]
+    },
+    {
+      "opts": ["forward-only"],
+      "values": ["<all|private|mentions|groups|urgent>"],
+      "desc": "O que é encaminhado, um ou vários separados por vírgula: private (privado), mentions (menções em grupo), groups (qualquer mensagem de grupo), urgent (só as urgentes), all. Padrão: private,mentions. Uma urgente sempre vai.",
+      "ex": ["/away -forward-only private,mentions", "/away -forward-only urgent"]
+    },
+    { "opts": ["forward-reply"], "values": ["<on|off>"], "desc": "on (padrão): quando quem te cobre responde em cima de uma mensagem encaminhada, a resposta vai para a pessoa, pela sua conta. off: não vai." },
+    {
+      "opts": ["digest"],
+      "values": ["<daily|end|off|now>"],
+      "desc": "O resumo por e-mail: daily (todo dia em away.digestHour, e o final), end (só quando acaba), off. now: manda um agora, com o que chegou até aqui.",
+      "ex": ["/away -digest end", "/away -digest now"]
+    },
+    { "opts": ["digest-to"], "values": ["<e-mail|off>"], "desc": "Para onde vai o resumo (padrão: o e-mail dos alertas, QRCODE_EMAIL_SMTP_TO).", "ex": ["/away -digest-to eu@gmail.com"] },
+    { "opts": ["urgent"], "values": ["<palavra|off>"], "desc": "A palavra de urgência (padrão: away.urgentWord, ou URGENTE/URGENT pelo idioma; as palavras de todos os idiomas são aceitas). off: sem urgência.", "ex": ["/away -urgent SOCORRO"] },
+    { "opts": ["about"], "values": ["<texto|off>"], "desc": "Seu recado do WhatsApp enquanto a resposta está ligada (aceita {until} e {return}); volta ao original no fim.", "ex": ["/away -about 🏖️ De férias até {until}"] },
+    {
+      "opts": ["repeat", "r"],
+      "values": ["<daily|weekdays|weekend|seg,ter...> <de> <até> [texto]"],
+      "desc": "Repete em todo dia da lista, de um horário ao outro (19h 8h atravessa a noite): fora do expediente. Com texto, começa uma ausência nova com ele.",
+      "ex": ["/away -r weekdays 19h 8h Fora do horário, respondo amanhã a partir das 8h.", "/away -r off"]
+    },
+    { "opts": ["inbox"], "values": ["[nº]"], "desc": "O que chegou no período, uma linha por conversa (numerada); com o número, as mensagens daquela conversa.", "ex": ["/away -inbox", "/away -inbox 2"] },
+    { "opts": ["test"], "values": ["<pessoa|grupo>"], "desc": "Mostra o que essa pessoa receberia (ou por que não), sem enviar nada.", "ex": ["/away -test /Ana/"] },
+    { "opts": ["history"], "values": [], "desc": "Os períodos passados, com quantas mensagens, respostas, encaminhadas e urgentes." }
+  ]
+}

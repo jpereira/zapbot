@@ -108,6 +108,37 @@ const SETTINGS_SCHEMA = Object.assign(Object.create(null), {
             return v;
         }
     },
+    // /away (src/away.js): the defaults of a new period and the limits of the automatic reply
+    'away.digest': {
+        default: 'daily',
+        type: 'string',
+        options: ['daily', 'end', 'off'],
+        normalize: (v) => v.toLowerCase(),
+    },
+    'away.digestAi': {
+        default: true,
+        type: 'boolean',
+    },
+    'away.digestHour': {
+        default: 19,
+        type: 'number', min: 0, max: 23,
+    },
+    'away.everyMinutes': {
+        default: 60,
+        type: 'number', min: 0, max: 43200,
+    },
+    'away.keepDays': {
+        default: 365,
+        type: 'number', min: 1, max: 3650,
+    },
+    'away.maxPerMinute': {
+        default: 20,
+        type: 'number', min: 1, max: 600,
+    },
+    'away.urgentWord': {
+        default: 'auto',
+        type: 'string',
+    },
     'backup.enabled': {
         default: true,
         type: 'boolean',

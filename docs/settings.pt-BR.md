@@ -8,6 +8,13 @@ no idioma do bot).
 |---|---|---|---|
 | `alias.examples` | lista | *(vazio)* | Os arquivos `examples/*.zb` que o bot já carregou (uma vez cada, no primeiro boot depois que aparecem: um alias que você apagou não volta). Apague um nome para carregar de novo, ou use `/alias -examples <nome>` (mostra o que o arquivo cria) e `/alias -yes -examples <nome>` (carrega) |
 | `ascii.defaultChar` | 1 caractere | `#` | Caractere do traço das letras do [`/ascii`](commands/ascii.md) quando `-char` não é informado |
+| `away.digest` | texto | `daily` | E-mail de resumo de um [`/away`](commands/away.md) novo: `daily` (todo dia em `away.digestHour`, e o final), `end` (só quando acaba) ou `off` |
+| `away.digestAi` | on/off | `on` | O resumo do `/away` ganha uma linha de resumo por IA para cada conversa (precisa da chave da OpenAI) |
+| `away.digestHour` | 0–23 | `19` | Hora do dia (Brasília) do resumo diário do `/away` |
+| `away.everyMinutes` | 0–43200 | `60` | Um `/away` novo responde cada pessoa (por chat) no máximo uma vez a cada tantos minutos; `0`: uma vez no período inteiro |
+| `away.keepDays` | 1–3650 | `365` | Quantos dias as mensagens dos períodos do `/away` ficam guardadas (a caixa, o histórico) |
+| `away.maxPerMinute` | 1–600 | `20` | No máximo tantos envios do `/away` (respostas e encaminhamentos) por minuto |
+| `away.urgentWord` | texto | `auto` | Palavra de urgência sugerida pelo `/away` (`auto`: `URGENTE`/`URGENT` pelo idioma; as palavras de todos os idiomas são aceitas) |
 | `backup.enabled` | on/off | `on` | [Backup automático](commands/backup.md#backup-automático) do banco, uma vez por dia |
 | `backup.hour` | 0–23 | `3` | Hora (de Brasília) do backup automático |
 | `backup.keep` | 1–90 | `7` | Quantos backups automáticos (e de antes de restaurar) guardar; os manuais ficam até um `/backup -rm` |

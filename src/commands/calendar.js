@@ -116,7 +116,9 @@ async function build(ctx) {
         } else {
             const tip = withEngineTip('', 'calendar', name, { sep: '', quiet });
             const link = getSetting('calendar.googleLink') ? `\n\n➕ ${t('calendar.google')}: ${toGoogleLink(event)}` : '';
-            const caption = `${describe(event)}${link}${tip ? `\n\n${tip.trim()}` : ''}${engine === 'gpt' ? await consumptionFooter() : ''}`;
+            // a vacation or a trip: the /away ready with its dates, for whoever can use it
+            const awayTip = ctx.level !== 'user' ? require('../away').calendarTip(event) : null;
+            const caption = `${describe(event)}${link}${awayTip ? `\n\n${awayTip}` : ''}${tip ? `\n\n${tip.trim()}` : ''}${engine === 'gpt' ? await consumptionFooter() : ''}`;
             await completeNotice(msg, notice, t('calendar.below'), { linkPreview: false });
             await msg.reply(media, null, { sendMediaAsDocument: true, caption });
         }

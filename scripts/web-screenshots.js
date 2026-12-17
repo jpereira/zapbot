@@ -236,6 +236,19 @@ async function prepare() {
     // Flows: the five examples, as on the first boot (off, "🧪 Example ·"); one of them on, with conversations
     await bot.setSetting('flows.examples', []);
     await bot.src('flows/examples').loadFlowExamples();
+    // 🏖️ Away: a period on (until in 4 days), with what came in: replied, silenced, urgent, skipped, a mention
+    const away = bot.src('away');
+    const period = await away.create({ end: Date.now() + 4 * 86_400_000, text: 'Estou de férias, volto {return}. Urgente? Responda URGENTE.',
+        config: { forward: [{ email: 'jorge@exemplo.com' }], skip: [], groups: [] } });
+    const row = (min, chat, name, isGroup, kind, action, reason, preview, urgent = 0) => bot.dbRun(`INSERT INTO away_log (period_id, at, chat_id,
+        chat_name, is_group, kind, sender, sender_name, message_id, type, preview, action, reason, forwarded, urgent, seen)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'chat', ?, ?, ?, ?, ?, 0)`, [period.id, Date.now() - min * 60_000, chat, name, isGroup, kind,
+        isGroup ? '5521999990002' : chat.split('@')[0], isGroup ? 'Bruno Lima' : name, `aw${min}`, preview, action, reason, action === 'skipped' ? 0 : 1, urgent]);
+    await row(300, '5521999990001@c.us', 'Ana Souza', 0, 'private', 'replied', null, 'Oi! Você vem amanhã?');
+    await row(290, '5521999990001@c.us', 'Ana Souza', 0, 'private', 'silenced', 'recent', 'Me avisa quando puder');
+    await row(120, '5521999990003@c.us', 'Carla Dias', 0, 'private', 'urgent', null, 'URGENTE: o servidor caiu', 1);
+    await row(60, '120363000000000001@g.us', 'Família', 1, 'mentions', 'replied', null, '@Jorge viu a foto?');
+    await row(30, '120363000000000001@g.us', 'Família', 1, 'groups', 'skipped', 'noMention', 'Bom dia, pessoal!');
     // /bot +f: two destinations and a history of forwards (made up names and numbers)
     await bot.setSetting('bot.forward', ['5521999990004@c.us', 'jorge@exemplo.com|120363000000000001@g.us']);
     {
@@ -604,14 +617,15 @@ async function main() {
     Object.assign(bot.state, { ready: true, waitingQr: false, qr: null });
 
     /* settings: in tabs (⚙️ General, 🧠 AI, 🎙️ Voice, 💰 Finance, 🗄️ Data, 🌐 Web, ✉️ Email, 👥 Users...) */
-    const settingsTab = async (n) => {
-        await page.evaluate((i) => [...document.querySelectorAll('.settings-tab')][i].click(), n);
+    // by its icon (the position changes when a tab comes in)
+    const settingsTab = async (icon) => {
+        await page.evaluate((i) => [...document.querySelectorAll('.settings-tab')].find(b => b.textContent.includes(i)).click(), icon);
         await wait(600);
     };
     await view('settings');
     await page.waitForSelector('.settings-tabs');
     await shot('settings-table', 900);
-    await settingsTab(5); // 🌐 Web: the device, the access and the web interface
+    await settingsTab('🌐'); // 🌐 Web: the device, the access and the web interface
     await page.waitForSelector('#accesspanel');
     await shot('settings', 900);
     // 2FA from the page: the QR Code of the authenticator app and the code to turn it on
@@ -621,14 +635,14 @@ async function main() {
     await shot('totp', 860);
     await page.evaluate(() => document.querySelector('dialog .modal-actions .btn:not(.on)').click());
     await wait(200);
-    await settingsTab(6); // ✉️ Email: the buttons that fill in a provider, the SMTP and the IMAP, and the test
+    await settingsTab('✉️'); // ✉️ Email: the buttons that fill in a provider, the SMTP and the IMAP, and the test
     await page.waitForSelector('#mailpanel');
     await shot('settings-mail', 900);
-    await settingsTab(1); // 🧠 AI: the keys, the models and their tests
+    await settingsTab('🧠'); // 🧠 AI: the keys, the models and their tests
     await shot('settings-ai', 900);
-    await settingsTab(2); // 🎙️ Voice: listen to a voice, record and transcribe
+    await settingsTab('🎙️'); // 🎙️ Voice: listen to a voice, record and transcribe
     await shot('settings-voice', 900);
-    await settingsTab(0);
+    await settingsTab('⚙️');
 
     /* the light theme */
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);

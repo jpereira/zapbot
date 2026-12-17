@@ -77,6 +77,7 @@ const STATIC = {
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
     '/flows.js': ['flows.js', 'text/javascript; charset=utf-8'],
     '/forward.js': ['forward.js', 'text/javascript; charset=utf-8'],
+    '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
     '/groups.js': ['groups.js', 'text/javascript; charset=utf-8'],
     '/datepicker.js': ['datepicker.js', 'text/javascript; charset=utf-8'],
     '/crypto.js': ['crypto.js', 'text/javascript; charset=utf-8'],
@@ -858,6 +859,12 @@ async function api(req, res, url) {
             return sendJson(res, 200, await lists.aliases());
         case '/api/lists/schedule':
             return sendJson(res, 200, await lists.schedule());
+        // 🏖️ Away: the /away period, the history (src/web/away.js) and the inbox of what arrived
+        case '/api/away':
+            return sendJson(res, 200, await require('./away').overview());
+        case '/api/away/inbox':
+            return sendJson(res, 200, await require('./away').inbox(Object.fromEntries(['period', 'kind', 'q', 'chat']
+                .map(k => [k, url.searchParams.get(k) ?? undefined]))));
         case '/api/forwards':
             return sendJson(res, 200, await require('./forwards').forwardsOverview(Math.min(365, Math.max(1, toSeconds(url.searchParams.get('days')) || 30))));
         case '/api/forwards/history':

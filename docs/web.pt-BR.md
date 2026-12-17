@@ -843,7 +843,7 @@ puro o painel avisa.
 
 ## Settings
 
-Todos os settings, em **abas** por assunto: ⚙️ Geral, 🧠 IA, 🎙️ Voz, 💰 Finanças, 🗄️ Dados, 🌐 Web, ✉️ E-mail,
+Todos os settings, em **abas** por assunto: ⚙️ Geral, 🧠 IA, 🎙️ Voz, 💰 Finanças, 🗄️ Dados, 🏖️ Ausência, 🌐 Web, ✉️ E-mail,
 🔌 Integrações, 👥 Usuários e permissões, 🐞 Debug e ✏️ Alterados (só o que difere do padrão). O filtro procura em
 todas as abas e diz quantos acha em cada uma. Cada aba tem as suas **ferramentas**: testar uma chave e listar os
 modelos, o crédito, ouvir qualquer voz do motor com sliders (e copiar a linha do `/tts` que faz o mesmo áudio),

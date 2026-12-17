@@ -252,10 +252,10 @@ destino: quem pode o `/gpt` usa os atalhos para ele, e o nome de um atalho não 
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins e o dono; nunca delegáveis) (22):
+**admin** (admins e o dono; nunca delegáveis) (23):
 
-[`/alias`](alias.md), [`/batch`](batch.md), [`/block`](block.md), [`/bot`](bot.md),
-[`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
+[`/alias`](alias.md), [`/away`](away.md), [`/batch`](batch.md), [`/block`](block.md),
+[`/bot`](bot.md), [`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
 [`/forward`](forward.md), [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md),
 [`/monitor`](monitor.md), [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md),
 [`/set`](set.md), [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md),
@@ -298,6 +298,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/antilink`](antilink.md) | | `admin` · delegável | Apaga links de quem não é admin do grupo |
 | [`/antitag`](antitag.md) | | `admin` · delegável | Apaga mensagens de quem não é admin que marcam muita gente |
 | [`/ascii`](ascii.md) | | `user` | O texto em letras grandes de ASCII, num bloco que cabe na tela do celular |
+| [`/away`](away.md) | | `admin` | Resposta automática na sua ausência, com encaminhamento e resumos |
 | [`/backup`](backup.md) | | `owner` | Backup diário local e envio por `backup.to`; lista, detalha, restaura, envia e apaga o banco |
 | [`/batch`](batch.md) | | `admin` | Executa vários comandos de uma mensagem só, em sequência (cada linha que começa com um comando abre um bloco), e responde um resumo; `-stop` e `-dry` |
 | [`/bills`](bills.md) | | `user` | Piada: sorteia 2 membros para "pagar um boleto" |

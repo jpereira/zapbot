@@ -15,7 +15,7 @@ const crypto = require('crypto');
 const { dbAll, dbGet, dbRun } = require('./db');
 const { printError, printInfo } = require('./log');
 
-const KINDS = ['monitor', 'watch', 'price', 'web', 'connection'];
+const KINDS = ['monitor', 'watch', 'price', 'web', 'connection', 'away'];
 const TTL_SECONDS = 24 * 60 * 60;
 // The "sub" of the VAPID token: a contact of whoever runs the server, required by some push services
 const VAPID_SUBJECT = 'mailto:zapbot@example.com';

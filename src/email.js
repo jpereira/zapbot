@@ -186,7 +186,7 @@ const smtpForSend = () => ['QRCODE_EMAIL_SMTP_HOST', 'QRCODE_EMAIL_SMTP_USER'].e
  * @param {string[]} o.to
  * @param {Array<{filename: string, path: string}>} [o.attachments]
  */
-async function sendEmail({ to: recipients, subject, text, attachments = [] }) {
+async function sendEmail({ to: recipients, subject, text, html = null, attachments = [] }) {
     if (!smtpForSend()) throw new Error(t('email.notConfigured'));
 
     const antiPhishing = process.env.QRCODE_EMAIL_SMTP_ANTIPHISHING || '-';
@@ -195,6 +195,8 @@ async function sendEmail({ to: recipients, subject, text, attachments = [] }) {
         to: recipients.join(', '),
         subject: `[ZapBot] ${subject}`,
         text: `${text}\n\n🛡️ ${t('email.antiPhishing')}: ${antiPhishing}`,
+        // an HTML version (the /away digest): the anti-phishing phrase at its end too
+        ...(html ? { html: html.replace(/<\/body>/i, `<p style="text-align:center;opacity:.6;font-size:12px">🛡️ ${escapeHtml(t('email.antiPhishing'))}: ${escapeHtml(antiPhishing)}</p></body>`) } : {}),
         ...(attachments.length ? { attachments } : {})
     });
 

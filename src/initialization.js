@@ -522,6 +522,46 @@ async function initializeDb() {
     `);
     await dbRun('CREATE INDEX IF NOT EXISTS forward_log_at ON forward_log (at)');
 
+    // /away (src/away.js): the periods of the automatic reply (one not ended at a time) and each message of them
+    await dbRun(`
+        CREATE TABLE IF NOT EXISTS away_periods (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at INTEGER NOT NULL,
+            start_at INTEGER NOT NULL,
+            end_at INTEGER,
+            text TEXT NOT NULL,
+            config TEXT NOT NULL DEFAULT '{}',
+            window_at INTEGER,
+            about_before TEXT,
+            digest_at INTEGER,
+            ended_at INTEGER,
+            created_by TEXT
+        )
+    `);
+    await dbRun(`
+        CREATE TABLE IF NOT EXISTS away_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            period_id INTEGER NOT NULL,
+            at INTEGER NOT NULL,
+            chat_id TEXT NOT NULL,
+            chat_name TEXT,
+            is_group INTEGER NOT NULL DEFAULT 0,
+            kind TEXT NOT NULL,
+            sender TEXT,
+            sender_name TEXT,
+            message_id TEXT,
+            type TEXT,
+            preview TEXT,
+            action TEXT NOT NULL,
+            reason TEXT,
+            forwarded INTEGER NOT NULL DEFAULT 0,
+            urgent INTEGER NOT NULL DEFAULT 0,
+            seen INTEGER NOT NULL DEFAULT 0
+        )
+    `);
+    await dbRun('CREATE INDEX IF NOT EXISTS away_log_reply ON away_log (period_id, chat_id, sender, at)');
+    await dbRun('CREATE INDEX IF NOT EXISTS away_log_at ON away_log (at)');
+
     // /forward: each destination of each send (src/commands/forward.js), kept forward.keepDays; the web's Sent tab
     await dbRun(`
         CREATE TABLE IF NOT EXISTS forward_sends (

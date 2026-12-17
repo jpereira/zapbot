@@ -6,7 +6,7 @@
  */
 const SHELL = 'zb-shell-v3';
 const DATA = 'zb-data';
-const SHELL_FILES = ['/', '/app.js', '/flows.js', '/forward.js', '/groups.js', '/crypto.js', '/settings.js', '/datepicker.js', '/style.css',
+const SHELL_FILES = ['/', '/app.js', '/flows.js', '/forward.js', '/away.js', '/groups.js', '/crypto.js', '/settings.js', '/datepicker.js', '/style.css',
     '/manifest.webmanifest', '/logo.png', '/icon-192.png'];
 const OFFLINE_DATA = /^\/api\/(?:session|notes\/tags|notes|notes\/media)$/;
 

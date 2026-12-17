@@ -840,7 +840,7 @@ The notices and the service worker need the page on **https** (or on `localhost`
 
 ## Settings
 
-Every setting, in **tabs** by subject: ⚙️ General, 🧠 AI, 🎙️ Voice, 💰 Finance, 🗄️ Data, 🌐 Web, ✉️ Email,
+Every setting, in **tabs** by subject: ⚙️ General, 🧠 AI, 🎙️ Voice, 💰 Finance, 🗄️ Data, 🏖️ Away, 🌐 Web, ✉️ Email,
 🔌 Integrations, 👥 Users and permissions, 🐞 Debug and ✏️ Changed (only what differs from the default). The filter
 searches every tab and says how many it finds in each. Each tab has its **tools**: try a key and list its models,
 the credit, listen to any voice of the engine with sliders (and copy the `/tts` line that makes the same audio),
