@@ -200,6 +200,7 @@ module.exports = {
     'setting.desc.zapbot.email.overrideEnv': 'Os zapbot.email.* do banco ganham dos QRCODE_EMAIL_* do config/default.env (que passam a ser ignorados). Desligado: o config/default.env tem prioridade.',
     'setting.desc.zapbot.email.qr': 'Manda o QR Code por e-mail (QRCODE_EMAIL_ENABLE tem prioridade). Desligado: no terminal (e na web, quando ligada).',
     'setting.desc.zapbot.email.qrFallbackTerminal': 'Se o envio do QR por e-mail falhar, mostra o QR no terminal (QRCODE_EMAIL_FALLBACK_TERMINAL tem prioridade).',
+    'setting.desc.zapbot.email.qrReminders': 'Os e-mails do QR Code numa espera pelo pareamento: o primeiro na hora, depois um a cada um destes tempos (o último se repete). O WhatsApp renova o código a cada ~20 s, então o e-mail leva o link da web (sempre o atual) em vez de um e-mail por código. off: só o primeiro e-mail. No mínimo 5m cada.',
     'setting.desc.zapbot.email.smtp.host': 'Servidor SMTP com SSL implícito, ex.: smtp.gmail.com (QRCODE_EMAIL_SMTP_HOST no config/default.env tem prioridade).',
     'setting.desc.zapbot.email.smtp.pass': 'Senha do SMTP (use uma senha de app). Fica no banco, mascarada nas listas (QRCODE_EMAIL_SMTP_PASS tem prioridade).',
     'setting.desc.zapbot.email.smtp.port': 'Porta SMTP: 465 (SSL implícito) ou 587 (STARTTLS, com TLS obrigatório). QRCODE_EMAIL_SMTP_PORT tem prioridade.',

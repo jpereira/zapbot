@@ -14,6 +14,7 @@ const { alertPerEmail, transporter, escapeHtml } = require('./email');
 const { printDebug, printError, printInfo, printSuccess } = require('./log');
 const { getSetting, isDebugMode } = require('./settings');
 const { versionWithCommit } = require('./version');
+const { readDuration } = require('./util/when');
 const { withContextDebug, bootCompleteLogs } = require('./debugContext');
 
 // Reasons where restarting does not help: they need manual action.
@@ -165,6 +166,23 @@ let lastQrSent = null;
 let qrEmailSending = false;
 let qrEmailCounter = 0;
 
+/*
+ * WhatsApp renews the QR about every 20 s (the 1st lasts ~60 s): one email per code is ~180 an hour while nobody
+ * pairs (a trip, a lost session at night). The wait gets the 1st email at once and then one per gap of
+ * zapbot.email.qrReminders (the last gap repeats; empty: only the 1st). Kept across the restarts of the client,
+ * reset on pairing.
+ */
+const qrEmails = { sent: 0, lastAt: 0 };
+const qrReminderGaps = () => (getSetting('zapbot.email.qrReminders') ?? [])
+    .map(text => ({ text, ms: readDuration(text) })).filter(gap => gap.ms);
+// The gap after the email number n (1 = the 1st), or null: no more emails in this wait
+const qrGapAfter = (n) => { const gaps = qrReminderGaps(); return gaps.length ? gaps[Math.min(n, gaps.length) - 1] : null; };
+const qrEmailDue = (now = Date.now()) => {
+    if (!qrEmails.sent) return true;
+    const gap = qrGapAfter(qrEmails.sent);
+    return Boolean(gap) && now - qrEmails.lastAt >= gap.ms;
+};
+
 client.on('qr', async (qr) => {
     // Waiting for someone to read the QR: the 'ready' watcher does not restart (the QR would change on every restart)
     const firstOfTheWait = !state.waitingQr;
@@ -213,6 +231,11 @@ client.on('qr', async (qr) => {
 
     // Ignores the same QR already sent and simultaneous sends
     if (qr === lastQrSent || qrEmailSending) return;
+    // Not yet the time of the next reminder: the web (and the link of the last email) has the current code
+    if (!qrEmailDue()) {
+        printDebug(`QR Code #${state.qr.count}: no email (${qrEmails.sent} sent in this wait; zapbot.email.qrReminders)`);
+        return;
+    }
 
     qrEmailSending = true;
 
@@ -224,6 +247,7 @@ client.on('qr', async (qr) => {
 
         // The real counter is only updated after SMTP succeeds
         const nextQrEmailCounter = qrEmailCounter + 1;
+        const nextGap = qrGapAfter(qrEmails.sent + 1);
 
         const info = await transporter.sendMail({
             from: process.env.QRCODE_EMAIL_SMTP_FROM,
@@ -258,7 +282,8 @@ client.on('qr', async (qr) => {
                     <tr>
                         <td style="padding:12px;background:#fff3cd;border:1px solid #ffeeba;">
                             <strong>${t('connection.qrAttention')}</strong>
-                            ${t('connection.qrReplaces')}
+                            ${t('connection.qrReplaces')} ${t(web ? 'connection.qrExpiresWeb' : 'connection.qrExpires')}
+                            ${nextGap ? t('connection.qrNext', { when: nextGap.text }) : t('connection.qrNoMore')}
                         </td>
                     </tr>
                     ${web ? `<tr>
@@ -287,6 +312,7 @@ client.on('qr', async (qr) => {
 
         lastQrSent = qr;
         qrEmailCounter = nextQrEmailCounter;
+        Object.assign(qrEmails, { sent: qrEmails.sent + 1, lastAt: Date.now() });
 
         printInfo(
             `QR Code #${qrEmailCounter} received at (${currentdatetimeday}) and sent to '${process.env.QRCODE_EMAIL_SMTP_TO}' (messageId=${info.messageId})`
@@ -313,6 +339,7 @@ client.on('authenticated', () => {
     state.authenticatedAt = Date.now();
     state.waitingQr = false;
     state.qr = null;
+    Object.assign(qrEmails, { sent: 0, lastAt: 0 });
 
     if (!isDebugMode()) return;
 

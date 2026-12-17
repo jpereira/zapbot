@@ -200,6 +200,7 @@ module.exports = {
     'setting.desc.zapbot.email.overrideEnv': 'The zapbot.email.* of the database win over the QRCODE_EMAIL_* of config/default.env, which are then ignored (the start says so). Off: config/default.env wins. The switch is in the web, in the email step of the first setup and in Settings › Email.',
     'setting.desc.zapbot.email.qr': 'Sends the WhatsApp QR Code by email. QRCODE_EMAIL_ENABLE wins over it.',
     'setting.desc.zapbot.email.qrFallbackTerminal': 'If sending the QR Code by email fails, shows it in the terminal. QRCODE_EMAIL_FALLBACK_TERMINAL wins over it.',
+    'setting.desc.zapbot.email.qrReminders': 'The QR Code emails of one wait for pairing: the first at once, then one after each of these times (the last one repeats). WhatsApp renews the code every ~20 s, so the email carries the link of the web (always the current one) instead of one email per code. off: only the first email. At least 5m each.',
     'setting.desc.zapbot.email.smtp.host': 'SMTP server with implicit SSL (smtp.gmail.com). QRCODE_EMAIL_SMTP_HOST wins over it.',
     'setting.desc.zapbot.email.smtp.pass': 'The SMTP password (an app password); kept in the database, masked in the lists. QRCODE_EMAIL_SMTP_PASS wins over it.',
     'setting.desc.zapbot.email.smtp.port': 'SMTP port: 465 (implicit SSL) or 587 (STARTTLS, with TLS required). QRCODE_EMAIL_SMTP_PORT wins over it.',

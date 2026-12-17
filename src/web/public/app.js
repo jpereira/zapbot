@@ -3761,7 +3761,7 @@ const MAIL_PRESETS = {
 const MAIL_GROUPS = [
     ['📤', 'mailSmtp', ['zapbot.email.smtp.host', 'zapbot.email.smtp.port', 'zapbot.email.smtp.user', 'zapbot.email.smtp.pass']],
     ['✉️', 'mailWho', ['zapbot.email.from', 'zapbot.email.to', 'zapbot.email.antiphishing', 'zapbot.email.imap.host']],
-    ['📲', 'mailUse', ['zapbot.email.qr', 'zapbot.email.qrFallbackTerminal', 'zapbot.email.alerts']]
+    ['📲', 'mailUse', ['zapbot.email.qr', 'zapbot.email.qrReminders', 'zapbot.email.qrFallbackTerminal', 'zapbot.email.alerts']]
 ];
 // The QRCODE_EMAIL_* of config/default.env win over this page, unless zapbot.email.overrideEnv says the opposite: the switch
 function mailEnvSwitch(data, refresh) {

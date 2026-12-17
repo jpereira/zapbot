@@ -70,6 +70,19 @@ que esse QR substitui os enviados anteriormente.
 - **Número do telefone**: o `PHONE_NUMBER` com os dígitos do meio mascarados.
 - **Gerado em**: horário de geração (fuso `America/Sao_Paulo`).
 
+**Um e-mail por espera, não um por código.** O WhatsApp renova o QR a cada ~20 s (o primeiro dura
+~60 s): um e-mail por código seriam ~180 por hora enquanto ninguém pareia (uma viagem, uma sessão
+perdida de madrugada). Então o primeiro e-mail vai na hora e depois só os lembretes, após cada tempo
+do `zapbot.email.qrReminders` (padrão `10m, 30m, 1h, 2h, 6h`; o último se repete): uns 10 e-mails
+por dia no máximo. Cada e-mail diz quando vem o próximo. O código de um e-mail pode ter expirado
+quando você o lê: o link da web nele (`<web>/qr`) tem sempre o atual. Parear zera a contagem; o
+terminal e a web continuam recebendo todos os códigos.
+
+```text
+/set zapbot.email.qrReminders 15m 1h 6h     → o 1º na hora, depois após 15 min, 1 h e a cada 6 h
+/set zapbot.email.qrReminders off           → só o 1º e-mail de cada espera
+```
+
 ## Troque o código anti-phishing
 
 O campo `QRCODE_EMAIL_SMTP_ANTIPHISHING` é uma frase secreta que **só você conhece**. Ela vem em

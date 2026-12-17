@@ -238,23 +238,58 @@ describe('eventos de conexão', () => {
         }
     });
 
-    test('qr por e-mail (QRCODE_EMAIL_ENABLE=true): imagem anexada, sem repetir o mesmo QR', async () => {
+    test('qr por e-mail: imagem anexada; um e-mail por espera e depois só nos lembretes; parear zera', async (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
         process.env.QRCODE_EMAIL_ENABLE = 'true';
+        const qrs = () => emails.filter(e => /Autenticação do QR Code/.test(e.subject));
         try {
-            bot.state.authenticatedAt = 0;
-            bot.state.lastOutage = null;
+            Object.assign(bot.state, { authenticatedAt: 0, lastOutage: null });
             await emit('qr', 'qr-A');
             await emit('qr', 'qr-A');
-            await emit('qr', 'qr-B');
+            await emit('qr', 'qr-B'); // a new code 20 s later: no email (the 1st has the link of the web)
+            assert.equal(qrs().length, 1);
+            assert.match(qrs()[0].html, /#1[\s\S]*5521XXXX0000[\s\S]*frase-secreta/);
+            assert.match(qrs()[0].html, /Próximo e-mail em 10m/);
+            assert.ok(Buffer.isBuffer(qrs()[0].attachments[0].content));
 
-            const qrs = emails.filter(e => /Autenticação do QR Code/.test(e.subject));
-            assert.equal(qrs.length, 2);
-            assert.match(qrs[0].html, /#1[\s\S]*5521XXXX0000[\s\S]*frase-secreta/);
-            assert.equal(qrs[1].attachments[0].filename, 'qrcode-2.png');
-            assert.ok(Buffer.isBuffer(qrs[1].attachments[0].content));
+            // the reminders: 10m, then 30m (the default)
+            t.mock.timers.tick(10 * 60_000);
+            await emit('qr', 'qr-C');
+            assert.equal(qrs().length, 2);
+            assert.equal(qrs()[1].attachments[0].filename, 'qrcode-2.png');
+            assert.match(qrs()[1].html, /Próximo e-mail em 30m/);
+            t.mock.timers.tick(20 * 60_000);
+            await emit('qr', 'qr-D');
+            assert.equal(qrs().length, 2, '20 min of the 30');
+
+            // paired: the next wait starts over, with an email at once
+            await emit('authenticated');
+            await emit('qr', 'qr-E');
+            assert.equal(qrs().length, 3);
+
+            // empty: only the 1st email of each wait
+            await emit('authenticated');
+            await bot.setSetting('zapbot.email.qrReminders', []);
+            await emit('qr', 'qr-F');
+            assert.match(qrs()[3].html, /Nenhum outro e-mail enquanto espera/);
+            t.mock.timers.tick(24 * 3_600_000);
+            await emit('qr', 'qr-G');
+            assert.equal(qrs().length, 4);
         } finally {
+            await emit('authenticated');
+            await bot.setSetting('zapbot.email.qrReminders', ['10m', '30m', '1h', '2h', '6h']);
             delete process.env.QRCODE_EMAIL_ENABLE;
         }
+    });
+
+    test('zapbot.email.qrReminders: só tempos de pelo menos 5 minutos', async () => {
+        assert.match((await bot.reply('/set zapbot.email.qrReminders 1m'))[0], /1m não é um tempo de pelo menos 5 minutos/);
+        assert.match((await bot.reply('/set zapbot.email.qrReminders abc'))[0], /abc não é um tempo/);
+        await bot.reply('/set zapbot.email.qrReminders 15m');
+        assert.deepEqual(bot.src('settings').getSetting('zapbot.email.qrReminders'), ['15m']);
+        await bot.reply('/set zapbot.email.qrReminders off');
+        assert.deepEqual(bot.src('settings').getSetting('zapbot.email.qrReminders'), []);
+        await bot.setSetting('zapbot.email.qrReminders', ['10m', '30m', '1h', '2h', '6h']);
     });
 
     test('qr por e-mail com a web ligada: o e-mail e o terminal dizem que também está na web, com o endereço', async () => {
@@ -269,7 +304,9 @@ describe('eventos de conexão', () => {
             const [mail] = emails.filter(e => /Autenticação do QR Code/.test(e.subject));
             assert.match(mail.html, /Também na web[\s\S]*<a href="https:\/\/zap\.exemplo\.com\/qr">https:\/\/zap\.exemplo\.com\/qr<\/a>/);
             assert.ok(bot.logs.some(l => /QR Code #1: also on the web: https:\/\/zap\.exemplo\.com\/qr$/.test(l)));
+            assert.match(mail.html, /o link da web tem sempre o atual/);
         } finally {
+            await emit('authenticated');
             Object.assign(web, { isWebRunning: running, webUrl: url });
             delete process.env.QRCODE_EMAIL_ENABLE;
         }

@@ -1134,6 +1134,17 @@ const SETTINGS_SCHEMA = Object.assign(Object.create(null), {
         default: true,
         type: 'boolean',
     },
+    // The QR emails of one wait: the 1st at once, then one per gap (the last gap repeats); off: only the 1st
+    'zapbot.email.qrReminders': {
+        default: ['10m', '30m', '1h', '2h', '6h'],
+        type: 'list',
+        item: (v) => {
+            if (['off', 'none'].includes(String(v).trim().toLowerCase())) return null; // "off": only the 1st email
+            const ms = require('./util/when').readDuration(String(v).trim());
+            if (!ms || ms < 5 * 60_000) throw new Error(t('adm.settings.qrReminderBad', { v }));
+            return String(v).trim().toLowerCase();
+        }
+    },
     'zapbot.email.smtp.host': {
         default: '',
         type: 'string',

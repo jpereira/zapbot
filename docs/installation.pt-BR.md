@@ -134,5 +134,7 @@ ela. Veja [Parear pela web](web.md#parear-pela-web).
 O modo e-mail é o **recomendado**, principalmente quando o bot roda num servidor remoto/homelab e
 você não quer ficar olhando logs: o QR chega na sua caixa de entrada, você abre no computador e lê
 com o celular em **WhatsApp › Aparelhos conectados › Conectar um aparelho**. O WhatsApp renova o QR
-periodicamente; cada novo QR gera um novo e-mail numerado (`#1`, `#2`...) e **só o mais recente
-vale**.
+a cada ~20 s, então o bot não manda um e-mail por código: o primeiro vai na hora e os lembretes
+depois de 10 min, 30 min, 1 h, 2 h e então a cada 6 h enquanto ninguém pareia
+(`zapbot.email.qrReminders`). O código de um e-mail pode ter expirado: o link da web nele mostra
+sempre o atual. Veja [E-mail do QR Code](emails.md#e-mail-do-qr-code).

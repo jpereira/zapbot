@@ -133,5 +133,7 @@ that opens it. See [Pairing from the web](web.md#pairing-from-the-web).
 Email mode is the **recommended** one, especially when the bot runs on a remote server/homelab and
 you don't want to keep watching logs: the QR lands in your inbox, you open it on your computer and
 read it with your phone in **WhatsApp › Linked devices › Link a device**. WhatsApp renews the QR
-periodically; each new QR generates a new numbered email (`#1`, `#2`...) and **only the latest one
-is valid**.
+about every 20 s, so the bot does not send one email per code: the first goes at once and the
+reminders after 10 min, 30 min, 1 h, 2 h and then every 6 h while nobody pairs
+(`zapbot.email.qrReminders`). The code of an email may have expired: the link of the web in it
+always shows the current one. See [QR Code email](emails.md#qr-code-email).

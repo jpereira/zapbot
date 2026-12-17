@@ -1,8 +1,8 @@
 # Settings
 
 Configurações gerais do bot guardadas na tabela `settings` do SQLite. Mudam na hora, sem reiniciar,
-e sobrevivem a reinícios. Para ver e alterar, use o [`/set`](commands/set.md) (as descrições dele são as mesmas daqui,
-em português).
+e sobrevivem a reinícios. Para ver e alterar, use o [`/set`](commands/set.md) (ele mostra as mesmas descrições,
+no idioma do bot).
 
 | Chave | Tipo | Padrão | Descrição |
 |---|---|---|---|
@@ -204,6 +204,7 @@ em português).
 | `zapbot.email.overrideEnv` | on/off | `off` | Os `zapbot.email.*` do banco ganham dos `QRCODE_EMAIL_*` do `config/default.env`, que passam a ser ignorados (o início do bot avisa). Desligado: o `config/default.env` tem prioridade. A chave fica na web, na etapa do e-mail da [primeira configuração](web.md#primeira-configuração-em-poucos-cliques) e em Settings › E-mail |
 | `zapbot.email.qr` | on/off | `off` | Manda o QR Code do WhatsApp por e-mail. O `QRCODE_EMAIL_ENABLE` tem prioridade |
 | `zapbot.email.qrFallbackTerminal` | on/off | `on` | Se o envio do QR Code por e-mail falhar, mostra ele no terminal. O `QRCODE_EMAIL_FALLBACK_TERMINAL` tem prioridade |
+| `zapbot.email.qrReminders` | lista de tempos | `10m, 30m, 1h, 2h, 6h` | Os e-mails do QR Code numa espera pelo pareamento: o primeiro na hora, depois um após cada tempo (o último se repete); `off`: só o primeiro. No mínimo `5m` cada. Veja [E-mail do QR Code](emails.md#e-mail-do-qr-code) |
 | `zapbot.email.smtp.host` | texto (pode ser vazio) | *(vazio)* | Servidor SMTP com SSL implícito (`smtp.gmail.com`). O `QRCODE_EMAIL_SMTP_HOST` tem prioridade |
 | `zapbot.email.smtp.pass` | texto (pode ser vazio) | *(vazio)* | A senha do SMTP (uma senha de app); fica no banco, mascarada nas listas. O `QRCODE_EMAIL_SMTP_PASS` tem prioridade |
 | `zapbot.email.smtp.port` | 1–65535 | `465` | Porta SMTP: 465 (SSL implícito) ou 587 (STARTTLS, com TLS obrigatório). O `QRCODE_EMAIL_SMTP_PORT` tem prioridade |
