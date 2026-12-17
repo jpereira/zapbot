@@ -10,9 +10,9 @@ const { client, messageToSelf, sendWaitingToSelf } = require('./client');
 const { dbReady } = require('./db');
 const { fillMentionsOld } = require('./mentions');
 const { t } = require('./i18n');
-const { alertPerEmail, transporter, escapeHtml } = require('./email');
+const { alertPerEmail, transporter, escapeHtml, replyBox } = require('./email');
 const { printDebug, printError, printInfo, printSuccess } = require('./log');
-const { getSetting, isDebugMode } = require('./settings');
+const { getSetting, isDebugMode, setSetting } = require('./settings');
 const { versionWithCommit } = require('./version');
 const { readDuration } = require('./util/when');
 const { withContextDebug, bootCompleteLogs } = require('./debugContext');
@@ -172,21 +172,113 @@ let qrEmailCounter = 0;
  * zapbot.email.qrReminders (the last gap repeats; empty: only the 1st). Kept across the restarts of the client,
  * reset on pairing.
  */
-const qrEmails = { sent: 0, lastAt: 0 };
+// pause*: the notice of the pause (or of a wait that starts paused), its conversation and the reminders after it
+const qrEmails = { sent: 0, lastAt: 0, firstAt: 0, resumed: false, ids: [], pauseNoticed: false, pauseAt: 0, pauseThread: null, pauseReminders: 0 };
+const PAUSE_RESET = { pauseNoticed: false, pauseAt: 0, pauseThread: null, pauseReminders: 0 };
 const qrReminderGaps = () => (getSetting('zapbot.email.qrReminders') ?? [])
     .map(text => ({ text, ms: readDuration(text) })).filter(gap => gap.ms);
 // The gap after the email number n (1 = the 1st), or null: no more emails in this wait
+// For the logs: 20s, 12m 40s, 1h 5m
+const shortDuration = (ms) => {
+    const s = Math.max(0, Math.round(ms / 1000));
+    if (s < 60) return `${s}s`;
+    if (s < 3600) return `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ''}`;
+    return `${Math.floor(s / 3600)}h${Math.floor(s / 60) % 60 ? ` ${Math.floor(s / 60) % 60}m` : ''}`;
+};
 const qrGapAfter = (n) => { const gaps = qrReminderGaps(); return gaps.length ? gaps[Math.min(n, gaps.length) - 1] : null; };
+/*
+ * The replies to the QR emails (src/qrReplies.js): "stop" pauses them, "continue" brings them back. Checked by IMAP
+ * on the codes of the wait, at most once a minute (every 2 while paused); only the replies after the last one
+ * handled (a /set in between is not undone by an old reply). An IMAP failure never holds the QR.
+ */
+const qrReplies = { checkedAt: 0, handledUntil: 0, checking: false };
+async function checkQrReplies(now = Date.now()) {
+    const paused = getSetting('zapbot.email.qrPaused');
+    if (!getSetting('zapbot.email.qrReplyControl') || !require('./imap').boxConfigured()) return;
+    // Restarted while paused: no email of this wait yet, so it reads the replies from now on (to any QR email)
+    if (!qrEmails.firstAt && paused) qrEmails.firstAt = now;
+    if (!qrEmails.firstAt) return;
+    if (qrReplies.checking || now - qrReplies.checkedAt < (paused ? 120_000 : 60_000)) return;
+    Object.assign(qrReplies, { checking: true, checkedAt: now });
+    try {
+        const { decision, stale } = await require('./qrReplies').latestDecision(Math.max(qrReplies.handledUntil, qrEmails.firstAt) + 1, qrEmails.ids);
+        // A word to an old QR email: says, in its conversation, that it was ignored and where to answer instead
+        const old = stale.at(-1);
+        if (old) {
+            const lines = [t('connection.qrStaleBody', { word: require('./qrReplies').suggestion(old.kind)[0] }),
+                webShowsQr() && t('connection.qrPausedWeb', { url: webQrUrl() })];
+            await alertPerEmail(t('connection.qrStaleTitle'), lines.filter(Boolean).join('\n\n'), { force: true, required: true, inReplyTo: old });
+        }
+        if (!decision) return;
+        qrReplies.handledUntil = decision.at;
+        if (decision.kind === 'stop' && !paused) {
+            await setSetting('zapbot.email.qrPaused', true);
+            printInfo('QR Code emails paused: a reply asked to stop (zapbot.email.qrPaused)');
+            const { suggestion } = require('./qrReplies');
+            const lines = [t('connection.qrPausedBody'), webShowsQr() && t('connection.qrPausedWeb', { url: webQrUrl() }),
+                t('connection.qrPausedResume', { words: suggestion('resume').join(', ') })];
+            // in the same conversation as the reply that asked for it
+            const info = await alertPerEmail(t('connection.qrPausedTitle'), lines.filter(Boolean).join('\n\n'), { force: true, required: true, inReplyTo: decision });
+            if (info?.messageId) qrEmails.ids.push(info.messageId);
+            pausedNoticeSent(info, { references: [...decision.references, decision.messageId], subject: decision.subject });
+        } else if (decision.kind === 'resume' && paused) {
+            await setSetting('zapbot.email.qrPaused', false);
+            printInfo('QR Code emails resumed: a reply asked for them');
+            Object.assign(qrEmails, { sent: 0, lastAt: 0, resumed: true }, PAUSE_RESET);
+        }
+    } catch (err) {
+        printError('QR Code replies (IMAP):', err.message);
+    } finally {
+        qrReplies.checking = false;
+    }
+}
+
 const qrEmailDue = (now = Date.now()) => {
     if (!qrEmails.sent) return true;
     const gap = qrGapAfter(qrEmails.sent);
     return Boolean(gap) && now - qrEmails.lastAt >= gap.ms;
 };
 
+let qrWaitStartedAt = 0;
+
+// The pause notice went: the reminders count from it and answer in its conversation
+function pausedNoticeSent(info, { references, subject }) {
+    Object.assign(qrEmails, { pauseNoticed: true, pauseAt: Date.now(), pauseReminders: 0,
+        pauseThread: info?.messageId ? { messageId: info.messageId, references, subject } : null });
+}
+
+// While paused and waiting: one reminder per zapbot.email.qrPausedReminder (12h; off: none), numbered, in the
+// conversation of the pause notice, so nobody forgets a bot that waits for days
+async function pausedReminder(now = Date.now()) {
+    const every = getSetting('zapbot.email.qrPausedReminder');
+    const gap = every === 'off' ? 0 : readDuration(String(every)) ?? 0;
+    if (!gap || now - qrEmails.pauseAt < gap) return;
+    const n = qrEmails.pauseReminders + 1;
+    Object.assign(qrEmails, { pauseAt: now, pauseReminders: n });
+    const { suggestion } = require('./qrReplies');
+    const lines = [t('connection.qrPausedReminderBody', { since: require('./log').getBotUptime(qrWaitStartedAt) }),
+        webShowsQr() && t('connection.qrPausedWeb', { url: webQrUrl() }),
+        t('connection.qrPausedResume', { words: suggestion('resume').join(', ') })];
+    printInfo(`QR Code emails paused: reminder #${n} (zapbot.email.qrPausedReminder ${every})`);
+    const info = await alertPerEmail(t('connection.qrPausedReminderTitle', { n }), lines.filter(Boolean).join('\n\n'),
+        { force: true, required: true, replies: true, inReplyTo: qrEmails.pauseThread });
+    // a "continue" to the reminder counts (an empty list already takes a reply to any QR email: kept empty)
+    if (info?.messageId && qrEmails.ids.length) qrEmails.ids.push(info.messageId);
+}
+function qrEmailStatus(emailEnabled) {
+    if (!emailEnabled) return 'off (QRCODE_EMAIL_ENABLE)';
+    if (getSetting('zapbot.email.qrPaused')) return 'paused (zapbot.email.qrPaused)';
+    if (qrEmailDue()) return `going now (number ${qrEmails.sent + 1} of this wait)`;
+    const gap = qrGapAfter(qrEmails.sent);
+    if (!gap) return `${qrEmails.sent} sent, no more reminders (zapbot.email.qrReminders)`;
+    return `${qrEmails.sent} sent, next in ${shortDuration(qrEmails.lastAt + gap.ms - Date.now())}`;
+}
+
 client.on('qr', async (qr) => {
     // Waiting for someone to read the QR: the 'ready' watcher does not restart (the QR would change on every restart)
     const firstOfTheWait = !state.waitingQr;
     state.waitingQr = true;
+    if (firstOfTheWait) qrWaitStartedAt = Date.now();
     // The web shows the current one (Health): WhatsApp renews it about every 20 s, each one with its number
     const previous = state.qr;
     state.qr = { code: qr, at: Date.now(), count: previous?.code === qr ? previous.count : (previous?.count ?? 0) + 1 };
@@ -211,7 +303,8 @@ client.on('qr', async (qr) => {
 
     const emailEnabled = String(process.env.QRCODE_EMAIL_ENABLE).trim().toLowerCase() === 'true';
 
-    printInfo(`[QR] PID=${process.pid} emailEnabled=${emailEnabled}`);
+    // One line per code: how long the wait is and what happens to the email
+    if (renewed) printInfo(`QR Code #${state.qr.count}: waiting for ${shortDuration(Date.now() - qrWaitStartedAt)}; email ${qrEmailStatus(emailEnabled)}`);
 
     // Diagnostic: a QR after already authenticating indicates a lost session.
     if (state.authenticatedAt > 0 || state.lastOutage) {
@@ -231,6 +324,22 @@ client.on('qr', async (qr) => {
 
     // Ignores the same QR already sent and simultaneous sends
     if (qr === lastQrSent || qrEmailSending) return;
+    await checkQrReplies();
+    if (getSetting('zapbot.email.qrPaused')) {
+        // A wait that starts paused (a restart, a lost session): says so once, in the log and by email
+        if (!qrEmails.pauseNoticed) {
+            printInfo('⚠️ QR Code emails are paused (zapbot.email.qrPaused): the bot waits for the QR without emailing it. Reply "continue" to a QR email, pair on the web, or /set zapbot.email.qrPaused off');
+            const { suggestion } = require('./qrReplies');
+            const lines = [t('connection.qrStillPausedBody'), webShowsQr() && t('connection.qrPausedWeb', { url: webQrUrl() }),
+                t('connection.qrPausedResume', { words: suggestion('resume').join(', ') })];
+            // not in qrEmails.ids: while paused after a restart, a reply to any QR email counts (yesterday's notice too)
+            const title = t('connection.qrStillPausedTitle');
+            const info = await alertPerEmail(title, lines.filter(Boolean).join('\n\n'), { force: true, required: true, replies: true });
+            pausedNoticeSent(info, { references: [], subject: `[ZapBot] ${title}` });
+        } else await pausedReminder();
+        printDebug(`QR Code #${state.qr.count}: no email (zapbot.email.qrPaused)`);
+        return;
+    }
     // Not yet the time of the next reminder: the web (and the link of the last email) has the current code
     if (!qrEmailDue()) {
         printDebug(`QR Code #${state.qr.count}: no email (${qrEmails.sent} sent in this wait; zapbot.email.qrReminders)`);
@@ -248,10 +357,14 @@ client.on('qr', async (qr) => {
         // The real counter is only updated after SMTP succeeds
         const nextQrEmailCounter = qrEmailCounter + 1;
         const nextGap = qrGapAfter(qrEmails.sent + 1);
+        // Replying pauses them (zapbot.email.qrReplyControl): the words of the bot's language
+        const canPause = getSetting('zapbot.email.qrReplyControl') && require('./imap').boxConfigured();
+        const pauseHint = canPause ? t('connection.qrPauseHint', { words: require('./qrReplies').suggestion('stop').join(', ') }) : '';
 
         const info = await transporter.sendMail({
             from: process.env.QRCODE_EMAIL_SMTP_FROM,
             to: process.env.QRCODE_EMAIL_SMTP_TO,
+            replyTo: canPause ? replyBox() : undefined,
             subject: `[ZapBot] ${t('connection.qrSubject')}`,
             html: `
                 <table width="50%" style="background:#f8f8f8;border:1px solid #dddddd;border-radius:5px;">
@@ -281,9 +394,11 @@ client.on('qr', async (qr) => {
                     </tr>
                     <tr>
                         <td style="padding:12px;background:#fff3cd;border:1px solid #ffeeba;">
+                            ${qrEmails.resumed ? `<strong>${t('connection.qrResumed')}</strong><br><br>` : ''}
                             <strong>${t('connection.qrAttention')}</strong>
                             ${t('connection.qrReplaces')} ${t(web ? 'connection.qrExpiresWeb' : 'connection.qrExpires')}
                             ${nextGap ? t('connection.qrNext', { when: nextGap.text }) : t('connection.qrNoMore')}
+                            ${pauseHint ? `<br><br>${escapeHtml(pauseHint)}` : ''}
                         </td>
                     </tr>
                     ${web ? `<tr>
@@ -312,7 +427,8 @@ client.on('qr', async (qr) => {
 
         lastQrSent = qr;
         qrEmailCounter = nextQrEmailCounter;
-        Object.assign(qrEmails, { sent: qrEmails.sent + 1, lastAt: Date.now() });
+        Object.assign(qrEmails, { sent: qrEmails.sent + 1, lastAt: Date.now(), firstAt: qrEmails.firstAt || Date.now(), resumed: false });
+        if (info.messageId) qrEmails.ids.push(info.messageId);
 
         printInfo(
             `QR Code #${qrEmailCounter} received at (${currentdatetimeday}) and sent to '${process.env.QRCODE_EMAIL_SMTP_TO}' (messageId=${info.messageId})`
@@ -339,7 +455,10 @@ client.on('authenticated', () => {
     state.authenticatedAt = Date.now();
     state.waitingQr = false;
     state.qr = null;
-    Object.assign(qrEmails, { sent: 0, lastAt: 0 });
+    Object.assign(qrEmails, { sent: 0, lastAt: 0, firstAt: 0, resumed: false, ids: [] }, PAUSE_RESET);
+    Object.assign(qrReplies, { handledUntil: 0, checkedAt: 0 });
+    lastQrSent = null;
+    if (getSetting('zapbot.email.qrPaused')) setSetting('zapbot.email.qrPaused', false).catch(() => {});
 
     if (!isDebugMode()) return;
 

@@ -182,7 +182,7 @@ downloading it twice. The same for `tts.voice.pt` and `tts.voice.en`. And `/stt 
 | `QRCODE_EMAIL_FALLBACK_TERMINAL` | `"true"` / `"false"` | If sending the QR by email fails, shows the QR in the terminal. Default: `"true"`. |
 | `QRCODE_EMAIL_SMTP_HOST` | `smtp.mail.yahoo.com` | SMTP server. |
 | `QRCODE_EMAIL_SMTP_PORT` | `465` | SMTP port. **465** (implicit SSL) or **587** (STARTTLS, with TLS required: the password never goes in clear text); any other port is taken as implicit SSL. The server certificate is validated: servers with a self-signed/invalid certificate are refused, because a MITM would capture the password and the QR Code (which gives access to the account). |
-| `QRCODE_EMAIL_IMAP_HOST` | `imap.mail.yahoo.com` | IMAP server (port 993, SSL). Optional: without it `/bot -flush-email` is disabled. Uses the SMTP login (`_USER` and `_PASS`). See [Clearing the email](commands/bot.md#cleaning-the-email). |
+| `QRCODE_EMAIL_IMAP_HOST` | `imap.mail.yahoo.com` | IMAP server (port 993, SSL). Optional: without it `/bot -flush-email` and [pausing the QR emails by replying](emails.md#pause-them-by-replying) are off. Uses the SMTP login (`_USER` and `_PASS`). See [Clearing the email](commands/bot.md#cleaning-the-email). |
 | `QRCODE_EMAIL_SMTP_USER` | `minhaconta@yahoo.com.br` | SMTP login user. |
 | `QRCODE_EMAIL_SMTP_PASS` | `abcd efgh ijkl mnop` | SMTP password. Use the SMTP credential the provider requires; on accounts with an app password, set that password instead of the login password. |
 | `QRCODE_EMAIL_SMTP_FROM` | `ZapBot <minhaconta@yahoo.com.br>` | Sender. The address must be the same as the SMTP account, otherwise the provider rejects it or the email lands in spam. |

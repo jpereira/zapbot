@@ -82,6 +82,37 @@ starts the count over; the terminal and the web still get every code.
 /set zapbot.email.qrReminders off           → only the 1st email of each wait
 ```
 
+### Pause them by replying
+
+Away from home and no time to pair? **Reply to a QR email with `stop`**: the bot reads the replies by
+IMAP (`QRCODE_EMAIL_IMAP_HOST`, the same login as the SMTP), stops the QR emails and answers, in the same
+conversation, `⏸️ QR Code emails are paused`, with the link of the web to pair when you can. **Reply
+`continue`** (to that one or to a QR email of this wait) and the QR comes again at once.
+
+- The QR emails carry `Reply-To` with the SMTP login (`QRCODE_EMAIL_SMTP_USER`), the mailbox the bot
+  reads: so a Gmail that has the bot's address as an alias ("Send mail as") does not answer itself.
+- Each QR email reminds you of it: `⏸️ Travelling or no time to pair? Reply to this email with: stop,
+  pause, enough`.
+- The words of every language count, without case or accents: `stop`, `pause`, `enough`, `cancel`,
+  `parar`, `chega`, `basta`... and `continue`, `start`, `resume`, `continuar`, `voltar`, `retomar`... The
+  email suggests the ones of the bot's language (`zapbot.lang`).
+- Only replies (`Re:`) **from the address that receives the QR** (`QRCODE_EMAIL_SMTP_TO`), **to an
+  email of the current wait** (a reply to an old QR email does not count) and only the new text: the
+  quoted email below does not count. Restarted while paused, it takes a reply to any QR email. A reply with both kinds of word is ignored.
+- The pause survives a restart: a wait that starts paused (the bot restarted, the session dropped) says
+  so once, in the log and by email (`⚠️ QR Code emails are still paused`, with the web and the words to
+  resume). Then a `continue` to any QR email counts.
+- While paused and waiting, a numbered reminder every 12 hours (`⏸️ Reminder #1: QR Code emails are
+  still paused`, with how long it has been waiting), in the same conversation:
+  `/set zapbot.email.qrPausedReminder 1d` spaces them out, `off` turns them off.
+- A `stop` or `continue` to an old QR email (of a wait that already ended) is ignored, and the bot
+  answers it in the same conversation: `⚠️ Old QR Code email: command ignored`, pointing to the latest
+  QR email or the web. So nobody waits for a pause that never comes.
+- The Inbox is read at most once a minute while the QR is waiting (every 2 minutes while paused), in
+  read-only mode. If the IMAP fails, the QR emails go on as usual (the log says why).
+- Pairing ends the pause. `zapbot.email.qrPaused` is the pause itself (`/set zapbot.email.qrPaused off`
+  or the web also end it); `zapbot.email.qrReplyControl off` stops reading the replies.
+
 ## Change the anti-phishing code
 
 The `QRCODE_EMAIL_SMTP_ANTIPHISHING` field is a secret phrase that **only you know**. It comes in

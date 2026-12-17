@@ -32,6 +32,14 @@ let current = buildTransport();
 // The sender: QRCODE_EMAIL_SMTP_FROM (zapbot.email.from), or the SMTP login when it is empty (optional in the first setup);
 // an empty From is refused by the servers ("550 Mailbox unavailable" on Yahoo)
 const mailFrom = () => process.env.QRCODE_EMAIL_SMTP_FROM || process.env.QRCODE_EMAIL_SMTP_USER;
+/*
+ * Where the replies go: the mailbox the bot reads by IMAP (the SMTP login, when it is an address). Without it,
+ * Gmail with the bot's address as an alias ("send mail as") sends the reply back to the owner, not to the bot.
+ */
+const replyBox = () => {
+    const user = String(process.env.QRCODE_EMAIL_SMTP_USER ?? '').trim();
+    return process.env.QRCODE_EMAIL_IMAP_HOST?.trim() && /^[^\s@]+@[^\s@]+$/.test(user) ? user : undefined;
+};
 const transporter = {
     sendMail: (...args) => current.sendMail(...args),
     verify: () => current.verify()
@@ -111,10 +119,14 @@ const escapeHtml = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;
  * @param {object} [o]
  * @param {boolean} [o.force] ignores the minimum interval (crash, shutdown)
  */
-async function alertPerEmail(event, details = '', { force = false } = {}) {
+/*
+ * `inReplyTo`: { messageId, references, subject } of a message to answer in the same conversation (Re: its subject).
+ * `replies`: the replies go to the mailbox the bot reads (Reply-To), as with `inReplyTo`.
+ */
+async function alertPerEmail(event, details = '', { force = false, required = false, inReplyTo = null, replies = false } = {}) {
     try {
         // Before the database loads, getSetting returns the default (on)
-        if (!getSetting('zapbot.email.alerts') || !smtpConfigured()) return;
+        if ((!required && !getSetting('zapbot.email.alerts')) || !smtpConfigured()) return;
 
         const now = Date.now();
         if (!force && now - (lastAlertEmail.get(event) ?? 0) < ALERT_EMAIL_INTERVAL_MS) {
@@ -134,10 +146,16 @@ async function alertPerEmail(event, details = '', { force = false } = {}) {
             [`🛡️ ${t('email.antiPhishing')}`, process.env.QRCODE_EMAIL_SMTP_ANTIPHISHING || '-']
         ];
 
-        await transporter.sendMail({
+        const thread = inReplyTo?.messageId ? {
+            inReplyTo: inReplyTo.messageId,
+            references: [...(inReplyTo.references ?? []), inReplyTo.messageId],
+            subject: /^\s*re\s*:/i.test(inReplyTo.subject ?? '') ? inReplyTo.subject : `Re: ${inReplyTo.subject || `[ZapBot] ${event}`}`
+        } : { subject: `[ZapBot] ${event}` };
+        const info = await transporter.sendMail({
             from: process.env.QRCODE_EMAIL_SMTP_FROM,
             to: process.env.QRCODE_EMAIL_SMTP_TO,
-            subject: `[ZapBot] ${event}`,
+            replyTo: inReplyTo || replies ? replyBox() : undefined,
+            ...thread,
             text: `${event}\n\n${details}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}`,
             html: `
                 <h3>${escapeHtml(event)}</h3>
@@ -149,6 +167,7 @@ async function alertPerEmail(event, details = '', { force = false } = {}) {
         });
 
         printInfo(`E-mail alert sent: ${event}`);
+        return info;
     } catch (err) {
         printError(`E-mail alert '${event}' failed:`, err.message);
     }
@@ -198,6 +217,7 @@ async function leaveAlertBefore(event, details, ms) {
 }
 
 module.exports = {
+    replyBox,
     smtpConfigured,
     rebuildTransport,
     mailFrom,

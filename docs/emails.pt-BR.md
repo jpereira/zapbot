@@ -83,6 +83,38 @@ terminal e a web continuam recebendo todos os códigos.
 /set zapbot.email.qrReminders off           → só o 1º e-mail de cada espera
 ```
 
+### Pausar respondendo
+
+Longe de casa e sem tempo de parear? **Responda a um e-mail do QR com `parar`**: o bot lê as
+respostas por IMAP (`QRCODE_EMAIL_IMAP_HOST`, o mesmo login do SMTP), para os e-mails do QR e responde,
+na mesma conversa, `⏸️ Os e-mails do QR Code estão pausados`, com o link da web para parear quando
+der. **Responda `continuar`** (a esse ou a um e-mail do QR desta espera) e o QR volta na hora.
+
+- Os e-mails do QR levam `Reply-To` com o login do SMTP (`QRCODE_EMAIL_SMTP_USER`), a caixa que o bot
+  lê: assim um Gmail que tem o endereço do bot como alias ("Enviar e-mail como") não responde para si.
+- Cada e-mail do QR lembra disso: `⏸️ Viajando ou sem tempo de parear? Responda a este e-mail com:
+  parar, pare, chega`.
+- As palavras de todos os idiomas valem, sem diferenciar maiúsculas nem acentos: `parar`, `chega`,
+  `basta`, `pausar`, `stop`, `enough`... e `continuar`, `voltar`, `retomar`, `continue`, `start`... O
+  e-mail sugere as do idioma do bot (`zapbot.lang`).
+- Só respostas (`Re:`) **do endereço que recebe o QR** (`QRCODE_EMAIL_SMTP_TO`), **a um e-mail da
+  espera atual** (responder a um e-mail de QR antigo não vale) e só o texto novo: o e-mail citado
+  embaixo não conta. Se o bot reiniciar durante a pausa, vale a resposta a qualquer e-mail do QR. Uma resposta com os dois tipos de palavra é ignorada.
+- A pausa sobrevive a um reinício: uma espera que começa pausada (o bot reiniciou, a sessão caiu) avisa
+  uma vez, no log e por e-mail (`⚠️ Os e-mails do QR Code continuam pausados`, com a web e as palavras
+  para retomar). Aí um `continuar` a qualquer e-mail do QR vale.
+- Enquanto pausado e esperando, um lembrete numerado a cada 12 horas (`⏸️ Lembrete #1: os e-mails do QR
+  Code continuam pausados`, com há quanto tempo espera), na mesma conversa:
+  `/set zapbot.email.qrPausedReminder 1d` espaça, `off` desliga.
+- Um `parar` ou `continuar` a um e-mail de QR antigo (de uma espera que já acabou) é ignorado, e o bot
+  responde na mesma conversa: `⚠️ E-mail de QR Code antigo: comando ignorado`, apontando o e-mail de
+  QR mais recente ou a web. Assim ninguém fica esperando uma pausa que nunca vem.
+- A caixa de entrada é lida no máximo uma vez por minuto enquanto o QR espera (a cada 2 minutos
+  durante a pausa), só para leitura. Se o IMAP falhar, os e-mails do QR seguem normais (o log diz
+  por quê).
+- Parear acaba com a pausa. O `zapbot.email.qrPaused` é a própria pausa (`/set zapbot.email.qrPaused
+  off` ou a web também acabam com ela); `zapbot.email.qrReplyControl off` para de ler as respostas.
+
 ## Troque o código anti-phishing
 
 O campo `QRCODE_EMAIL_SMTP_ANTIPHISHING` é uma frase secreta que **só você conhece**. Ela vem em

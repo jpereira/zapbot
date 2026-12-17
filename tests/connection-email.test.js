@@ -261,6 +261,10 @@ describe('eventos de conexão', () => {
             t.mock.timers.tick(20 * 60_000);
             await emit('qr', 'qr-D');
             assert.equal(qrs().length, 2, '20 min of the 30');
+            // one line per code: the wait and the email
+            assert.ok(bot.logs.some(l => /QR Code #\d+: waiting for 0s; email going now \(number 1 of this wait\)/.test(l)));
+            assert.ok(bot.logs.some(l => /QR Code #\d+: waiting for 0s; email 1 sent, next in 10m/.test(l)));
+            assert.ok(bot.logs.some(l => /QR Code #\d+: waiting for 30m; email 2 sent, next in 10m/.test(l)));
 
             // paired: the next wait starts over, with an email at once
             await emit('authenticated');
@@ -275,6 +279,8 @@ describe('eventos de conexão', () => {
             t.mock.timers.tick(24 * 3_600_000);
             await emit('qr', 'qr-G');
             assert.equal(qrs().length, 4);
+            assert.ok(bot.logs.some(l => /waiting for 24h; email 1 sent, no more reminders/.test(l)));
+            assert.ok(!bot.logs.some(l => /\[QR\] PID=/.test(l)));
         } finally {
             await emit('authenticated');
             await bot.setSetting('zapbot.email.qrReminders', ['10m', '30m', '1h', '2h', '6h']);

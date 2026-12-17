@@ -1134,6 +1134,23 @@ const SETTINGS_SCHEMA = Object.assign(Object.create(null), {
         default: true,
         type: 'boolean',
     },
+    // Set by a reply "stop" to a QR email (src/qrReplies.js) and by "continue", /set or the web; pairing clears it
+    'zapbot.email.qrPaused': {
+        default: false,
+        type: 'boolean',
+    },
+    // While the QR emails are paused and the bot waits: one reminder per this time (off: none)
+    'zapbot.email.qrPausedReminder': {
+        default: '12h',
+        type: 'string',
+        validate: (v) => {
+            const s = String(v).trim().toLowerCase();
+            if (['off', 'none'].includes(s)) return 'off';
+            const ms = require('./util/when').readDuration(s);
+            if (!ms || ms < 5 * 60_000) throw new Error(t('adm.settings.qrReminderBad', { v }));
+            return s;
+        }
+    },
     // The QR emails of one wait: the 1st at once, then one per gap (the last gap repeats); off: only the 1st
     'zapbot.email.qrReminders': {
         default: ['10m', '30m', '1h', '2h', '6h'],
@@ -1144,6 +1161,10 @@ const SETTINGS_SCHEMA = Object.assign(Object.create(null), {
             if (!ms || ms < 5 * 60_000) throw new Error(t('adm.settings.qrReminderBad', { v }));
             return String(v).trim().toLowerCase();
         }
+    },
+    'zapbot.email.qrReplyControl': {
+        default: true,
+        type: 'boolean',
     },
     'zapbot.email.smtp.host': {
         default: '',

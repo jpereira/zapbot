@@ -1,6 +1,6 @@
 /*
- * Email inbox (/bot -flush-email): counts and deletes the bot's messages ([ZapBot] in the subject) in the
- * Inbox, Sent, Drafts and Trash.
+ * Email inbox: /bot -flush-email counts and deletes the bot's messages ([ZapBot] in the subject) in the Inbox,
+ * Sent, Drafts and Trash; the replies to the QR Code emails are read from the Inbox (src/qrReplies.js).
  * Minimal IMAP client over TLS (POP3 only sees the Inbox, without Sent or Trash).
  * Only works with QRCODE_EMAIL_IMAP_HOST (port 993); the login is the same as SMTP's.
  */
@@ -145,10 +145,54 @@ async function boxes({ erase: remove = false } = {}) {
     }
 }
 
+// The content of the 1st literal ({n} then n bytes) of a FETCH answer
+function literalOf(lines) {
+    const raw = lines.join('\r\n');
+    const m = raw.match(/\{(\d+)\}\r\n/);
+    if (!m) return '';
+    return Buffer.from(raw.slice(m.index + m[0].length), 'utf8').subarray(0, Number(m[1])).toString('utf8');
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const imapDate = (ms) => { const d = new Date(ms); return `${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}-${d.getUTCFullYear()}`; };
+
+/**
+ * The Inbox messages since a time whose subject has every word of `subjectWords` (read-only: EXAMINE, BODY.PEEK).
+ * The newest `max` ones, each with its headers and the start of its body (up to 16 KB: the reply is at the top).
+ * @returns {Promise<Array<{ at: number, headers: string, body: string }>>}
+ */
+async function inboxMessages({ since, subjectWords, max = 10 }) {
+    if (!boxConfigured()) throw new Error(t('imap.notConfiguredVars'));
+
+    const { cmd, close } = await open(process.env.QRCODE_EMAIL_IMAP_HOST.trim(), 993);
+    try {
+        await cmd(`LOGIN ${quotes(process.env.QRCODE_EMAIL_SMTP_USER)} ${quotes(process.env.QRCODE_EMAIL_SMTP_PASS)}`);
+        await cmd('EXAMINE INBOX');
+        // SINCE is a day (the server's): the exact time is checked below, by the INTERNALDATE
+        const criteria = [`SINCE ${imapDate(since - 86_400_000)}`, ...subjectWords.map(w => `SUBJECT ${quotes(w)}`)].join(' ');
+        const found = (await cmd(`UID SEARCH ${criteria}`)).join(' ').match(/^\* SEARCH ?([\d ]*)/m)?.[1] ?? '';
+        const uids = found.trim().split(/\s+/).filter(Boolean).map(Number).filter(Number.isSafeInteger).slice(-max);
+        const messages = [];
+        for (const uid of uids) {
+            const head = await cmd(`UID FETCH ${uid} (INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES CONTENT-TYPE CONTENT-TRANSFER-ENCODING)])`);
+            const at = Date.parse(head.join(' ').match(/INTERNALDATE "([^"]+)"/)?.[1]?.replace(/^(\d+)-(\w+)-(\d+) /, '$2 $1 $3 ') ?? '');
+            if (!(at >= since)) continue;
+            const body = literalOf(await cmd(`UID FETCH ${uid} (BODY.PEEK[TEXT]<0.16384>)`));
+            messages.push({ at, headers: literalOf(head), body });
+        }
+        await cmd('LOGOUT').catch(() => {});
+        return messages;
+    } finally {
+        close();
+    }
+}
+
 module.exports = {
     open,
     findFolders,
     boxConfigured,
     boxes,
-    check
+    check,
+    inboxMessages,
+    literalOf
 };
