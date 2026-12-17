@@ -78,7 +78,7 @@ errada conta no bloqueio do login (5 bloqueiam o endereço por 15 minutos). Nos 
 
 ![Ligando o 2FA pela página: o QR Code do app autenticador](assets/web/pt-BR/totp.png)
 
-![A tela de login: o nome, a senha e, embaixo do "ZapBot", a versão que está rodando](assets/web/pt-BR/login.png)
+![A tela de login: o nome, a senha, o "Não sou um robô" e, embaixo do "ZapBot", a versão que está rodando](assets/web/pt-BR/login.png)
 
 No `config/default.env`, `ZAPBOT_WEB_ENABLED=true` (ou `false`) decide por cima do setting `zapbot.web.enabled`, e
 `ZAPBOT_WEB_PORT` e `ZAPBOT_WEB_HOST` por cima da porta e do endereço
@@ -860,7 +860,7 @@ uma nova chave da API, os 🍪 cookies dos sites para o `/get` (enviar, juntar, 
 A aba 🌐 **Web** tem 📲 **Este aparelho** ([o app e os avisos](#o-app-instalável-e-os-avisos-no-aparelho)),
 🔑 **Acesso** ([a senha e o 2FA](#trocar-a-senha-e-ligar-o-2fa-pela-página)) e os settings `zapbot.web.*` em cartões:
 **Acesso** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login e sessão** (`login`, `password`, `totp`,
-`humanCheck`, `sessionHours`, `sessionTimeout`), **Tela** (`label`, `pageSize`, `refreshSeconds`) e **Avisos**
+`humanCheck`, `captcha`, `sessionHours`, `sessionTimeout`), **Tela** (`label`, `pageSize`, `refreshSeconds`) e **Avisos**
 (`warnAccess`, `warnChangedPhone`, `alertsLogOnly`). Ao lado do título, o endereço para abrir a interface.
 
 - um **interruptor** para os settings liga/desliga e uma caixa para números e texto: ela salva quando você sai da
@@ -910,6 +910,8 @@ muda aqui.
 - **"Não sou um robô"** no login (`zapbot.web.humanCheck`, ligado): antes de cada tentativa o navegador resolve uma
   pequena prova de trabalho (cerca de um segundo), então um script não testa senhas em massa. Nada externo, sem
   serviço de captcha.
+- **Captcha de imagem** (`zapbot.web.captcha`, desligado): o login pede também as 5 letras de uma imagem distorcida,
+  feita pelo próprio bot (offline). O 🔄 gera outra, e cada tentativa errada traz uma imagem nova.
 - **5 senhas erradas bloqueiam o endereço por 15 minutos**, e toda falha e todo login ficam no log com o nome de login
   que foi tentado (nunca a senha).
 - **Você é avisado no WhatsApp**: uma senha errada (do login ou de uma tag protegida) manda `⚠️ ZapBot-Web: senha errada

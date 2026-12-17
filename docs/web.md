@@ -77,7 +77,7 @@ are told (`🔐 ZapBot-Web: the web password was changed … from 192.168.1.10`)
 
 ![Turning on the 2FA from the page: the QR Code of the authenticator app](assets/web/totp.png)
 
-![The login screen: the name, the password and, under "ZapBot", the version that is running](assets/web/login.png)
+![The login screen: the name, the password, "I'm not a robot" and, under "ZapBot", the version that is running](assets/web/login.png)
 
 In `config/default.env`, `ZAPBOT_WEB_ENABLED=true` (or `false`) decides over the `zapbot.web.enabled` setting, and
 `ZAPBOT_WEB_PORT` and `ZAPBOT_WEB_HOST` over the port and the address
@@ -857,7 +857,7 @@ API key, the 🍪 cookies of the sites for `/get` (send, join, take a site out: 
 The 🌐 **Web** tab has 📲 **This device** ([the app and the notices](#the-installable-app-and-the-notices-on-the-device)),
 🔑 **Access** ([the password and the 2FA](#change-the-password-and-turn-on-the-2fa-from-the-page)) and the
 `zapbot.web.*` settings in cards: **Access** (`enabled`, `host`, `port`, `url`, `trustProxy`), **Login and session**
-(`login`, `password`, `totp`, `humanCheck`, `sessionHours`, `sessionTimeout`), **Screen** (`label`, `pageSize`,
+(`login`, `password`, `totp`, `humanCheck`, `captcha`, `sessionHours`, `sessionTimeout`), **Screen** (`label`, `pageSize`,
 `refreshSeconds`) and **Warnings** (`warnAccess`, `warnChangedPhone`, `alertsLogOnly`). Next to the title, the address
 to open the interface.
 
@@ -907,6 +907,8 @@ and `bot.login` cannot be changed here.
   token in an `HttpOnly` + `SameSite=Strict` cookie, kept in memory, and lasts `zapbot.web.sessionHours`.
 - **"I'm not a robot"** on the login (`zapbot.web.humanCheck`, on): before each attempt the browser solves a small
   proof of work (about a second), so a script cannot try passwords in bulk. Nothing external, no captcha service.
+- **Image captcha** (`zapbot.web.captcha`, off): the login also asks for the 5 letters of a distorted image, made by
+  the bot itself (offline). 🔄 draws a new one, and each wrong attempt brings a new image.
 - **5 wrong passwords block the address for 15 minutes**, and every failure and every login is logged with the login
   name that was tried (never the password).
 - **You are warned in WhatsApp**: a wrong password (of the login or of a protected tag) sends `⚠️ ZapBot-Web: wrong

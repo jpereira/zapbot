@@ -319,9 +319,14 @@ async function main() {
     await shot('setup', 900);
     bot.src('web/setup').reset();
 
+    // the login as it comes by default: with "I'm not a robot" (the tests turn it off)
+    await bot.setSetting('zapbot.web.humanCheck', true);
     await page.goto(base);
-    await page.waitForSelector('.login input');
+    await page.waitForSelector('.login .not-robot-check');
     await shot('login');
+    await bot.setSetting('zapbot.web.humanCheck', false);
+    await page.reload();
+    await page.waitForSelector('.login input');
     await page.type('input[autocomplete=username]', USER);
     await page.type('input[type=password]', PASSWORD);
     await page.click('button[type=submit]');
