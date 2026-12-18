@@ -80,6 +80,17 @@ function wrong(text, lang) {
     return [...(junk ? [`junk: ${junk}`] : []), ...(key ? [`raw key: ${key}`] : []), ...ONLY[other(lang)].filter(p => t.includes(p))];
 }
 
+// The reply without the text the person typed, when it echoes it back (the away text in the status of /away): that
+// one is in the language they wrote, not the bot's
+function withoutEcho(text, line) {
+    const words = line.split(/\s+/);
+    for (let i = 1; i < words.length; i++) {
+        const typed = words.slice(i).join(' ');
+        if (typed.length >= 12 && text.includes(typed)) return text.split(typed).join('');
+    }
+    return text;
+}
+
 // Every example of a command (the command's and the options'), its -h and the bare command
 function examples(command) {
     const lines = new Set([command.cmd, `${command.cmd} -h`]);
@@ -122,7 +133,7 @@ async function sweep({ de, chat, lang, only = null }) {
             await setup(sweep.settings);
             const sent = await runLine(line, { de, chat });
             for (const s of sent.filter(x => x.chatId === chat)) {
-                const bad = wrong(s.text, lang);
+                const bad = wrong(withoutEcho(s.text, line), lang);
                 if (bad.length) problems.push(`${line}  →  "${bad[0]}"  in: ${s.text.slice(0, 160).replace(/\n/g, ' | ')}`);
             }
         }

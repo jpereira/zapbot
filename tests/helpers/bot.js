@@ -38,7 +38,7 @@ const TABLES = ['command_aliases', 'command_log', 'messages', 'message_edits', '
     'alerts', 'watch_sources', 'watch_masks', 'watch_muted', 'reactions', 'reaction_changes', 'monitor_contacts', 'monitor_history', 'group_greetings', 'forward_lists', 'warns', 'antilink', 'group_reopen', 'call_deny', 'group_rules', 'notes', 'note_tags', 'note_locks',
     'flows', 'flow_sessions', 'flow_events', 'flow_leads', 'flow_tags', 'flow_bridges', 'flow_relays', 'flow_polls', 'flow_optout', 'flow_media',
     'crypto_wallets', 'crypto_movements', 'crypto_wallet_daily', 'crypto_balance_points', 'crypto_token_points', 'crypto_wallet_tokens', 'crypto_token_flags', 'crypto_wallet_skips',
-    'crypto_approvals', 'crypto_approval_reads', 'crypto_contract_names'];
+    'crypto_approvals', 'crypto_approval_reads', 'crypto_contract_names', 'away_periods', 'away_log'];
 
 /*
  * Clean state for each test: empty tables, settings at default, no
