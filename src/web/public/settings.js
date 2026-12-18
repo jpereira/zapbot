@@ -39,8 +39,9 @@ const SETTINGS_TEXT = {
             saved: (n, sites) => `✔ ${n} cookie${n === 1 ? '' : 's'} saved: ${sites}`, empty: 'There is no cookie in this text.',
             badLine: (n) => `Line ${n} is not a cookie of a cookies.txt (Netscape format: 7 fields split by tabs).`, tooBig: 'The file is too big (2 MB at most).',
             anchor: 'content-that-needs-a-login' },
-        layouts: { away: { digest: 'Digest by email', replies: 'Replies', keep: 'History', other: 'Other' } },
+        layouts: { away: { digest: 'Digest by email', replies: 'Replies', keep: 'History', other: 'Other' }, flows: { service: 'Service', pace: 'Pace and timeouts', safety: 'Opt-out and webhooks', other: 'Other' } },
         away: { title: '🏖️ Away', hint: 'Here: what holds for every away (the digest, the interval, the urgent word, the limits). The period, the reply text and what arrived: on the 🏖️ Away page.', open: 'Open 🏖️ Away' },
+        flows: { title: '🤖 Flows', hint: 'Here: what holds for every flow (on/off, the pace, the opt-out, the webhooks). The flows themselves, their conversations and tests: on the 🤖 Flows page.', open: 'Open 🤖 Flows' },
         debug: { title: '🐞 The filter against the last messages', placeholder: '/regex/flags (empty: all)', matched: (n, total) => `${n} of the last ${total} messages match` },
         changed: { none: 'Nothing changed: every setting is the default.', hint: 'Only what is not the default; ↺ puts the default back.' },
         gear: 'The settings of this page'
@@ -71,8 +72,9 @@ const SETTINGS_TEXT = {
             saved: (n, sites) => `✔ ${n} cookie${n === 1 ? '' : 's'} salvo${n === 1 ? '' : 's'}: ${sites}`, empty: 'Não há nenhum cookie neste texto.',
             badLine: (n) => `A linha ${n} não é um cookie de cookies.txt (formato Netscape: 7 campos separados por tab).`, tooBig: 'O arquivo é grande demais (no máximo 2 MB).',
             anchor: 'conteúdo-com-login' },
-        layouts: { away: { digest: 'Resumo por e-mail', replies: 'Respostas', keep: 'Histórico', other: 'Outros' } },
+        layouts: { away: { digest: 'Resumo por e-mail', replies: 'Respostas', keep: 'Histórico', other: 'Outros' }, flows: { service: 'Atendimento', pace: 'Ritmo e prazos', safety: 'Saída e webhooks', other: 'Outros' } },
         away: { title: '🏖️ Ausência', hint: 'Aqui: o que vale para toda ausência (o resumo, o intervalo, a palavra de urgência, os limites). O período, o texto da resposta e o que chegou: na página 🏖️ Ausência.', open: 'Abrir 🏖️ Ausência' },
+        flows: { title: '🤖 Fluxos', hint: 'Aqui: o que vale para todo fluxo (ligado/desligado, o ritmo, a saída, os webhooks). Os fluxos em si, as conversas e os testes: na página 🤖 Fluxos.', open: 'Abrir 🤖 Fluxos' },
         debug: { title: '🐞 O filtro contra as últimas mensagens', placeholder: '/regex/flags (vazio: todas)', matched: (n, total) => `${n} das últimas ${total} mensagens batem` },
         changed: { none: 'Nada alterado: toda configuração está no padrão.', hint: 'Só o que não está no padrão; ↺ volta ao padrão.' },
         gear: 'As configurações desta página'
@@ -81,7 +83,7 @@ const SETTINGS_TEXT = {
 const SXT = () => (state.lang === 'pt' ? SETTINGS_TEXT.pt : SETTINGS_TEXT.en);
 
 const SETTINGS_TAB_KEYS = {
-    ai: ['gpt.'], voice: ['tts.', 'stt.'], finance: ['defi.', 'wallets.', 'crypto.', 'stocks.'], data: ['cache.', 'backup.'], away: ['away.'],
+    ai: ['gpt.'], voice: ['tts.', 'stt.'], finance: ['defi.', 'wallets.', 'crypto.', 'stocks.'], data: ['cache.', 'backup.'], away: ['away.'], flows: ['flows.'],
     integrations: ['zapbot.api.', 'zapbot.mcp.'], debug: ['debug.']
 };
 function extraTabOf(key) {
@@ -104,7 +106,9 @@ function changedKeys(data) {
 // The tabs whose keys share one prefix: cards by subject, with a title (the others: a card per prefix)
 const KEY_LAYOUTS = {
     away: [['📧', 'digest', ['away.digest', 'away.digestHour', 'away.digestAi']], ['⏱️', 'replies', ['away.everyMinutes', 'away.maxPerMinute', 'away.urgentWord']],
-        ['🗄️', 'keep', ['away.keepDays']]]
+        ['🗄️', 'keep', ['away.keepDays']]],
+    flows: [['🤖', 'service', ['flows.enabled', 'flows.direct', 'flows.examples']], ['⏱️', 'pace', ['flows.typingMs', 'flows.maxPerMinute', 'flows.expireMinutes', 'flows.humanHours']],
+        ['🔐', 'safety', ['flows.optOutWords', 'flows.webhookSecret']]]
 };
 function keyGroups(data, refresh, keys, tab = null) {
     const layout = KEY_LAYOUTS[tab];
@@ -431,10 +435,10 @@ function cookiesTool() {
 }
 
 /* 🐞 Debug */
-// 🏖️ Away: the settings of every period; the period itself is on its page
-function awayTools() {
-    const X = SXT().away;
-    return toolBox(X.title, el('p', { class: 'muted' }, X.hint), el('div', { class: 'stool-row' }, el('button', { class: 'btn', onclick: () => show('away') }, X.open)));
+// 🏖️ Away, 🤖 Flows: the settings that hold for all of them; the periods and the flows themselves are on their page
+function pageTools(view) {
+    const X = SXT()[view];
+    return toolBox(X.title, el('p', { class: 'muted' }, X.hint), el('div', { class: 'stool-row' }, el('button', { class: 'btn', onclick: () => show(view) }, X.open)));
 }
 
 function debugTools(data) {
@@ -466,7 +470,7 @@ function changedPanel(data, refresh) {
 
 // A tab of this file: true when it drew it
 function settingsExtraTab(tab, sections, bar, data, again) {
-    const tools = { ai: aiTools, voice: voiceTools, finance: financeTools, data: dataTools, away: awayTools, integrations: integrationTools, debug: debugTools };
+    const tools = { ai: aiTools, voice: voiceTools, finance: financeTools, data: dataTools, away: () => pageTools('away'), flows: () => pageTools('flows'), integrations: integrationTools, debug: debugTools };
     if (tab === 'changed') { sections.replaceChildren(bar, changedPanel(data, again)); return true; }
     // a tab of its own keys (SETTINGS_TAB_KEYS) without a panel: only its settings, never the content of another tab
     if (!tools[tab] && !SETTINGS_TAB_KEYS[tab]) return false;
