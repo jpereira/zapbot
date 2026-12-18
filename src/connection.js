@@ -12,8 +12,9 @@ const { fillMentionsOld } = require('./mentions');
 const { t } = require('./i18n');
 const { alertPerEmail, transporter, escapeHtml, replyBox } = require('./email');
 const { printDebug, printError, printInfo, printSuccess } = require('./log');
-const { getSetting, isDebugMode, setSetting } = require('./settings');
+const { adminNotices, getSetting, isDebugMode, setSetting } = require('./settings');
 const { versionWithCommit } = require('./version');
+const { maskPhones } = require('./util/phone');
 const { readDuration } = require('./util/when');
 const { withContextDebug, bootCompleteLogs } = require('./debugContext');
 
@@ -601,26 +602,38 @@ client.on('ready', () => withContextDebug({ noFilter: true }, async () => {
 
     // The settings come from the database: warns right at boot if the bot is off or only you use it
     await dbReady;
-    const listNotices = [
+    // a function: each one who gets the notice reads it in their language
+    const listNotices = () => [
         getSetting('bot.paused') && t('connection.noticeOff'),
         !getSetting('bot.users').length &&
             t('connection.noticeOnlyYou')
     ].filter(Boolean);
-    const notices = listNotices.map(a => ` ${a}`).join('');
 
     printSuccess(`🤖 ZapBot ${versionWithCommit()} ready! Reporting to ${process.env.PHONE_NUMBER}`);
     const { isWebRunning, webUrl } = require('./web/server'); // here: it loads the client and the database, like this file
-    const web = isWebRunning() ? `\n${t('connection.web', { url: webUrl() })}${require('./web/alert').logOnlyNotice()}` : '';
-    const initialized = `${t('connection.initialized', { version: versionWithCommit(), notices })}${web}`;
-    messageToSelf(initialized)
+    // the first ready after a crash (the process came back up): the startup notice tells why it went down
+    const crash = jaStayedReady ? null : require('./process').crashBeforeBoot();
+    if (crash) crash.signature = maskPhones(crash.signature);
+    const crashLine = () => (crash ? `\n${t('connection.afterCrash', { reason: crash.signature })}` : '');
+    const web = () => (isWebRunning() ? `\n${t('connection.web', { url: webUrl() })}${require('./web/alert').logOnlyNotice()}` : '');
+    const notices = () => listNotices().map(a => ` ${a}`).join('');
+    const initialized = (withCrash = true) => `${t('connection.initialized', { version: versionWithCommit(), notices: notices() })}${withCrash ? crashLine() : ''}${web()}`;
+    messageToSelf(initialized())
         // then the notices that came while it was not ready (an access to the web page during the boot)
         .then(() => sendWaitingToSelf())
-        // and the same notice to the admins (bot.admins), in their private chat
-        .then(() => messageToAdmins(initialized));
+        // and to the admins (bot.admins.notify), each in their language: startup, the crash, or both
+        .then(async () => {
+            // (each admin by their own choice too, /bot -notify): the crash rides on the startup notice, or goes alone
+            await messageToAdmins('startup', (phone) => initialized(adminNotices(phone).includes('crash')));
+            if (crash) {
+                const gotStartup = getSetting('bot.admins').filter(p => adminNotices(p).includes('startup'));
+                await messageToAdmins('crash', () => t('connection.afterCrash', { reason: crash.signature }), { skip: gotStartup });
+            }
+        });
 
     alertPerEmail({ key: jaStayedReady ? 'connection.reconnectedTitle' : 'connection.startedTitle' },
         [jaStayedReady ? (dropReason ? t('connection.connectedAgainOutage', { reason: dropReason }) : t('connection.connectedAgain')) : t('connection.connected'),
-         outsidePer, ...listNotices].filter(Boolean).join('\n'));
+         outsidePer, ...listNotices()].filter(Boolean).join('\n'));
     if (!jaStayedReady) {
         // In the background: the mention ids of messages stored before they existed
         fillMentionsOld().catch(err => printError('[Mentions] Error filling in the old ones:', err.message));

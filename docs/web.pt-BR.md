@@ -957,6 +957,11 @@ muda aqui.
   vinda de <endereço> (tentativa 2 de 5)` para o chat com você mesmo, e o bloqueio manda `🚫 ZapBot-Web: ... está
   bloqueado por 15 minutos`. Uma rajada do mesmo endereço em 15 segundos vira um aviso só. A senha digitada nunca vai
   no aviso.
+- **O login também avisa**: cada login que dá certo manda `🔓 ZapBot-Web: login de <login> a partir de <endereço>`, com
+  o nome do navegador. Se não foi você, troque a senha (as outras sessões são encerradas).
+- **Os admins também recebem esses avisos**, cada um no seu idioma (`bot.admins.notify`, a categoria `web`); cada um
+  desliga os seus com o `/bot -notify`. O link de configuração nunca vai para eles. Veja
+  [O que os admins também recebem](commands/bot.md#o-que-os-admins-também-recebem).
 - **Abrir a página também avisa**: quando alguém que não está logado abre o endereço da interface, você recebe
   `⚠️ ZapBot-Web: alguém abriu a página de login a partir de <endereço>` com os primeiros 100 caracteres do nome do
   navegador. Os limites contra enxurrada: **um aviso por endereço a cada 10 minutos** (as outras visitas são contadas e

@@ -38,8 +38,9 @@ users and the daily delivery), the versions of what it uses
 | `+i`, `-i` | `[who...]`: ignores (`+i`) and listens again to (`-i`) a group or a chat where other bots already answer, or a person (another bot) in any chat: `/group/`, `/name/`, @mention or `+number`; with nobody, this chat. `+i list` shows them (setting `bot.ignore`). The commands there are ignored in silence, yours too (no ping-pong between two bots); a person, their commands anywhere and yours in the private chat with them; only /bot +i and -i pass (yours and the ones of the admins). +i 2h (30m, 1d): only for that long. An admin in their private chat with the bot is asked first (-y skips it), and !/command (yours, always run; the other bots do not see a command); @bot /command (anyone, mentioning this bot) runs here too. |
 | `+f`, `-f` | `<who...\|list\|stats [days]\|all> [-in <group>]`: forwards (`+f`) every message the bot receives (the private chats; `-in /Group/` or `#N` adds a group) to `/contact/`, `/group/`, @mention, `+number`, an email or `$me`, with the prefix of `bot.forward.prefix`. `-f` stops (`all`: everything), `+f list` shows (with the counts), `+f stats [7d]` the totals; the history is in the web (Messages › Message Routing). To an email, the messages go together every `bot.forward.emailMinutes`. |
 | `-flood` | `[off\|on\|<N>[/<seconds>]]`: the [flood protection](#flood-protection). Without a value, shows it; `off` turns it off; `on` brings back the defaults (3 times in 2 seconds); `N` changes the maximum and `N/S` also the interval in seconds |
+| `-notify` | `[on\|off\|<categories>]`: the bot's notices the admins get too (`startup`, `denied`, `models`, `crash`, `login`, `web`). An admin picks their own; you pick for every admin and see who turned what off. Without a value, shows. See [What the admins get too](#what-the-admins-get-too) |
 | `-passwd`, `-pw` | `<password\|off>`: owner only. Sets the password for `-login` (min. 8 characters; only the scrypt hash is stored in the database, in the `bot.login` setting). With `off`, turns login off |
-| `-login`, `-lo` | `<password>`: for outsiders, in private only. With the right password, the person goes into `bot.admins` and the owner is notified by WhatsApp and email. 5 wrong tries, 15 min blocked. The password is deleted from the message database. To revoke: `/bot -a +number` |
+| `-login`, `-lo` | `<password>`: for outsiders, in private only. With the right password, the person goes into `bot.admins` and the owner is notified by WhatsApp and email (and the other admins, `bot.admins.notify login`). 5 wrong tries, 15 min blocked. The password is deleted from the message database. To revoke: `/bot -a +number` |
 | `-flush-email`, `-fe` | connects to the email IMAP (needs `QRCODE_EMAIL_IMAP_HOST`) and shows how many bot messages (`[ZapBot]` in the subject) are in the Inbox, Sent, Drafts and Trash; with `-yes` (or `-y`), deletes only those. Only the owner deletes. The other options are refused. See [Cleaning the email](#cleaning-the-email) |
 | `-mask`, `-m` | Obfuscates phone numbers in the output of this run. E.g.: `+55219****44` |
 
@@ -197,6 +198,51 @@ number.
   no.
 - Give this access only to whoever you trust: an admin can, for example, delete the cache
   (`/cache -a`) or restore a backup.
+
+### What the admins get too
+
+Besides you, the admins get some of the bot's notices in their private chat, each in their language (by
+the country code of the phone). Which ones is up to you, in `bot.admins.notify` (all of them by default, new ones too):
+
+| Category | The notice |
+|---|---|
+| `startup` | The bot started or reconnected, with the version (and the web address, if it is on) |
+| `denied` | Someone tried a command without permission (who, which one, in which chat); only in debug mode (`debug.enabled`), like yours |
+| `models` | The download of a `/stt` or `/tts` model started, ended or failed |
+| `crash` | It came back after a crash, with the reason (you get it by email too) |
+| `login` | `/bot -login`: someone became admin with the password (not told to the new one), or a number got blocked |
+| `web` | The [web interface](../web.md): someone opened the login page, logged in, got a password wrong (the login or a protected tag) or was blocked; the access was configured, the password changed or the 2FA turned on. Never the setup link, and nothing with `zapbot.web.alertsLogOnly` |
+
+```text
+/bot -notify                              → what the admins get and who turned what off
+/bot -notify startup crash                → only these two, for every admin
+/bot -notify on                           → every one (the default)
+/bot -notify off                          → none: only you
+```
+
+`/bot -notify` is the shortcut of `/set bot.admins.notify`.
+
+**Each admin picks their own.** The same `/bot -notify`, typed by an admin, changes only for them: they
+turn off what they don't want, but never get what you don't send.
+
+```text
+/bot -notify
+📣 The bot's notices you get: startup, denied, models, crash, login, web
+
+/bot -notify startup crash
+📣 The bot's notices you get: startup, crash
+🔕 Turned off by you: denied, models, login, web
+
+/bot -notify off                          → none
+/bot -notify on                           → back to everything the owner sends
+```
+
+What each admin turned off is kept in `bot.admins.mute` (`<phone>=<categories>`) and shows in `/bot -lu`,
+under the admin (`🔕 denied, models, login, web`), and in your `/bot -notify`.
+
+What is about **your** life never goes to them: the [away](away.md) (the messages people sent to you),
+[`/monitor`](monitor.md), reminders, schedules, price, wallet and DeFi alerts, and the QR Code and session
+emails. `/bot -status`, in your private chat, shows the categories on under the list of users.
 
 ## Users
 

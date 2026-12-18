@@ -23,9 +23,25 @@ function crashEmailDue(signature, now = Date.now()) {
     const same = last?.signature === signature;
     const due = !same || now - last.at >= CRASH_EMAIL_EVERY_MS;
     const skipped = same ? last.skipped ?? 0 : 0;
-    const next = due ? { signature, at: now, skipped: 0 } : { ...last, skipped: skipped + 1 };
+    // last: this crash (at: the last one emailed); told: the next startup notice tells it
+    const next = due ? { signature, at: now, last: now, skipped: 0 } : { ...last, last: now, skipped: skipped + 1, told: false };
     try { fs.writeFileSync(CRASH_FILE, JSON.stringify(next)); } catch { /* read-only cache: email as before */ }
     return { due, skipped, since: last?.at };
+}
+
+/*
+ * The crash that took the bot down right before this boot (in the last 15 minutes, not told yet): the startup notice
+ * tells it in WhatsApp, to you and to the admins (bot.admins.notify crash), who get no email. Told once: marked in the
+ * file.
+ * @returns {{ signature: string, at: number }|null}
+ */
+const CRASH_TOLD_WITHIN_MS = 15 * 60_000;
+function crashBeforeBoot(now = Date.now()) {
+    let last;
+    try { last = JSON.parse(fs.readFileSync(CRASH_FILE, 'utf8')); } catch { return null; }
+    if (!last?.signature || last.told || now - (last.last ?? last.at ?? 0) > CRASH_TOLD_WITHIN_MS) return null;
+    try { fs.writeFileSync(CRASH_FILE, JSON.stringify({ ...last, told: true })); } catch { /* read-only: told again */ }
+    return { signature: last.signature, at: last.last ?? last.at };
 }
 
 /*
@@ -74,5 +90,7 @@ function installClosing() {
 }
 
 module.exports = {
+    crashBeforeBoot,
+    crashEmailDue,
     installClosing
 };

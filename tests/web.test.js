@@ -1185,12 +1185,14 @@ describe('the owner is warned in WhatsApp about wrong passwords', () => {
         assert.match(warnings()[1], /^🚫 ZapBot-Web: .+ errou a senha 5 vezes e está bloqueado por 15 minutos\./);
     });
 
-    test('the right password does not warn; the wrong password of a protected tag does', async () => {
+    test('the right password tells the login; the wrong password of a protected tag warns', async () => {
         resetWeb();
         bot.client.sent.length = 0;
         const { cookie } = await login();
         await tick();
-        assert.equal(warnings().length, 0);
+        assert.equal(warnings().length, 1);
+        assert.match(warnings()[0], /^🔓 ZapBot-Web: login de \*jorge\.admin\* a partir de /);
+        bot.client.sent.length = 0;
 
         const crypto = require('node:crypto');
         const salt = crypto.randomBytes(8);
@@ -1911,7 +1913,11 @@ describe('opening the login page warns the owner (with flood limits)', () => {
         await open('/style.css');
         await open('/', { method: 'HEAD' });
         await open('/api/session');
+        await tick();
+        assert.equal(warnings().length, 0);
         const { cookie } = await login();
+        await tick();
+        bot.client.sent.length = 0; // the notice of the login itself
         await open('/', { headers: { cookie } });
         await tick();
         assert.equal(warnings().length, 0);

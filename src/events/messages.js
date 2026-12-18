@@ -5,7 +5,7 @@
 const path = require('path');
 const fs = require('fs-extra');
 
-const { client, botConsumeSending, isNoStore, wasSentByBot, messageToSelf } = require('../client');
+const { client, botConsumeSending, isNoStore, wasSentByBot, messageToAdmins, messageToSelf } = require('../client');
 const { getCommandSyntax, helpProtocol } = require('../commands/base');
 const { textRunAlias, resolveAlias } = require('../aliases');
 const { readPipeline, runSources } = require('../pipeline');
@@ -540,7 +540,9 @@ client.on('message_create', (msg) => (msg.fromMe && logIsCopy(msg.body)) ? undef
 
         if (!answer(level, command.role) && !(command.targets ?? [command.cmd]).every(cmd => permission.can(cmd))) {
             if (isDebugMode()) {
-                messageToSelf(inOwnerLanguage(() => t('messages.triedToRun', { name: senderName, cmd: command.cmd, chat: chatName })));
+                const tried = () => t('messages.triedToRun', { name: senderName, cmd: command.cmd, chat: chatName });
+                messageToSelf(inOwnerLanguage(tried));
+                messageToAdmins('denied', tried).catch(() => {});
             }
             record('denied', { reason: `role ${command.role}` });
             await notifyWithoutPermission(msg, command.cmd, senderNumber || senderJid);

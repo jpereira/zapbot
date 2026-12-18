@@ -17,7 +17,7 @@ const { printInfo } = require('../log');
 const { isDelegable, describeRule, permissionHere, recordRule, ruleOf } = require('../permissions');
 const { commandLimitable, describeLimit, storeLimit: recordLimit, readLimit, limitsOf } = require('../usageLimit');
 const {
-    SETTINGS_SCHEMA, userCommand, getSetting, setSetting, validateSetting
+    ADMIN_NOTICES, SETTINGS_SCHEMA, adminMuted, adminNotices, setAdminMuted, userCommand, getSetting, setSetting, validateSetting
 } = require('../settings');
 const { definePassword } = require('../login');
 const { noticeModel } = require('../noPermission');
@@ -201,13 +201,23 @@ async function usersList(scope, { added: freshAlt3 = [], hint: tip = 'todos' } =
         // The +cmd|-cmd rule below (admin uses everything: without it)
         const rule = !admins.includes(item) && ruleOf(item);
         const limits = admins.includes(item) ? [] : [...limitsOf(item)].map(([c, l]) => `${c} ${describeLimit(l)}`);
+        // an admin who turned off some of the bot's notices (/bot -notify)
+        const muted = admins.includes(item) ? adminMuted(item) : [];
         return `• ${marks(item, admins, users).join(' ')} · ${await describeItem(item, scope)}${fresh}` +
+            (muted.length ? `\n 🔕 ${muted.join(', ')}` : '') +
             (rule ? `\n → ${describeRule(rule)}` : '') +
             (limits.length ? `\n ⏱️ ${limits.join(', ')}` : '');
     }));
 
     const owner = items.some(i => !readItem(i).soEm && isOOwner(i));
     return `${title}\n${lines.join('\n')}\n\n${permissions({ owner })}${footer}`;
+}
+
+// The bot's notices the admins get too (bot.admins.notify): in the status, in your private chat, when there is one
+function adminNoticesLine(scope) {
+    if (scope.show || !getSetting('bot.admins').length) return '';
+    const notify = getSetting('bot.admins.notify');
+    return `\n\n${t('adm.bot.adminNotices', { list: notify.length ? notify.join(', ') : t('adm.bot.adminNoticesNone') })}`;
 }
 
 // What each mark means (the owner's, with only you in the list; the no-permission one, in /whois)
@@ -229,8 +239,9 @@ async function usersText(chat) {
 
 // /bot without an option and -status: the state at the top, the report, the users and the daily send
 async function report(chat) {
-    const users = await usersList(await chatScope(chat));
-    const text = await statusText(Date.now(), { botState: botState(), users });
+    const scope = await chatScope(chat);
+    const users = await usersList(scope);
+    const text = await statusText(Date.now(), { botState: botState(), users: users && `${users}${adminNoticesLine(scope)}` });
     return `${text}\n\n${t('adm.bot.moreInfo')}`;
 }
 
@@ -1158,6 +1169,44 @@ async function handleFlood(value) {
     });
 }
 
+/*
+ * /bot -notify [on|off|<categories>]: the bot's notices the admins get too (startup, denied, models, crash, login, web).
+ * An admin picks their own (bot.admins.mute: what they turned off), never above the owner's list; the owner changes
+ * the list of every admin (bot.admins.notify) and sees who turned what off.
+ */
+async function handleNotify(msg, value, { senderNumber, chat }) {
+    const words = value.toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const bad = words.find(w => !['on', 'off', 'all', ...ADMIN_NOTICES].includes(w));
+    if (bad) return t('adm.bot.notify.bad', { v: bad, list: ADMIN_NOTICES.join(', ') });
+    const list = (items) => (items.length ? items.join(', ') : t('adm.bot.notify.none'));
+    const picked = () => (words.includes('off') ? [] : words.some(w => ['on', 'all'].includes(w)) ? [...ADMIN_NOTICES] : words);
+
+    if (msg.fromMe) {
+        if (words.length) await setSetting('bot.admins.notify', picked());
+        const scope = await chatScope({ ...chat, all: true });
+        const people = [];
+        for (const phone of getSetting('bot.admins')) {
+            const muted = adminMuted(phone);
+            if (muted.length) people.push(t('adm.bot.notify.personLine', { who: await describeItem(phone, scope), list: muted.join(', ') }));
+        }
+        return t('adm.bot.notify.owner', { list: list(getSetting('bot.admins.notify')), people: people.join('') });
+    }
+
+    const phone = senderNumber;
+    if (words.length) {
+        const wanted = picked();
+        await setAdminMuted(phone, ADMIN_NOTICES.filter(c => !wanted.includes(c)));
+    }
+    const offered = getSetting('bot.admins.notify');
+    const blocked = ADMIN_NOTICES.filter(c => !offered.includes(c));
+    const muted = adminMuted(phone).filter(c => offered.includes(c));
+    return t('adm.bot.notify.admin', {
+        list: list(adminNotices(phone)),
+        off: muted.length ? t('adm.bot.notify.offLine', { list: muted.join(', ') }) : '',
+        blocked: blocked.length ? t('adm.bot.notify.blockedLine', { list: blocked.join(', ') }) : ''
+    });
+}
+
 async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup, senderNumber }) {
     args = removeOptionMask(args);
     // +i|-i [who...]: ignores or listens again (setting bot.ignore, src/botIgnore.js); before the parser, which
@@ -1219,6 +1268,13 @@ async function cmdBot({ msg, opts: commandOpts, args, chatId, isGroup, senderNum
         return;
     }
 
+
+    // -notify [on|off|<categories>]: the bot's notices the admins get too (each admin their own; the owner, everyone's)
+    if (opts.given.has('notify')) {
+        const value = [opts.opt.notify, ...opts.argv].filter(Boolean).join(' ').trim();
+        await msg.reply(await handleNotify(msg, value, { senderNumber, chat }));
+        return;
+    }
 
     // -flood [on|off|N[/seconds]]: the flood protection (settings flood.*)
     if (opts.given.has('flood')) {

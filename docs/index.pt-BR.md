@@ -451,8 +451,10 @@ Por onde começar:
   [Saúde do container](operation.md#saúde-do-container-heartbeat).
 - **Aviso de início**: quando fica pronto, o bot manda
   `🤖 ZapBot <versão> (git+<commit>/<tag ou HEAD>) inicializado.` para o `PHONE_NUMBER` e para cada
-  admin (`bot.admins`), no privado dele (o commit é o do código que está rodando; veja o
-  [`/version`](commands/version.md)).
+  admin (`bot.admins`), no privado e no idioma dele (o commit é o do código que está rodando; veja o
+  [`/version`](commands/version.md)). Os admins recebem também o crash, os comandos negados, os
+  downloads de modelos e o `/bot -login`, nunca o que é seu (veja
+  [O que os admins também recebem](commands/bot.md#o-que-os-admins-também-recebem)).
 - **Alertas por e-mail**: crash, queda, reconexão, falha de autenticação e outros eventos também vão
   por e-mail, pelo mesmo SMTP do QR Code (veja [Alertas por e-mail](emails.md#alertas-por-e-mail)).
   Ligado por padrão (setting `zapbot.email.alerts`).

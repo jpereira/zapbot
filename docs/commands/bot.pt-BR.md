@@ -39,8 +39,9 @@ usuários e o envio diário), as versões do que ele usa
 | `+i`, `-i` | `[quem...]`: ignora (`+i`) e volta a escutar (`-i`) um grupo ou chat em que outros bots já respondem, ou uma pessoa (outro bot) em qualquer chat: `/grupo/`, `/nome/`, @menção ou `+número`; sem ninguém, este chat. `+i list` mostra (setting `bot.ignore`). Os comandos ali são ignorados em silêncio, os seus também (sem ping-pong entre dois bots); uma pessoa, os comandos dela em qualquer chat e os seus no privado com ela; só o /bot +i e -i passam (o seu e o dos admins). +i 2h (30m, 1d): só por esse tempo. Um admin no privado com o bot confirma antes (-y pula), e o !/comando (seu, sempre executa; os outros bots não veem um comando); @bot /comando (de qualquer um, mencionando este bot) também executa. |
 | `+f`, `-f` | `<quem...\|list\|stats [dias]\|all> [-in <grupo>]`: encaminha (`+f`) toda mensagem que o bot recebe (os privados; `-in /Grupo/` ou `#N` inclui um grupo) para `/contato/`, `/grupo/`, @menção, `+número`, um e-mail ou `$me`, com o prefixo de `bot.forward.prefix`. `-f` para (`all`: tudo), `+f list` mostra (com os números), `+f stats [7d]` os totais; o histórico fica na web (Mensagens › Roteamento de mensagens). Para e-mail, as mensagens vão juntas a cada `bot.forward.emailMinutes`. |
 | `-flood` | `[off\|on\|<N>[/<segundos>]]`: a [proteção contra flood](#proteção-contra-flood). Sem valor, mostra; `off` desliga; `on` volta aos padrões (3 vezes em 2 segundos); `N` muda o máximo e `N/S` também o intervalo em segundos |
+| `-notify` | `[on\|off\|<categorias>]`: os avisos do bot que os admins também recebem (`startup`, `denied`, `models`, `crash`, `login`, `web`). O admin escolhe os seus; você escolhe para todos os admins e vê quem desligou o quê. Sem valor, mostra. Veja [O que os admins também recebem](#o-que-os-admins-também-recebem) |
 | `-passwd`, `-pw` | `<senha\|off>`: só o dono. Define a senha do `-login` (mín. 8 caracteres; só o hash scrypt fica no banco, no setting `bot.login`). Com `off`, desliga o login |
-| `-login`, `-lo` | `<senha>`: para quem é de fora, só no privado. Com a senha certa, a pessoa entra no `bot.admins` e o dono é avisado por WhatsApp e e-mail. Erra 5 vezes, fica 15 min bloqueada. A senha é apagada do banco de mensagens. Para revogar: `/bot -a +número` |
+| `-login`, `-lo` | `<senha>`: para quem é de fora, só no privado. Com a senha certa, a pessoa entra no `bot.admins` e o dono é avisado por WhatsApp e e-mail (e os outros admins, `bot.admins.notify login`). Erra 5 vezes, fica 15 min bloqueada. A senha é apagada do banco de mensagens. Para revogar: `/bot -a +número` |
 | `-flush-email`, `-fe` | conecta no IMAP do e-mail (precisa de `QRCODE_EMAIL_IMAP_HOST`) e mostra quantas mensagens do bot (`[ZapBot]` no assunto) há em Inbox, Sent, Drafts e Trash; com `-yes` (ou `-y`), apaga só essas. Só o dono apaga. As outras opções são recusadas. Veja [Limpar o e-mail](#limpar-o-e-mail) |
 | `-mask`, `-m` | Ofusca telefones na saída desta execução. Ex.: `+55219****44` |
 
@@ -196,6 +197,52 @@ contato de quem o WhatsApp só informa o id interno (LID), sem o telefone, tamb�
 - Numa lista de escolha (vários contatos com o nome), só quem deu o comando responde com o nº.
 - Dê esse acesso só a quem você confia: um admin pode, por exemplo, apagar o cache (`/cache -a`) ou
   restaurar um backup.
+
+### O que os admins também recebem
+
+Além de você, os admins recebem alguns avisos do bot no privado, cada um no seu idioma (pelo DDI do
+telefone). Quais, é você quem escolhe, no `bot.admins.notify` (todos por padrão, os novos também):
+
+| Categoria | O aviso |
+|---|---|
+| `startup` | O bot iniciou ou reconectou, com a versão (e o endereço da web, se estiver ligada) |
+| `denied` | Alguém tentou um comando sem permissão (quem, qual, em que chat); só no modo debug (`debug.enabled`), como o seu |
+| `models` | O download de um modelo do `/stt` ou do `/tts` começou, terminou ou falhou |
+| `crash` | Voltou depois de um crash, com o motivo (você recebe também por e-mail) |
+| `login` | `/bot -login`: alguém virou admin com a senha (o novo não é avisado), ou um número foi bloqueado |
+| `web` | A [interface web](../web.md): alguém abriu a página de login, entrou, errou uma senha (do login ou de uma tag protegida) ou foi bloqueado; o acesso foi configurado, a senha trocada ou o 2FA ligado. Nunca o link de configuração, e nada com o `zapbot.web.alertsLogOnly` |
+
+```text
+/bot -notify                              → o que os admins recebem e quem desligou o quê
+/bot -notify startup crash                → só esses dois, para todos os admins
+/bot -notify on                           → todos (o padrão)
+/bot -notify off                          → nenhum: só você
+```
+
+O `/bot -notify` é o atalho do `/set bot.admins.notify`.
+
+**Cada admin escolhe os seus.** O mesmo `/bot -notify`, digitado por um admin, muda só para ele: ele
+desliga o que não quer, mas nunca recebe o que você não manda.
+
+```text
+/bot -notify
+📣 Avisos do bot que você recebe: startup, denied, models, crash, login, web
+
+/bot -notify startup crash
+📣 Avisos do bot que você recebe: startup, crash
+🔕 Desligados por você: denied, models, login, web
+
+/bot -notify off                          → nenhum
+/bot -notify on                           → de volta tudo o que o dono manda
+```
+
+O que cada admin desligou fica no `bot.admins.mute` (`<telefone>=<categorias>`) e aparece no
+`/bot -lu`, embaixo do admin (`🔕 denied, models, login, web`), e no seu `/bot -notify`.
+
+O que é da **sua** vida nunca vai para eles: a [ausência](away.md) (as mensagens que mandaram para você),
+o [`/monitor`](monitor.md), lembretes, agendamentos, alertas de preço, carteira e DeFi, e os e-mails do
+QR Code e da sessão. O `/bot -status`, no seu privado, mostra as categorias ligadas embaixo da lista de
+usuários.
 
 ## Usuários
 

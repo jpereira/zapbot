@@ -70,20 +70,32 @@ function sendToSelf(message, attempt) {
 }
 
 /*
- * The same notice to every bot admin (bot.admins) in their private chat, besides the bot's own account: the
- * admins also learn when the bot starts or reconnects. A number without WhatsApp or a send that fails only goes
- * to the log; the others still get it.
+ * The bot's notices that also go to every admin (bot.admins), in their private chat and in their language (by the
+ * country code of the phone): only the categories in bot.admins.notify (startup, denied, models, crash, login, web), less
+ * what each admin turned off for themselves (/bot -notify, bot.admins.mute).
+ * What is about the owner's own life (away, /monitor, reminders, prices, wallets) never comes here. A number without
+ * WhatsApp or a send that fails only goes to the log; the others still get it.
+ * @param {string} category  one of ADMIN_NOTICES (src/settings.js)
+ * @param {string|function(string): string} write  a function writes it in each admin's language (t inside it; gets
+ *   the admin's phone)
+ * @param {{ skip?: string[] }} [options]  skip: phones (digits) that do not get it (the subject of the notice)
  */
-async function messageToAdmins(message) {
-    const { getSetting } = require('./settings');
+async function messageToAdmins(category, write, { skip = [] } = {}) {
+    const { adminNotices, getSetting } = require('./settings');
+    if (!getSetting('bot.admins.notify').includes(category)) return;
+    if (!require('./state').state.ready) return;
+    const { inLanguage, languageOfChat } = require('./i18n');
+    const render = typeof write === 'function' ? write : () => write;
     const own = phoneBotJid().split('@')[0];
-    for (const phone of getSetting('bot.admins').filter(p => p !== own)) {
+    // each admin may have turned some off (/bot -notify)
+    for (const phone of getSetting('bot.admins').filter(p => p !== own && !skip.includes(p) && adminNotices(p).includes(category))) {
         const wid = await client.getNumberId(phone).catch(() => null);
         if (!wid) {
             printError(`messageToAdmins: ${maskPhones(phone)} is not on WhatsApp`);
             continue;
         }
-        await client.sendMessage(wid._serialized, message)
+        const text = inLanguage(languageOfChat(wid._serialized), () => render(phone));
+        await client.sendMessage(wid._serialized, text)
             .catch(err => printError(`messageToAdmins: ${maskPhones(phone)} failed:`, err.message));
     }
 }

@@ -190,7 +190,7 @@ function download(kind, name, { notify = false } = {}) {
             s.failed.push(name);
             queued.delete(id);
             printError(`${k.label}: ${name} not downloaded: ${humanSize(free)} free on the disk, it needs ≈ ${approx ?? '?'} and ${humanSize(DISK_MARGIN)} are kept free`);
-            if (notify) notifySelf(t('models.failed', { kind: k.command, name, reason: t('models.noDisk', { free: humanSize(free) }) }));
+            if (notify) notifySelf(() => t('models.failed', { kind: k.command, name, reason: t('models.noDisk', { free: humanSize(free) }) }));
             return false;
         }
         s.downloading = [name];
@@ -208,7 +208,7 @@ function download(kind, name, { notify = false } = {}) {
             const before = waited ? await readStatus(k.script, k.dir).catch(() => null) : null;
             if (!before?.installed?.some(entry => entry[k.key] === name)) {
                 printInfo(`${k.label}: downloading ${name}${approx ? ` (≈ ${approx})` : ''} to ${k.dir}...`);
-                if (notify) notifySelf(t('models.downloading', { kind: k.command, name, size: approx ? ` (≈ ${approx})` : '' }));
+                if (notify) notifySelf(() => t('models.downloading', { kind: k.command, name, size: approx ? ` (≈ ${approx})` : '' }));
                 await captureOutput(BIN_PYTHON, [k.script, '--prefetch', k.flag, name, '--dir', k.dir], DOWNLOAD_TIMEOUT_MS);
             }
             const after = await readStatus(k.script, k.dir).catch(() => null);
@@ -217,13 +217,13 @@ function download(kind, name, { notify = false } = {}) {
             s.ready.push(name);
             s.missing = s.missing.filter(n => n !== name);
             printSuccess(`${k.label}: ${name} ready${item ? ` (${humanSize(item.bytes)})` : ''} in ${elapsed(Date.now() - start)}`);
-            if (notify) notifySelf(t('models.ready', { kind: k.command, name, time: elapsed(Date.now() - start) }));
+            if (notify) notifySelf(() => t('models.ready', { kind: k.command, name, time: elapsed(Date.now() - start) }));
             return true;
         } catch (err) {
             const reason = String(err.message).split('\n').at(-1);
             s.failed.push(name);
             printError(`${k.label}: the download of ${name} failed: ${reason}`);
-            if (notify) notifySelf(t('models.failed', { kind: k.command, name, reason }));
+            if (notify) notifySelf(() => t('models.failed', { kind: k.command, name, reason }));
             return false;
         } finally {
             if (mine) fs.rmSync(lock, { recursive: true, force: true });
@@ -236,9 +236,13 @@ function download(kind, name, { notify = false } = {}) {
     return result;
 }
 
-function notifySelf(text) {
+// To you (your language) and to the admins (bot.admins.notify models, each in theirs)
+function notifySelf(write) {
     try {
-        require('./client').messageToSelf(text)?.catch?.(() => {});
+        const { inOwnerLanguage } = require('./i18n');
+        const { messageToAdmins, messageToSelf } = require('./client');
+        messageToSelf(inOwnerLanguage(write))?.catch?.(() => {});
+        messageToAdmins('models', write)?.catch?.(() => {});
     } catch { /* WhatsApp not ready: the log has it */ }
 }
 

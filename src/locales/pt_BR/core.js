@@ -134,6 +134,7 @@ module.exports = {
     'connection.web': '🌐 Interface web ativa em {url}',
     'connection.webLogOnly': '⚠️ Os avisos da web só vão para o log (nada no privado, no e-mail nem no push). Para receber: {how}',
     'connection.initialized': '🤖 ZapBot {version} inicializado.{notices}',
+    'connection.afterCrash': '💥 Voltou depois de um crash: {reason}',
     'connection.reconnectedTitle': '🔄 Reconectado',
     'connection.startedTitle': '🟢 Bot iniciado',
     'connection.connectedAgain': 'Conectado de novo.',

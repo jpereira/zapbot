@@ -6,7 +6,7 @@ const { ADMIN } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/bot',
-    usage: '/bot [-on|-off]  or  /bot +a|-a|+u|-u [+cmd|-cmd <commands>] [+limit <N[/period]>] [person...]  or  /bot -status|-info|-test|-reset  or  /bot -denied|-d [on|off|reset|<text>]  or  /bot +i|-i [who...]  or  /bot +f|-f <who...|list|stats> [-in <group>]  or  /bot -flood [off|on|<N>[/<seconds>]]  or  /bot -passwd|-login <password>',
+    usage: '/bot [-on|-off]  or  /bot +a|-a|+u|-u [+cmd|-cmd <commands>] [+limit <N[/period]>] [person...]  or  /bot -status|-info|-test|-reset  or  /bot -denied|-d [on|off|reset|<text>]  or  /bot +i|-i [who...]  or  /bot +f|-f <who...|list|stats> [-in <group>]  or  /bot -flood [off|on|<N>[/<seconds>]]  or  /bot -notify [on|off|<categories>]  or  /bot -passwd|-login <password>',
     aliases: [],
     summary: 'Turns the bot on/off and sets who uses the commands',
     help: 'Turns the bot on/off and sets who uses the commands: you and the admins use everything; users, the common commands. Without an option, shows the status (same as -status). -info shows the versions of what it uses.',
@@ -22,7 +22,7 @@ module.exports = {
             opts: ['a'],
             signs: ['+', '-'],
             values: ['[person...]'],
-            desc: 'Adds (+a) and removes (-a) admins, who use the admin commands: /name/, @mention, or +number (not a group). Without a parameter, the person of the private chat where the command was typed. The owner and the admins; an admin cannot take themselves out.',
+            desc: 'Adds (+a) and removes (-a) admins, who use the admin commands: /name/, @mention, or +number (not a group). Without a parameter, the person of the private chat where the command was typed. The owner and the admins; an admin cannot take themselves out. The admins also get some of the bot\'s notices (startup, crash...): see /set bot.admins.notify.',
             ex: ['/bot +a /Jorge Pereira/', '/bot -a'],
             cron: false
         },
@@ -151,6 +151,13 @@ module.exports = {
             cron: false
         },
         {
+            opts: ['notify'],
+            values: ['[on|off|<categories>]'],
+            desc: 'The bot\'s notices the admins get too, in their private chat and language: startup (started or reconnected), denied (a command without permission, in debug mode), models (a /stt or /tts model download), crash (it came back after a crash), login (/bot -login), web (accesses, logins and wrong passwords of the web interface). An admin picks their own (only what the owner sends; bot.admins.mute); the owner picks for every admin (bot.admins.notify) and sees who turned what off. Without a value, shows; on: every one; off: none; categories: only those.',
+            ex: ['/bot -notify', '/bot -notify startup crash', '/bot -notify off', '/bot -notify on'],
+            cron: false
+        },
+        {
             opts: ['passwd', 'pw'],
             values: ['<password|off>'],
             desc: 'Owner only: sets the password for /bot -login (min. 8 characters; only the scrypt hash is kept in the database, setting bot.login). With off, turns off the login.',
@@ -160,7 +167,7 @@ module.exports = {
         {
             opts: ['login', 'lo'],
             values: ['<password>'],
-            desc: 'For outsiders, in private only: with the right password, becomes admin (goes into bot.admins) and the owner is notified by WhatsApp and email. Get it wrong 5 times, blocked for 15 min. The password is deleted from the message database.',
+            desc: 'For outsiders, in private only: with the right password, becomes admin (goes into bot.admins) and the owner is notified by WhatsApp and email (the other admins too, by bot.admins.notify). Get it wrong 5 times, blocked for 15 min. The password is deleted from the message database.',
             ex: ['/bot -login mypassword'],
             cron: false
         },

@@ -320,8 +320,12 @@ async function login(req, res) {
     if (secret) lastTotpStep = step;
     openSession(req, res);
     printInfo(`Web: login of '${shown(user)}' from ${address}`);
+    notifyWeb('login', { address, login: shown(user), agent: agentOf(req) }).catch(() => {});
     sendJson(res, 200, { ok: true });
 }
+
+// The browser, for the notices: without control characters and cut
+const agentOf = (req) => String(req.headers['user-agent'] ?? '').replace(/[^\P{C}]/gu, '').slice(0, 100);
 
 // A new session, in its cookie (the login, the first setup, and the password change, which drops the others)
 function openSession(req, res) {
@@ -413,8 +417,8 @@ async function changePassword(req, res) {
     return sendJson(res, 200, { ok: true });
 }
 
-// The access changed: the log, your private chat (when connected; it waits otherwise) and the email; only the log with
-// zapbot.web.alertsLogOnly
+// The access changed: the log, your private chat (when connected; it waits otherwise), the admins (bot.admins.notify
+// web) and the email; only the log with zapbot.web.alertsLogOnly
 // text: a function (the log in English, the notice in your language, not the page's)
 function notifyAccessChange(text) {
     require('./alert').toOwner(text, { email: true }).catch(() => {});
@@ -949,8 +953,7 @@ async function handle(req, res) {
     if (!file || !['GET', 'HEAD'].includes(req.method)) return sendJson(res, 404, { error: 'not found' });
     // Someone opened the page and is not logged in: a ⚠️ in your private chat (with the flood limits of notifyWeb)
     if (url.pathname === '/' && req.method === 'GET' && !sessionOf(req) && getSetting('zapbot.web.warnAccess')) {
-        const agent = String(req.headers['user-agent'] ?? '').replace(/[^\P{C}]/gu, '').slice(0, 100);
-        notifyWeb('access', { address: clientAddress(req), agent }).catch(() => {});
+        notifyWeb('access', { address: clientAddress(req), agent: agentOf(req) }).catch(() => {});
     }
     if (file[0] !== 'index.html') return sendAsset(req, res, file, url.searchParams.get('v'));
     const page = await fs.readFile(path.join(PUBLIC_DIR, file[0]), 'utf8');

@@ -451,8 +451,10 @@ Where to start:
   file stops being updated. See [Container health](operation.md#container-health-heartbeat).
 - **Startup notice**: when it's ready, the bot sends
   `🤖 ZapBot <version> (git+<commit>/<tag or HEAD>) started.` to `PHONE_NUMBER` and to each
-  admin (`bot.admins`), in their private chat (the commit is the one of the code that's running; see
-  [`/version`](commands/version.md)).
+  admin (`bot.admins`), in their private chat and language (the commit is the one of the code that's
+  running; see [`/version`](commands/version.md)). The admins also get the crash, denied commands,
+  model downloads and `/bot -login`, never what is yours (see
+  [What the admins get too](commands/bot.md#what-the-admins-get-too)).
 - **Email alerts**: crash, outage, reconnection, authentication failure and other events also go by
   email, through the same SMTP as the QR Code (see [Email alerts](emails.md#email-alerts)).
   Enabled by default (setting `zapbot.email.alerts`).

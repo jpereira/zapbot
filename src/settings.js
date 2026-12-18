@@ -93,6 +93,9 @@ const isPiperVoice = (v) => /^[a-z]{2,3}_[A-Z]{2}-[^-\s]+-(x_low|low|medium|high
 // What each setting does: in the catalog of the language of the bot (src/locales/*/settings.js)
 const settingDesc = (key) => t(`setting.desc.${key}`);
 
+// The bot's notices that also go to the admins (bot.admins.notify; the sending: messageToAdmins in src/client.js)
+const ADMIN_NOTICES = ['startup', 'denied', 'models', 'crash', 'login', 'web'];
+
 // No prototype: a typed key like "constructor" or "__proto__" is not a setting (SETTINGS_SCHEMA[key] is undefined)
 const SETTINGS_SCHEMA = Object.assign(Object.create(null), {
     'alias.examples': {
@@ -160,6 +163,37 @@ const SETTINGS_SCHEMA = Object.assign(Object.create(null), {
         default: [],
         type: 'list',
         item: itemPhone
+    },
+    // Each admin's own choice (/bot -notify): "<phone>=<categories>" the categories that admin turned off
+    'bot.admins.mute': {
+        default: [],
+        type: 'list',
+        separator: /\s+/,
+        item: (v) => {
+            const m = String(v).match(/^\+?([\d\s()-]+)=(.+)$/);
+            if (!m) throw new Error(t('adm.settings.adminMuteFormat', { v }));
+            const categories = [...new Set(m[2].toLowerCase().split(',').filter(Boolean))];
+            for (const c of categories) {
+                if (!ADMIN_NOTICES.includes(c)) throw new Error(t('adm.settings.unsupported', { s: c, list: ADMIN_NOTICES.join(', ') }));
+            }
+            return `${itemPhone(m[1])}=${categories.join(',')}`;
+        },
+        // one entry per admin: the last one wins
+        list: (items) => [...new Map(items.map(i => [i.split('=')[0], i])).values()]
+    },
+    'bot.admins.notify': {
+        default: [...ADMIN_NOTICES],
+        type: 'list',
+        item: (v) => {
+            const k = String(v).trim().toLowerCase();
+            if (['off', 'none'].includes(k)) return null; // "off": the admins get none
+            if (k === 'all') return ADMIN_NOTICES;
+            if (!ADMIN_NOTICES.includes(k)) throw new Error(t('adm.settings.unsupported', { s: v, list: ADMIN_NOTICES.join(', ') }));
+            return k;
+        },
+        list: (items) => [...new Set(items.flat())],
+        // every one is saved as "all": a category added in a later version comes on by itself
+        stored: (list) => (ADMIN_NOTICES.every(c => list.includes(c)) ? ['all'] : list)
     },
     'bot.denied.enabled': {
         default: true,
@@ -1374,6 +1408,15 @@ async function migrateBestModels() {
     await dbRun("INSERT OR IGNORE INTO migrations_done (name, at) VALUES ('best-models', ?)", [Date.now()]);
 }
 
+// Once: bot.admins.notify saved with every category of before 'web' (the default, written at the first start) becomes "all"
+async function migrateAdminNotices() {
+    if (await dbGet("SELECT 1 FROM migrations_done WHERE name = 'admin-notices-all'")) return;
+    const r = await dbRun("UPDATE settings SET value = ? WHERE key = 'bot.admins.notify' AND value = ?",
+        [JSON.stringify(['all']), JSON.stringify(['startup', 'denied', 'models', 'crash', 'login'])]);
+    if (r?.changes) printInfo("Setting 'bot.admins.notify' → all (the web notices are on too)");
+    await dbRun("INSERT OR IGNORE INTO migrations_done (name, at) VALUES ('admin-notices-all', ?)", [Date.now()]);
+}
+
 // STT_MODEL, TTS_VOICE_PT and TTS_VOICE_EN changed in config/default.env since the last start: the setting takes the new one
 // (and src/models.js downloads it at this start). The value applied is kept (env_applied), so an unchanged .env
 // never undoes a later /set; the first time it is only recorded (the setting stays as it was)
@@ -1500,13 +1543,20 @@ function listWithoutOsInvalid(key, valueSaved) {
     return [...new Set(valid)];
 }
 
+// What goes to the database for a value (schema.stored: a shorter form that validateSetting reads back)
+function storedValue(key, value) {
+    const { stored } = SETTINGS_SCHEMA[key];
+    return JSON.stringify(stored ? stored(value) : value);
+}
+
 async function loadSettings() {
     for (const [key, schema] of Object.entries(SETTINGS_SCHEMA)) {
-        await dbRun('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', [key, JSON.stringify(schema.default)]);
+        await dbRun('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', [key, storedValue(key, schema.default)]);
     }
 
     await migrateClientUserAgent();
     await migrateBestModels();
+    await migrateAdminNotices();
     await applyModelEnvChanges();
 
     for (const row of await dbAll('SELECT key, value FROM settings')) {
@@ -1574,7 +1624,7 @@ async function setSetting(key, value) {
     await dbRun(
         `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-        [key, JSON.stringify(value)]
+        [key, storedValue(key, value)]
     );
     settings.set(key, value);
     if (key === 'zapbot.client.userAgent') updateAxiosUserAgent();
@@ -1586,6 +1636,24 @@ async function setSetting(key, value) {
     return value;
 }
 
+// The categories one admin turned off (/bot -notify, bot.admins.mute)
+function adminMuted(phone) {
+    const entry = getSetting('bot.admins.mute').find(i => i.split('=')[0] === phone);
+    return entry ? entry.split('=')[1].split(',') : [];
+}
+
+// What one admin gets: the owner's bot.admins.notify less what they turned off
+function adminNotices(phone) {
+    const muted = adminMuted(phone);
+    return getSetting('bot.admins.notify').filter(c => !muted.includes(c));
+}
+
+// Saves what one admin turned off ([]: gets everything the owner sends)
+async function setAdminMuted(phone, categories) {
+    const others = getSetting('bot.admins.mute').filter(i => i.split('=')[0] !== phone);
+    await setSetting('bot.admins.mute', categories.length ? [...others, `${phone}=${categories.join(',')}`] : others);
+}
+
 function isDebugMode() {
     return getSetting('debug.enabled');
 }
@@ -1595,6 +1663,10 @@ function stickerMeta() {
 }
 
 module.exports = {
+    ADMIN_NOTICES,
+    adminMuted,
+    adminNotices,
+    setAdminMuted,
     SETTINGS_SCHEMA,
     settingDesc,
     loadSettings,

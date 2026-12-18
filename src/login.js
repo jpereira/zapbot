@@ -5,7 +5,7 @@
  * (WhatsApp and email). Get it wrong too often and the number is blocked for a while.
  */
 
-const { messageToSelf } = require('./client');
+const { messageToAdmins, messageToSelf } = require('./client');
 const { dbRun } = require('./db');
 const { checkPassword, createHash } = require('./util/password');
 const { alertPerEmail } = require('./email');
@@ -92,6 +92,8 @@ async function notifyOwner(titleKey, bodyKey, vars) {
     printInfo(`${t(titleKey, {}, 'en_US')}: ${t(bodyKey, vars, 'en_US').split('\n')[0]}`);
     await messageToSelf(`${title}\n${details}`);
     await alertPerEmail({ key: titleKey }, details, { force: true });
+    // and to the admins (bot.admins.notify login), each in their language; the new admin is one of them now: not to them
+    await messageToAdmins('login', () => `${t(titleKey)}\n${t(bodyKey, vars)}`, { skip: [vars.number] });
 }
 
 module.exports = { checkPassword, createHash, definePassword, hideInDb, loginPassword, tryLogin };

@@ -953,6 +953,11 @@ and `bot.login` cannot be changed here.
   password from <address> (attempt 2 of 5)` to the chat with yourself, and the block sends `🚫 ZapBot-Web: ... is
   blocked for 15 minutes`. A burst from the same address in 15 seconds is joined into one notice. The password typed
   is never in the notice.
+- **A login warns you too**: each login that works sends `🔓 ZapBot-Web: login of <login> from <address>`, with the
+  browser's name. If it was not you, change the password (it closes the other sessions).
+- **The admins get these notices too**, each in their language (`bot.admins.notify`, the category `web`); each one turns
+  theirs off with `/bot -notify`. The setup link never goes to them. See
+  [What the admins get too](commands/bot.md#what-the-admins-get-too).
 - **Opening the page also warns you**: when someone who is not logged in opens the address of the interface, you get
   `⚠️ ZapBot-Web: someone opened the login page from <address>` with the first 100 characters of the browser's name.
   The flood limits: **one notice per address every 10 minutes** (the other visits are counted and told in the next

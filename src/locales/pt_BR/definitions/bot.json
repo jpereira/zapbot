@@ -1,6 +1,6 @@
 {
   "summary": "Liga/desliga o bot e diz quem usa os comandos",
-  "usage": "/bot [-on|-off]  ou  /bot +a|-a|+u|-u [+cmd|-cmd <comandos>] [+limit <N[/período]>] [pessoa...]  ou  /bot -status|-info|-test|-reset  ou  /bot -denied|-d [on|off|reset|<texto>]  ou  /bot +i|-i [quem...]  ou  /bot +f|-f <quem...|list|stats> [-in <grupo>]  ou  /bot -flood [off|on|<N>[/<segundos>]]  ou  /bot -passwd|-login <senha>",
+  "usage": "/bot [-on|-off]  ou  /bot +a|-a|+u|-u [+cmd|-cmd <comandos>] [+limit <N[/período]>] [pessoa...]  ou  /bot -status|-info|-test|-reset  ou  /bot -denied|-d [on|off|reset|<texto>]  ou  /bot +i|-i [quem...]  ou  /bot +f|-f <quem...|list|stats> [-in <grupo>]  ou  /bot -flood [off|on|<N>[/<segundos>]]  ou  /bot -notify [on|off|<categorias>]  ou  /bot -passwd|-login <senha>",
   "help": "Liga/desliga o bot e diz quem usa os comandos: você e os admins usam tudo; os usuários, os comandos comuns. Sem opção, mostra o status (o mesmo do -status). O -info mostra as versões do que ele usa.",
   "cmd_opts": [
     {
@@ -24,7 +24,7 @@
       "values": [
         "[pessoa...]"
       ],
-      "desc": "Adiciona (+a) e tira (-a) admins, que usam os comandos admin: /nome/, @menção ou +número (grupo não). Sem parâmetro, a pessoa do privado onde o comando foi digitado. O dono e os admins; um admin não pode se tirar.",
+      "desc": "Adiciona (+a) e tira (-a) admins, que usam os comandos admin: /nome/, @menção ou +número (grupo não). Sem parâmetro, a pessoa do privado onde o comando foi digitado. O dono e os admins; um admin não pode se tirar. Os admins também recebem alguns avisos do bot (início, crash...): veja /set bot.admins.notify.",
       "ex": [
         "/bot +a /Jorge Pereira/",
         "/bot -a"
@@ -262,6 +262,21 @@
     },
     {
       "opts": [
+        "notify"
+      ],
+      "values": [
+        "[on|off|<categorias>]"
+      ],
+      "desc": "Os avisos do bot que os admins também recebem, no privado e no idioma de cada um: startup (iniciou ou reconectou), denied (um comando sem permissão, no modo debug), models (download de um modelo do /stt ou do /tts), crash (voltou depois de um crash), login (/bot -login), web (acessos, logins e senhas erradas da interface web). O admin escolhe os seus (só o que o dono manda; bot.admins.mute); o dono escolhe para todos os admins (bot.admins.notify) e vê quem desligou o quê. Sem valor, mostra; on: todos; off: nenhum; categorias: só essas.",
+      "ex": [
+        "/bot -notify",
+        "/bot -notify startup crash",
+        "/bot -notify off",
+        "/bot -notify on"
+      ]
+    },
+    {
+      "opts": [
         "passwd",
         "pw"
       ],
@@ -281,7 +296,7 @@
       "values": [
         "<senha>"
       ],
-      "desc": "Para quem é de fora, só no privado: com a senha certa, vira admin (entra no bot.admins) e o dono é avisado por WhatsApp e e-mail. Erra 5 vezes, fica 15 min bloqueado. A senha é apagada do banco de mensagens.",
+      "desc": "Para quem é de fora, só no privado: com a senha certa, vira admin (entra no bot.admins) e o dono é avisado por WhatsApp e e-mail (os outros admins também, pelo bot.admins.notify). Erra 5 vezes, fica 15 min bloqueado. A senha é apagada do banco de mensagens.",
       "ex": [
         "/bot -login minhasenha"
       ]

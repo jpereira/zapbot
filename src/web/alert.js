@@ -7,12 +7,15 @@
  * more than 5 notices in 10 minutes in total (the rest is only counted and told in the next one), so a scan or a
  * flood of requests does not flood your WhatsApp.
  *
+ * A right login is told too ('login'), each one. And all of them go to the admins as well (bot.admins.notify web), each
+ * in their language; the setup link never does (it gives the access: only the log and your email).
+ *
  * zapbot.web.alertsLogOnly on (or ZAPBOT_WEB_ALERTS_LOG_ONLY=true): every notice of the web stays in the log only: no
  * private chat, no email, no push.
  */
 
 const webPush = require('../webPush');
-const { messageToSelf } = require('../client');
+const { messageToAdmins, messageToSelf } = require('../client');
 const { printInfo } = require('../log');
 const { envOuSetting } = require('../settings');
 const { inLanguage, inOwnerLanguage, t } = require('../i18n');
@@ -21,7 +24,7 @@ const logOnly = () => envOuSetting('ZAPBOT_WEB_ALERTS_LOG_ONLY', 'zapbot.web.ale
 
 /**
  * A notice of the web: always in the log (in English); unless zapbot.web.alertsLogOnly, also in your private chat (in
- * your language), and in the push and the email when asked.
+ * your language), in the one of each admin (bot.admins.notify web), and in the push and the email when asked.
  * @param {string|function(): string} write  a function writes it in each language (t inside it); a string goes as is
  * @param {{ push?: boolean, email?: boolean }} where
  */
@@ -33,6 +36,7 @@ async function toOwner(write, { push = false, email = false } = {}) {
     if (push) webPush.pushNotice('web', { title: '🌐 ZapBot web', body: text.replace(/[*_~`]/g, ''), url: '/', urgent: true });
     if (email) require('../email').alertPerEmail('🔐 ZapBot web', text, { force: true }).catch(() => {});
     await messageToSelf(text);
+    await messageToAdmins('web', render);
 }
 
 // zapbot.web.alertsLogOnly on: a line for the startup message saying the notices stay in the log, and how to get them
@@ -53,9 +57,11 @@ const MAX_TRACKED = 500;               // addresses kept (a scan from many addre
 let total = { since: 0, sent: 0 };
 let hidden = 0;                        // accesses not told because of the limit above
 
+const agentLine = ({ agent }) => (agent ? `\n🖥️ ${agent}` : '');
+
 /**
- * @param {'wrong'|'blocked'|'wrongTag'|'blockedTag'|'access'} kind
- * @param {object} vars  address, attempt, max, minutes, tag
+ * @param {'wrong'|'blocked'|'wrongTag'|'blockedTag'|'access'|'login'} kind
+ * @param {object} vars  address, attempt, max, minutes, tag, login, agent
  * @returns {Promise<boolean>} true if a message went out
  */
 async function notifyWeb(kind, vars) {
@@ -70,7 +76,8 @@ async function notifyWeb(kind, vars) {
     }
     const skipped = entry?.skipped;
     remember(key, now);
-    await toOwner(() => t(`web.alert.${kind}`, vars) + (skipped ? t('web.alert.more', { n: skipped }) : ''), { push: true });
+    const shown = { ...vars, agent: agentLine(vars) };
+    await toOwner(() => t(`web.alert.${kind}`, shown) + (skipped ? t('web.alert.more', { n: skipped }) : ''), { push: true });
     return true;
 }
 
@@ -95,7 +102,7 @@ async function notifyAccess(key, entry, now, vars) {
     const [skipped, notTold] = [entry?.skipped, hidden];
     hidden = 0;
     remember(key, now);
-    await toOwner(() => t('web.alert.access', { address: vars.address, agent: vars.agent ? `\n🖥️ ${vars.agent}` : '' })
+    await toOwner(() => t('web.alert.access', { address: vars.address, agent: agentLine(vars) })
         + (skipped ? t('web.alert.accessMore', { n: skipped }) : '') + (notTold ? t('web.alert.accessHidden', { n: notTold }) : ''), { push: true });
     return true;
 }
