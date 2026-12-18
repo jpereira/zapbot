@@ -7,13 +7,16 @@
  * scripts/web-screenshots.js, in the test environment (no WhatsApp, no real database).
  *
  *   npm i --no-save puppeteer-core
- *   node scripts/web-check.js                  (English; LANG_UI=pt: Portuguese; MOBILE=1: a phone screen)
+ *   node scripts/web-check.js                  (English; LANG_UI=pt: Portuguese; MOBILE=1: a phone screen;
+ *                                               THEME=dark: the dark theme, else the light one)
  *
  * The exit code is the number of problems found (0: none).
  */
 
+/* global getComputedStyle */ // (in the page, by page.evaluate)
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const MOBILE = process.env.MOBILE === '1';
+const THEME = process.env.THEME === 'dark' ? 'dark' : 'light';
 const { prepare, USER, PASSWORD } = require('./web-screenshots');
 
 // What must never be on the screen
@@ -22,6 +25,8 @@ const BAD = /\b(?:null|undefined|NaN)\b|\[object \w+\]|Invalid Date/;
 const SKIP = /sign out|log ?out|encerrar sess|^⏻|🚪|restart|reinici/i;
 const TAB_BARS = '.spy-tabs, .flow-tabs, .wallet-tabs, .settings-tabs, .history-tabs';
 const MAX_BUTTONS = 60;
+// Boxes that do not need a border of their own: fields, the overlay, the progress bar, the bubbles of a chat
+const BORDER_SKIP = 'input, textarea, select, option, .overlay, .loadbar, .loadbar *, .modal-busy, tr, td, th, thead, tbody, img, video, canvas';
 
 // (straight to stdout: the helpers of the tests silence the console)
 const say = (text) => process.stdout.write(`${text}\n`);
@@ -40,6 +45,7 @@ async function main() {
     const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage();
     await page.setViewport(MOBILE ? { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { width: 1360, height: 860 });
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: THEME }]);
     page.on('pageerror', err => report('page error', err.message));
     // (a refused action also logs "Failed to load resource": checked by its answer below)
     page.on('console', m => { if (m.type() === 'error' && !/status of 400/.test(m.text())) report('console', m.text()); });
@@ -77,6 +83,27 @@ async function main() {
             return out;
         }, BAD.source);
         for (const f of found) report('on screen', f);
+        // Light theme: every box (card, table, panel, list) that stands out from what is behind it has a border; without
+        // one, white on the beige (or on white) looks unfinished
+        const borderless = await page.evaluate((skip) => {
+            const light = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase() === '#efeae2';
+            if (!light) return [];
+            const opaque = (e) => { const c = getComputedStyle(e).backgroundColor; return c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) ? c : null; };
+            const behind = (e) => { for (let a = e.parentElement; a; a = a.parentElement) { const c = opaque(a); if (c) return c; } return 'rgb(255, 255, 255)'; };
+            const out = [];
+            for (const e of document.querySelectorAll('#content *, .modal, .modal *')) {
+                if (e.matches(skip) || e.closest('.bubble, button, .chip, .avatar, svg, .seg-bar') || !e.offsetParent) continue;
+                const r = e.getBoundingClientRect();
+                if (r.width < 160 || r.height < 36) continue;
+                const cs = getComputedStyle(e);
+                const bg = opaque(e);
+                if (!bg || bg === behind(e) || cs.boxShadow !== 'none') continue;
+                if (['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== 'none')) continue;
+                out.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${e.innerText.trim().slice(0, 50)}"`);
+            }
+            return out;
+        }, BORDER_SKIP);
+        for (const b of borderless) report('no border (light theme)', b);
     };
     const closeAll = () => page.evaluate(() => { for (const o of document.querySelectorAll('.overlay, dialog[open]')) (o.close ? o.close() : o.remove()); });
     const open = async (view, tabs) => {
