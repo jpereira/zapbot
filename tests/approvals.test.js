@@ -131,12 +131,15 @@ describe('approvals', () => {
     test('the loop: each wallet every 6 hours', async () => {
         const w = await addWallet('eth', ETH);
         const now = Date.now();
+        // only this wallet's calls (a late call of another test, under load, does not count)
+        const mine = () => network.calls.filter(c => JSON.stringify(c.cfg ?? {}).toLowerCase().includes(ETH.slice(2).toLowerCase())).length;
         await A.refreshDueApprovals([w], now);
-        const calls = network.calls.length;
+        const calls = mine();
+        assert.ok(calls > 0);
         await A.refreshDueApprovals([w], now + 3600_000);
-        assert.equal(network.calls.length, calls, 'not again within 6 hours');
+        assert.equal(mine(), calls, 'not again within 6 hours');
         await A.refreshDueApprovals([w], now + A.APPROVALS_EVERY_MS + 1);
-        assert.ok(network.calls.length > calls);
+        assert.ok(mine() > calls);
     });
 });
 
