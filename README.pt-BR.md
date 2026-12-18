@@ -1,4 +1,4 @@
-# 🤖 ZapBot v1.0.30
+# 🤖 ZapBot v1.0.31 (devel)
 
 <p align="center">
   <img src="docs/assets/logo.png" alt="Logo do ZapBot: um robô sorridente de fone, fazendo malabarismo com ícones de conversa, sincronia,
