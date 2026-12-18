@@ -78,6 +78,7 @@ function readForm(body, now = Date.now()) {
         const to = away.minutesOf(body.repeat.to);
         if (!days.length || from === null || to === null || from === to) throw new AwayError('repeat');
         repeat = { days, from, to };
+        if (!away.repeatFits(repeat, Math.max(start ?? now, now), end)) throw new AwayError('repeatOutside');
     }
     return {
         start, end, text,

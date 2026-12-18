@@ -60,6 +60,7 @@ module.exports = {
     'away.badDigest': '❌ "{value}": use daily, end, off ou now.',
     'away.badEmail': '❌ "{value}" não é um e-mail.',
     'away.badRepeat': '❌ "{value}": use <daily|weekdays|weekend|seg,ter...> <de> <até>, ex.: weekdays 19h 8h.',
+    'away.repeatOutside': '❌ A repetição nunca cai dentro do período: nenhuma janela dela começa antes do fim. Aumente o período ou mude os horários.',
     'away.needTargets': '❌ Quem? /contato/, /grupo/, +número ou um e-mail.',
     'away.needText': '❌ Falta o texto.',
     'away.onOff': '❌ {option} aceita on ou off.',

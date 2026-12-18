@@ -99,6 +99,15 @@ test('a repetition from the form: weekdays 19:00 → 08:00', async () => {
     assert.equal((await manage('save', { ...FORM, repeat: { days: [1], from: '19:00', to: '19:00' } })).body.error, 'repeat');
 });
 
+test('a repetition that never falls inside the period (08:35 → 08:40, every day 19:00 → 08:00) is refused', async (t) => {
+    const at0835 = new Date('2026-12-18T08:35:00-03:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: at0835 });
+    const daily = { days: [0, 1, 2, 3, 4, 5, 6], from: '19:00', to: '08:00' };
+    assert.equal((await manage('save', { ...FORM, start: at0835, end: at0835 + 5 * 60_000, repeat: daily })).body.error, 'repeatOutside');
+    assert.equal((await manage('save', { ...FORM, start: at0835, end: new Date('2026-12-18T19:05:00-03:00').getTime(), repeat: daily })).status, 200, 'up to 19:05: fits');
+    assert.equal((await manage('save', { ...FORM, start: at0835, end: null, repeat: daily })).status, 200, 'no end: fits');
+});
+
 test('every error code of the server has its text on the page, in both languages (never a raw "ai" in a box)', () => {
     const fs = require('node:fs');
     const path = require('node:path');

@@ -222,6 +222,15 @@ test('-repeat weekdays 19h 8h: answers only inside the window (crossing the nigh
     assert.deepEqual(await sentTo(OTHER.jid, before), ['Fora do horário, respondo às 8h.']);
 });
 
+test('-repeat on a period whose hours never meet it: refused, the period stays as it was', async (t) => {
+    const at0835 = new Date('2026-12-18T08:35:00-03:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: at0835 });
+    await away.create({ start: at0835, end: at0835 + 5 * 60_000, text: 'Fora.' });
+    const [r] = await bot.reply('/away -r daily 19h 8h', { chat: ME });
+    assert.match(r, /A repetição nunca cai dentro do período/);
+    assert.equal((await away.current()).config.repeat, null);
+});
+
 test('-inbox lists every message by conversation; -test shows what someone would get', async () => {
     await bot.reply('/away Fora, {name}.', { chat: ME });
     await from(CICLANO, 'primeira');

@@ -128,6 +128,14 @@ function nextRepeatWindow(repeat, now) {
     return null;
 }
 
+// A repetition fits a period when one of its windows falls inside [start, end): 19h → 8h in a period from 8:35 to
+// 8:40 never replies. With no end it always fits
+function repeatFits(repeat, start, end) {
+    if (!repeat || !end) return true;
+    const w = nextRepeatWindow(repeat, start);
+    return Boolean(w && w.start < end);
+}
+
 /**
  * The state of a period at `now`: scheduled (before its start), on (replying), off (a repetition outside its window),
  * over (past its end). `until`: when the reply stops (the window's end), null when it has none
@@ -716,6 +724,6 @@ const reset = () => {
 
 module.exports = {
     KINDS, calendarTip, mentionsN, msgs, noMentionN, change, conversations, create, current, decide, defaultConfig, digest, digestTo, forget, history, hhmm, inbox, isOn, isUrgent,
-    markSeen, minutesOf, nextRepeatWindow, onMessage, periodById, readRepeat, render, repeatWindow, reset, sendDigest, startAway, stateAt,
+    markSeen, minutesOf, nextRepeatWindow, onMessage, periodById, readRepeat, render, repeatFits, repeatWindow, reset, sendDigest, startAway, stateAt,
     stop, summarize, tick, totals, urgentWord
 };

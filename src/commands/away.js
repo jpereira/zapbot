@@ -253,6 +253,7 @@ async function applyOptions(msg, period, options) {
             const words = value.split(/\s+/);
             const repeat = away.readRepeat(words);
             if (!repeat) return { error: t('away.badRepeat', { value }) };
+            if (!away.repeatFits(repeat, Math.max(p.start_at, Date.now()), p.end_at)) return { error: t('away.repeatOutside') };
             await save({ repeat });
             done.push(`🔁 ${repeatText(repeat)}`);
         }
