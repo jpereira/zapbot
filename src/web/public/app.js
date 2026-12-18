@@ -4042,14 +4042,16 @@ function peoplePicker(field, initial) {
     const input = el('input', { type: 'text', placeholder: field.single || field.noGroups ? T.pickContact : T.searchContact, autocomplete: 'off',
         oninput: search,
         onkeydown: (event) => { if (event.key === 'Enter') { event.preventDefault(); if (found[0]) pick(found[0]); } } });
-    // (a list of people the bot leaves alone, flows.direct: neither you nor "empty is your private chat")
-    const me = field.single || field.noGroups ? null : el('button', { type: 'button', class: 'btn', onclick: async () => {
+    // A list of recipients: "me" and "empty is your private chat"; not in a list of people the bot leaves alone
+    // (flows.direct, noGroups) nor in a filter (noMe: the /away skip and groups)
+    const toMe = !(field.single || field.noGroups || field.noMe);
+    const me = !toMe ? null : el('button', { type: 'button', class: 'btn', onclick: async () => {
         try {
             const [self] = (await (await api('/api/contacts?q=eu')).json()).people;
             if (self) pick(self);
         } catch { /* not connected yet */ }
     } }, `👤 ${T.meBtn}`);
-    const node = el('div', { class: 'people' }, chips, me, input, results, field.single || field.noGroups ? null : el('div', { class: 'muted' }, T.privateChat));
+    const node = el('div', { class: 'people' }, chips, me, input, results, toMe ? el('div', { class: 'muted' }, T.privateChat) : null);
     draw();
     node.pickerValue = () => (field.single ? (chosen[0] ?? null) : chosen);
     return node;
