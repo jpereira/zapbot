@@ -68,6 +68,14 @@ test('!/command: yours always run, even in an ignored chat; from someone else it
     assert.ok((await bot.reply('!/ping')).length, 'and yours anywhere');
 });
 
+test('!/command of an admin (bot.admins) in an ignored chat is ignored: only the owner forces', async () => {
+    await bot.reply('/bot +i');
+    await bot.setSetting('bot.admins', [bot.OTHER.user]);
+    assert.deepEqual(await bot.reply('!/ping', { de: bot.OTHER.jid }), [], 'admin: ignored');
+    assert.ok((await bot.reply('!/ping')).length, 'owner: runs');
+    await bot.setSetting('bot.admins', []);
+});
+
 test('@bot /command: addressed to this bot it runs, even in an ignored chat; to another bot, not here', async () => {
     const me = { text: `@${bot.OWNER.user} /ping`, mentions: [bot.OWNER.jid] };
     const other = { text: `@${bot.OTHER.user} /ping`, mentions: [bot.OTHER.jid] };
