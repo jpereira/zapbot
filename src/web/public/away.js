@@ -92,7 +92,7 @@ function awayStatus(data, again) {
     const dayName = (d) => new Date(2024, 0, 7 + d).toLocaleDateString(locale, { weekday: 'short' });
     return el('div', { class: `card away-card away-${p.state}` },
         el('div', { class: 'away-head' }, el('span', { class: 'away-state' }, X.state[p.state] ?? p.state), el('span', { class: 'muted' }, when)),
-        el('blockquote', { class: 'away-text' }, p.preview),
+        el('blockquote', { class: 'away-text' }, ...waText(p.preview)),
         el('div', { class: 'cards kpis' }, tile(X.tiles.total, tot.total), tile(X.tiles.chats, tot.chats), tile(X.tiles.replied, tot.replied),
             tile(X.tiles.forwarded, tot.forwarded), tile(X.tiles.mentions, tot.mentions), tile(X.tiles.urgent, tot.urgent)),
         el('ul', { class: 'away-rules' },
@@ -153,7 +153,7 @@ const AWAY_FORM_TEXT = {
             ['🎯 Focus', 'Hi {name}! I am focused on something now and will read the messages later. Urgent? Write {urgent}.']
         ],
         vars: [['{name}', 'first name'], ['{return}', '"on 05/01 (in 3 days)"'], ['{until}', 'end date and time']],
-        preview: 'As Ana gets it', every: 'The same person gets it at most', contactsOnly: 'In private, only my saved contacts',
+        header: 'Start with a notice that it is automatic', preview: 'As Ana gets it', every: 'The same person gets it at most', contactsOnly: 'In private, only my saved contacts',
         groupsMode: [['all', '📣 Mentions in any group'], ['some', '👥 Only in these groups']], groupsPick: 'Groups', skip: '🚫 Never answer nor forward',
         forwardOn: 'Forward what arrives', forwardTo: 'To (people, groups, emails)', forwardWhat: 'What', forwardReply: 'Their reply on a forwarded message goes to the person',
         digestTo: 'To (empty: the alerts email)', urgent: '🚨 Urgent word (empty: the default; off: none)', about: '📝 My WhatsApp about while away (empty: unchanged)',
@@ -189,7 +189,7 @@ const AWAY_FORM_TEXT = {
             ['🎯 Foco', 'Oi {name}! Estou em modo foco agora e vejo as mensagens mais tarde. Urgente? Escreva {urgent}.']
         ],
         vars: [['{name}', 'primeiro nome'], ['{return}', '"dia 05/01 (em 3 dias)"'], ['{until}', 'data e hora do fim']],
-        preview: 'Como a Ana recebe', every: 'A mesma pessoa recebe no máximo', contactsOnly: 'No privado, só meus contatos salvos',
+        header: 'Começar avisando que é uma mensagem automática', preview: 'Como a Ana recebe', every: 'A mesma pessoa recebe no máximo', contactsOnly: 'No privado, só meus contatos salvos',
         groupsMode: [['all', '📣 Menções em qualquer grupo'], ['some', '👥 Só nestes grupos']], groupsPick: 'Grupos', skip: '🚫 Nunca responder nem encaminhar',
         forwardOn: 'Encaminhar o que chegar', forwardTo: 'Para (pessoas, grupos, e-mails)', forwardWhat: 'O quê', forwardReply: 'A resposta deles em cima de uma encaminhada vai para a pessoa',
         digestTo: 'Para (vazio: o e-mail dos alertas)', urgent: '🚨 Palavra de urgência (vazio: a padrão; off: nenhuma)', about: '📝 Meu recado do WhatsApp durante a ausência (vazio: não muda)',
@@ -243,7 +243,9 @@ function awayForm(p, data, again) {
         digest: c.digest ?? data.defaults.digest,
         days: c.repeat?.days ?? [1, 2, 3, 4, 5],
         from: c.repeat?.from ?? '19:00',
-        to: c.repeat?.to ?? '08:00'
+        to: c.repeat?.to ?? '08:00',
+        headerOn: p ? Boolean(c.header) : true,
+        header: c.header || data.defaults.header
     };
     v.allDay = Boolean(c.repeat) && v.from === v.to;
     const urgentWord = (c.urgent || data.defaults.urgent || 'URGENTE').toUpperCase();
@@ -323,10 +325,15 @@ function awayForm(p, data, again) {
     const templates = el('div', { class: 'away-quick' }, F.templates.map(([label, body]) => el('button', { type: 'button', class: 'chip',
         onclick: () => { text.value = body.replace('{urgent}', urgentWord); drawPreview(); } }, label)));
     const vars = el('div', { class: 'away-vars' }, F.vars.map(([name, what]) => el('button', { type: 'button', class: 'chip', title: what, onclick: () => insert(name) }, el('code', {}, name), ` ${what}`)));
+    const headerInput = el('input', { type: 'text', value: v.header, maxlength: '200', oninput: () => drawPreview() });
+    const headerBox = el('div', { class: 'away-sub' }, headerInput);
+    show(headerBox, v.headerOn);
+    const headerSwitch = awaySwitch(F.header, v.headerOn, (on) => { v.headerOn = on; show(headerBox, on); drawPreview(); });
     const bubble = el('div', { class: 'away-bubble' });
     const drawPreview = () => {
         const back = v.end ? `${new Date(v.end).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })} (${relTime(v.end)})` : '…';
-        bubble.replaceChildren(text.value.replace(/\{(name|nome)\}/gi, 'Ana').replace(/\{(return|volta)\}/gi, back).replace(/\{(until|ate)\}/gi, v.end ? fmtFull(v.end) : '…'),
+        const header = v.headerOn && headerInput.value.trim() ? `${headerInput.value.trim()}\n\n` : '';
+        bubble.replaceChildren(...waText(header + text.value.replace(/\{(name|nome)\}/gi, 'Ana').replace(/\{(return|volta)\}/gi, back).replace(/\{(until|ate)\}/gi, v.end ? fmtFull(v.end) : '…')),
             el('span', { class: 'away-bubble-time' }, `${fmtTime(Date.now())} ✓✓`));
     };
 
@@ -375,6 +382,7 @@ function awayForm(p, data, again) {
             skip: skipPicker.pickerValue(), groups: v.groupsMode === 'some' ? groupsPicker.pickerValue() : [],
             forward: v.forwardOn ? forwardPicker.pickerValue() : [], forwardOnly: v.forwardOnly.split(','), forwardReply: v.forwardReply,
             digest: v.digest, digestTo: v.digest === 'off' ? '' : digestTo.value, urgent: urgent.value, about: about.value,
+            header: v.headerOn ? headerInput.value : '',
             repeat: v.mode === 'hours' ? { days: v.days, from: v.allDay ? '00:00' : v.from, to: v.allDay ? '00:00' : v.to } : null
         };
         busy = true;
@@ -395,7 +403,7 @@ function awayForm(p, data, again) {
     } },
     el('div', { class: 'away-form-head' }, el('h3', {}, F.title), summary),
     sec(F.when, modes, untilPanel, hoursPanel),
-    sec(F.message, templates, text, vars, el('div', { class: 'away-preview' }, el('div', { class: 'muted' }, F.preview), bubble)),
+    sec(F.message, templates, headerSwitch, headerBox, text, vars, el('div', { class: 'away-preview' }, el('div', { class: 'muted' }, F.preview), bubble)),
     sec(F.who,
         el('div', { class: 'field' }, el('span', {}, F.every), awaySegment(X.everyOptions, v.every, (m) => { v.every = Number(m); })),
         awaySwitch(F.contactsOnly, v.contactsOnly, (on) => { v.contactsOnly = on; }),

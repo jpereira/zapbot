@@ -38,6 +38,7 @@ padrão.
 | `-digest-to` | `<e-mail\|off>` | Para onde vai o resumo (padrão: `QRCODE_EMAIL_SMTP_TO`) |
 | `-urgent` | `<palavra\|off>` | A palavra de urgência (padrão: `away.urgentWord`, ou `URGENTE`/`URGENT`) |
 | `-about` | `<texto\|off>` | Seu recado do WhatsApp enquanto a resposta está ligada; volta no fim |
+| `-header` | `<on\|texto\|off>` | Uma linha no topo da resposta avisando que é automática (on: "🤖 *MENSAGEM AUTOMÁTICA*") |
 | `-repeat`, `-r` | `<dias> <de> <até> [texto]` | Repete em todo dia da lista (`daily`, `weekdays`, `weekend`, `seg,qua`), de um horário ao outro |
 | `-inbox` | `[nº]` | O que chegou, uma linha por conversa; com o número, as mensagens dela |
 | `-test` | `<pessoa\|grupo>` | O que essa pessoa receberia (ou por que não), sem enviar nada |

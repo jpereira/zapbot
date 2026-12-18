@@ -99,6 +99,16 @@ test('a repetition from the form: weekdays 19:00 → 08:00', async () => {
     assert.equal((await manage('save', { ...FORM, repeat: { days: [1], from: '19:00', to: '' } })).body.error, 'repeat');
 });
 
+test('the header of the form: saved, and on top of the preview', async () => {
+    assert.equal((await manage('save', { ...FORM, header: '🤖 *MENSAGEM AUTOMÁTICA*' })).status, 200);
+    const { current, defaults } = await get('/api/away');
+    assert.equal(current.config.header, '🤖 *MENSAGEM AUTOMÁTICA*');
+    assert.match(current.preview, /^🤖 \*MENSAGEM AUTOMÁTICA\*\n\nFora, Ana\./);
+    assert.equal(defaults.header, '🤖 *MENSAGEM AUTOMÁTICA*', 'the default for the checkbox');
+    assert.equal((await manage('save', { ...FORM, header: '' })).status, 200);
+    assert.match((await get('/api/away')).current.preview, /^Fora, Ana\./);
+});
+
 // The next `weekday` (0: sunday) after today, at hh:mm in Brasília (UTC-3)
 const nextDay = (weekday, hh = 0, mm = 0) => {
     const d = new Date(Date.now() - 3 * 3600_000);

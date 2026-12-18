@@ -222,6 +222,26 @@ test('-repeat weekdays 19h 8h: answers only inside the window (crossing the nigh
     assert.deepEqual(await sentTo(OTHER.jid, before), ['Fora do horário, respondo às 8h.']);
 });
 
+test('-header: the reply (and the urgent ack) start with "🤖 *MENSAGEM AUTOMÁTICA*", a text of yours, or nothing', async () => {
+    await bot.reply('/away Fora, {name}.', { chat: ME });
+    const [on] = await bot.reply('/away -header on', { chat: ME });
+    assert.match(on, /A resposta começa com: 🤖 \*MENSAGEM AUTOMÁTICA\*/);
+    let before = bot.client.sent.length;
+    await from(CICLANO, 'oi');
+    assert.deepEqual(await sentTo(CICLANO.jid, before), ['🤖 *MENSAGEM AUTOMÁTICA*\n\nFora, Ciclano.']);
+    const [test] = await bot.reply(`/away -test ${BELTRANO.jid.split('@')[0]}`, { chat: ME });
+    assert.match(test, /🤖 \*MENSAGEM AUTOMÁTICA\*\n\nFora, Beltrano\./, '-test shows it too');
+
+    await bot.reply('/away -header ⚠️ Resposta automática', { chat: ME });
+    before = bot.client.sent.length;
+    await from(BELTRANO, 'URGENTE preciso de você');
+    assert.match((await sentTo(BELTRANO.jid, before)).at(-1), /^⚠️ Resposta automática\n\n✅ Avisei agora/);
+
+    const [off] = await bot.reply('/away -header off', { chat: ME });
+    assert.match(off, /sem o aviso de mensagem automática/);
+    assert.equal((await away.current()).config.header, '');
+});
+
 test('-repeat weekend 0h 0h: the whole day, told as such', async () => {
     const [r] = await bot.reply('/away -r weekend 0h 0h Fim de semana, respondo na segunda.', { chat: ME });
     assert.deepEqual((await away.current()).config.repeat, { days: [0, 6], from: 0, to: 0 });

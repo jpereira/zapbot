@@ -16,7 +16,7 @@ function serialize(period, now = Date.now()) {
     return {
         id: period.id, start: period.start_at, end: period.end_at, text: period.text, endedAt: period.ended_at ?? null,
         state: period.ended_at ? 'over' : s.state, until: s.until ?? null, next: s.next ?? null,
-        preview: away.render(period.text, { name: 'Ana', until: s.until ?? period.end_at, now }),
+        preview: away.withHeader(config, away.render(period.text, { name: 'Ana', until: s.until ?? period.end_at, now })),
         config: {
             ...config, every: Math.round((Number(config.every) || 0) / MINUTE),
             repeat: config.repeat ? { days: config.repeat.days, from: away.hhmm(config.repeat.from), to: away.hhmm(config.repeat.to) } : null,
@@ -37,7 +37,8 @@ async function overview() {
         history: history.map(p => ({ id: p.id, start: p.start_at, end: p.end_at, endedAt: p.ended_at, text: p.text,
             total: p.total, replied: p.replied, forwarded: p.forwarded, urgent: p.urgent })),
         defaults: { every: getSetting('away.everyMinutes'), digest: getSetting('away.digest'), digestHour: getSetting('away.digestHour'),
-            urgent: away.urgentWord({}), text: require('../i18n').t('away.defaultText') },
+            urgent: away.urgentWord({}), text: require('../i18n').t('away.defaultText'),
+            header: require('../i18n').t('away.headerDefault') },
         smtp: require('../email').smtpForSend() && Boolean(away.digestTo(current?.config ?? {})),
         ai: Boolean(require('../openaiChat').keyOpenAi())
     };
@@ -86,7 +87,8 @@ function readForm(body, now = Date.now()) {
         config: {
             every: every * MINUTE, skip: asList(body.skip), groups: asList(body.groups).filter(g => g.group), contactsOnly: Boolean(body.contactsOnly),
             forward: asList(body.forward), forwardOnly, forwardReply: body.forwardReply !== false, digest, digestTo,
-            urgent: String(body.urgent ?? '').trim().split(/\s+/)[0] ?? '', about: String(body.about ?? '').trim(), repeat
+            urgent: String(body.urgent ?? '').trim().split(/\s+/)[0] ?? '', about: String(body.about ?? '').trim(), repeat,
+            header: String(body.header ?? '').trim().slice(0, 200)
         }
     };
 }

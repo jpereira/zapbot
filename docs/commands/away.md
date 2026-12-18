@@ -38,6 +38,7 @@ ends). Without a text, a default one.
 | `-digest-to` | `<email\|off>` | Where the digest goes (default: `QRCODE_EMAIL_SMTP_TO`) |
 | `-urgent` | `<word\|off>` | The urgent word (default: `away.urgentWord`, or `URGENT`/`URGENTE`) |
 | `-about` | `<text\|off>` | Your WhatsApp about while the reply is on; it comes back at the end |
+| `-header` | `<on\|text\|off>` | A line on top of the reply telling it is automatic (on: "🤖 *AUTOMATIC MESSAGE*") |
 | `-repeat`, `-r` | `<days> <from> <to> [text]` | Repeats every listed day (`daily`, `weekdays`, `weekend`, `mon,wed`), from one time to the other |
 | `-inbox` | `[no.]` | What arrived, one line per conversation; with the number, its messages |
 | `-test` | `<person\|group>` | What this person would get (or why not), sending nothing |

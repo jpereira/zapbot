@@ -16,7 +16,7 @@ const { withoutAccents } = require('../util/format');
 const { resolveDestinations } = require('../destinations');
 
 const OPTIONS = ['forward-only', 'forward-reply', 'digest-to', 'off', 'edit', 'every', 'skip', 'groups', 'contacts', 'forward', 'digest',
-    'urgent', 'about', 'repeat', 'r', 'inbox', 'test', 'history'];
+    'urgent', 'about', 'header', 'repeat', 'r', 'inbox', 'test', 'history'];
 const OPTION = new RegExp(`(^|\\s)-(${OPTIONS.map(o => o.replace(/-/g, '\\-')).join('|')})(?=\\s|$)`, 'gi');
 const ON = /^(on|yes|sim|1|true)$/i;
 const OFF = /^(off|no|nao|não|none|0|false)$/i;
@@ -127,6 +127,7 @@ async function status(period, now = Date.now()) {
         `📬 ${config.digest === 'off' ? t('away.digestOff') : t(config.digest === 'end' ? 'away.digestEnd' : 'away.digestDailyAt', { hour: require('../settings').getSetting('away.digestHour'), to: away.digestTo(config) || '—' })}`,
         away.urgentWord(config) ? `🚨 ${t('away.urgentIs', { word: away.urgentWord(config) })}` : null,
         config.about ? `📝 ${t('away.aboutIs', { text: config.about })}` : null,
+        config.header ? t('away.headerIs', { header: config.header }) : null,
         sum.total ? `📊 ${t('away.soFar', { total: sum.total, chats: sum.chats, replied: sum.replied ?? 0, forwarded: sum.forwarded ?? 0, urgent: sum.urgent ?? 0 })}` : null,
         t('away.statusTip')
     ];
@@ -176,7 +177,7 @@ async function testText(msg, period, value) {
     const lines = [];
     if (s.state !== 'on') lines.push(t(s.state === 'scheduled' ? 'away.testScheduled' : 'away.testOff', { when: fmtWhen(s.state === 'scheduled' ? period.start_at : s.next ?? now, now) }));
     if (decision.action === 'replied' || decision.action === 'urgent') {
-        lines.push(t('away.testWould', { name }), '', away.render(period.text, { name, until: s.until ?? period.end_at, now }));
+        lines.push(t('away.testWould', { name }), '', away.withHeader(period.config, away.render(period.text, { name, until: s.until ?? period.end_at, now })));
     } else if (decision.action === 'silenced') {
         lines.push(t('away.testSilenced', { name, next: decision.reason === 'once' ? t('away.never') : fmtWhen(decision.since + Number(period.config.every), now) }));
     } else {
@@ -245,6 +246,10 @@ async function applyOptions(msg, period, options) {
             const text = OFF.test(value) ? '' : value;
             await save({ about: text });
             done.push(text ? `📝 ${t('away.aboutIs', { text })}` : t('away.aboutNone'));
+        } else if (name === 'header') {
+            const header = OFF.test(value) ? '' : ON.test(value) || !value ? t('away.headerDefault') : value.slice(0, 200);
+            await save({ header });
+            done.push(header ? t('away.headerIs', { header }) : t('away.headerNone'));
         } else if (name === 'repeat') {
             if (OFF.test(value)) {
                 await save({ repeat: null });

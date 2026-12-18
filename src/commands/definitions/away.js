@@ -6,7 +6,7 @@ const { ADMIN } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/away',
-    usage: '/away [start] [end] [text]  or  /away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-repeat|-inbox|-test|-history <...>',
+    usage: '/away [start] [end] [text]  or  /away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-header|-repeat|-inbox|-test|-history <...>',
     aliases: [],
     summary: 'Automatic reply while you are away, with forwarding and digests',
     help: 'Like the vacation reply of an email client: from the start (none: now) to the end (none: until -off), whoever writes to you in private, or mentions you in a group, gets the text. At most one reply per person every hour (setting away.everyMinutes; -every): 100 messages from 01:00 to 01:59 get one reply, a new one at 02:00 gets another. Every message of the period is kept for the web (🏖️ Away) and /away -inbox, answered or not. A date without a time is the start of that day (the end: the day you are back). The text takes {name} (the first name of who wrote), {return} ("on 05/01 (in 3 days)") and {until} (the date and time it ends). Whoever replies with the urgent word (URGENTE, URGENT...) reaches you on WhatsApp, by email and on the phone. With nothing, shows the status.',
@@ -61,6 +61,7 @@ module.exports = {
         { opts: ['digest-to'], values: ['<email|off>'], desc: 'Where the digest goes (default: the email of the alerts, QRCODE_EMAIL_SMTP_TO).', ex: ['/away -digest-to me@gmail.com'] },
         { opts: ['urgent'], values: ['<word|off>'], desc: 'The urgent word (default: away.urgentWord, or URGENTE/URGENT by the language; the words of every language are accepted). off: no urgent.', ex: ['/away -urgent HELP'] },
         { opts: ['about'], values: ['<text|off>'], desc: 'Your WhatsApp about while the reply is on (it takes {until} and {return}); it comes back when it ends.', ex: ['/away -about 🏖️ On vacation until {until}'] },
+        { opts: ['header'], values: ['<on|text|off>'], desc: 'A line on top of the reply telling it is automatic. on: "🤖 *AUTOMATIC MESSAGE*"; a text: yours; off: none.', ex: ['/away -header on', '/away -header ⚠️ Automatic reply', '/away -header off'] },
         {
             opts: ['repeat', 'r'],
             values: ['<daily|weekdays|weekend|mon,tue...> <from> <to> [text]'],

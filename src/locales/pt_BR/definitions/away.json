@@ -1,6 +1,6 @@
 {
   "summary": "Resposta automática na sua ausência, com encaminhamento e resumos",
-  "usage": "/away [início] [fim] [texto]  ou  /away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-repeat|-inbox|-test|-history <...>",
+  "usage": "/away [início] [fim] [texto]  ou  /away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-header|-repeat|-inbox|-test|-history <...>",
   "help": "Igual à resposta de férias dos clientes de e-mail: do início (sem ele: agora) até o fim (sem ele: até o -off), quem te escreve no privado, ou te menciona num grupo, recebe o texto. No máximo uma resposta por pessoa a cada hora (setting away.everyMinutes; -every): 100 mensagens das 01:00 às 01:59 recebem uma resposta, uma nova às 02:00 recebe outra. Toda mensagem do período fica guardada para a web (🏖️ Ausência) e o /away -inbox, respondida ou não. Data sem hora é o começo do dia (no fim: o dia em que você volta). O texto aceita {name} (o primeiro nome de quem escreveu), {return} (\"dia 05/01 (em 3 dias)\") e {until} (a data e a hora do fim). Quem responder com a palavra de urgência (URGENTE, URGENT...) te alcança no WhatsApp, por e-mail e no celular. Sem nada, mostra o status.",
   "ex": [
     "/away 20/12 05/01 Fora até {until}, {name}. Urgente? Responda URGENTE.",
@@ -57,6 +57,7 @@
     { "opts": ["digest-to"], "values": ["<e-mail|off>"], "desc": "Para onde vai o resumo (padrão: o e-mail dos alertas, QRCODE_EMAIL_SMTP_TO).", "ex": ["/away -digest-to eu@gmail.com"] },
     { "opts": ["urgent"], "values": ["<palavra|off>"], "desc": "A palavra de urgência (padrão: away.urgentWord, ou URGENTE/URGENT pelo idioma; as palavras de todos os idiomas são aceitas). off: sem urgência.", "ex": ["/away -urgent SOCORRO"] },
     { "opts": ["about"], "values": ["<texto|off>"], "desc": "Seu recado do WhatsApp enquanto a resposta está ligada (aceita {until} e {return}); volta ao original no fim.", "ex": ["/away -about 🏖️ De férias até {until}"] },
+    { "opts": ["header"], "values": ["<on|texto|off>"], "desc": "Uma linha no topo da resposta avisando que ela é automática. on: \"🤖 *MENSAGEM AUTOMÁTICA*\"; um texto: o seu; off: nenhuma.", "ex": ["/away -header on", "/away -header ⚠️ Resposta automática", "/away -header off"] },
     {
       "opts": ["repeat", "r"],
       "values": ["<daily|weekdays|weekend|seg,ter...> <de> <até> [texto]"],

@@ -51,7 +51,7 @@ function defaultConfig() {
         skip: [], groups: [], contactsOnly: false,
         forward: [], forwardOnly: ['private', 'mentions'], forwardReply: true,
         digest: getSetting('away.digest'), digestTo: '',
-        urgent: '', about: '', repeat: null
+        urgent: '', about: '', repeat: null, header: ''
     };
 }
 
@@ -186,6 +186,12 @@ function render(text, { name = '', until = null, now = Date.now() } = {}) {
         if (k === 'return' || k === 'volta') return back;
         return end;
     });
+}
+
+// The reply with the line on top that tells it is automatic ("🤖 *AUTOMATIC MESSAGE*"), when the period has one
+function withHeader(config, text) {
+    const header = String(config?.header ?? '').trim();
+    return header ? `${header}\n\n${text}` : text;
 }
 
 /* ---------- the decision ---------- */
@@ -380,12 +386,12 @@ async function onMessage(m) {
             forwarded = await forward(period, info, d);
         }
         if (d.action === 'replied') {
-            const text = render(period.text, { name: info.senderName, until: state.until, now });
+            const text = withHeader(period.config, render(period.text, { name: info.senderName, until: state.until, now }));
             await send(info, text);
             printInfo(maskPhones(`🏖️ /away: replied to ${info.senderName || sender}${info.isGroup ? ` in ${info.chatName}` : ''}`));
         } else if (d.action === 'urgent') {
             await tellOwner(period, info, info.body);
-            await send(info, inOwnerLanguage(() => t('away.urgentAck')));
+            await send(info, withHeader(period.config, inOwnerLanguage(() => t('away.urgentAck'))));
             printInfo(maskPhones(`🚨 /away: urgent from ${info.senderName || sender}${info.isGroup ? ` in ${info.chatName}` : ''}`));
         }
         await logRow(period, info, d, { forwarded, at: now });
@@ -725,6 +731,6 @@ const reset = () => {
 
 module.exports = {
     KINDS, calendarTip, mentionsN, msgs, noMentionN, change, conversations, create, current, decide, defaultConfig, digest, digestTo, forget, history, hhmm, inbox, isOn, isUrgent,
-    markSeen, minutesOf, nextRepeatWindow, onMessage, periodById, readRepeat, render, repeatFits, repeatWindow, reset, sendDigest, startAway, stateAt,
+    markSeen, minutesOf, nextRepeatWindow, onMessage, periodById, readRepeat, render, repeatFits, repeatWindow, withHeader, reset, sendDigest, startAway, stateAt,
     stop, summarize, tick, totals, urgentWord
 };
