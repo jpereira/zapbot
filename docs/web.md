@@ -147,6 +147,7 @@ The icons on the left open each part (on a phone they are a bar at the bottom):
 | 👀 | Monitor | The [`/monitor`](commands/monitor.md) contacts: presence, time online, who was online together and habits |
 | 🔎 | Watch | The [`/watch`](commands/watch.md) rules, their histories and a test of each rule |
 | 📨 | Forwarding | The [`/forward`](commands/forward.md) #lists (new, edit, duplicate, delete) and what it sent |
+| 🏖️ | Away | The automatic reply of [`/away`](commands/away.md) and every message that arrived while you were away |
 | 👥 | Groups | Each group and what it has on; its info, members, greetings, moderation and the bot in it ([`/group`](commands/group.md) and the other `/g.*`) |
 | ⚡ | Shortcuts | The [`/alias`](commands/alias.md) list, with the commands highlighted |
 | 📝 | Notes | Everything of [`/notes`](commands/notes.md): tags, notes, images, protected tags |
@@ -321,6 +322,43 @@ needs the message it replies to).
 - **📤 Sent**: every `/forward`, one row per destination: when, who typed it, from which chat, the `#list`, to whom,
   the text (or the kind of media) and ✔ or ❌ with the error. Filters by period, list, destination, status and text.
   It keeps `forward.keepDays` (90).
+
+## Away
+
+The **🏖️ Away** page is [`/away`](commands/away.md): the automatic reply while you are away, like the
+vacation reply of an email client, and every message that arrived in the period.
+
+![The Away page](assets/web/away.png)
+
+- **The status**: 🟢 on, 🗓️ scheduled, 🌙 outside its window or ⏹️ ended, until when, the reply as Ana
+  would get it, the counts (messages, chats, 🤖 answered, ↪️ forwarded, 📣 mentions, 🚨 urgent) and the
+  rules. ✏️ Edit, ⏹️ End now (Yes/No), 📨 Send a digest now and 🏖️ Set an away.
+- **📥 What arrived**: every message of the period by conversation, answered or not, each with its
+  mark (🤖 answered, ⏭️ no reply and why, ↪️ forwarded, 🚨 urgent). Filters (private, mentions, groups,
+  urgent) and a search; 💬 opens the chat on the message, 🧠 summarizes the conversation with the AI and
+  ✅ marks it seen.
+- **📜 Past aways**: the periods that ended, with their numbers.
+
+The form is in sections, with one line on top telling in plain words what the away will do
+(`🌙 Weekends, the whole day, every week.`):
+
+![The Away form](assets/web/away-form.png)
+
+- **⏰ When**: three cards. ⚡ *Always* (from now until you turn it off); 🗓️ *Until a date* (vacation, a
+  trip: start and end, with quick ends like *Tomorrow 08:00*, *Monday 08:00*, *+1 week*); 🌙 *Out of
+  hours* (the days as buttons, the hours, `19:00 → 08:00` crossing the night, or **the whole day**, and
+  an optional end). A repetition that never falls inside the period is refused.
+- **💬 Message**: ready texts (🏖️ vacation, 🌙 after hours, ✈️ traveling, 🎯 focus), the switch
+  **Start with a notice that it is automatic** (`🤖 *AUTOMATIC MESSAGE*`, on by default for a new away,
+  the text can be changed), the variables `{name}`, `{return}` and `{until}` a click away, and the
+  bubble as Ana gets it.
+- **👥 Who gets it**: how often the same person gets it (15 min to 1 day, or once), only saved
+  contacts in private, mentions in any group or only in some, and who is never answered.
+- **↪️ Forward** (a switch: to whom, what, and their reply back to the person), **📬 Digest by email**
+  (every day and at the end, only at the end, or off) and **⚙️ More** (the urgent word and the WhatsApp
+  about while away).
+
+Its settings (`away.*`) are in the 🏖️ Away tab of Settings.
 
 ## Groups
 

@@ -40,6 +40,7 @@ e digite `/help` em qualquer chat.
 |---|---|---|---|
 | 🤖 | **Atendimento automático (Fluxos)** | Menus, perguntas com a resposta conferida, um atendente com a conversa espelhada, leads, IA a partir do seu FAQ e estatísticas, montados e testados na web, com cinco exemplos prontos | [Fluxos](docs/flows.pt-BR.md) · [`/flow`](docs/commands/flow.pt-BR.md) |
 | ↪️ | **Encaminhar tudo** | Toda mensagem que o bot recebe vai para um contato, um grupo ou um e-mail (em lote), com quem mandou; um reply volta para quem mandou. O histórico fica na web | [`/bot +f`](docs/commands/bot.pt-BR.md) |
+| 🏖️ | **Ausência: resposta automática** | Igual à resposta de férias do e-mail: sempre, até uma data ou fora do expediente (até o fim de semana inteiro), no máximo uma vez por pessoa a cada tanto, com as urgentes chegando até você, encaminhamento, resumos por e-mail e toda mensagem guardada numa página da web | [`/away`](docs/commands/away.pt-BR.md) |
 | 🤝 | **Vários bots no mesmo grupo** | `/bot +i` deixa este bot quieto onde outro responde; `@bot /comando` roda no mencionado, `!/comando` sempre roda o seu | [`/bot +i`](docs/commands/bot.pt-BR.md) |
 | 🕵️ | **Recuperar o que foi apagado** | Reexibe as mensagens apagadas e editadas (e os status, e as reações removidas), com a mídia original | [`/show`](docs/commands/show.pt-BR.md) · `/show -e` · `/show -s` |
 | 🤖 | **Conversar com o ChatGPT** | Responde perguntas, lê fotos e PDFs, transcreve notas de voz, resume conversas, desenha imagens e GIFs, transforma texto em voz e lê o texto de figuras | [`/gpt`](docs/commands/gpt.pt-BR.md) · [`/tldr`](docs/commands/tldr.pt-BR.md) · [`/draw`](docs/commands/draw.pt-BR.md) · [`/tts`](docs/commands/tts.pt-BR.md) · [`/ocr`](docs/commands/ocr.pt-BR.md) |
@@ -300,6 +301,8 @@ Tudo abaixo são dados inventados. [Todas as telas e os settings](docs/web.pt-BR
 | **Monitor**: tempo online, quem ficou online junto e os hábitos | **Mídias**: toda foto, vídeo e áudio guardado, com o espaço de cada um |
 | ![Fluxos: um fluxo nas etapas com o simulador](docs/assets/web/pt-BR/flows-editor.png) | ![Encaminhamentos: os cartões, os destinos e o histórico do /bot +f](docs/assets/web/pt-BR/history-forwards.png) |
 | **Fluxos**: etapas em cartões ou num canvas, e o simulador ao lado | **Encaminhamentos**: o que o `/bot +f` enviou, as respostas que voltaram, por dia |
+| ![Ausência: o status, os números e toda mensagem que chegou](docs/assets/web/pt-BR/away.png) | ![O formulário da Ausência: sempre, até uma data ou fora do expediente](docs/assets/web/pt-BR/away-form.png) |
+| **Ausência**: a resposta automática ligada, os números e toda mensagem que chegou, respondida ou não | **O formulário da Ausência**: sempre, até uma data ou fora do expediente, textos prontos e o balão como chega |
 
 ## Demonstração
 

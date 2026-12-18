@@ -40,6 +40,7 @@ and type `/help` in any chat.
 |---|---|---|---|
 | 🤖 | **Automatic service (Flows)** | Menus, questions with the answer checked, a human agent with the conversation mirrored, leads, AI from your FAQ and statistics, built and tested in the web, with five ready examples | [Flows](docs/flows.md) · [`/flow`](docs/commands/flow.md) |
 | ↪️ | **Forward everything** | Every message the bot receives goes to a contact, a group or an email (in batches), with who sent it; a reply goes back to the sender. The history is in the web | [`/bot +f`](docs/commands/bot.md) |
+| 🏖️ | **Away: automatic reply** | Like the vacation reply of an email: always, until a date or out of hours (even the whole weekend), at most once per person every while, with the urgent ones reaching you, forwarding, email digests and every message kept on a web page | [`/away`](docs/commands/away.md) |
 | 🤝 | **Several bots in one group** | `/bot +i` makes this bot quiet where another one answers; `@bot /command` runs on the one you mention, `!/command` always runs yours | [`/bot +i`](docs/commands/bot.md) |
 | 🕵️ | **Recover what was erased** | Shows again the deleted and edited messages (and statuses, and removed reactions), with the original media | [`/show`](docs/commands/show.md) · `/show -e` · `/show -s` |
 | 🤖 | **Talk to ChatGPT** | Answers questions, reads photos and PDFs, transcribes voice notes, summarizes conversations, draws images and GIFs, turns text into voice and reads text in pictures | [`/gpt`](docs/commands/gpt.md) · [`/tldr`](docs/commands/tldr.md) · [`/draw`](docs/commands/draw.md) · [`/tts`](docs/commands/tts.md) · [`/ocr`](docs/commands/ocr.md) |
@@ -301,6 +302,8 @@ is made-up data. [All the screens and the settings](docs/web.md)
 | **Monitor**: time online, who was online together and the habits | **Media**: every picture, video and audio kept, with the space each one takes |
 | ![Flows: a flow on its steps with the simulator](docs/assets/web/flows-editor.png) | ![Forwards: the cards, the destinations and the history of /bot +f](docs/assets/web/history-forwards.png) |
 | **Flows**: steps as cards or a canvas, and the simulator beside them | **Forwards**: what `/bot +f` sent, the replies that went back, per day |
+| ![Away: the status, the counts and every message that arrived](docs/assets/web/away.png) | ![The Away form: always, until a date or out of hours](docs/assets/web/away-form.png) |
+| **Away**: the automatic reply on, the counts and every message that arrived, answered or not | **The Away form**: always, until a date or out of hours, ready texts and the bubble as it arrives |
 
 ## Demo
 

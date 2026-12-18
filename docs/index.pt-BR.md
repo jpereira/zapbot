@@ -28,6 +28,8 @@ mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em
 
 ## 🆕 Funcionalidades
 
+- 🏖️ **Resposta automática na sua ausência**: sempre, até uma data ou fora do expediente, com as urgentes,
+  encaminhamento, resumos por e-mail e toda mensagem guardada. [`/away`](commands/away.md) · [Ausência na web](web.md#ausência)
 - 🖥️ **Interface web**: o seu histórico numa página no estilo do WhatsApp Web, com as mensagens apagadas e editadas,
   notas, alertas, monitor, mídias, sons, saúde e o registro dos comandos. [Interface web](web.md)
 - 🕵️ **Mensagens apagadas e editadas**, status e reações removidas, reexibidos com a mídia. [`/show`](commands/show.md)
@@ -54,6 +56,7 @@ mensalidade, e as suas mensagens ficam no seu servidor. Você digita comandos em
 
 | | Habilidade | O que faz | Experimente |
 |---|---|---|---|
+| 🏖️ | **Ausência: resposta automática** | Igual à resposta de férias do e-mail: sempre, até uma data ou fora do expediente (até o fim de semana inteiro), no máximo uma vez por pessoa a cada tanto, com as urgentes chegando até você, encaminhamento, resumos por e-mail e toda mensagem guardada numa página da web | [`/away`](commands/away.md) |
 | 🕵️ | **Recuperar o que foi apagado** | Reexibe as mensagens apagadas e editadas (e os status, e as reações removidas), com a mídia original | [`/show`](commands/show.md) · `/show -e` · `/show -s` |
 | 🤖 | **Conversar com o ChatGPT** | Responde perguntas, lê fotos e PDFs, transcreve notas de voz, resume conversas, desenha imagens e GIFs, transforma texto em voz e lê o texto de figuras | [`/gpt`](commands/gpt.md) · [`/tldr`](commands/tldr.md) · [`/draw`](commands/draw.md) · [`/tts`](commands/tts.md) · [`/ocr`](commands/ocr.md) |
 | 📱 | **QR Codes** | Gera um QR Code de qualquer texto e lê um quando você responde a foto dele | [`/qr`](commands/qr.md) |

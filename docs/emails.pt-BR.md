@@ -146,7 +146,7 @@ Ligado por padrão; desligue com `/set zapbot.email.alerts off`. Sem `QRCODE_EMA
 | `[ZapBot] ❌ Falha ao reiniciar` | O reinício do cliente falhou (ex.: sem internet); o bot tenta de novo sozinho, com espera crescente. Um e-mail só, na primeira falha ([Queda da internet](operation.md#queda-da-internet)) |
 | `[ZapBot] 💾 Backup falhou` | O [backup diário](commands/backup.md#backup-automático) do banco deu erro (ex.: disco cheio) |
 | `[ZapBot] 💾 Envio do backup falhou` | O arquivo diário foi salvo localmente, mas o envio para `backup.to` falhou |
-| `[ZapBot] 💥 Crash` | Exceção ou promise rejeitada sem tratamento (com o stack). O processo sai e o Docker sobe de novo |
+| `[ZapBot] 💥 Crash` | Exceção ou promise rejeitada sem tratamento (com o stack). O processo sai e o Docker sobe de novo. O mesmo crash em loop manda um e-mail por hora (o seguinte diz quantos pulou); outro crash manda na hora |
 | `[ZapBot] 🛑 Bot stopped` | `docker stop`/`restart` ou Ctrl+C (SIGTERM/SIGINT) |
 | `[ZapBot] 🔑 Novo admin por senha` | Alguém virou admin com o [`/bot -login`](commands/bot.md) (o dono também é avisado no WhatsApp). Não segue a regra dos 5 minutos |
 | `[ZapBot] 🚨 Login bloqueado` | Alguém errou demais a senha do `/bot -login` e foi bloqueado. Não segue a regra dos 5 minutos |

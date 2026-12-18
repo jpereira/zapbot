@@ -7,7 +7,7 @@ group, gets your text. **Every message of the period is kept**, answered or not:
 
 ```text
 /away [start] [end] [text]
-/away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-repeat|-inbox|-test|-history <...>
+/away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-header|-repeat|-inbox|-test|-history <...>
 ```
 
 ```text
@@ -39,7 +39,7 @@ ends). Without a text, a default one.
 | `-urgent` | `<word\|off>` | The urgent word (default: `away.urgentWord`, or `URGENT`/`URGENTE`) |
 | `-about` | `<text\|off>` | Your WhatsApp about while the reply is on; it comes back at the end |
 | `-header` | `<on\|text\|off>` | A line on top of the reply telling it is automatic (on: "🤖 *AUTOMATIC MESSAGE*") |
-| `-repeat`, `-r` | `<days> <from> <to> [text]` | Repeats every listed day (`daily`, `weekdays`, `weekend`, `mon,wed`), from one time to the other |
+| `-repeat`, `-r` | `<days> <from> <to> [text]` | Repeats every listed day (`daily`, `weekdays`, `weekend`, `mon,wed`), from one time to the other; the same time twice (`0h 0h`) is the whole day |
 | `-inbox` | `[no.]` | What arrived, one line per conversation; with the number, its messages |
 | `-test` | `<person\|group>` | What this person would get (or why not), sending nothing |
 | `-history` | | The past periods, with their numbers |
@@ -89,11 +89,45 @@ without news sends nothing. When the away ends, the summary also comes to your p
 
 ```text
 /away -r weekdays 19h 8h Out of office hours, I reply tomorrow from 8h.
+/away -r weekend 0h 0h Weekend, I reply on Monday.       → the whole Saturday and Sunday
 /away -r off
 ```
 
+`19h 8h` crosses the night: Monday 19:00 to Tuesday 08:00. With an end, the reply only goes inside
+both the period and the hours; a repetition that never falls inside the period (an away from 08:35
+to 08:40 repeating 19h → 8h) is refused, on the web too.
+
+## The automatic message notice
+
+```text
+/away -header on                       → 🤖 *AUTOMATIC MESSAGE* on top of the reply
+/away -header ⚠️ Automatic reply       → a text of yours
+/away -header off
+```
+
+```text
+🤖 *AUTOMATIC MESSAGE*
+
+Hi Ana! I am on vacation and back on 05/01 (in 3 days). I will answer as soon as I can.
+```
+
+The urgent ack (`✅ I told them now`) carries it too, and `/away -test` shows it.
+
 ## On the web
 
-The 🏖️ Away page has the status, the form (with the preview of the text), the inbox with every
-message of the period (🤖 answered, ⏭️ no reply and why, ↪️ forwarded, 🚨 urgent; filters, open the
-chat, 🧠 summarize, ✅ seen) and the past periods.
+The 🏖️ Away page has the status (with the counts and the rules), the inbox with every message of the
+period (🤖 answered, ⏭️ no reply and why, ↪️ forwarded, 🚨 urgent; filters, open the chat,
+🧠 summarize, ✅ seen) and the past periods. See [the web interface](../web.md#away).
+
+![The Away page](../assets/web/away.png)
+
+The form is in sections, with one line on top telling in plain words what the away will do:
+
+- **⏰ When**: ⚡ *Always* (from now until you turn it off), 🗓️ *Until a date* (with quick ends:
+  today 18:00, tomorrow 08:00, Monday 08:00, +3 days, +1 week) or 🌙 *Out of hours* (the days as
+  buttons, the hours or the whole day, and an optional end);
+- **💬 Message**: ready texts (vacation, after hours, traveling, focus), the automatic message notice,
+  the variables a click away and the bubble as Ana gets it;
+- **👥 Who gets it**, **↪️ Forward**, **📬 Digest by email** and **⚙️ More** (urgent word, about).
+
+![The Away form](../assets/web/away-form.png)

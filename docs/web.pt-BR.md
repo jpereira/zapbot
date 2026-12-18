@@ -149,6 +149,7 @@ Os ícones da esquerda abrem cada parte (no celular eles viram uma barra embaixo
 | 🔎 | Watch | As regras do [`/watch`](commands/watch.md), seus históricos e um teste de cada regra |
 | 👥 | Grupos | Cada grupo e o que ele tem ligado; info, membros, boas-vindas, moderação e o bot nele ([`/group`](commands/group.md) e os outros `/g.*`) |
 | 📨 | Encaminhar | As #listas do [`/forward`](commands/forward.md) (nova, editar, duplicar, apagar) e o que ele enviou |
+| 🏖️ | Ausência | A resposta automática do [`/away`](commands/away.md) e toda mensagem que chegou enquanto você estava fora |
 | ⚡ | Atalhos | A lista do [`/alias`](commands/alias.md), com os comandos realçados |
 | 📝 | Notas | Tudo do [`/notes`](commands/notes.md): tags, notas, imagens, tags protegidas |
 | ⏰ | Agenda | O que o [`/cron`](commands/cron.md) tem agendado |
@@ -323,6 +324,44 @@ A página **📨 Encaminhar** é o [`/forward`](commands/forward.md) fora do Wha
 - **📤 Enviados**: todo `/forward`, uma linha por destino: quando, quem digitou, de qual chat, a `#lista`, para quem,
   o texto (ou o tipo da mídia) e ✔ ou ❌ com o erro. Filtros por período, lista, destino, status e texto. Guarda
   `forward.keepDays` (90).
+
+## Ausência
+
+A página **🏖️ Ausência** é o [`/away`](commands/away.md): a resposta automática enquanto você está
+fora, igual à resposta de férias dos clientes de e-mail, e toda mensagem que chegou no período.
+
+![A página Ausência](assets/web/pt-BR/away.png)
+
+- **O status**: 🟢 ligada, 🗓️ agendada, 🌙 fora da janela ou ⏹️ encerrada, até quando, a resposta como a
+  Ana receberia, os números (mensagens, conversas, 🤖 respondidas, ↪️ encaminhadas, 📣 menções,
+  🚨 urgentes) e as regras. ✏️ Editar, ⏹️ Encerrar agora (Sim/Não), 📨 Mandar um resumo agora e
+  🏖️ Criar ausência.
+- **📥 O que chegou**: toda mensagem do período por conversa, respondida ou não, cada uma com a sua
+  marca (🤖 respondida, ⏭️ sem resposta e o motivo, ↪️ encaminhada, 🚨 urgente). Filtros (privado,
+  menções, grupos, urgentes) e uma busca; 💬 abre a conversa na mensagem, 🧠 resume a conversa com a IA e
+  ✅ marca como vista.
+- **📜 Ausências passadas**: os períodos encerrados, com os números.
+
+O formulário é em seções, com uma linha no topo dizendo em palavras simples o que a ausência vai fazer
+(`🌙 Fins de semana, o dia todo, toda semana.`):
+
+![O formulário da Ausência](assets/web/pt-BR/away-form.png)
+
+- **⏰ Quando**: três cartões. ⚡ *Sempre* (desde agora, até você desligar); 🗓️ *Até uma data* (férias,
+  viagem: início e fim, com fins rápidos como *Amanhã 08:00*, *Segunda 08:00*, *+1 semana*); 🌙 *Fora do
+  expediente* (os dias em botões, os horários, `19:00 → 08:00` atravessando a noite, ou **o dia todo**,
+  e um fim opcional). Uma repetição que nunca cai dentro do período é recusada.
+- **💬 Mensagem**: textos prontos (🏖️ férias, 🌙 fora do horário, ✈️ viajando, 🎯 foco), a chave
+  **Começar avisando que é uma mensagem automática** (`🤖 *MENSAGEM AUTOMÁTICA*`, ligada por padrão numa
+  ausência nova, com o texto editável), as variáveis `{name}`, `{return}` e `{until}` a um clique, e o
+  balão como a Ana recebe.
+- **👥 Quem recebe**: de quanto em quanto tempo a mesma pessoa recebe (15 min a 1 dia, ou uma vez), só
+  contatos salvos no privado, menções em qualquer grupo ou só em alguns, e quem nunca é respondido.
+- **↪️ Encaminhar** (uma chave: para quem, o quê, e a resposta deles voltando para a pessoa),
+  **📬 Resumo por e-mail** (todo dia e no fim, só no fim, ou desligado) e **⚙️ Mais** (a palavra de
+  urgência e o recado do WhatsApp durante a ausência).
+
+Os settings dela (`away.*`) ficam na aba 🏖️ Ausência das Settings.
 
 ## Grupos
 

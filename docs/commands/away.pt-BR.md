@@ -7,7 +7,7 @@ não: a página 🏖️ Ausência da web e o `/away -inbox` mostram todas.
 
 ```text
 /away [início] [fim] [texto]
-/away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-repeat|-inbox|-test|-history <...>
+/away -off|-edit|-every|-skip|-groups|-contacts|-forward|-forward-only|-forward-reply|-digest|-digest-to|-urgent|-about|-header|-repeat|-inbox|-test|-history <...>
 ```
 
 ```text
@@ -39,7 +39,7 @@ padrão.
 | `-urgent` | `<palavra\|off>` | A palavra de urgência (padrão: `away.urgentWord`, ou `URGENTE`/`URGENT`) |
 | `-about` | `<texto\|off>` | Seu recado do WhatsApp enquanto a resposta está ligada; volta no fim |
 | `-header` | `<on\|texto\|off>` | Uma linha no topo da resposta avisando que é automática (on: "🤖 *MENSAGEM AUTOMÁTICA*") |
-| `-repeat`, `-r` | `<dias> <de> <até> [texto]` | Repete em todo dia da lista (`daily`, `weekdays`, `weekend`, `seg,qua`), de um horário ao outro |
+| `-repeat`, `-r` | `<dias> <de> <até> [texto]` | Repete em todo dia da lista (`daily`, `weekdays`, `weekend`, `seg,qua`), de um horário ao outro; o mesmo horário duas vezes (`0h 0h`) é o dia todo |
 | `-inbox` | `[nº]` | O que chegou, uma linha por conversa; com o número, as mensagens dela |
 | `-test` | `<pessoa\|grupo>` | O que essa pessoa receberia (ou por que não), sem enviar nada |
 | `-history` | | Os períodos passados, com os números de cada um |
@@ -88,11 +88,46 @@ novidade não manda nada. Quando a ausência acaba, o resumo também chega no se
 
 ```text
 /away -r weekdays 19h 8h Fora do horário, respondo amanhã a partir das 8h.
+/away -r weekend 0h 0h Fim de semana, respondo na segunda.   → o sábado e o domingo inteiros
 /away -r off
 ```
 
+`19h 8h` atravessa a noite: segunda 19:00 até terça 08:00. Com fim, a resposta só sai dentro do
+período e dos horários ao mesmo tempo; uma repetição que nunca cai dentro do período (uma ausência das
+08:35 às 08:40 repetindo 19h → 8h) é recusada, na web também.
+
+## O aviso de mensagem automática
+
+```text
+/away -header on                       → 🤖 *MENSAGEM AUTOMÁTICA* no topo da resposta
+/away -header ⚠️ Resposta automática    → um texto seu
+/away -header off
+```
+
+```text
+🤖 *MENSAGEM AUTOMÁTICA*
+
+Oi Ana! Estou de férias e volto dia 05/01 (em 3 dias). Respondo assim que puder.
+```
+
+A confirmação da urgência (`✅ Avisei agora`) também leva o aviso, e o `/away -test` mostra.
+
 ## Na web
 
-A página 🏖️ Ausência tem o status, o formulário (com a prévia do texto), a caixa com toda mensagem do
-período (🤖 respondida, ⏭️ sem resposta e o motivo, ↪️ encaminhada, 🚨 urgente; filtros, abrir a
-conversa, 🧠 resumir, ✅ vista) e os períodos passados.
+A página 🏖️ Ausência tem o status (com os números e as regras), a caixa com toda mensagem do período
+(🤖 respondida, ⏭️ sem resposta e o motivo, ↪️ encaminhada, 🚨 urgente; filtros, abrir a conversa,
+🧠 resumir, ✅ vista) e os períodos passados. Veja [a interface web](../web.md#ausência).
+
+![A página Ausência](../assets/web/pt-BR/away.png)
+
+O formulário é em seções, com uma linha no topo dizendo em palavras simples o que a ausência vai fazer:
+
+- **⏰ Quando**: ⚡ *Sempre* (desde agora, até você desligar), 🗓️ *Até uma data* (com fins rápidos:
+  hoje 18:00, amanhã 08:00, segunda 08:00, +3 dias, +1 semana) ou 🌙 *Fora do expediente* (os dias em
+  botões, os horários ou o dia todo, e um fim opcional);
+- **💬 Mensagem**: textos prontos (férias, fora do horário, viajando, foco), o aviso de mensagem
+  automática, as variáveis a um clique e o balão como a Ana recebe;
+- **👥 Quem recebe**, **↪️ Encaminhar**, **📬 Resumo por e-mail** e **⚙️ Mais** (palavra de urgência,
+  recado).
+
+![O formulário da Ausência](../assets/web/pt-BR/away-form.png)

@@ -27,6 +27,8 @@ messages stay on your server. You type commands in any chat and it answers (`/he
 
 ## 🆕 Features
 
+- 🏖️ **Automatic reply while you are away**: always, until a date or out of hours, with the urgent ones, forwarding,
+  digests by email and every message kept. [`/away`](commands/away.md) · [Away on the web](web.md#away)
 - 🖥️ **Web interface**: your history in a WhatsApp Web style page, with the deleted and edited messages, notes,
   alerts, monitor, media, sounds, health and the log of the commands. [Web interface](web.md)
 - 🕵️ **Deleted and edited messages**, statuses and removed reactions, shown again with the media. [`/show`](commands/show.md)
@@ -53,6 +55,7 @@ messages stay on your server. You type commands in any chat and it answers (`/he
 
 | | Skill | What it does | Try it |
 |---|---|---|---|
+| 🏖️ | **Away: automatic reply** | Like the vacation reply of an email: always, until a date or out of hours (even the whole weekend), at most once per person every while, with the urgent ones reaching you, forwarding, email digests and every message kept on a web page | [`/away`](commands/away.md) |
 | 🕵️ | **Recover what was erased** | Shows again the deleted and edited messages (and statuses, and removed reactions), with the original media | [`/show`](commands/show.md) · `/show -e` · `/show -s` |
 | 🤖 | **Talk to ChatGPT** | Answers questions, reads photos and PDFs, transcribes voice notes, summarizes conversations, draws images and GIFs, turns text into voice and reads text in pictures | [`/gpt`](commands/gpt.md) · [`/tldr`](commands/tldr.md) · [`/draw`](commands/draw.md) · [`/tts`](commands/tts.md) · [`/ocr`](commands/ocr.md) |
 | 📱 | **QR Codes** | Makes a QR Code from any text and reads one when you reply to its photo | [`/qr`](commands/qr.md) |

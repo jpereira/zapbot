@@ -61,8 +61,8 @@
     {
       "opts": ["repeat", "r"],
       "values": ["<daily|weekdays|weekend|seg,ter...> <de> <até> [texto]"],
-      "desc": "Repete em todo dia da lista, de um horário ao outro (19h 8h atravessa a noite): fora do expediente. Com texto, começa uma ausência nova com ele.",
-      "ex": ["/away -r weekdays 19h 8h Fora do horário, respondo amanhã a partir das 8h.", "/away -r off"]
+      "desc": "Repete em todo dia da lista, de um horário ao outro (19h 8h atravessa a noite): fora do expediente. O mesmo horário duas vezes (0h 0h) é o dia todo. Com texto, começa uma ausência nova com ele. Uma repetição que nunca cai dentro do período é recusada.",
+      "ex": ["/away -r weekdays 19h 8h Fora do horário, respondo amanhã a partir das 8h.", "/away -r weekend 0h 0h Fim de semana, respondo na segunda.", "/away -r off"]
     },
     { "opts": ["inbox"], "values": ["[nº]"], "desc": "O que chegou no período, uma linha por conversa (numerada); com o número, as mensagens daquela conversa.", "ex": ["/away -inbox", "/away -inbox 2"] },
     { "opts": ["test"], "values": ["<pessoa|grupo>"], "desc": "Mostra o que essa pessoa receberia (ou por que não), sem enviar nada.", "ex": ["/away -test /Ana/"] },

@@ -144,7 +144,7 @@ events also go by email, through the same SMTP as the QR Code (`QRCODE_EMAIL_SMT
 | `[ZapBot] ❌ Restart failed` | The client restart failed (e.g. no internet); the bot tries again by itself, with increasing wait. Only one email, on the first failure ([Internet outage](operation.md#internet-outage)) |
 | `[ZapBot] 💾 Backup failed` | The database [daily backup](commands/backup.md#automatic-backup) failed (e.g. disk full) |
 | `[ZapBot] 💾 Backup sending failed` | The daily file was saved locally, but sending it to `backup.to` failed |
-| `[ZapBot] 💥 Crash` | Unhandled exception or rejected promise (with the stack). The process exits and Docker brings it back up |
+| `[ZapBot] 💥 Crash` | Unhandled exception or rejected promise (with the stack). The process exits and Docker brings it back up. The same crash in a loop sends one email per hour (the next one says how many it skipped); another crash emails at once |
 | `[ZapBot] 🛑 Bot stopped` | `docker stop`/`restart` or Ctrl+C (SIGTERM/SIGINT) |
 | `[ZapBot] 🔑 New admin by password` | Someone became admin with [`/bot -login`](commands/bot.md) (the owner is also warned on WhatsApp). Not subject to the 5-minute rule |
 | `[ZapBot] 🚨 Login blocked` | Someone got the `/bot -login` password wrong too many times and was blocked. Not subject to the 5-minute rule |

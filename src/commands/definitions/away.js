@@ -65,8 +65,8 @@ module.exports = {
         {
             opts: ['repeat', 'r'],
             values: ['<daily|weekdays|weekend|mon,tue...> <from> <to> [text]'],
-            desc: 'Repeats every listed day, from one time to the other (19h 8h crosses the night): out of office hours. With a text, starts a new away with it.',
-            ex: ['/away -r weekdays 19h 8h Out of office hours, I reply tomorrow from 8h.', '/away -r off']
+            desc: 'Repeats every listed day, from one time to the other (19h 8h crosses the night): out of office hours. The same time twice (0h 0h) is the whole day. With a text, starts a new away with it. A repetition that never falls inside the period is refused.',
+            ex: ['/away -r weekdays 19h 8h Out of office hours, I reply tomorrow from 8h.', '/away -r weekend 0h 0h Weekend, I reply on Monday.', '/away -r off']
         },
         { opts: ['inbox'], values: ['[no.]'], desc: 'What arrived in the period, one line per conversation (numbered); with the number, the messages of that conversation.', ex: ['/away -inbox', '/away -inbox 2'] },
         { opts: ['test'], values: ['<person|group>'], desc: 'Shows what this person would get (or why not), sending nothing.', ex: ['/away -test /Ana/'] },
