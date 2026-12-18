@@ -30,8 +30,11 @@ async function nameOf(id) {
     if (names.has(id)) return names.get(id);
     const name = await (async () => {
         if (id.endsWith('@g.us')) return resolveGroupName(id);
-        const contact = await client.getContactById(`${id}@c.us`);
-        return contactName(contact) || (id === client.info?.wid?.user ? client.info?.pushname : null);
+        // a phone, a …@c.us or a …@lid (a chat of /bot +i): WhatsApp's contact, or the last name seen in that chat
+        const contact = await client.getContactById(id.includes('@') ? id : `${id}@c.us`).catch(() => null);
+        const seen = id.includes('@') ? await require('../db').dbGet(`SELECT sender_name FROM messages WHERE chat_id = ? AND from_me = 0
+            AND sender_name IS NOT NULL ORDER BY timestamp DESC LIMIT 1`, [id]).catch(() => null) : null;
+        return contactName(contact) || seen?.sender_name || (id === client.info?.wid?.user ? client.info?.pushname : null);
     })().catch(() => null);
     names.set(id, name);
     setTimeout(() => names.delete(id), 10 * 60 * 1000).unref?.();
@@ -85,9 +88,13 @@ async function accessOverview() {
         };
     }));
     // bot.ignore: the chats and the people whose commands get no answer (src/botIgnore.js)
-    const ignored = await Promise.all(require('../botIgnore').active().map(async ({ id: entry, until }) => ({
-        entry, until, kind: entry.endsWith('@g.us') ? 'group' : entry.includes('@') ? 'chat' : 'person', name: await nameOf(entry)
-    })));
+    // (a private chat by its LID: the phone when WhatsApp knows it; the page never shows the raw id as a number)
+    const ignored = await Promise.all(require('../botIgnore').active().map(async ({ id: entry, until }) => {
+        const kind = entry.endsWith('@g.us') ? 'group' : entry.includes('@') ? 'chat' : 'person';
+        const phoneId = entry.endsWith('@lid') ? await resolveLidToPhone(entry).catch(() => null) : entry;
+        const phone = kind === 'group' || !phoneId || phoneId.endsWith('@lid') ? null : digits(phoneId);
+        return { entry, until, kind, phone, name: (phone && await nameOf(phone)) || await nameOf(entry) };
+    }));
     return { paused: Boolean(getSetting('bot.paused')), everyone, admins, users: list, ignored, levels, periods: PERIODS };
 }
 

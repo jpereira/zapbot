@@ -96,3 +96,18 @@ test('admins added and removed; reset takes every user and their limits out, the
     await manage({ op: 'removeAdmin', phone: PERSON });
     assert.deepEqual(bot.getSetting('bot.admins'), []);
 });
+
+test('/bot +i of a private chat by its LID: the list gives the phone and the name, never the raw id as a number', async () => {
+    const KNOWN = '187654321098765@lid';
+    const UNKNOWN = '166147630248178@lid';
+    bot.client.lids.set(KNOWN, '5521977776666@c.us');
+    bot.createContact('5521977776666@c.us', 'Maria Lid');
+    await bot.dbRun(`INSERT INTO messages (id, chat_id, sender_name, body, type, timestamp, from_me)
+        VALUES ('L1', ?, 'Fulano do LID', 'oi', 'chat', 100, 0)`, [UNKNOWN]);
+    await bot.setSetting('bot.ignore', [KNOWN, UNKNOWN]);
+    const { ignored } = await overview();
+    const of = (entry) => ignored.find(x => x.entry === entry);
+    assert.deepEqual([of(KNOWN).phone, of(KNOWN).name, of(KNOWN).kind], ['5521977776666', 'Maria Lid', 'chat']);
+    assert.deepEqual([of(UNKNOWN).phone, of(UNKNOWN).name], [null, 'Fulano do LID'], 'no phone: the name seen in the chat');
+    await bot.setSetting('bot.ignore', []);
+});
