@@ -1897,6 +1897,8 @@ describe('opening the login page warns the owner (with flood limits)', () => {
         assert.equal(warnings().length, 1);
         assert.match(warnings()[0], /^⚠️ ZapBot-Web: alguém abriu a página de login a partir de .+\.\n🖥️ Mozilla\/5\.0 \(iPhone\) x{79}$/, 'the browser goes cut at 100 characters');
         assert.equal(bot.client.sent.find(m => /ZapBot-Web/.test(String(m.content))).chatId, bot.OWNER.jid, 'it goes to the owner chat');
+        assert.ok(bot.logs.some(l => /Web: ⚠️ ZapBot-Web: someone opened the login page from /.test(l)), 'the log in English');
+        assert.ok(!bot.logs.some(l => /alguém abriu/.test(l)), 'never the notice in Portuguese in the log');
 
         await open();
         await open();

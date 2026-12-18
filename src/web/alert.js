@@ -15,17 +15,21 @@ const webPush = require('../webPush');
 const { messageToSelf } = require('../client');
 const { printInfo } = require('../log');
 const { envOuSetting } = require('../settings');
-const { inOwnerLanguage, t } = require('../i18n');
+const { inLanguage, inOwnerLanguage, t } = require('../i18n');
 
 const logOnly = () => envOuSetting('ZAPBOT_WEB_ALERTS_LOG_ONLY', 'zapbot.web.alertsLogOnly');
 
 /**
- * A notice of the web: always in the log; unless zapbot.web.alertsLogOnly, also in your private chat, and in the push
- * and the email when asked. @param {{ push?: boolean, email?: boolean }} where
+ * A notice of the web: always in the log (in English); unless zapbot.web.alertsLogOnly, also in your private chat (in
+ * your language), and in the push and the email when asked.
+ * @param {string|function(): string} write  a function writes it in each language (t inside it); a string goes as is
+ * @param {{ push?: boolean, email?: boolean }} where
  */
-async function toOwner(text, { push = false, email = false } = {}) {
-    printInfo(`Web: ${text.replace(/\n/g, ' ')}`);
+async function toOwner(write, { push = false, email = false } = {}) {
+    const render = typeof write === 'function' ? write : () => write;
+    printInfo(`Web: ${inLanguage('en_US', render).replace(/\n/g, ' ')}`);
     if (logOnly()) return;
+    const text = inOwnerLanguage(render);
     if (push) webPush.pushNotice('web', { title: '🌐 ZapBot web', body: text.replace(/[*_~`]/g, ''), url: '/', urgent: true });
     if (email) require('../email').alertPerEmail('🔐 ZapBot web', text, { force: true }).catch(() => {});
     await messageToSelf(text);
@@ -54,10 +58,7 @@ let hidden = 0;                        // accesses not told because of the limit
  * @param {object} vars  address, attempt, max, minutes, tag
  * @returns {Promise<boolean>} true if a message went out
  */
-// in your language (they go to you), not the one of the page that triggered them
-const notifyWeb = (kind, vars) => inOwnerLanguage(() => notifyWebNow(kind, vars));
-
-async function notifyWebNow(kind, vars) {
+async function notifyWeb(kind, vars) {
     const key = `${kind}:${vars.address}`;
     const now = Date.now();
     const entry = last.get(key);
@@ -67,10 +68,9 @@ async function notifyWebNow(kind, vars) {
         entry.skipped += 1;
         return false;
     }
-    const more = entry?.skipped ? t('web.alert.more', { n: entry.skipped }) : '';
+    const skipped = entry?.skipped;
     remember(key, now);
-    const text = `${t(`web.alert.${kind}`, vars)}${more}`;
-    await toOwner(text, { push: true });
+    await toOwner(() => t(`web.alert.${kind}`, vars) + (skipped ? t('web.alert.more', { n: skipped }) : ''), { push: true });
     return true;
 }
 
@@ -92,11 +92,11 @@ async function notifyAccess(key, entry, now, vars) {
         return false;
     }
     total.sent += 1;
-    const more = (entry?.skipped ? t('web.alert.accessMore', { n: entry.skipped }) : '') + (hidden ? t('web.alert.accessHidden', { n: hidden }) : '');
+    const [skipped, notTold] = [entry?.skipped, hidden];
     hidden = 0;
     remember(key, now);
-    const text = `${t('web.alert.access', { address: vars.address, agent: vars.agent ? `\n🖥️ ${vars.agent}` : '' })}${more}`;
-    await toOwner(text, { push: true });
+    await toOwner(() => t('web.alert.access', { address: vars.address, agent: vars.agent ? `\n🖥️ ${vars.agent}` : '' })
+        + (skipped ? t('web.alert.accessMore', { n: skipped }) : '') + (notTold ? t('web.alert.accessHidden', { n: notTold }) : ''), { push: true });
     return true;
 }
 
