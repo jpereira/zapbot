@@ -1488,3 +1488,60 @@ input[type=time]::-webkit-calendar-picker-indicator { display: none; }
 .away-msg-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
 .away-marks { display: inline-flex; gap: 4px; margin-left: auto; }
 .away-msg-text { cursor: pointer; white-space: pre-wrap; word-break: break-word; }
+
+/* 🏖️ the away form: sections, the three ways as cards, segmented choices, switches, the bubble */
+.away-form { width: min(680px, 96vw); gap: 0; padding: 0; }
+.away-form-head { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; padding: 18px 20px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.away-summary { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 84%, var(--accent)); color: var(--text); font-weight: 600; line-height: 1.4; }
+.away-sec { display: grid; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.away-sec h4 { margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.away-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.away-mode { display: grid; gap: 4px; text-align: left; padding: 12px; border: 2px solid var(--grid); border-radius: 12px; background: var(--header); color: var(--text); cursor: pointer; font: inherit; }
+.away-mode b { font-size: 15px; }
+.away-mode small { color: var(--muted); font-size: 12px; }
+.away-mode:hover { border-color: color-mix(in srgb, var(--line) 50%, var(--accent)); }
+.away-mode.on { border-color: var(--accent); background: color-mix(in srgb, var(--header) 85%, var(--accent)); }
+.away-panel { display: grid; gap: 10px; padding: 12px; border-radius: 10px; border: 1px solid var(--grid); }
+.away-panel[hidden], .away-sub[hidden], .away-hours[hidden] { display: none; }
+.away-sub { display: grid; gap: 10px; padding-left: 12px; border-left: 3px solid var(--accent); }
+.away-inline { display: flex; gap: 8px; align-items: center; }
+.away-inline input { flex: 1; }
+.away-quick, .away-vars { display: flex; flex-wrap: wrap; gap: 6px; }
+.away-form .chip { cursor: pointer; font: inherit; font-size: 13px; color: var(--text); border: 1px solid var(--grid); background: var(--header); border-radius: 999px; padding: 4px 10px; }
+.away-form .chip:hover { border-color: var(--accent); }
+.away-vars .chip { font-size: 12px; color: var(--muted); }
+.away-vars code { color: var(--accent); font-weight: 600; }
+.away-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.away-seg button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--grid); background: var(--header); color: var(--text); cursor: pointer; }
+.away-seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.away-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.away-days button { width: 46px; height: 40px; border-radius: 10px; border: 1px solid var(--grid); background: var(--header); color: var(--text); font: inherit; font-size: 13px; text-transform: capitalize; cursor: pointer; }
+.away-days button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.away-hours { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); }
+.away-form input[type=time], .away-form input[type=email] { background: var(--header); color: var(--text); border: 1px solid var(--grid); border-radius: 8px; padding: 8px 10px; }
+.away-form input[type=email] { width: 100%; }
+.away-switch { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.away-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.away-knob { flex: none; width: 38px; height: 22px; border-radius: 999px; background: var(--grid); position: relative; transition: background .15s; }
+.away-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: left .15s; }
+.away-switch input:checked + .away-knob { background: var(--accent); }
+.away-switch input:checked + .away-knob::after { left: 19px; }
+.away-switch input:focus-visible + .away-knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+.away-form .away-bubble { position: relative; padding: 8px 12px 18px; box-shadow: 0 1px 1px rgba(0, 0, 0, .15); max-width: 85%; border-top-left-radius: 0; }
+.away-bubble-time { position: absolute; right: 8px; bottom: 3px; font-size: 10px; color: var(--muted); }
+.away-preview { padding: 12px; border-radius: 10px; background: var(--bg); }
+.away-more { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.away-more > summary { cursor: pointer; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.away-more[open] { display: grid; gap: 10px; }
+.away-form > .error { padding: 0 20px; }
+.away-form > .error:empty { display: none; }
+.away-actions { position: sticky; bottom: 0; z-index: 3; padding: 12px 20px; background: var(--panel); border-top: 1px solid var(--line); }
+.away-form .people > .btn { justify-self: start; width: auto; }
+.away-form .people > .muted { font-size: 12px; }
+.away-form.is-busy { opacity: .7; pointer-events: none; }
+@media (max-width: 640px) {
+    .away-modes { grid-template-columns: 1fr; }
+    .away-mode { grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; }
+    .away-days { flex-wrap: nowrap; gap: 4px; }
+    .away-days button { flex: 1; width: auto; min-width: 0; }
+}

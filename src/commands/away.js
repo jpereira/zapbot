@@ -103,7 +103,8 @@ function durationText(ms) {
     return minutes > 60 ? `${Math.floor(minutes / 60)}h${minutes % 60}m` : `${minutes}min`;
 }
 const dayNames = (days) => days.map(d => t(`when.day${d}`)).join(', ');
-const repeatText = (r) => t('away.repeatText', { days: dayNames(r.days), from: away.hhmm(r.from), to: away.hhmm(r.to) });
+const repeatText = (r) => (r.from === r.to ? t('away.repeatAllDay', { days: dayNames(r.days) })
+    : t('away.repeatText', { days: dayNames(r.days), from: away.hhmm(r.from), to: away.hhmm(r.to) }));
 
 /** The status of the current period (or "none") */
 async function status(period, now = Date.now()) {

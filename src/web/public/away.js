@@ -20,17 +20,9 @@ const AWAY_TEXT = {
         digest: { daily: (h, to) => `Digest every day at ${h}h and at the end → ${to}`, end: (h, to) => `Digest at the end → ${to}`, off: () => 'No digest' },
         urgent: (w) => `Urgent word: ${w}`, about: (a) => `WhatsApp about: ${a}`, repeat: 'Repeats',
         stopTitle: 'End the away now?', stopText: 'The reply stops, your about comes back, the summary comes to your private chat and the final digest goes by email.',
-        form: {
-            title: 'Away', start: 'Start (empty: now)', end: 'End (empty: until you end it)', text: 'Reply', textHint: '{name}: first name of who wrote · {return}: "on 05/01 (in 3 days)" · {until}: the date and time it ends',
-            every: 'At most one reply per person', skip: 'Never answer nor forward (people, groups)', groups: 'In groups, mentions only in (empty: every group)',
-            contactsOnly: 'Private: only my saved contacts', forward: 'Forward to (people, groups, emails)', forwardOnly: 'What to forward', forwardReply: 'Their reply on a forwarded message goes to the person',
-            digest: 'Digest by email', digestTo: 'Digest to (empty: the alerts email)', urgent: 'Urgent word (empty: the default; off: none)', about: 'My WhatsApp about while away (empty: unchanged)',
-            repeat: 'Repeat (out of office hours)', repeatFrom: 'From (19:00)', repeatTo: 'To (08:00)', preview: 'Preview (for Ana):', save: '💾 Save'
-        },
         everyOptions: [[15, '15 min'], [30, '30 min'], [60, '1 hour'], [120, '2 hours'], [240, '4 hours'], [720, '12 hours'], [1440, '1 day'], [0, 'Once in the period']],
         forwardOptions: [['private,mentions', 'Private and mentions'], ['private', 'Private only'], ['mentions', 'Mentions only'], ['all', 'Everything (groups too)'], ['urgent', 'Only urgent']],
         digestOptions: [['daily', 'Every day and at the end'], ['end', 'Only at the end'], ['off', 'Off']],
-        repeatOptions: [['', 'No'], ['1,2,3,4,5', 'Weekdays'], ['0,1,2,3,4,5,6', 'Every day'], ['0,6', 'Weekends']],
         errors: { text: 'Write the reply.', endPast: 'The end has already passed.', order: 'The end comes before the start.', every: 'Invalid interval.', forwardOnly: 'Invalid choice.',
             digest: 'Invalid digest.', email: 'Invalid email.', repeat: 'The repetition needs the times (19:00 → 08:00).', repeatOutside: 'The repetition never falls inside the period: widen the period or change the hours.', none: 'No away.', op: 'Unknown action.', smtp: 'No email set up (QRCODE_EMAIL_SMTP_*).',
             ai: 'No AI key (OPENAI_API_KEY).', confirm: 'Confirm first.' },
@@ -53,17 +45,9 @@ const AWAY_TEXT = {
         digest: { daily: (h, to) => `Resumo todo dia às ${h}h e no fim → ${to}`, end: (h, to) => `Resumo no fim → ${to}`, off: () => 'Sem resumo' },
         urgent: (w) => `Palavra de urgência: ${w}`, about: (a) => `Recado do WhatsApp: ${a}`, repeat: 'Repete',
         stopTitle: 'Encerrar a ausência agora?', stopText: 'A resposta para, seu recado volta, o resumo chega no seu privado e o resumo final vai por e-mail.',
-        form: {
-            title: 'Ausência', start: 'Início (vazio: agora)', end: 'Fim (vazio: até você encerrar)', text: 'Resposta', textHint: '{name}: primeiro nome de quem escreveu · {return}: "dia 05/01 (em 3 dias)" · {until}: a data e a hora do fim',
-            every: 'No máximo uma resposta por pessoa', skip: 'Nunca responder nem encaminhar (pessoas, grupos)', groups: 'Em grupos, menções só em (vazio: todos)',
-            contactsOnly: 'Privado: só meus contatos salvos', forward: 'Encaminhar para (pessoas, grupos, e-mails)', forwardOnly: 'O que encaminhar', forwardReply: 'A resposta deles em cima de uma encaminhada vai para a pessoa',
-            digest: 'Resumo por e-mail', digestTo: 'Resumo para (vazio: o e-mail dos alertas)', urgent: 'Palavra de urgência (vazio: a padrão; off: nenhuma)', about: 'Meu recado do WhatsApp durante a ausência (vazio: não muda)',
-            repeat: 'Repetir (fora do expediente)', repeatFrom: 'De (19:00)', repeatTo: 'Até (08:00)', preview: 'Prévia (para a Ana):', save: '💾 Salvar'
-        },
         everyOptions: [[15, '15 min'], [30, '30 min'], [60, '1 hora'], [120, '2 horas'], [240, '4 horas'], [720, '12 horas'], [1440, '1 dia'], [0, 'Uma vez no período']],
         forwardOptions: [['private,mentions', 'Privado e menções'], ['private', 'Só privado'], ['mentions', 'Só menções'], ['all', 'Tudo (grupos também)'], ['urgent', 'Só urgentes']],
         digestOptions: [['daily', 'Todo dia e no fim'], ['end', 'Só no fim'], ['off', 'Desligado']],
-        repeatOptions: [['', 'Não'], ['1,2,3,4,5', 'Dias úteis'], ['0,1,2,3,4,5,6', 'Todo dia'], ['0,6', 'Fins de semana']],
         errors: { text: 'Escreva a resposta.', repeatOutside: 'A repetição nunca cai dentro do período: aumente o período ou mude os horários.', endPast: 'O fim já passou.', order: 'O fim vem antes do início.', every: 'Intervalo inválido.', forwardOnly: 'Escolha inválida.',
             digest: 'Resumo inválido.', email: 'E-mail inválido.', repeat: 'A repetição precisa dos horários (19:00 → 08:00).', none: 'Nenhuma ausência.', op: 'Ação desconhecida.', smtp: 'Sem e-mail configurado (QRCODE_EMAIL_SMTP_*).',
             ai: 'Sem chave de IA (OPENAI_API_KEY).', confirm: 'Confirme antes.' },
@@ -113,7 +97,7 @@ function awayStatus(data, again) {
             tile(X.tiles.forwarded, tot.forwarded), tile(X.tiles.mentions, tot.mentions), tile(X.tiles.urgent, tot.urgent)),
         el('ul', { class: 'away-rules' },
             rule('⏱️', X.every(c.every)),
-            c.repeat ? rule('🔁', `${X.repeat}: ${c.repeat.days.map(dayName).join(', ')} · ${c.repeat.from} → ${c.repeat.to}`) : null,
+            c.repeat ? rule('🔁', `${X.repeat}: ${c.repeat.days.map(dayName).join(', ')} · ${c.repeat.from === c.repeat.to ? AWF().summary.allDay : `${c.repeat.from} → ${c.repeat.to}`}`) : null,
             c.skip.length ? rule('🚫', X.skip, who(c.skip)) : null,
             c.groups.length ? rule('👥', X.groupsOnly, who(c.groups)) : rule('👥', X.groupsAll),
             c.contactsOnly ? rule('📇', X.contactsOnly) : null,
@@ -136,65 +120,296 @@ function awayStatus(data, again) {
             el('button', { class: 'btn', onclick: () => awayForm(null, data, again) }, X.set)));
 }
 
-/* the form: a new away (p null) or the current one */
+/*
+ * The form of an away (p null: a new one; else the current one), in sections:
+ *
+ *   ⏰ when       three ways, as cards: ⚡ always (from now until you turn it off), 🗓️ until a date (vacation, a trip:
+ *                quick ends like "tomorrow 08:00"), 🌙 out of hours (days of the week and the hours, or the whole day)
+ *   💬 message    ready texts, the variables a click away, and the bubble as Ana gets it
+ *   👥 who        how often the same person gets it, groups, saved contacts only, people never answered
+ *   ↪️ forward    off by default; on: to whom, what, and their reply back to the person
+ *   📬 digest     by email, every day and at the end, only at the end, or off
+ *   ⚙️ more       the urgent word and the WhatsApp about
+ *
+ * On top, one line tells in plain words what the away will do; it follows every change.
+ */
+const AWAY_FORM_TEXT = {
+    en: {
+        title: '🏖️ Away', save: '💾 Save', cancel: 'Cancel',
+        when: '⏰ When', message: '💬 Message', who: '👥 Who gets it', forward: '↪️ Forward', digest: '📬 Digest by email', more: '⚙️ More',
+        modes: {
+            always: ['⚡ Always', 'From now until I turn it off'],
+            until: ['🗓️ Until a date', 'Vacation, a trip, a day off'],
+            hours: ['🌙 Out of hours', 'Only on some days and hours']
+        },
+        start: 'Starts', startNow: 'Now', end: 'Ends', noEnd: 'No end',
+        quick: { today18: 'Today 18:00', tomorrow8: 'Tomorrow 08:00', monday8: 'Monday 08:00', days3: '+3 days', week: '+1 week' },
+        days: 'Days', presets: { weekdays: 'Weekdays', daily: 'Every day', weekend: 'Weekends' }, from: 'From', to: 'to', allDay: 'The whole day (24 h)',
+        validUntil: 'Valid until (empty: every week, no end)',
+        templates: [
+            ['🏖️ Vacation', 'Hi {name}! I am on vacation and back {return}. I will answer as soon as I can. 🏖️'],
+            ['🌙 After hours', 'Hi {name}! I am out of office hours now. I will answer when I am back. 🌙'],
+            ['✈️ Traveling', 'Hi {name}! I am traveling, with little access to my phone. Back {return}. ✈️'],
+            ['🎯 Focus', 'Hi {name}! I am focused on something now and will read the messages later. Urgent? Write {urgent}.']
+        ],
+        vars: [['{name}', 'first name'], ['{return}', '"on 05/01 (in 3 days)"'], ['{until}', 'end date and time']],
+        preview: 'As Ana gets it', every: 'The same person gets it at most', contactsOnly: 'In private, only my saved contacts',
+        groupsMode: [['all', '📣 Mentions in any group'], ['some', '👥 Only in these groups']], groupsPick: 'Groups', skip: '🚫 Never answer nor forward',
+        forwardOn: 'Forward what arrives', forwardTo: 'To (people, groups, emails)', forwardWhat: 'What', forwardReply: 'Their reply on a forwarded message goes to the person',
+        digestTo: 'To (empty: the alerts email)', urgent: '🚨 Urgent word (empty: the default; off: none)', about: '📝 My WhatsApp about while away (empty: unchanged)',
+        summary: {
+            always: '🟢 Replies from now on, until you turn it off.',
+            scheduled: (from) => `🗓️ Starts ${from}`,
+            now: '🟢 Starts now',
+            until: (to, left) => `, until ${to} (${left}).`,
+            forever: ', with no end.',
+            hours: (days, hours) => `🌙 ${days}, ${hours}`,
+            hoursUntil: (to) => `, until ${to}.`,
+            hoursForever: ', every week.',
+            allDay: 'the whole day',
+            noDays: '⚠️ Pick at least one day.'
+        }
+    },
+    pt: {
+        title: '🏖️ Ausência', save: '💾 Salvar', cancel: 'Cancelar',
+        when: '⏰ Quando', message: '💬 Mensagem', who: '👥 Quem recebe', forward: '↪️ Encaminhar', digest: '📬 Resumo por e-mail', more: '⚙️ Mais',
+        modes: {
+            always: ['⚡ Sempre', 'Desde agora, até eu desligar'],
+            until: ['🗓️ Até uma data', 'Férias, viagem, folga'],
+            hours: ['🌙 Fora do expediente', 'Só em certos dias e horários']
+        },
+        start: 'Começa', startNow: 'Agora', end: 'Termina', noEnd: 'Sem fim',
+        quick: { today18: 'Hoje 18:00', tomorrow8: 'Amanhã 08:00', monday8: 'Segunda 08:00', days3: '+3 dias', week: '+1 semana' },
+        days: 'Dias', presets: { weekdays: 'Dias úteis', daily: 'Todo dia', weekend: 'Fins de semana' }, from: 'Das', to: 'às', allDay: 'O dia todo (24 h)',
+        validUntil: 'Vale até (vazio: toda semana, sem fim)',
+        templates: [
+            ['🏖️ Férias', 'Oi {name}! Estou de férias e volto {return}. Respondo assim que puder. 🏖️'],
+            ['🌙 Fora do horário', 'Oi {name}! Agora estou fora do horário de trabalho. Respondo assim que voltar. 🌙'],
+            ['✈️ Viajando', 'Oi {name}! Estou viajando, com pouco acesso ao celular. Volto {return}. ✈️'],
+            ['🎯 Foco', 'Oi {name}! Estou em modo foco agora e vejo as mensagens mais tarde. Urgente? Escreva {urgent}.']
+        ],
+        vars: [['{name}', 'primeiro nome'], ['{return}', '"dia 05/01 (em 3 dias)"'], ['{until}', 'data e hora do fim']],
+        preview: 'Como a Ana recebe', every: 'A mesma pessoa recebe no máximo', contactsOnly: 'No privado, só meus contatos salvos',
+        groupsMode: [['all', '📣 Menções em qualquer grupo'], ['some', '👥 Só nestes grupos']], groupsPick: 'Grupos', skip: '🚫 Nunca responder nem encaminhar',
+        forwardOn: 'Encaminhar o que chegar', forwardTo: 'Para (pessoas, grupos, e-mails)', forwardWhat: 'O quê', forwardReply: 'A resposta deles em cima de uma encaminhada vai para a pessoa',
+        digestTo: 'Para (vazio: o e-mail dos alertas)', urgent: '🚨 Palavra de urgência (vazio: a padrão; off: nenhuma)', about: '📝 Meu recado do WhatsApp durante a ausência (vazio: não muda)',
+        summary: {
+            always: '🟢 Responde a partir de agora, até você desligar.',
+            scheduled: (from) => `🗓️ Começa ${from}`,
+            now: '🟢 Começa agora',
+            until: (to, left) => `, até ${to} (${left}).`,
+            forever: ', sem data para acabar.',
+            hours: (days, hours) => `🌙 ${days}, ${hours}`,
+            hoursUntil: (to) => `, até ${to}.`,
+            hoursForever: ', toda semana.',
+            allDay: 'o dia todo',
+            noDays: '⚠️ Escolha pelo menos um dia.'
+        }
+    }
+};
+const AWF = () => (state.lang === 'pt' ? AWAY_FORM_TEXT.pt : AWAY_FORM_TEXT.en);
+
+// A row of buttons where one is on (a segmented control): onPick(value) on a click
+function awaySegment(options, value, onPick) {
+    const box = el('div', { class: 'away-seg', role: 'radiogroup' });
+    const draw = (current) => box.replaceChildren(...options.map(([v, label]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(String(v) === String(current)),
+        class: String(v) === String(current) ? 'on' : '', onclick: () => { draw(v); onPick(v); } }, label)));
+    draw(value);
+    return box;
+}
+
+// An on/off switch with its label
+function awaySwitch(label, on, onChange) {
+    const input = el('input', { type: 'checkbox', checked: Boolean(on), onchange: () => onChange(input.checked) });
+    return el('label', { class: 'away-switch' }, input, el('span', { class: 'away-knob' }), el('span', {}, label));
+}
+
 function awayForm(p, data, again) {
     const X = AWX();
-    const F = X.form;
+    const F = AWF();
     const c = p?.config ?? {};
-    const values = p ? {
-        start: p.start, end: p.end, text: p.text, every: c.every, skip: c.skip, groups: c.groups, contactsOnly: c.contactsOnly, forward: c.forward,
-        forwardOnly: c.forwardOnly.join(','), forwardReply: c.forwardReply !== false, digest: c.digest, digestTo: c.digestTo, urgent: c.urgent, about: c.about,
-        repeat: c.repeat ? c.repeat.days.join(',') : '', repeatFrom: c.repeat?.from ?? '19:00', repeatTo: c.repeat?.to ?? '08:00'
-    } : { text: data.defaults.text, every: data.defaults.every, forwardOnly: 'private,mentions', forwardReply: true, digest: data.defaults.digest, repeat: '', repeatFrom: '19:00', repeatTo: '08:00' };
-    const forwardOptions = X.forwardOptions.some(([v]) => v === values.forwardOnly) ? X.forwardOptions : [[values.forwardOnly, values.forwardOnly], ...X.forwardOptions];
-    openForm({
-        title: F.title, submitLabel: F.save, values,
-        fields: [
-            { name: 'start', label: F.start, type: 'datetime', optional: true },
-            { name: 'end', label: F.end, type: 'datetime', optional: true },
-            { name: 'text', label: F.text, type: 'textarea' },
-            { name: 'hint', type: 'note', text: F.textHint },
-            { name: 'every', label: F.every, type: 'select', options: X.everyOptions },
-            { name: 'skip', label: F.skip, type: 'people', noMe: true },
-            { name: 'groups', label: F.groups, type: 'people', noMe: true },
-            { name: 'contactsOnly', label: F.contactsOnly, type: 'checkbox' },
-            { name: 'forward', label: F.forward, type: 'people' },
-            { name: 'forwardOnly', label: F.forwardOnly, type: 'select', options: forwardOptions },
-            { name: 'forwardReply', label: F.forwardReply, type: 'checkbox' },
-            { name: 'digest', label: F.digest, type: 'select', options: X.digestOptions },
-            { name: 'digestTo', label: F.digestTo, placeholder: c.digestToShown ?? '' },
-            { name: 'urgent', label: F.urgent, placeholder: data.defaults.urgent },
-            { name: 'about', label: F.about, placeholder: '🏖️ …' },
-            { name: 'repeat', label: F.repeat, type: 'select', options: X.repeatOptions },
-            { name: 'repeatFrom', label: F.repeatFrom },
-            { name: 'repeatTo', label: F.repeatTo }
-        ],
-        // the live preview of the reply, with the variables as Ana would get them
-        addOn: (inputs) => {
-            const box = el('div', { class: 'away-preview' });
-            const draw = () => {
-                const end = inputToMs(inputs.end.value);
-                const back = end ? `${new Date(end).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })} (${relTime(end)})` : '…';
-                const text = inputs.text.value.replace(/\{(name|nome)\}/gi, 'Ana').replace(/\{(return|volta)\}/gi, back).replace(/\{(until|ate)\}/gi, end ? fmtFull(end) : '…');
-                box.replaceChildren(el('div', { class: 'muted' }, F.preview), el('div', { class: 'away-bubble' }, text));
-            };
-            inputs.text.addEventListener('input', draw);
-            inputs.end.addEventListener('input', draw);
-            draw();
-            return box;
-        },
-        onSubmit: async (b) => {
-            const r = await manage({
-                section: 'away', op: 'save', id: p?.id ?? null, start: b.start, end: b.end, text: b.text, every: Number(b.every), skip: b.skip, groups: b.groups,
-                contactsOnly: b.contactsOnly, forward: b.forward, forwardOnly: b.forwardOnly.split(','), forwardReply: b.forwardReply, digest: b.digest,
-                digestTo: b.digestTo, urgent: b.urgent, about: b.about,
-                repeat: b.repeat ? { days: b.repeat.split(',').map(Number), from: b.repeatFrom, to: b.repeatTo } : null
-            });
-            if (r.error) return awayError(r.error);
-            again();
-            return null;
+    const now = Date.now();
+    const v = {
+        mode: c.repeat ? 'hours' : (p?.end || (p && p.start > now) ? 'until' : 'always'),
+        start: p && p.start > now ? p.start : null,
+        end: p?.end ?? null,
+        text: p?.text ?? data.defaults.text,
+        every: p ? c.every : data.defaults.every,
+        contactsOnly: Boolean(c.contactsOnly),
+        groupsMode: c.groups?.length ? 'some' : 'all',
+        forwardOn: Boolean(c.forward?.length),
+        forwardOnly: c.forwardOnly?.join(',') ?? 'private,mentions',
+        forwardReply: c.forwardReply !== false,
+        digest: c.digest ?? data.defaults.digest,
+        days: c.repeat?.days ?? [1, 2, 3, 4, 5],
+        from: c.repeat?.from ?? '19:00',
+        to: c.repeat?.to ?? '08:00'
+    };
+    v.allDay = Boolean(c.repeat) && v.from === v.to;
+    const urgentWord = (c.urgent || data.defaults.urgent || 'URGENTE').toUpperCase();
+
+    const sec = (title, ...children) => el('section', { class: 'away-sec' }, el('h4', {}, title), ...children);
+    const field = (label, input) => el('label', { class: 'field' }, el('span', {}, label), input);
+    const show = (node, on) => { node.hidden = !on; };
+
+    // ---------- the summary on top ----------
+    const summary = el('div', { class: 'away-summary', 'aria-live': 'polite' });
+    const dayName = (d) => new Date(2024, 0, 7 + d).toLocaleDateString(locale, { weekday: 'short' }).replace('.', '');
+    const daysText = (days) => {
+        const key = [...days].sort().join(',');
+        if (key === '0,1,2,3,4,5,6') return F.presets.daily;
+        if (key === '1,2,3,4,5') return F.presets.weekdays;
+        if (key === '0,6') return F.presets.weekend;
+        return [1, 2, 3, 4, 5, 6, 0].filter(d => days.includes(d)).map(dayName).join(', ');
+    };
+    const drawSummary = () => {
+        const S = F.summary;
+        if (v.mode === 'always') { summary.textContent = S.always; return; }
+        if (v.mode === 'until') {
+            const head = v.start && v.start > Date.now() ? S.scheduled(fmtFull(v.start)) : S.now;
+            summary.textContent = head + (v.end ? S.until(fmtFull(v.end), relTime(v.end)) : S.forever);
+            return;
         }
-    });
+        if (!v.days.length) { summary.textContent = S.noDays; return; }
+        summary.textContent = S.hours(daysText(v.days), v.allDay ? S.allDay : `${v.from} → ${v.to}`) + (v.end ? S.hoursUntil(fmtFull(v.end)) : S.hoursForever);
+    };
+
+    // ---------- ⏰ when ----------
+    const startInput = el('input', { type: 'datetime-local', value: msToInput(v.start), oninput: () => { v.start = inputToMs(startInput.value); drawSummary(); } });
+    const endInput = el('input', { type: 'datetime-local', value: msToInput(v.end), oninput: () => { v.end = inputToMs(endInput.value); drawAll(); } });
+    const setEnd = (ms) => { v.end = ms; endInput.value = msToInput(ms); drawAll(); };
+    const at = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.getTime(); };
+    const nextMonday = () => { const d = new Date(); return at(((8 - d.getDay()) % 7) || 7, 8); };
+    const roundHour = (ms) => Math.ceil(ms / 3600_000) * 3600_000;
+    const quick = el('div', { class: 'away-quick' },
+        [new Date().getHours() < 17 ? [F.quick.today18, () => at(0, 18)] : null, [F.quick.tomorrow8, () => at(1, 8)], [F.quick.monday8, nextMonday],
+            [F.quick.days3, () => roundHour(Date.now() + 3 * 86_400_000)], [F.quick.week, () => roundHour(Date.now() + 7 * 86_400_000)], [F.noEnd, () => null]]
+            .filter(Boolean).map(([label, ms]) => el('button', { type: 'button', class: 'chip', onclick: () => setEnd(ms()) }, label)));
+    const startBox = el('div', { class: 'away-inline' }, startInput, el('button', { type: 'button', class: 'chip', onclick: () => { v.start = null; startInput.value = ''; drawSummary(); } }, F.startNow));
+    const untilPanel = el('div', { class: 'away-panel' }, field(F.start, startBox), field(F.end, endInput), quick);
+
+    const dayButtons = el('div', { class: 'away-days' });
+    const drawDays = () => dayButtons.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(d => el('button', { type: 'button', class: v.days.includes(d) ? 'on' : '', 'aria-pressed': String(v.days.includes(d)),
+        onclick: () => { v.days = v.days.includes(d) ? v.days.filter(x => x !== d) : [...v.days, d].sort(); drawDays(); drawSummary(); } }, dayName(d))));
+    const presets = el('div', { class: 'away-quick' }, [['weekdays', [1, 2, 3, 4, 5]], ['daily', [0, 1, 2, 3, 4, 5, 6]], ['weekend', [0, 6]]]
+        .map(([k, days]) => el('button', { type: 'button', class: 'chip', onclick: () => { v.days = days; drawDays(); drawSummary(); } }, F.presets[k])));
+    const fromInput = el('input', { type: 'time', value: v.from, oninput: () => { v.from = fromInput.value; drawSummary(); } });
+    const toInput = el('input', { type: 'time', value: v.to, oninput: () => { v.to = toInput.value; drawSummary(); } });
+    const hoursRow = el('div', { class: 'away-hours' }, el('span', {}, F.from), fromInput, el('span', {}, F.to), toInput);
+    const allDay = awaySwitch(F.allDay, v.allDay, (on) => { v.allDay = on; show(hoursRow, !on); drawSummary(); });
+    show(hoursRow, !v.allDay);
+    const validUntil = el('input', { type: 'datetime-local', value: msToInput(v.mode === 'hours' ? v.end : null), oninput: () => { v.end = inputToMs(validUntil.value); drawAll(); } });
+    const hoursPanel = el('div', { class: 'away-panel' }, field(F.days, dayButtons), presets, hoursRow, allDay, field(F.validUntil, validUntil));
+    drawDays();
+
+    const modes = el('div', { class: 'away-modes', role: 'radiogroup' });
+    const drawModes = () => {
+        modes.replaceChildren(...Object.entries(F.modes).map(([k, [label, sub]]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(v.mode === k),
+            class: `away-mode${v.mode === k ? ' on' : ''}`, onclick: () => { v.mode = k; if (k === 'always') v.end = null; endInput.value = msToInput(v.end); validUntil.value = msToInput(v.end); drawModes(); drawAll(); } },
+        el('b', {}, label), el('small', {}, sub))));
+        show(untilPanel, v.mode === 'until');
+        show(hoursPanel, v.mode === 'hours');
+    };
+
+    // ---------- 💬 message ----------
+    const text = el('textarea', { rows: '4', oninput: () => drawPreview() }, v.text);
+    const insert = (snippet) => {
+        const [a, b] = [text.selectionStart ?? text.value.length, text.selectionEnd ?? text.value.length];
+        text.value = text.value.slice(0, a) + snippet + text.value.slice(b);
+        text.focus();
+        text.selectionStart = text.selectionEnd = a + snippet.length;
+        drawPreview();
+    };
+    const templates = el('div', { class: 'away-quick' }, F.templates.map(([label, body]) => el('button', { type: 'button', class: 'chip',
+        onclick: () => { text.value = body.replace('{urgent}', urgentWord); drawPreview(); } }, label)));
+    const vars = el('div', { class: 'away-vars' }, F.vars.map(([name, what]) => el('button', { type: 'button', class: 'chip', title: what, onclick: () => insert(name) }, el('code', {}, name), ` ${what}`)));
+    const bubble = el('div', { class: 'away-bubble' });
+    const drawPreview = () => {
+        const back = v.end ? `${new Date(v.end).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })} (${relTime(v.end)})` : '…';
+        bubble.replaceChildren(text.value.replace(/\{(name|nome)\}/gi, 'Ana').replace(/\{(return|volta)\}/gi, back).replace(/\{(until|ate)\}/gi, v.end ? fmtFull(v.end) : '…'),
+            el('span', { class: 'away-bubble-time' }, `${fmtTime(Date.now())} ✓✓`));
+    };
+
+    // ---------- 👥 who ----------
+    const groupsPicker = peoplePicker({ noMe: true }, c.groups ?? []);
+    const groupsBox = el('div', { class: 'away-sub' }, groupsPicker);
+    show(groupsBox, v.groupsMode === 'some');
+    const skipPicker = peoplePicker({ noMe: true }, c.skip ?? []);
+
+    // ---------- ↪️ forward ----------
+    const forwardPicker = peoplePicker({}, c.forward ?? []);
+    const forwardOptions = X.forwardOptions.some(([o]) => o === v.forwardOnly) ? X.forwardOptions : [[v.forwardOnly, v.forwardOnly], ...X.forwardOptions];
+    const forwardBox = el('div', { class: 'away-sub' }, field(F.forwardTo, forwardPicker),
+        el('div', { class: 'field' }, el('span', {}, F.forwardWhat), awaySegment(forwardOptions, v.forwardOnly, (o) => { v.forwardOnly = o; })),
+        awaySwitch(F.forwardReply, v.forwardReply, (on) => { v.forwardReply = on; }));
+    show(forwardBox, v.forwardOn);
+
+    // ---------- 📬 digest, ⚙️ more ----------
+    const digestTo = el('input', { type: 'email', value: c.digestTo ?? '', placeholder: c.digestToShown ?? '' });
+    const digestBox = el('div', { class: 'away-sub' }, field(F.digestTo, digestTo));
+    show(digestBox, v.digest !== 'off');
+    const urgent = el('input', { type: 'text', value: c.urgent ?? '', placeholder: data.defaults.urgent });
+    const about = el('input', { type: 'text', value: c.about ?? '', placeholder: '🏖️ …' });
+    const more = el('details', { class: 'away-more', open: c.urgent || c.about ? '' : null }, el('summary', {}, F.more), field(F.urgent, urgent), field(F.about, about));
+
+    const drawAll = () => { drawSummary(); drawPreview(); };
+    drawModes();
+    drawAll();
+
+    // ---------- save ----------
+    const error = el('div', { class: 'error' });
+    const save = el('button', { type: 'submit', class: 'btn on' }, F.save);
+    let busy = false;
+    const close = () => { if (!busy) overlay.remove(); };
+    const form = el('form', { class: 'modal wide away-form', onsubmit: async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        error.textContent = '';
+        if (v.mode === 'hours' && !v.days.length) { error.textContent = F.summary.noDays; return; }
+        const keepStart = p && p.start <= Date.now() ? p.start : null;
+        const body = {
+            section: 'away', op: 'save', id: p?.id ?? null,
+            start: v.mode === 'until' ? (v.start ?? keepStart) : keepStart,
+            end: v.mode === 'always' ? null : v.end,
+            text: text.value, every: Number(v.every), contactsOnly: v.contactsOnly,
+            skip: skipPicker.pickerValue(), groups: v.groupsMode === 'some' ? groupsPicker.pickerValue() : [],
+            forward: v.forwardOn ? forwardPicker.pickerValue() : [], forwardOnly: v.forwardOnly.split(','), forwardReply: v.forwardReply,
+            digest: v.digest, digestTo: v.digest === 'off' ? '' : digestTo.value, urgent: urgent.value, about: about.value,
+            repeat: v.mode === 'hours' ? { days: v.days, from: v.allDay ? '00:00' : v.from, to: v.allDay ? '00:00' : v.to } : null
+        };
+        busy = true;
+        save.disabled = true;
+        form.classList.add('is-busy');
+        let r;
+        try {
+            r = await manage(body);
+        } catch (err) {
+            r = { error: String(err?.message ?? err) };
+        }
+        busy = false;
+        save.disabled = false;
+        form.classList.remove('is-busy');
+        if (r.error) { error.textContent = awayError(r.error).error; return; }
+        overlay.remove();
+        again();
+    } },
+    el('div', { class: 'away-form-head' }, el('h3', {}, F.title), summary),
+    sec(F.when, modes, untilPanel, hoursPanel),
+    sec(F.message, templates, text, vars, el('div', { class: 'away-preview' }, el('div', { class: 'muted' }, F.preview), bubble)),
+    sec(F.who,
+        el('div', { class: 'field' }, el('span', {}, F.every), awaySegment(X.everyOptions, v.every, (m) => { v.every = Number(m); })),
+        awaySwitch(F.contactsOnly, v.contactsOnly, (on) => { v.contactsOnly = on; }),
+        awaySegment(F.groupsMode, v.groupsMode, (m) => { v.groupsMode = m; show(groupsBox, m === 'some'); }),
+        groupsBox,
+        el('div', { class: 'field' }, el('span', {}, F.skip), skipPicker)),
+    sec(F.forward, awaySwitch(F.forwardOn, v.forwardOn, (on) => { v.forwardOn = on; show(forwardBox, on); }), forwardBox),
+    sec(F.digest, awaySegment(X.digestOptions, v.digest, (d) => { v.digest = d; show(digestBox, d !== 'off'); }), digestBox),
+    more,
+    error,
+    el('div', { class: 'modal-actions away-actions' }, el('button', { type: 'button', class: 'btn', onclick: close }, F.cancel), save));
+    const overlay = el('div', { class: 'overlay', onclick: (event) => { if (event.target === overlay) close(); } }, form);
+    document.body.append(overlay);
+    form.querySelector('.away-mode.on')?.focus();
 }
 
 /* the inbox: every message, by conversation */

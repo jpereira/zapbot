@@ -95,7 +95,8 @@ function readRepeat(words) {
     }
     const start = minutesOf(from);
     const end = minutesOf(to);
-    if (!days || start === null || end === null || start === end) return null;
+    // from = to (0h 0h): the whole day
+    if (!days || start === null || end === null) return null;
     return { days, from: start, to: end };
 }
 

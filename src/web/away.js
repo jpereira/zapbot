@@ -76,7 +76,8 @@ function readForm(body, now = Date.now()) {
         const days = [...new Set(body.repeat.days.map(Number).filter(d => d >= 0 && d <= 6))].sort();
         const from = away.minutesOf(body.repeat.from);
         const to = away.minutesOf(body.repeat.to);
-        if (!days.length || from === null || to === null || from === to) throw new AwayError('repeat');
+        // from = to: the whole day (00:00 → 00:00 of the next one)
+        if (!days.length || from === null || to === null) throw new AwayError('repeat');
         repeat = { days, from, to };
         if (!away.repeatFits(repeat, Math.max(start ?? now, now), end)) throw new AwayError('repeatOutside');
     }

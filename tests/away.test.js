@@ -222,6 +222,12 @@ test('-repeat weekdays 19h 8h: answers only inside the window (crossing the nigh
     assert.deepEqual(await sentTo(OTHER.jid, before), ['Fora do horário, respondo às 8h.']);
 });
 
+test('-repeat weekend 0h 0h: the whole day, told as such', async () => {
+    const [r] = await bot.reply('/away -r weekend 0h 0h Fim de semana, respondo na segunda.', { chat: ME });
+    assert.deepEqual((await away.current()).config.repeat, { days: [0, 6], from: 0, to: 0 });
+    assert.match(r, /o dia todo/);
+});
+
 test('-repeat on a period whose hours never meet it: refused, the period stays as it was', async (t) => {
     const at0835 = new Date('2026-12-18T08:35:00-03:00').getTime();
     t.mock.timers.enable({ apis: ['Date'], now: at0835 });

@@ -42,7 +42,7 @@ module.exports = [
                 ...globals.browser, el: 'readonly', api: 'readonly', loadSyntax: 'readonly', cmdHighlight: 'readonly', manage: 'readonly', openForm: 'readonly', confirmBox: 'readonly',
                 messageBox: 'readonly', peoplePicker: 'readonly', fmtFull: 'readonly', state: 'readonly', T: 'readonly', sortableTable: 'readonly', fill: 'readonly', loadBar: 'readonly', busyWhile: 'readonly', barCancelled: 'readonly', cancelButton: 'readonly', showList: 'readonly',
                 settingRow: 'readonly', humanSize: 'readonly', DOCS_URL: 'readonly', num: 'readonly', show: 'readonly', settingsTabOf: 'readonly', SETTINGS_TABS: 'readonly', debounce: 'readonly', waText: 'readonly', relTime: 'readonly', fmtDate: 'readonly', locale: 'readonly',
-                avatar: 'readonly', jumpToMessage: 'readonly', inputToMs: 'readonly'
+                avatar: 'readonly', jumpToMessage: 'readonly', inputToMs: 'readonly', msToInput: 'readonly', fmtTime: 'readonly'
             }
         }
     },

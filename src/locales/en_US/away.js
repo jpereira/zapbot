@@ -25,6 +25,7 @@ module.exports = {
     'away.statusScheduled': '🗓️ *Away scheduled:* {from} → {to}',
     'away.statusWaiting': '🌙 *Away outside its window:* replies again {next}',
     'away.statusTip': '💡 _/away -inbox · /away -test /person/ · /away -off_',
+    'away.repeatAllDay': 'every {days}, all day',
     'away.repeatText': 'every {days}, {from} → {to}',
     'away.everyN': 'one reply per person every {time}',
     'away.everyOnce': 'one reply per person in the whole period',

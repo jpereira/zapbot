@@ -96,16 +96,33 @@ test('a repetition from the form: weekdays 19:00 → 08:00', async () => {
     assert.equal(r.status, 200);
     const { current } = await get('/api/away');
     assert.deepEqual(current.config.repeat, { days: [1, 2, 3, 4, 5], from: '19:00', to: '08:00' });
-    assert.equal((await manage('save', { ...FORM, repeat: { days: [1], from: '19:00', to: '19:00' } })).body.error, 'repeat');
+    assert.equal((await manage('save', { ...FORM, repeat: { days: [1], from: '19:00', to: '' } })).body.error, 'repeat');
 });
 
-test('a repetition that never falls inside the period (08:35 → 08:40, every day 19:00 → 08:00) is refused', async (t) => {
-    const at0835 = new Date('2026-12-18T08:35:00-03:00').getTime();
-    t.mock.timers.enable({ apis: ['Date'], now: at0835 });
-    const daily = { days: [0, 1, 2, 3, 4, 5, 6], from: '19:00', to: '08:00' };
-    assert.equal((await manage('save', { ...FORM, start: at0835, end: at0835 + 5 * 60_000, repeat: daily })).body.error, 'repeatOutside');
-    assert.equal((await manage('save', { ...FORM, start: at0835, end: new Date('2026-12-18T19:05:00-03:00').getTime(), repeat: daily })).status, 200, 'up to 19:05: fits');
-    assert.equal((await manage('save', { ...FORM, start: at0835, end: null, repeat: daily })).status, 200, 'no end: fits');
+// The next `weekday` (0: sunday) after today, at hh:mm in Brasília (UTC-3)
+const nextDay = (weekday, hh = 0, mm = 0) => {
+    const d = new Date(Date.now() - 3 * 3600_000);
+    const ahead = ((weekday - d.getUTCDay() + 7) % 7) || 7;
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + ahead, hh + 3, mm);
+};
+
+test('a repetition of the whole day (00:00 → 00:00): weekends, all day long', async () => {
+    assert.equal((await manage('save', { ...FORM, repeat: { days: [0, 6], from: '00:00', to: '00:00' } })).status, 200);
+    const period = await away.current();
+    const saturday = nextDay(6);
+    assert.equal(away.stateAt(period, saturday - 60_000).state, 'off', 'friday 23:59: outside');
+    assert.equal(away.stateAt(period, saturday).state, 'on', 'saturday 00:00');
+    assert.equal(away.stateAt(period, saturday + 2 * 86_400_000 - 60_000).state, 'on', 'sunday 23:59');
+    assert.equal(away.stateAt(period, saturday + 2 * 86_400_000).state, 'off', 'monday 00:00: over');
+});
+
+test('a repetition that never falls inside the period (5 minutes from now, on another day) is refused', async () => {
+    const day = new Date(Date.now() - 3 * 3600_000 + 3 * 86_400_000).getUTCDay();
+    const other = { days: [day], from: '10:00', to: '11:00' };
+    const end = Date.now() + 5 * 60_000;
+    assert.equal((await manage('save', { ...FORM, end, repeat: other })).body.error, 'repeatOutside');
+    assert.equal((await manage('save', { ...FORM, end: Date.now() + 8 * 86_400_000, repeat: other })).status, 200, 'over a week: fits');
+    assert.equal((await manage('save', { ...FORM, end: null, repeat: other })).status, 200, 'no end: fits');
 });
 
 test('every error code of the server has its text on the page, in both languages (never a raw "ai" in a box)', () => {
