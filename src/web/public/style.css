@@ -1242,9 +1242,6 @@ tr:hover .crypto-hide, .crypto-hide:focus-visible, .crypto-show { opacity: 1; }
 .settings-tab.on { color: var(--text); border-bottom-color: var(--accent); }
 .settings-tab-icon { font-size: 18px; }
 .settings-tab .badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; }
-.settings-elsewhere { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
-.chip-link { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-.chip-link:hover { border-color: var(--accent); }
 /* 👥 Users and permissions */
 .acc-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .acc-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
