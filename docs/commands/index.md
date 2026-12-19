@@ -170,7 +170,7 @@ level needed to use it:
 | `user` | Any of the three: the regular commands (`/get`, `/weather`, `/sticker`...) |
 | `admin` | The admins and the owner (`/set`, `/alias`, `/cron`...) |
 | `admin` · delegable | The admins and the owner, who can **delegate** it to a user (or a group) by naming the command in a `+cmd` ("Only"): `/bot +u +cmd /gpt` |
-| `owner` | Only the owner: `/backup`, `/cache`, `/contacts`, `/debug`, `/flow`, `/wallet` and `/web` |
+| `owner` | Only the owner: `/backup`, `/cache`, `/contacts`, `/debug`, `/defi`, `/flow`, `/wallet` and `/web` |
 
 The owner and the extra admins change who has access: `+a`/`-a`, `+u`/`-u`, `+cmd`/`-cmd` and `+limit`.
 An admin can't take themselves out of the admins, and nobody removes the owner (the paired account is
@@ -253,19 +253,19 @@ and a shortcut's name doesn't go in `+cmd`.
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins and the owner; never delegable) (23):
+**admin** (admins and the owner; never delegable) (22):
 
 [`/alias`](alias.md), [`/away`](away.md), [`/batch`](batch.md), [`/block`](block.md),
-[`/bot`](bot.md), [`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
+[`/bot`](bot.md), [`/call`](call.md), [`/cron`](cron.md), [`/flow`](flow.md),
 [`/forward`](forward.md), [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md),
 [`/monitor`](monitor.md), [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md),
 [`/set`](set.md), [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md),
 [`/unmute`](unmute.md), [`/watch`](watch.md)
 
-**owner** (the owner only) (6):
+**owner** (the owner only) (7):
 
 [`/backup`](backup.md), [`/cache`](cache.md), [`/contacts`](contacts.md), [`/debug`](debug.md),
-[`/wallet`](wallet.md), [`/web`](web.md)
+[`/defi`](defi.md), [`/wallet`](wallet.md), [`/web`](web.md)
 <!-- /gerado:roles -->
 
 The **bot's own replies** also go out through your account, but they're never treated as commands,
@@ -315,7 +315,7 @@ target command, and `/alias /usd` shows what a shortcut does.
 | [`/crypto`](crypto.md) | | `user` | Quote for the enabled cryptos (default: BTC, ETH, SOL, and HYPE) or just the requested ones (`BTC ETH`); price alerts |
 | [`/cve`](cve.md) | | `user` | Latest published CVEs (NVD); `-highscore` only the critical ones |
 | [`/debug`](debug.md) | | `owner` | Debug logs with levels, filtering, and copying to chats |
-| [`/defi`](defi.md) | | `admin` | Liquidity positions on Orca and Project X: balance, range, price, and fees to collect, read on-chain; `-alert` warns when it leaves and returns to the range and when fees go over a value. `liquidswap`: LP positions on Aptos. `morpho` and `aave`: position, loans, and risk on Morpho and Aave V3 |
+| [`/defi`](defi.md) | | `owner` | Liquidity positions on Orca and Project X: balance, range, price, and fees to collect, read on-chain; `-alert` warns when it leaves and returns to the range and when fees go over a value. `liquidswap`: LP positions on Aptos. `morpho` and `aave`: position, loans, and risk on Morpho and Aave V3 |
 | [`/demote`](demote.md) | | `admin` · delegable | Removes someone's group admin |
 | [`/draw`](draw.md) | | `admin` · delegable | Draws an image or an animated GIF (`-gif`) with ChatGPT (GPT Image); on a photo, edits or animates it |
 | [`/everybody`](everybody.md) | | `admin` · delegable | Mentions everyone in the group |

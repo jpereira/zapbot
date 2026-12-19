@@ -170,7 +170,7 @@ usá-lo:
 | `user` | Qualquer um dos três: os comandos comuns (`/get`, `/weather`, `/sticker`...) |
 | `admin` | Os admins e o dono (`/set`, `/alias`, `/cron`...) |
 | `admin` · delegável | Os admins e o dono, que podem **delegar** a um usuário (ou a um grupo), citando o comando num `+cmd` ("Apenas"): `/bot +u +cmd /gpt` |
-| `owner` | Só o dono: `/backup`, `/cache`, `/contacts`, `/debug`, `/flow`, `/wallet` e `/web` |
+| `owner` | Só o dono: `/backup`, `/cache`, `/contacts`, `/debug`, `/defi`, `/flow`, `/wallet` e `/web` |
 
 O dono e os admins extras mexem em quem tem acesso: `+a`/`-a`, `+u`/`-u`, `+cmd`/`-cmd` e `+limit`.
 Um admin não pode se tirar dos admins, e ninguém remove o dono (a conta pareada não está em lista
@@ -252,19 +252,19 @@ destino: quem pode o `/gpt` usa os atalhos para ele, e o nome de um atalho não 
 [`/screenshot`](screenshot.md), [`/show`](show.md), [`/stats`](stats.md), [`/tldr`](tldr.md),
 [`/warn`](warn.md), [`/welcome`](welcome.md)
 
-**admin** (admins e o dono; nunca delegáveis) (23):
+**admin** (admins e o dono; nunca delegáveis) (22):
 
 [`/alias`](alias.md), [`/away`](away.md), [`/batch`](batch.md), [`/block`](block.md),
-[`/bot`](bot.md), [`/call`](call.md), [`/cron`](cron.md), [`/defi`](defi.md), [`/flow`](flow.md),
+[`/bot`](bot.md), [`/call`](call.md), [`/cron`](cron.md), [`/flow`](flow.md),
 [`/forward`](forward.md), [`/invite`](invite.md), [`/join`](join.md), [`/leave`](leave.md),
 [`/monitor`](monitor.md), [`/mute`](mute.md), [`/notes`](notes.md), [`/search`](search.md),
 [`/set`](set.md), [`/sound`](sound.md), [`/status`](status.md), [`/unblock`](unblock.md),
 [`/unmute`](unmute.md), [`/watch`](watch.md)
 
-**owner** (só o dono) (6):
+**owner** (só o dono) (7):
 
 [`/backup`](backup.md), [`/cache`](cache.md), [`/contacts`](contacts.md), [`/debug`](debug.md),
-[`/wallet`](wallet.md), [`/web`](web.md)
+[`/defi`](defi.md), [`/wallet`](wallet.md), [`/web`](web.md)
 <!-- /gerado:roles -->
 
 As **respostas do próprio bot** também saem pela sua conta, mas nunca são tratadas como comando,
@@ -314,7 +314,7 @@ e o `/alias /usd` mostra o que um atalho faz.
 | [`/crypto`](crypto.md) | | `user` | Cotação das criptos ativadas (padrão: BTC, ETH, SOL e HYPE) ou só das pedidas (`BTC ETH`); alertas de preço |
 | [`/cve`](cve.md) | | `user` | Últimas CVEs publicadas (NVD); `-highscore` só as críticas |
 | [`/debug`](debug.md) | | `owner` | Logs de debug com níveis, filtro e cópia para chats |
-| [`/defi`](defi.md) | | `admin` | Posições de liquidez da Orca e do Project X: saldo, faixa, preço e taxas a coletar, lidos on-chain; `-alert` avisa quando sai e volta para a faixa e quando as taxas passam de um valor. `liquidswap`: posições de LP na Aptos. `morpho` e `aave`: posição, empréstimos e risco no Morpho e no Aave V3 |
+| [`/defi`](defi.md) | | `owner` | Posições de liquidez da Orca e do Project X: saldo, faixa, preço e taxas a coletar, lidos on-chain; `-alert` avisa quando sai e volta para a faixa e quando as taxas passam de um valor. `liquidswap`: posições de LP na Aptos. `morpho` e `aave`: posição, empréstimos e risco no Morpho e no Aave V3 |
 | [`/demote`](demote.md) | | `admin` · delegável | Tira o admin de alguém do grupo |
 | [`/draw`](draw.md) | | `admin` · delegável | Desenha uma imagem ou um GIF animado (`-gif`) com o ChatGPT (GPT Image); numa foto, edita ou anima |
 | [`/everybody`](everybody.md) | | `admin` · delegável | Menciona todos do grupo |

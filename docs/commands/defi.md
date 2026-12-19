@@ -1,4 +1,4 @@
-# `/defi` · admin
+# `/defi` · owner
 
 Tracks DeFi positions from five protocols:
 

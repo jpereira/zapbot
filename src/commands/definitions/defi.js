@@ -2,7 +2,7 @@
  * /defi: DeFi positions (Orca, Project X, Liquidswap, Morpho and Aave)
  */
 
-const { ADMIN } = require('../../roles').ROLES;
+const { OWNER } = require('../../roles').ROLES;
 
 module.exports = {
     cmd: '/defi',
@@ -129,7 +129,7 @@ module.exports = {
             ex: ['/defi', '/defi orca', '/defi liqswp', '/defi aave']
         }
     ],
-    role: ADMIN, // the owner's wallets and positions
+    role: OWNER, // the owner's wallets and positions
     cron: true,
     protocols: {
         orca: {
