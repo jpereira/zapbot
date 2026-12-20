@@ -55,6 +55,7 @@ module.exports = {
     'get.stickerDone': '✅ Sticker criado com sucesso!',
     'get.mediaDone': '✅ Mídia baixada com sucesso!',
     'get.photosDone': { one: '✅ 1 foto enviada!', other: '✅ {n} fotos enviadas!' },
+    'get.videoCaption': '🎬 Vídeo {i}/{n}',
     'get.photoCaption': '🖼️ Imagem {i}/{total}',
     'get.photoOutOfRange': '❌ O post não tem a foto {n} (tem {total}).',
     'get.photosMissing': ' ({n} não baixaram)',

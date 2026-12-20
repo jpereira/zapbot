@@ -84,6 +84,14 @@ On a replied media:
 - Audio: with `-ss` or `-es`, the range comes out as `.mp3`; sticker is refused.
 - Other files (PDF, documents) are refused.
 
+#### X posts with several videos
+
+An X link whose post has **more than one video** brings all of them, one after the other, each one with
+`Video i/N` and the **text of the post** in the last one. With `-a`, the audio of each one.
+
+- For only one of them, use its own link: `https://x.com/<user>/status/<id>/video/2`.
+- With `-ss`, `-es` or `-st`, and in [`/stt`](stt.md), only the first video counts.
+
 #### Posts with only photos (carousel)
 
 For a link that has **only photos** (an Instagram or X carousel, for example), `/get` downloads each photo

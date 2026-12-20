@@ -171,7 +171,11 @@ async function downloadOne({ msg, opts, quotedMsg, senderName }, { cmd = '/get' 
         }
         // Sticker from a link without video (article, photo post): the link preview
         const preview = opts.opt.sticker ? origin.doLink : null;
-        await converterAndSend({ msg, opts, senderName, url: origin.url, media, preview });
+        // An X post with several videos: each one on its own, one after the other
+        const videos = origin.url && !media && wantsEveryVideo(opts) ? await postVideoCount(origin.url) : 1;
+        for (let i = 1; i <= videos; i++) {
+            await converterAndSend({ msg, opts, senderName, url: origin.url, media, preview, item: videos > 1 ? { i, n: videos } : null });
+        }
     } finally {
         getInProgress--;
     }
@@ -229,8 +233,25 @@ async function fileDuration(file) {
 
 // The link duration without downloading anything; null if the site does not report it (then it downloads everything and measures the file)
 async function linkDuration(url) {
-    const duration = await captureOutput(BIN_YT, [...cookieArgs(), '--no-playlist', '--print', 'duration', '--', url]).then(Number, () => NaN);
+    const duration = await captureOutput(BIN_YT, [...cookieArgs(), '--no-playlist', ...postItem(url), '--print', 'duration', '--', url]).then(Number, () => NaN);
     return duration > 0 ? duration : null;
+}
+
+// Which video of an X post (1-based; the first by default): without it yt-dlp goes through all of them, --no-playlist or not
+const postItem = (url, item = null) => (isXUrl(url) ? ['--playlist-items', String(item ?? 1)] : []);
+
+// With a cut or as a sticker the command is about one video: the first of the post
+const wantsEveryVideo = ({ opt }) => !opt.sticker && opt.startSec == null && opt.endSec == null;
+
+/*
+ * How many videos an X post has (yt-dlp prints one id per video; a link to one of them, /status/<id>/video/2, gives
+ * only that one). Other sites, or a post it cannot read: 1, and the normal download tells the error.
+ */
+const POST_VIDEOS_MAX = 10;
+async function postVideoCount(url) {
+    if (!isXUrl(url) || !isValidHttpUrl(url) || !(await isUrlPublic(url))) return 1;
+    const ids = await captureOutput(BIN_YT, [...cookieArgs(), '--no-playlist', '--print', 'id', '--', url]).catch(() => '');
+    return Math.min(Math.max(ids.split('\n').filter(Boolean).length, 1), POST_VIDEOS_MAX);
 }
 
 async function optionsValid(msg, opts, cmd) {
@@ -415,7 +436,8 @@ async function checkUrl(url, senderName) {
     }
 }
 
-async function converterAndSend({ msg, opts, senderName, url, media, preview }) {
+// item: { i, n }, the video i of the n of the post; null: the link has only one
+async function converterAndSend({ msg, opts, senderName, url, media, preview, item = null }) {
     const startAll = Date.now(); // the total of -v
     // Random: with Date.now() two /get in the same millisecond would use the same files
     const id = crypto.randomUUID();
@@ -460,7 +482,8 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
             }
             const snippet = downloadSnippet(opts);
             const useCache = getSetting('get.cache.tmp');
-            const cachedFile = useCache ? searchInCache(url, snippet) : null;
+            const cacheKey = item?.i > 1 ? `${url}|video ${item.i}` : url;
+            const cachedFile = useCache ? searchInCache(cacheKey, snippet) : null;
 
             if (cachedFile) {
                 originalFile = cachedFile.file;
@@ -480,7 +503,7 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
                     }
                 }
                 if (optsFfmpeg === opts) {
-                    cmdYt = await downloadWithYtDlp(url, originalFile, logCmd, null, logCmdFile);
+                    cmdYt = await downloadWithYtDlp(url, originalFile, logCmd, null, logCmdFile, item?.i);
                 }
                 msYt = Date.now() - startYt;
 
@@ -492,7 +515,7 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
 
                 // Renames only at the end: whoever asks for the same link in the middle of the download does not get a half file
                 if (useCache) {
-                    const saved = cacheFile(url, optsFfmpeg === opts ? null : snippet);
+                    const saved = cacheFile(cacheKey, optsFfmpeg === opts ? null : snippet);
                     fs.renameSync(originalFile, saved);
                     originalFile = saved;
                     inCache = true;
@@ -544,7 +567,8 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
             const outputSize = fs.statSync(outputFile).size;
             const sendAsDocument = documentForMedia(outputSize);
             let caption = '';
-            if (url && isXUrl(url) && !isAudio && !isSticker) {
+            // The text of the post: with several videos, only in the last one (like the photos)
+            if (url && isXUrl(url) && !isAudio && !isSticker && (!item || item.i === item.n)) {
                 try {
                     caption = (await postPhotos(url, cookieArgs())).text;
                 } catch (err) {
@@ -564,9 +588,10 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
                 await replySticker(msg, output, { audio: stickerAudio, to: senderName });
             } else {
                 printInfo(`> Sending the media ${outputFile} to '${senderName}'`);
-                const captionText = caption.slice(0, CAPTION_MAX);
+                const label = item && !isAudio ? t('get.videoCaption', item) : '';
+                const captionText = [label, caption.slice(0, CAPTION_MAX)].filter(Boolean).join('\n\n');
                 await msg.reply(output, null, sendAsDocument
-                    ? { linkPreview: false, ...msgDocument(), ...stickerMeta() }
+                    ? { linkPreview: false, ...msgDocument(label || undefined), ...stickerMeta() }
                     : { linkPreview: false, caption: captionText, ...stickerMeta() });
                 if (sendAsDocument && caption) await msg.reply(caption.slice(0, CAPTION_MAX), null, { linkPreview: false });
                 if (caption.length > CAPTION_MAX) {
@@ -583,7 +608,7 @@ async function converterAndSend({ msg, opts, senderName, url, media, preview }) 
         await completeNotice(msg, notice, t(isSticker ? 'get.stickerDone' : 'get.mediaDone'), { linkPreview: false });
     } catch (e) {
         // Photo-only post (carousel): without -a, -st or -t, the photos go to the chat, the last one with the post text
-        if (url && !opts.opt.audio && !opts.opt.sticker && (e.noMedia || isXUrl(url))
+        if (url && !item && !opts.opt.audio && !opts.opt.sticker && (e.noMedia || isXUrl(url))
             && (await postSendPhotos(msg, notice, url, opts))) return;
         if (e.noMedia && url && opts.opt.sticker && (await postPhotoSticker(msg, notice, url, opts))) return;
         if (e.onDownload && preview && (await previewSticker(msg, preview, notice, e, opts.opt.pos))) return;
@@ -793,6 +818,7 @@ async function downloadAudioLight(url, output, logCmd, logFile) {
         '-f', FORMAT_AUDIO_LIGHT,
         ...cookieArgs(),
         '--no-playlist',
+        ...postItem(url),
         '--max-filesize', `${getSetting('get.maxDownloadMB')}M`,
         '-o', output,
         '--', url
@@ -831,10 +857,11 @@ function snippetOpts(opts, { start, end }) {
 }
 
 /**
- * Downloads the URL with yt-dlp; with `snippet`, only that (cut at the exact time).
+ * Downloads the URL with yt-dlp; with `snippet`, only that (cut at the exact time); with `item`, only that video of
+ * the post (1-based).
  * @returns {Promise<string>} o command executado
  */
-async function downloadWithYtDlp(url, originalFile, logCmd, snippet = null, logFile = null) {
+async function downloadWithYtDlp(url, originalFile, logCmd, snippet = null, logFile = null, item = null) {
     // --no-playlist: a playlist link would download everything; --max-filesize: does not fill the disk
     // --force-keyframes-at-cuts: without it the snippet starts at the previous keyframe, before the -ss
     // -f: an mp4 that already has video and audio or, without one (only the separate DASH streams, as on
@@ -845,6 +872,7 @@ async function downloadWithYtDlp(url, originalFile, logCmd, snippet = null, logF
         ...cookieArgs(),
         '--no-playlist',
         '--max-filesize', `${getSetting('get.maxDownloadMB')}M`,
+        ...postItem(url, item),
         ...(snippet ? ['--download-sections', `*${snippet.start}-${snippet.end ?? 'inf'}`, '--force-keyframes-at-cuts'] : []),
         '-o', originalFile,
         '--', url

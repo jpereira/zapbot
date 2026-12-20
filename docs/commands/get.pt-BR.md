@@ -82,6 +82,14 @@ Na mídia respondida:
 - Áudio: com `-ss` ou `-es`, o trecho sai em `.mp3`; figurinha é recusada.
 - Outros arquivos (PDF, documentos) são recusados.
 
+#### Posts do X com vários vídeos
+
+Um link do X cujo post tem **mais de um vídeo** traz todos, um depois do outro, cada um com `Vídeo i/N`
+e o **texto do post** no último. Com `-a`, o áudio de cada um.
+
+- Para só um deles, use o link dele: `https://x.com/<usuário>/status/<id>/video/2`.
+- Com `-ss`, `-es` ou `-st`, e no [`/stt`](stt.md), vale só o primeiro vídeo.
+
 #### Posts só com fotos (carrossel)
 
 Num link que tem **só fotos** (um carrossel do Instagram ou do X, por exemplo), o `/get` baixa cada foto e

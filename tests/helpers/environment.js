@@ -360,6 +360,7 @@ const processes = {
     speech: 'olá mundo, isto é um teste', // the text that faster-whisper (python) returns
     errorOutput: null, // what yt-dlp writes in the log before failing
     ocr: 'texto da imagem', // the text that tesseract returns
+    videos: 1, // how many videos the post has (yt-dlp --print id)
     post: null, // the JSON that yt-dlp -J returns (a photo post)
     spokenAll: [] // every text the local voice was asked to speak (processes.spoken is the last one)
 };
@@ -403,6 +404,13 @@ function spawnFake(bin, args, options) {
                 processes.spokenAll.push(processes.spoken);
             }
             child.stdout.emit('data', `${JSON.stringify({ language: 'pt', duration: 5, text: processes.speech })}\n`);
+            child.emit('close', 0, null);
+            return;
+        }
+
+        // yt-dlp --print id: one line per video of the post
+        if (name === 'yt-dlp' && args[args.indexOf('--print') + 1] === 'id') {
+            child.stdout.emit('data', Array.from({ length: processes.videos }, (_, i) => `id${i}\n`).join(''));
             child.emit('close', 0, null);
             return;
         }

@@ -91,8 +91,42 @@ describe('/get', () => {
         assert.equal(sent.options.sendMediaAsDocument, undefined);
         assert.equal(sent.options.caption, 'Texto do post no X');
         assert.match(sent.content.mimetype, /^video\//);
-        assert.deepEqual(binaries(), ['yt-dlp', 'ffmpeg']);
+        assert.deepEqual(binaries(), ['yt-dlp', 'yt-dlp', 'ffmpeg'], 'conta os vídeos, baixa e converte');
         assert.ok(network.calls.some(c => c.url.includes('cdn.syndication.twimg.com/tweet-result')));
+    });
+
+    const X_POST = 'https://x.com/fulano/status/2124900959814090815?s=20';
+    const downloads = () => processes.calls.filter(c => path.basename(c.bin) === 'yt-dlp' && c.args.includes('-o'));
+    const itemOf = (c) => (c.args.includes('--playlist-items') ? c.args[c.args.indexOf('--playlist-items') + 1] : null);
+
+    test('X: um post com 2 vídeos manda os dois, o último com o texto do post', async () => {
+        processes.videos = 2;
+        network.responder('get', 'cdn.syndication.twimg.com/tweet-result', { text: 'Texto do post' });
+        const r = await withPublicDns(() => bot.execute(`/get ${X_POST}`));
+        const sent = r.filter(x => x.content instanceof MessageMedia);
+        assert.deepEqual(sent.map(x => x.options.caption), ['🎬 Vídeo 1/2', '🎬 Vídeo 2/2\n\nTexto do post']);
+        assert.deepEqual(downloads().map(itemOf), ['1', '2']);
+        assert.deepEqual(filesTemporary(), []);
+    });
+
+    test('X: 2 vídeos com o cache: cada um no seu arquivo, e o segundo /get não baixa nada', async () => {
+        await bot.setSetting('get.cache.tmp', true);
+        processes.videos = 2;
+        network.responder('get', 'cdn.syndication.twimg.com/tweet-result', { text: 'Texto' });
+        await withPublicDns(() => bot.execute(`/get ${X_POST}`));
+        assert.equal(filesTemporary().length, 2);
+        const r = await withPublicDns(() => bot.execute(`/get ${X_POST}`));
+        assert.equal(r.filter(x => x.content instanceof MessageMedia).length, 2);
+        assert.equal(downloads().length, 2, 'só os da primeira vez');
+    });
+
+    test('X: 2 vídeos com -a: os dois áudios; com -ss: só o primeiro vídeo', async () => {
+        processes.videos = 2;
+        const audio = await withPublicDns(() => bot.execute(`/get -a ${X_POST}`));
+        assert.equal(audio.filter(x => x.content instanceof MessageMedia).length, 2);
+        network.responder('get', 'cdn.syndication.twimg.com/tweet-result', { text: 'Texto' });
+        const cut = await withPublicDns(() => bot.execute(`/get -ss 5 ${X_POST}`));
+        assert.equal(cut.filter(x => x.content instanceof MessageMedia).length, 1);
     });
 
     test('X: com get.showAsMedia desligado, mantém o documento e mostra o texto abaixo', async () => {
