@@ -6,6 +6,7 @@
  * Status), the sticker goes and the audio right after it, as a voice note quoting it.
  */
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -15,6 +16,7 @@ const { BIN_FFMPEG } = require('./constants');
 const { printError, printInfo } = require('./log');
 const { t } = require('./i18n');
 const { captureOutput } = require('./util/processes');
+const { httpGetSafe } = require('./util/url');
 
 // WhatsApp plays it 3 times in a loop: a long audio is cut (the sticker is a few seconds)
 const STICKER_AUDIO_MAX_SECONDS = 30;
@@ -141,8 +143,7 @@ async function replySoundSticker(msg, sticker, options, audio) {
 
 /*
  * A sound sticker that arrives (or that you send): its audio is not in the sticker file, it is another media the
- * message points to (stickerAudio: directPath, mediaKey...). WhatsApp Web downloads and decrypts it like a voice
- * note; it is kept beside the sticker as "<sticker file>.sound.ogg", for the web (Media and the history play it).
+ * message points to (stickerAudio: directPath, mediaKey...), encrypted like a voice note. It is downloaded and kept beside the sticker as "<sticker file>.sound.ogg", for the web (Media and the history play it).
  */
 const stickerSoundFile = (file) => `${file}.sound.ogg`;
 
@@ -159,22 +160,23 @@ async function saveStickerSound(msg, file) {
     if (sent) return keep(sent, 'sent by the bot');
 
     const found = await downloadStickerAudio(msg.id._serialized);
-    if (found?.data) return keep(Buffer.from(found.data, 'base64'), 'downloaded');
+    if (found?.data) return keep(found.data, 'downloaded');
     // a plain sticker has no audio (its stickerAudio is null): only a real failure is told
     if (found?.error) printError('sound sticker: the audio could not be downloaded:', found.error);
     return false;
 }
 
 /**
- * The audio a sticker points to (stickerAudio), downloaded and decrypted by WhatsApp Web: { data } (base64), { none }
- * (a plain sticker) or { error }. id: the serialized id, or the short one of a message WhatsApp Web has loaded.
- * WhatsApp Web asks for a download "QPL" (its perf logger) and serves the audio as octet-stream: only the "document"
- * type takes that mimetype ("ptt" and "audio" refuse it).
+ * The audio a sticker points to (stickerAudio), downloaded and decrypted: { data } (Buffer), { none } (a plain
+ * sticker) or { error }. id: the serialized id, or the short one of a message WhatsApp Web has loaded.
+ * WhatsApp Web only tells where it is: its download manager cannot open it. The server sends octet-stream, which
+ * only its "document" type takes, and that one has another key ("hmac mismatch"); "ptt" and "audio" have the right key
+ * and refuse the mimetype.
  */
 async function downloadStickerAudio(id) {
     const { client } = require('./client');
     if (!client.pupPage) return {}; // not connected yet: nothing to fetch
-    return client.pupPage.evaluate(async (id) => {
+    const found = await client.pupPage.evaluate(async (id) => {
         const { Msg } = window.require('WAWebCollections');
         const m = id.includes('_') ? Msg.get(id) || (await Msg.getMessagesById([id]))?.messages?.[0] : Msg.getModelsArray().find(x => x.id?.id === id);
         if (!m) return { error: 'message not found in WhatsApp Web' };
@@ -186,24 +188,42 @@ async function downloadStickerAudio(id) {
             const keys = Object.keys(m.attributes ?? m).filter(k => /audio|sound/i.test(k));
             return { none: keys.join(',') || '-' };
         }
-        const { downloadManager } = window.require('WAWebDownloadManager');
-        const qpl = window.require('WAWebStartMediaDownloadQpl')?.startMediaDownloadQpl?.({ entryPoint: 'SoundSticker' });
-        let last;
-        for (const type of ['document', 'ptt']) {
-            try {
-                const bytes = await downloadManager.downloadAndMaybeDecrypt({
-                    directPath: audio.directPath, encFilehash: audio.encFilehash, filehash: audio.filehash, mediaKey: audio.mediaKey,
-                    mediaKeyTimestamp: audio.mediaKeyTimestamp, type, signal: new AbortController().signal, ...(qpl && { downloadQpl: qpl })
-                });
-                qpl?.endSuccess?.();
-                return { data: await window.WWebJS.arrayBufferToBase64Async(bytes) };
-            } catch (err) {
-                last = err;
-            }
-        }
-        qpl?.endFail?.('download_failed');
-        return { error: last?.message ?? String(last) };
+        return { audio: { directPath: audio.directPath, mediaKey: audio.mediaKey, filehash: audio.filehash } };
     }, id).catch(err => ({ error: err.message }));
+    if (!found?.audio) return found ?? {};
+    try {
+        return { data: await fetchStickerAudio(found.audio) };
+    } catch (err) {
+        return { error: err.message };
+    }
+}
+
+const MEDIA_HOST = 'mmg.whatsapp.net';
+const AUDIO_MAX_BYTES = 16 * 1024 * 1024;
+
+// The encrypted file from WhatsApp's media server, opened. The path comes in the message (from whoever sent it): only
+// that host is asked
+async function fetchStickerAudio({ directPath, mediaKey, filehash }) {
+    const url = new URL(directPath, `https://${MEDIA_HOST}`);
+    if (url.origin !== `https://${MEDIA_HOST}`) throw new Error('the audio is not on the WhatsApp media server');
+    const { data } = await httpGetSafe(url.href, { responseType: 'arraybuffer', timeout: 30_000, maxContentLength: AUDIO_MAX_BYTES });
+    return decryptAudio(Buffer.from(data), mediaKey, filehash);
+}
+
+/*
+ * WhatsApp's media encryption, with the keys of an audio: HKDF-SHA256 of the mediaKey gives the IV (16 bytes), the AES
+ * key (32) and the HMAC key (32); the file is AES-256-CBC followed by the first 10 bytes of HMAC-SHA256(IV + content).
+ */
+function decryptAudio(file, mediaKey, filehash) {
+    const keys = Buffer.from(crypto.hkdfSync('sha256', Buffer.from(mediaKey, 'base64'), Buffer.alloc(32), 'WhatsApp Audio Keys', 112));
+    const [iv, key, macKey] = [keys.subarray(0, 16), keys.subarray(16, 48), keys.subarray(48, 80)];
+    const [content, mac] = [file.subarray(0, -10), file.subarray(-10)];
+    const expected = crypto.createHmac('sha256', macKey).update(iv).update(content).digest().subarray(0, 10);
+    if (mac.length !== 10 || !crypto.timingSafeEqual(mac, expected)) throw new Error('the audio does not match its key');
+    const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+    const audio = Buffer.concat([decipher.update(content), decipher.final()]);
+    if (filehash && crypto.createHash('sha256').update(audio).digest('base64') !== filehash) throw new Error('the audio does not match its hash');
+    return audio;
 }
 
 /**
@@ -219,7 +239,7 @@ async function recoverStickerSounds(days = 7) {
         if (!fs.existsSync(file) || fs.existsSync(stickerSoundFile(file))) continue;
         const found = await downloadStickerAudio(id);
         if (!found?.data) continue;
-        fs.writeFileSync(stickerSoundFile(file), Buffer.from(found.data, 'base64'));
+        fs.writeFileSync(stickerSoundFile(file), found.data);
         kept++;
     }
     if (kept) printInfo(`> Sound stickers: ${kept} audio(s) recovered`);

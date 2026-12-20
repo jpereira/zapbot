@@ -5,6 +5,7 @@
  */
 const bot = require('./helpers/bot');
 
+const crypto = require('node:crypto');
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -16,6 +17,22 @@ const { processes, OTHER } = bot;
 const USER = 'jorge.admin';
 const PASSWORD = 'uma-senha-bem-longa';
 const AUDIO = { mimetype: 'audio/ogg; codecs=opus', data: Buffer.from('ogg').toString('base64') };
+
+/*
+ * What WhatsApp Web tells of a sound sticker (stickerAudio), with its encrypted file in the simulated media server:
+ * the encryption of WhatsApp, with the keys of an audio (info)
+ */
+let soundPath = 0;
+function soundInWhatsApp(content, { info = 'WhatsApp Audio Keys', filehash } = {}) {
+    const mediaKey = crypto.randomBytes(32);
+    const keys = Buffer.from(crypto.hkdfSync('sha256', mediaKey, Buffer.alloc(32), info, 112));
+    const cipher = crypto.createCipheriv('aes-256-cbc', keys.subarray(16, 48), keys.subarray(0, 16));
+    const body = Buffer.concat([cipher.update(content), cipher.final()]);
+    const mac = crypto.createHmac('sha256', keys.subarray(48, 80)).update(keys.subarray(0, 16)).update(body).digest().subarray(0, 10);
+    const directPath = `/v/sound-${++soundPath}.enc?oh=1`;
+    bot.network.responder('get', `https://mmg.whatsapp.net${directPath}`, Buffer.concat([body, mac]));
+    return { audio: { directPath, mediaKey: mediaKey.toString('base64'), filehash: filehash ?? crypto.createHash('sha256').update(content).digest('base64') } };
+}
 
 let server;
 let base;
@@ -107,7 +124,7 @@ test('edits: name and description; the audio always from the original (kept), re
 
 test('a sound sticker that arrives: its audio kept beside it, played in Media and in the history, removed with it', async () => {
     const STICKER = { mimetype: 'image/webp', data: Buffer.from('webp').toString('base64') };
-    bot.client.pupPage = { evaluate: async () => ({ data: Buffer.from('opus audio').toString('base64') }) };
+    bot.client.pupPage = { evaluate: async () => soundInWhatsApp('opus audio') };
     await bot.deliver(bot.createMessage({ de: OTHER.jid, type: 'sticker', media: STICKER }));
     delete bot.client.pupPage;
     await bot.deliver(bot.createMessage({ de: OTHER.jid, type: 'sticker', media: STICKER }));
@@ -130,7 +147,7 @@ test('a sound sticker that arrives: its audio kept beside it, played in Media an
 
 test('Media → Stickers: all, only the ones with sound, only the silent ones (with the counts)', async () => {
     const STICKER = { mimetype: 'image/webp', data: Buffer.from('webp').toString('base64') };
-    bot.client.pupPage = { evaluate: async () => ({ data: Buffer.from('opus audio').toString('base64') }) };
+    bot.client.pupPage = { evaluate: async () => soundInWhatsApp('opus audio') };
     await bot.deliver(bot.createMessage({ de: OTHER.jid, type: 'sticker', media: STICKER }));
     delete bot.client.pupPage;
     await bot.deliver(bot.createMessage({ de: OTHER.jid, type: 'sticker', media: STICKER }));
@@ -149,7 +166,7 @@ test('the sound stickers that came before the download worked get their audio on
     await bot.deliver(bot.createMessage({ de: OTHER.jid, type: 'sticker', media: STICKER }));
     let asked = 0;
     // the first one has audio, the second is a plain sticker
-    bot.client.pupPage = { evaluate: async () => (asked++ === 0 ? { data: Buffer.from('late audio').toString('base64') } : { none: '-' }) };
+    bot.client.pupPage = { evaluate: async () => (asked++ === 0 ? soundInWhatsApp('late audio') : { none: '-' }) };
     const { recoverStickerSounds } = bot.src('soundSticker');
     assert.equal(await recoverStickerSounds(), 1);
     assert.equal(await recoverStickerSounds(), 0, 'the plain one is asked again, the recovered one is not');
@@ -159,7 +176,7 @@ test('the sound stickers that came before the download worked get their audio on
 
 test('a deleted sound sticker in Show plays its sound too', async () => {
     const STICKER = { mimetype: 'image/webp', data: Buffer.from('webp').toString('base64') };
-    bot.client.pupPage = { evaluate: async () => ({ data: Buffer.from('opus audio').toString('base64') }) };
+    bot.client.pupPage = { evaluate: async () => soundInWhatsApp('opus audio') };
     const msg = bot.createMessage({ de: OTHER.jid, type: 'sticker', media: STICKER });
     await bot.deliver(msg);
     delete bot.client.pupPage;
@@ -186,4 +203,26 @@ test('a sound sticker the bot sends keeps the audio it sent (WhatsApp Web is not
     assert.equal(await saveStickerSound({ type: 'sticker', fromMe: true, id: { remote: CHAT, _serialized: 'true_y' } }, `${file}2`), false, 'taken once');
     fs.rmSync(file, { force: true });
     fs.rmSync(`${file}.sound.ogg`, { force: true });
+});
+
+test('the audio of a sound sticker: opened with the audio key; another key, another content or another server is refused', async () => {
+    const { downloadStickerAudio } = bot.src('soundSticker');
+    const ask = async (found) => {
+        bot.client.pupPage = { evaluate: async () => found };
+        try {
+            return await downloadStickerAudio('ABC');
+        } finally {
+            delete bot.client.pupPage;
+        }
+    };
+    assert.equal((await ask(soundInWhatsApp('opus audio'))).data.toString(), 'opus audio');
+    assert.match((await ask(soundInWhatsApp('x', { info: 'WhatsApp Document Keys' }))).error, /does not match its key/);
+    assert.match((await ask(soundInWhatsApp('x', { filehash: 'other' }))).error, /does not match its hash/);
+    assert.deepEqual(await ask({ none: '-' }), { none: '-' });
+
+    const calls = bot.network.calls.length;
+    for (const directPath of ['https://evil.example/a', '//evil.example/a', 'http://mmg.whatsapp.net/a']) {
+        assert.match((await ask({ audio: { directPath, mediaKey: 'AA==' } })).error, /not on the WhatsApp media server/);
+    }
+    assert.equal(bot.network.calls.length, calls, 'nothing was asked to another server');
 });
